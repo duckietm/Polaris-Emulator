@@ -6,6 +6,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -17,6 +20,10 @@ import java.util.regex.Pattern;
  * Comment-preserving, atomic, backed-up writer for furnidata name/description, keyed by
  * classname. Supports single-file and split-tier (writes the tier that currently resolves
  * the classname). Edit-only: refuses classnames absent from the furnidata.
+ *
+ * <p>Every write first passes a mass-removal guard (see {@link #withRemovalGuard}) and then
+ * copies the current file to {@code <file>.bak.<yyyyMMdd-HHmmss-SSS UTC>}; retention keeps the
+ * newest {@code backupKeep} backups, legacy {@code .bak.<nanoTime>} ones counted as oldest.
  */
 public class FurnidataWriter {
 
@@ -54,8 +61,7 @@ public class FurnidataWriter {
             // classname not present in this file, or no change
             return edited != null && !edited.equals(raw);
         }
-        backup(target);
-        atomicWrite(target, edited);
+        commit(target, raw, edited);
         return true;
     }
 
@@ -76,8 +82,7 @@ public class FurnidataWriter {
         String raw = Files.readString(target, StandardCharsets.UTF_8);
         String edited = replaceEntryRawFields(raw, cn, rawValues);
         if (edited == null || edited.equals(raw)) return false;
-        backup(target);
-        atomicWrite(target, edited);
+        commit(target, raw, edited);
         return true;
     }
 
@@ -130,8 +135,7 @@ public class FurnidataWriter {
             if (open < 0) return CreateResult.NO_TARGET; // section/array absent in target file
 
             String edited = raw.substring(0, open) + "\n" + entryJson + "," + raw.substring(open);
-            backup(target);
-            atomicWrite(target, edited);
+            commit(target, raw, edited);
             return CreateResult.CREATED;
         } catch (IOException e) {
             return CreateResult.IO_ERROR;
@@ -395,34 +399,172 @@ public class FurnidataWriter {
         return fallback;
     }
 
+    // ---- backups -------------------------------------------------------------------------
+
+    /**
+     * Backup names carry the wall-clock time of the backup (UTC), so the newest one can be
+     * told apart across restarts. The older {@code .bak.<System.nanoTime()>} names restart
+     * from a small number at every boot and say nothing about age.
+     */
+    private static final DateTimeFormatter BACKUP_STAMP =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS").withZone(ZoneOffset.UTC);
+
+    private static final Pattern BACKUP_NAME = Pattern.compile("(\\d{8}-\\d{6}-\\d{3})(?:-(\\d+))?");
+
+    /** Copy the current file to a fresh timestamped backup (atomically), then apply retention. */
     private void backup(Path target) throws IOException {
-        Path bak = target.resolveSibling(target.getFileName() + ".bak." + System.nanoTime());
-        Files.copy(target, bak, StandardCopyOption.COPY_ATTRIBUTES);
+        String base = target.getFileName() + ".bak." + BACKUP_STAMP.format(Instant.now());
+        Path bak = target.resolveSibling(base);
+        for (int seq = 1; Files.exists(bak); seq++) bak = target.resolveSibling(base + "-" + seq);
+        Path tmp = target.resolveSibling(target.getFileName() + ".tmp." + System.nanoTime());
+        Files.copy(target, tmp, StandardCopyOption.REPLACE_EXISTING);
+        moveIntoPlace(tmp, bak);
         pruneBackups(target);
     }
 
     private void pruneBackups(Path target) throws IOException {
+        List<Path> baks = backupsNewestFirst(target);
+        for (int i = backupKeep; i < baks.size(); i++) Files.deleteIfExists(baks.get(i));
+    }
+
+    /**
+     * Every backup of {@code target}, newest first. Timestamp-named backups are ordered by the
+     * time in their name and always rank above legacy ones; legacy ({@code nanoTime}) and
+     * otherwise unparsable names rank by file modification time.
+     */
+    static List<Path> backupsNewestFirst(Path target) throws IOException {
         String prefix = target.getFileName() + ".bak.";
-        try (var stream = Files.list(target.getParent())) {
-            List<Path> baks = stream.filter(p -> p.getFileName().toString().startsWith(prefix))
-                    .sorted(Comparator.comparingLong(p -> backupStamp(p)))
+        Path dir = target.toAbsolutePath().getParent();
+        try (var stream = Files.list(dir)) {
+            return stream.filter(p -> p.getFileName().toString().startsWith(prefix))
+                    .filter(Files::isRegularFile)
+                    .map(p -> new BackupKey(p, prefix))
+                    .sorted(Comparator.reverseOrder())
+                    .map(BackupKey::path)
                     .toList();
-            for (int i = 0; i < baks.size() - backupKeep; i++) Files.deleteIfExists(baks.get(i));
         }
     }
 
-    private static long backupStamp(Path p) {
-        String s = p.getFileName().toString();
-        try {
-            return Long.parseLong(s.substring(s.lastIndexOf('.') + 1));
-        } catch (Exception e) {
-            return 0L;
+    private record BackupKey(Path path, boolean named, long millis, long seq) implements Comparable<BackupKey> {
+        BackupKey(Path path, String prefix) {
+            this(path, parse(path, prefix));
         }
+
+        private BackupKey(Path path, long[] parsed) {
+            this(path, parsed[0] == 1, parsed[1], parsed[2]);
+        }
+
+        private static long[] parse(Path path, String prefix) {
+            String suffix = path.getFileName().toString().substring(prefix.length());
+            Matcher m = BACKUP_NAME.matcher(suffix);
+            if (m.matches()) {
+                try {
+                    long millis = Instant.from(BACKUP_STAMP.parse(m.group(1))).toEpochMilli();
+                    long seq = m.group(2) == null ? 0 : Long.parseLong(m.group(2));
+                    return new long[] {1, millis, seq};
+                } catch (Exception ignored) {
+                    // fall through to the modification time
+                }
+            }
+            long mtime;
+            try {
+                mtime = Files.getLastModifiedTime(path).toMillis();
+            } catch (IOException e) {
+                mtime = Long.MIN_VALUE;
+            }
+            return new long[] {0, mtime, 0};
+        }
+
+        @Override
+        public int compareTo(BackupKey o) {
+            int c = Boolean.compare(named, o.named);
+            if (c == 0) c = Long.compare(millis, o.millis);
+            if (c == 0) c = Long.compare(seq, o.seq);
+            if (c == 0)
+                c = path.getFileName().toString().compareTo(o.path.getFileName().toString());
+            return c;
+        }
+    }
+
+    // ---- writes and the mass-removal guard -------------------------------------------------
+
+    /** Refused because the write would drop too many furnidata entries (or break the document). */
+    public static class MassRemovalException extends IOException {
+        public MassRemovalException(String message) {
+            super(message);
+        }
+    }
+
+    private int guardMaxRemoved = 50;
+    private double guardMaxRemovedPercent = 1.0;
+    private boolean guardForce = false;
+
+    /**
+     * Configure the guard that refuses a write removing more than
+     * {@code min(maxRemoved, maxRemovedPercent% of the entries)} entries (at least one entry may
+     * always go). {@code force} disables it.
+     */
+    public FurnidataWriter withRemovalGuard(int maxRemoved, double maxRemovedPercent, boolean force) {
+        this.guardMaxRemoved = Math.max(0, maxRemoved);
+        this.guardMaxRemovedPercent = Math.max(0.0, maxRemovedPercent);
+        this.guardForce = force;
+        return this;
+    }
+
+    static boolean exceedsRemovalLimit(int before, int after, int maxRemoved, double maxRemovedPercent) {
+        int removed = before - after;
+        if (removed <= 0) return false;
+        int byPercent = (int) Math.floor(before * maxRemovedPercent / 100.0);
+        int allowed = Math.max(1, Math.min(maxRemoved, byPercent));
+        return removed > allowed;
+    }
+
+    /** Number of floor + wall entries, or -1 when the document does not parse. */
+    static int entryCount(String raw) {
+        try {
+            com.google.gson.JsonObject root = FurnidataJson.parseObject(raw);
+            int n = 0;
+            for (String section : List.of("roomitemtypes", "wallitemtypes")) {
+                if (!root.has(section) || !root.get(section).isJsonObject()) continue;
+                com.google.gson.JsonObject sec = root.getAsJsonObject(section);
+                if (sec.has("furnitype") && sec.get("furnitype").isJsonArray()) {
+                    n += sec.getAsJsonArray("furnitype").size();
+                }
+            }
+            return n;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private void checkGuard(Path target, String before, String after) throws MassRemovalException {
+        if (guardForce) return;
+        int oldCount = entryCount(before);
+        if (oldCount < 0) return; // the current file is not ours to judge
+        int newCount = entryCount(after);
+        if (newCount < 0) {
+            throw new MassRemovalException("Refusing to write " + target.getFileName() + ": the result does not parse");
+        }
+        if (exceedsRemovalLimit(oldCount, newCount, guardMaxRemoved, guardMaxRemovedPercent)) {
+            throw new MassRemovalException("Refusing to write " + target.getFileName() + ": it would remove "
+                    + (oldCount - newCount) + " of " + oldCount + " furnidata entries");
+        }
+    }
+
+    /** Guard, back up the current file, then replace it atomically. */
+    private void commit(Path target, String before, String after) throws IOException {
+        checkGuard(target, before, after);
+        backup(target);
+        atomicWrite(target, after);
     }
 
     private void atomicWrite(Path target, String content) throws IOException {
         Path tmp = target.resolveSibling(target.getFileName() + ".tmp." + System.nanoTime());
         Files.writeString(tmp, content, StandardCharsets.UTF_8);
+        moveIntoPlace(tmp, target);
+    }
+
+    private static void moveIntoPlace(Path tmp, Path target) throws IOException {
         try {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
@@ -430,22 +572,157 @@ public class FurnidataWriter {
         }
     }
 
-    /** Restore the most recent backup of the (single-file) target. @return true if restored. */
+    // ---- revert -------------------------------------------------------------------------------
+
+    /** Outcome of {@link #revertEntry}. */
+    public enum RevertResult {
+        /** The entry was set back to its value in the newest backup where it differed. */
+        REVERTED,
+        /** The entry was absent from that backup (the editor created it) and was removed. */
+        REMOVED,
+        /** The entry exists but no backup holds a different value. */
+        NOTHING_TO_REVERT,
+        /** Neither the furnidata nor any backup carries the classname. */
+        NOT_FOUND
+    }
+
+    /**
+     * Revert ONE entry: set the entry for {@code classname} (floor or wall) back to its value in
+     * the newest backup where it differs from the current one, or remove it when that backup
+     * does not carry it. Every other entry is left untouched, and the current file is backed up
+     * before the write.
+     */
+    public RevertResult revertEntry(String classname) throws IOException {
+        String cn = classname == null ? "" : classname.trim().toLowerCase(java.util.Locale.ROOT);
+        if (cn.isEmpty()) return RevertResult.NOT_FOUND;
+
+        List<Path> candidates = new ArrayList<>();
+        if (!directory) {
+            if (FurnidataJson.isSupportedDocument(source) && Files.isRegularFile(source)) candidates.add(source);
+        } else {
+            Path winner = locateFile(cn);
+            if (winner != null) {
+                candidates.add(winner);
+            } else {
+                List<Path> tiers = new ArrayList<>(splitTierFilesInOrder());
+                java.util.Collections.reverse(tiers);
+                candidates.addAll(tiers);
+            }
+        }
+
+        RevertResult result = RevertResult.NOT_FOUND;
+        for (Path file : candidates) {
+            RevertResult r = revertEntryInFile(file, cn);
+            if (r == RevertResult.REVERTED || r == RevertResult.REMOVED) return r;
+            if (r == RevertResult.NOTHING_TO_REVERT) result = r;
+        }
+        return result;
+    }
+
+    private RevertResult revertEntryInFile(Path file, String cn) throws IOException {
+        String raw = Files.readString(file, StandardCharsets.UTF_8);
+        int[] cur = entryBounds(raw, cn);
+        com.google.gson.JsonElement curValue = cur == null ? null : entryValue(raw, cur);
+
+        for (Path bak : backupsNewestFirst(file)) {
+            String braw;
+            try {
+                if (Files.size(bak) > maxBytes) continue;
+                braw = Files.readString(bak, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                continue;
+            }
+            if (entryCount(braw) < 0) continue; // unreadable backup: never act on it
+            int[] old = entryBounds(braw, cn);
+            com.google.gson.JsonElement oldValue = old == null ? null : entryValue(braw, old);
+            if (java.util.Objects.equals(curValue, oldValue)) continue;
+
+            if (old == null) {
+                commit(file, raw, removeEntry(raw, cur));
+                return RevertResult.REMOVED;
+            }
+            String oldText = braw.substring(old[0], old[1] + 1);
+            if (cur == null) {
+                String edited = insertEntry(raw, sectionAt(braw, old[0]), oldText);
+                if (edited == null) continue;
+                commit(file, raw, edited);
+                return RevertResult.REVERTED;
+            }
+            commit(file, raw, raw.substring(0, cur[0]) + oldText + raw.substring(cur[1] + 1));
+            return RevertResult.REVERTED;
+        }
+        return cur == null ? RevertResult.NOT_FOUND : RevertResult.NOTHING_TO_REVERT;
+    }
+
+    private static com.google.gson.JsonElement entryValue(String raw, int[] bounds) {
+        String text = raw.substring(bounds[0], bounds[1] + 1);
+        try {
+            return FurnidataJson.parseObject(text);
+        } catch (Exception e) {
+            return new com.google.gson.JsonPrimitive(text.strip());
+        }
+    }
+
+    /** Which section ({@code roomitemtypes} / {@code wallitemtypes}) holds the offset. */
+    private static String sectionAt(String raw, int offset) {
+        int room = raw.lastIndexOf("\"roomitemtypes\"", offset);
+        int wall = raw.lastIndexOf("\"wallitemtypes\"", offset);
+        return wall > room ? "wallitemtypes" : "roomitemtypes";
+    }
+
+    private static String insertEntry(String raw, String section, String entryText) {
+        int open = furnitypeArrayOpenIndex(raw, section);
+        if (open < 0) return null;
+        int next = open;
+        while (next < raw.length() && Character.isWhitespace(raw.charAt(next))) next++;
+        boolean empty = next < raw.length() && raw.charAt(next) == ']';
+        return raw.substring(0, open) + "\n" + entryText + (empty ? "" : ",") + raw.substring(open);
+    }
+
+    /** Remove the object at {@code bounds} together with one separating comma. */
+    static String removeEntry(String raw, int[] bounds) {
+        int start = bounds[0];
+        int end = bounds[1] + 1;
+        int after = end;
+        while (after < raw.length() && Character.isWhitespace(raw.charAt(after))) after++;
+        if (after < raw.length() && raw.charAt(after) == ',') {
+            end = after + 1;
+            // drop the indentation and line break in front of the removed entry
+            int lead = start;
+            while (lead > 0 && (raw.charAt(lead - 1) == ' ' || raw.charAt(lead - 1) == '\t')) lead--;
+            if (lead > 0 && raw.charAt(lead - 1) == '\n') {
+                lead--;
+                if (lead > 0 && raw.charAt(lead - 1) == '\r') lead--;
+            }
+            start = lead;
+        } else {
+            int before = start - 1;
+            while (before >= 0 && Character.isWhitespace(raw.charAt(before))) before--;
+            if (before >= 0 && raw.charAt(before) == ',') start = before;
+        }
+        return raw.substring(0, start) + raw.substring(end);
+    }
+
+    /**
+     * Restore the WHOLE newest backup over the current file (every tier for split-tier).
+     *
+     * @deprecated replaces every entry, not just one; the furni editor uses {@link #revertEntry}.
+     *     Kept for plugin compatibility; it now backs up first and is subject to the mass-removal
+     *     guard.
+     * @return true if restored.
+     */
+    @Deprecated
     public boolean revertLastBackup() throws IOException {
         if (directory) return revertSplitTier();
         return revertFile(source);
     }
 
     private boolean revertFile(Path target) throws IOException {
-        String prefix = target.getFileName() + ".bak.";
-        try (var stream = Files.list(target.getParent())) {
-            Path latest = stream.filter(p -> p.getFileName().toString().startsWith(prefix))
-                    .max(Comparator.comparingLong(FurnidataWriter::backupStamp))
-                    .orElse(null);
-            if (latest == null) return false;
-            atomicWrite(target, Files.readString(latest, StandardCharsets.UTF_8));
-            return true;
-        }
+        List<Path> baks = backupsNewestFirst(target);
+        if (baks.isEmpty()) return false;
+        String current = Files.readString(target, StandardCharsets.UTF_8);
+        commit(target, current, Files.readString(baks.get(0), StandardCharsets.UTF_8));
+        return true;
     }
 
     private boolean revertSplitTier() throws IOException {

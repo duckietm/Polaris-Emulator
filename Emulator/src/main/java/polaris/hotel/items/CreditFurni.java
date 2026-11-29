@@ -3,6 +3,7 @@ package polaris.hotel.items;
 import java.util.Locale;
 import java.util.function.ToIntFunction;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
 
 /**
  * The hotel's rule for CFC_ credit furni. Habbo names every CFC_ furni a "Non-redeemable item": it stays furni in
@@ -19,7 +20,8 @@ public final class CreditFurni {
 
     /** Whether the hotel redeems CFC_ furni; true unless the setting switches it off. */
     public static boolean cfcRedeemable() {
-        return Emulator.getConfig() == null || Emulator.getConfig().getBoolean(SETTING, true);
+        ConfigurationManager config = Emulator.getConfig();
+        return config == null || config.getBoolean(SETTING, true);
     }
 
     /** Whether a furni of this name is credit furni that can be redeemed: CF_ always, CFC_ where the hotel allows. */
@@ -44,12 +46,13 @@ public final class CreditFurni {
      * currency, or the amount is not a positive whole number.
      */
     public static Redeem namedCurrency(String name) {
-        if (Emulator.getConfig() == null) return namedCurrency(name, "", currency -> -2);
+        ConfigurationManager config = Emulator.getConfig();
+        if (config == null) return namedCurrency(name, "", currency -> -2);
 
         return namedCurrency(
                 name,
-                Emulator.getConfig().getValue("seasonal.currency.names", ""),
-                currency -> Emulator.getConfig().getInt("seasonal.currency." + currency, -2));
+                config.getValue("seasonal.currency.names", ""),
+                currency -> config.getInt("seasonal.currency." + currency, -2));
     }
 
     static Redeem namedCurrency(String name, String configuredNames, ToIntFunction<String> typeOf) {

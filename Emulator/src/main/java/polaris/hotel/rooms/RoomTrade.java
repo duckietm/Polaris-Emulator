@@ -442,7 +442,11 @@ public class RoomTrade {
         if (item instanceof InteractionWiredChest) return 0;
         if (!Emulator.getConfig().getBoolean("redeem.currency.trade")) return 0;
 
-        if (!CreditFurni.isRedeemableCreditName(item.getBaseItem().getName())) return 0;
+        if (!CreditFurni.isRedeemableCreditName(item.getBaseItem().getName())) {
+            CreditFurni.Redeem named =
+                    CreditFurni.namedCurrency(item.getBaseItem().getName());
+            return named != null && named.currency() == CreditFurni.CREDITS ? named.amount() : 0;
+        }
 
         try {
             return Integer.parseInt(item.getBaseItem().getName().split("_")[1]);

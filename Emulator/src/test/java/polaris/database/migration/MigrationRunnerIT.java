@@ -974,6 +974,41 @@ class MigrationRunnerIT {
         return last;
     }
 
+    @Test
+    void furnidataEditLogCreateActionMigrationOnlyChangesTheKnownOldShape() throws Exception {
+        requireDocker();
+        String migration = "db/migration/V20261129102842__furnidata_edit_log_create_action.sql";
+        String actionType = """
+                SELECT COLUMN_TYPE
+                FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = 'furnidata_edit_log'
+                  AND COLUMN_NAME = 'action'
+                """;
+        try (HikariDataSource ds = TestDatabase.freshDatabase("mig_furnidata_log")) {
+            // Absent table: nothing to do, no failure.
+            executeSqlResource(ds, migration);
+            assertEquals(null, stringValue(ds, actionType));
+
+            try (Connection c = ds.getConnection();
+                    Statement s = c.createStatement()) {
+                s.execute("CREATE TABLE furnidata_edit_log (id int NOT NULL AUTO_INCREMENT PRIMARY KEY,"
+                        + " action enum('edit','revert') NOT NULL DEFAULT 'edit')");
+            }
+            executeSqlResource(ds, migration);
+            assertEquals("enum('edit','revert','create')", stringValue(ds, actionType));
+            executeSqlResource(ds, migration); // rerun-safe
+            assertEquals("enum('edit','revert','create')", stringValue(ds, actionType));
+
+            try (Connection c = ds.getConnection();
+                    Statement s = c.createStatement()) {
+                s.execute("ALTER TABLE furnidata_edit_log MODIFY action enum('edit') NOT NULL DEFAULT 'edit'");
+            }
+            executeSqlResource(ds, migration); // unexpected shape: left alone, no failure
+            assertEquals("enum('edit')", stringValue(ds, actionType));
+        }
+    }
+
     private static void installArcturusFixture(HikariDataSource ds) throws Exception {
         executeSqlResource(ds, "db/fixture/arcturus_ms_3_5_5_schema.sql");
         executeSqlResource(ds, "db/fixture/arcturus_ms_3_5_5_running_hotel.sql");

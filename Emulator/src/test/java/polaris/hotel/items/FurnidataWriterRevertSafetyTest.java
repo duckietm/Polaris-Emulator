@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -121,16 +122,35 @@ class FurnidataWriterRevertSafetyTest {
     }
 
     @Test
-    void unparsableBackupNamesFallBackOnModificationTime(@TempDir Path dir) throws Exception {
+    void foreignBackupNamesAreNeitherListedNorPruned(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("FurnitureData.json");
         Files.writeString(file, BASE);
-        long now = System.currentTimeMillis();
         Path odd = file.resolveSibling("FurnitureData.json.bak.manual-copy");
         Files.writeString(odd, BASE);
-        Files.setLastModifiedTime(odd, FileTime.fromMillis(now - 1_000L));
-        Path legacy = legacyBackup(file, 999_999_999_999_999L, BASE, now - 86_400_000L);
+        Path legacy = legacyBackup(file, 999_999_999_999_999L, BASE, System.currentTimeMillis() - 86_400_000L);
 
-        assertEquals(List.of(odd, legacy), FurnidataWriter.backupsNewestFirst(file));
+        assertEquals(List.of(legacy), FurnidataWriter.backupsNewestFirst(file));
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 1);
+        writer.write("chair_a", "X1", "d");
+        writer.write("chair_a", "X2", "d");
+        assertTrue(Files.exists(odd), "a hand-made copy must never be pruned");
+        assertFalse(Files.exists(legacy));
+    }
+
+    @Test
+    void theBackupJustWrittenIsNeverPrunedEvenIfTheClockWentBack(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(file, BASE);
+        Files.writeString(file.resolveSibling("FurnitureData.json.bak.20990101-000000-000"), "{}");
+        Files.writeString(file.resolveSibling("FurnitureData.json.bak.20990102-000000-000"), "{}");
+
+        new FurnidataWriter(file, false, MAX, 2).write("chair_a", "X1", "d");
+
+        List<Path> baks = FurnidataWriter.backupsNewestFirst(file);
+        assertEquals(2, baks.size(), "kept " + baks);
+        assertTrue(
+                baks.stream().anyMatch(p -> !p.getFileName().toString().contains("2099")),
+                "the fresh backup must survive: " + baks);
     }
 
     @Test
@@ -212,12 +232,131 @@ class FurnidataWriterRevertSafetyTest {
                         "{\"id\":50,\"classname\":\"new_chair\",\"name\":\"New\",\"description\":\"\"}",
                         null));
 
-        assertEquals(FurnidataWriter.RevertResult.REMOVED, writer.revertEntry("new_chair"));
+        // Without a 'create' audit row the entry is not ours to remove.
+        assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("new_chair"));
+        assertTrue(find(file, "new_chair") != null);
+
+        long createdAt = System.currentTimeMillis() / 1000L;
+        assertEquals(
+                FurnidataWriter.RevertResult.REMOVED,
+                writer.revertEntry(
+                        "new_chair",
+                        null,
+                        cn -> cn.equals("new_chair") ? OptionalLong.of(createdAt) : OptionalLong.empty()));
 
         assertEquals(null, find(file, "new_chair"));
         for (String cn : List.of("chair_a", "chair_b", "chair_c", "poster_a", "poster_b")) {
             assertTrue(find(file, cn) != null, cn + " must survive");
         }
+    }
+
+    @Test
+    void anEntryAddedByAnotherToolIsNeverRemoved(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(file, BASE);
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 10);
+        writer.write("chair_a", "Chair A edited", "d"); // backup without tool_chair
+        // A ripper / catalogue merge adds an entry outside the editor.
+        String withTool = Files.readString(file)
+                .replaceFirst("\"furnitype\": \\[\n", "\"furnitype\": [\n" + entry(70, "tool_chair", "Tool") + ",\n");
+        Files.writeString(file, withTool);
+        assertTrue(find(file, "tool_chair") != null);
+        // A 'create' row older than that backup does not make it the editor's.
+        FurnidataWriter.CreateLog oldCreate = cn -> OptionalLong.of(1_000L);
+
+        assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("tool_chair", null, oldCreate));
+        assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("tool_chair"));
+        assertEquals(withTool, Files.readString(file));
+    }
+
+    @Test
+    void legacyBackupsAreNeverARevertSource(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(file, BASE.replace("\"Chair A\"", "\"Chair A edited\""));
+        legacyBackup(file, 12L, BASE, System.currentTimeMillis());
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 10);
+
+        assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("chair_a"));
+        assertEquals("Chair A edited", nameOf(file, "chair_a"));
+    }
+
+    @Test
+    void aSecondRevertStepsFurtherBackInsteadOfUndoingTheFirst(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(file, BASE);
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 2);
+        writer.write("chair_a", "Chair A v1", "d");
+        writer.write("chair_a", "Chair A v2", "d");
+
+        assertEquals(FurnidataWriter.RevertResult.REVERTED, writer.revertEntry("chair_a"));
+        assertEquals("Chair A v1", nameOf(file, "chair_a"));
+        assertEquals(FurnidataWriter.RevertResult.REVERTED, writer.revertEntry("chair_a"));
+        assertEquals("Chair A", nameOf(file, "chair_a"));
+        assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("chair_a"));
+        assertEquals("Chair A", nameOf(file, "chair_a"));
+
+        // Revert backups do not push the edit history out of retention.
+        List<String> names = backupNames(dir);
+        assertEquals(2, names.stream().filter(n -> !n.endsWith("-r")).count(), "kept " + names);
+        assertTrue(names.stream().anyMatch(n -> n.endsWith("-r")), "kept " + names);
+    }
+
+    @Test
+    void revertRestoresOnlyTheFieldsTheEditorWrites(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(
+                file,
+                doc(
+                        "  { \"id\": 1, \"classname\": \"chair_a\", \"revision\": 1, \"xdim\": 1,"
+                                + " \"name\": \"Chair A\", \"description\": \"d\" }",
+                        ""));
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 10);
+        writer.write("chair_a", "Chair A edited", "d");
+        writer.writeStructure("chair_a", java.util.Map.of("xdim", "2"));
+        // Another tool bumps the revision afterwards.
+        Files.writeString(file, Files.readString(file).replace("\"revision\": 1", "\"revision\": 7"));
+
+        assertEquals(FurnidataWriter.RevertResult.REVERTED, writer.revertEntry("chair_a"));
+        JsonObject after = find(file, "chair_a");
+        assertEquals(1, after.get("xdim").getAsInt());
+        assertEquals("Chair A edited", after.get("name").getAsString());
+        assertEquals(7, after.get("revision").getAsInt(), "fields the editor does not write stay as they are");
+    }
+
+    @Test
+    void revertRefusesWhenTheBackupHasAnotherId(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(file, BASE);
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 10);
+        writer.write("chair_a", "Chair A edited", "d");
+        String renumbered = Files.readString(file).replace("\"id\": 1,", "\"id\": 901,");
+        Files.writeString(file, renumbered);
+
+        assertEquals(FurnidataWriter.RevertResult.ID_MISMATCH, writer.revertEntry("chair_a"));
+        assertEquals(renumbered, Files.readString(file));
+    }
+
+    @Test
+    void revertHonoursTheSectionAndIgnoresCommentedEntries(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("FurnitureData.jsonc");
+        Files.writeString(
+                file,
+                "{ \"roomitemtypes\": { \"furnitype\": [\n"
+                        + "  // { \"id\": 5, \"classname\": \"twin\", \"name\": \"commented\" },\n"
+                        + entry(5, "twin", "Twin floor") + "\n] },\n"
+                        + "  \"wallitemtypes\": { \"furnitype\": [\n" + entry(6, "twin", "Twin wall") + "\n] } }");
+        Files.copy(file, file.resolveSibling("FurnitureData.jsonc.bak.20200101-000000-000"));
+        String edited = Files.readString(file)
+                .replace("\"Twin floor\"", "\"Floor edited\"")
+                .replace("\"Twin wall\"", "\"Wall edited\"");
+        Files.writeString(file, edited);
+        FurnidataWriter writer = new FurnidataWriter(file, false, MAX, 10);
+
+        assertEquals(FurnidataWriter.RevertResult.REVERTED, writer.revertEntry("twin", FurnitureType.WALL, null));
+        String after = Files.readString(file);
+        assertTrue(after.contains("\"Twin wall\""), after);
+        assertTrue(after.contains("\"Floor edited\""), after);
+        assertTrue(after.contains("\"commented\""), "the comment stays as it was");
     }
 
     @Test
@@ -320,6 +459,30 @@ class FurnidataWriterRevertSafetyTest {
 
         assertTrue(writer.revertLastBackup());
         assertEquals(small, Files.readString(file));
+    }
+
+    @Test
+    void guardCountsRemovedClassnamesNotNetTotals() {
+        StringBuilder replaced = new StringBuilder();
+        for (int i = 1; i <= 200; i++) {
+            if (i > 1) replaced.append(",\n");
+            // 60 classnames swapped for new ones: the total stays 200
+            replaced.append(entry(i, i <= 60 ? "other_" + i : "furni_" + i, "x"));
+        }
+        assertTrue(FurnidataWriter.guardViolation(manyFloor(200), doc(replaced.toString(), ""), 50, 100.0) != null);
+    }
+
+    @Test
+    void guardCountsChangedIds() {
+        String renumbered = manyFloor(200).replace("\"id\": ", "\"id\": 9");
+        assertTrue(FurnidataWriter.guardViolation(manyFloor(200), renumbered, 50, 100.0) != null);
+        assertEquals(null, FurnidataWriter.guardViolation(manyFloor(200), manyFloor(200), 50, 1.0));
+    }
+
+    @Test
+    void guardRefusesAnUnparsableResultEvenOverAnUnparsableFile() {
+        assertTrue(FurnidataWriter.guardViolation("{ broken", "{ still broken", 50, 1.0) != null);
+        assertEquals(null, FurnidataWriter.guardViolation("{ broken", manyFloor(3), 50, 1.0));
     }
 
     @Test

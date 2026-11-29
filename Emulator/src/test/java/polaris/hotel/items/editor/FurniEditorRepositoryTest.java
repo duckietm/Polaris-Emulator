@@ -96,4 +96,25 @@ class FurniEditorRepositoryTest {
                 () -> assertEquals(2, result.referenceCount()));
         verify(connection, never()).prepareStatement("DELETE FROM items_base WHERE id = ?");
     }
+
+    @Test
+    void lastCreateIsTheNewestCreateAuditRowForTheClassname() throws Exception {
+        DataSource dataSource = mock(DataSource.class);
+        Connection connection = mock(Connection.class);
+        PreparedStatement statement = mock(PreparedStatement.class);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(
+                        "SELECT MAX(timestamp) FROM furnidata_edit_log WHERE classname = ? AND action = 'create'"))
+                .thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(resultSet);
+        when(resultSet.next()).thenReturn(true);
+        when(resultSet.getLong(1)).thenReturn(1_764_400_000L);
+        when(resultSet.wasNull()).thenReturn(false, true);
+
+        FurniEditorRepository repository = new FurniEditorRepository(dataSource);
+        assertEquals(1_764_400_000L, repository.lastCreateTimestamp("new_chair").orElseThrow());
+        verify(statement).setString(1, "new_chair");
+        assertEquals(java.util.OptionalLong.empty(), repository.lastCreateTimestamp("never_created"));
+    }
 }

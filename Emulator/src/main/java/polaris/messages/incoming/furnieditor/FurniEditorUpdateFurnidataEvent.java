@@ -195,6 +195,10 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
                     "FurniEditorUpdateFurnidataEvent: refused furnidata write for '{}': {}", classname, e.getMessage());
             this.client.sendResponse(new FurniEditorResultComposer(false, e.getMessage()));
             return;
+        } catch (java.io.IOException e) {
+            LOGGER.error("FurniEditorUpdateFurnidataEvent: furnidata write for '{}' failed", classname, e);
+            this.client.sendResponse(new FurniEditorResultComposer(false, "Write failed"));
+            return;
         } finally {
             FurnidataLock.LOCK.unlock();
         }

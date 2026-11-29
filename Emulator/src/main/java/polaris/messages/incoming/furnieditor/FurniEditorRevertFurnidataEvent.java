@@ -5,10 +5,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.core.ConfigurationManager;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.FurnidataEntry;
 import polaris.hotel.items.FurnidataLock;
 import polaris.hotel.items.FurnidataWriter;
 import polaris.hotel.items.FurnitureTextProvider;
+import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.Item;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
@@ -58,7 +61,8 @@ public class FurniEditorRevertFurnidataEvent extends MessageHandler {
         }
 
         // 4. Verify provider is configured
-        FurnitureTextProvider provider = Emulator.getGameEnvironment().getFurnitureTextProvider();
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        FurnitureTextProvider provider = environment.getFurnitureTextProvider();
 
         if (provider == null || provider.getSource() == null) {
             this.client.sendResponse(new FurniEditorResultComposer(false, "Furnidata source not configured"));
@@ -82,10 +86,17 @@ public class FurniEditorRevertFurnidataEvent extends MessageHandler {
         FurnidataLock.LOCK.lock();
         try {
             FurnidataWriter writer = FurniEditorWriters.forProvider(provider, config);
-            result = writer.revertEntry(classname);
+            Item item = environment.getItemManager().getItem(itemId);
+            FurnitureType type = item == null ? null : item.getType();
+            result = writer.revertEntry(classname, type, FurnidataAuditLog.createLog());
             if (result == FurnidataWriter.RevertResult.NOT_FOUND) {
                 this.client.sendResponse(
                         new FurniEditorResultComposer(false, "No furnidata entry or backup for this furni"));
+                return;
+            }
+            if (result == FurnidataWriter.RevertResult.ID_MISMATCH) {
+                this.client.sendResponse(new FurniEditorResultComposer(
+                        false, "The backup holds this furni under another id: revert refused"));
                 return;
             }
             if (result == FurnidataWriter.RevertResult.NOTHING_TO_REVERT) {
@@ -111,6 +122,10 @@ public class FurniEditorRevertFurnidataEvent extends MessageHandler {
                     itemId,
                     e.getMessage());
             this.client.sendResponse(new FurniEditorResultComposer(false, e.getMessage()));
+            return;
+        } catch (java.io.IOException e) {
+            LOGGER.error("FurniEditorRevertFurnidataEvent: revert of '{}' (item {}) failed", classname, itemId, e);
+            this.client.sendResponse(new FurniEditorResultComposer(false, "Write failed"));
             return;
         } finally {
             FurnidataLock.LOCK.unlock();

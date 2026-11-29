@@ -67,6 +67,14 @@ class MigrationRunnerIT {
             assertTrue(tableExists(ds, "wheel_prizes"), "current wheel schema must exist");
             assertTrue(tableExists(ds, "users_earnings_claims"), "current earnings schema must exist");
             assertTrue(tableExists(ds, "furnidata_edit_log"), "current furnidata audit schema must exist");
+            // The chain creates the old ('edit','revert') enum first; the furni editor also logs 'create'.
+            assertEquals("enum('edit','revert','create')", stringValue(ds, """
+                            SELECT COLUMN_TYPE
+                            FROM information_schema.COLUMNS
+                            WHERE TABLE_SCHEMA = DATABASE()
+                              AND TABLE_NAME = 'furnidata_edit_log'
+                              AND COLUMN_NAME = 'action'
+                            """));
             assertTrue(tableExists(ds, "messenger_messages"), "dev messenger history schema must exist");
             assertTrue(tableExists(ds, "logs_economy"), "dev economy audit schema must exist");
             assertTrue(tableExists(ds, "logs_soundboard"), "soundboard management audit schema must exist");

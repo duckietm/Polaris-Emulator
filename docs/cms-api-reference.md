@@ -126,6 +126,7 @@ Always exactly two fields:
 | `2`      | `USER_NOT_FOUND`  | Target user does not exist. |
 | `3`      | `ROOM_NOT_FOUND`  | Target room does not exist. |
 | `4`      | `SYSTEM_ERROR`    | Internal error while handling (e.g. SQL failure). |
+| `5`      | `INSUFFICIENT_FUNDS` | `takecredits` / `takepoints` only: the balance does not cover the amount, `message: "insufficient funds"`. Nothing was changed. |
 
 Transport-level errors reuse the same envelope: `rate limited`, `payload too
 large`, `invalid request`, `unknown command`, `command failed`.
@@ -137,7 +138,7 @@ message for the alphabetically-first field path is returned.
 ## Global limits
 
 - **Payload size:** capped at `rcon.max_payload_bytes` (default 65536).
-- **Currency ceiling:** `givecredits`, `givepixels`, `givepoints` amounts are
+- **Currency ceiling:** `givecredits`, `givepixels`, `givepoints`, `takecredits`, `takepoints` amounts are
   additionally capped at `rcon.grant.max_amount` (default 1,000,000). Exceeding it
   returns `"<field> exceeds rcon grant ceiling"`.
 
@@ -172,6 +173,40 @@ and return `message: "offline"`. `USER_NOT_FOUND` if the user does not exist.
 | `int user_id` * | > 0 |
 | `int points` * | > 0, ≤ grant ceiling |
 | `int type` | ≥ 0 — currency/points type id (default 0) |
+
+#### `takecredits` — remove credits
+| Field | Constraint |
+| ----- | ---------- |
+| `int user_id` * | > 0 |
+| `int credits` * | > 0, ≤ grant ceiling |
+
+Removes credits from an online or offline user, or refuses and changes nothing.
+The economy ledger locks the balance row, checks it covers the amount and writes
+the balance and its `logs_economy` line (operation `rcon_credit_take`, reason
+`rcon.takecredits`, operation id `rcon:takecredits:<user>:<uuid>`) in one
+transaction, so a take is atomic and never goes below zero. An online user's
+wallet is debited under the same wallet lock as hotel purchases and they receive
+their new balance; `UserCreditsEvent` fires first (a plugin that cancels or
+changes it refuses the take, `STATUS_ERROR` `"cancelled by a plugin"`).
+
+| Answer | Meaning |
+| ------ | ------- |
+| `0` `""` / `0` `"offline"` | Taken (online / offline). |
+| `5` `"insufficient funds"` | The balance does not cover the amount; nothing changed. |
+| `2` `"user not found"` | No such user. |
+| `1` `"invalid user"` / `"invalid credits"` / `"credits exceeds rcon grant ceiling"` | Refused payload. |
+| `4` `"economy ledger failed"` | Database failure; the transaction was rolled back. |
+
+#### `takepoints` — remove a seasonal/points currency
+| Field | Constraint |
+| ----- | ---------- |
+| `int user_id` * | > 0 |
+| `int points` * | > 0, ≤ grant ceiling |
+| `int type` | ≥ 0 — currency/points type id (default 0) |
+
+As `takecredits`, for `users_currency` (`UserPointsEvent`, operation
+`rcon_currency_take`, reason `rcon.takepoints`, operation id
+`rcon:takepoints:<user>:<type>:<uuid>`); refusals name `points`.
 
 #### `sendgift` — deliver a catalog item as a gift
 | Field | Constraint |

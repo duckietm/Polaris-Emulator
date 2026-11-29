@@ -41,12 +41,15 @@ public class RedeemItemEvent extends MessageHandler {
         }
 
         String name = item.getBaseItem().getName();
-        return CreditFurni.isRedeemableCreditName(name) || name.startsWith("DF_") || name.startsWith("PF_");
+        return CreditFurni.isRedeemableCreditName(name)
+                || name.startsWith("DF_")
+                || name.startsWith("PF_")
+                || CreditFurni.namedCurrency(name) != null;
     }
 
     /**
      * What the furni's name is worth: CF_/CFC_<credits>, PF_<pixels>, DF_<points type>_<points> or
-     * CF_diamond_<diamonds>. Null when the number in the name cannot be read; an amount of 0 when the name is none of
+     * CF_diamond_<diamonds>, or a currency named by a word of any other name (CreditFurni.namedCurrency). Null when the number in the name cannot be read; an amount of 0 when the name is none of
      * these.
      */
     private FurnitureRedeemedEvent redeemEvent(UserItem item) {
@@ -109,6 +112,11 @@ public class RedeemItemEvent extends MessageHandler {
             }
 
             return new FurnitureRedeemedEvent(item, this.client.getUser(), points, FurnitureRedeemedEvent.DIAMONDS);
+        }
+
+        CreditFurni.Redeem named = CreditFurni.namedCurrency(name);
+        if (named != null) {
+            return new FurnitureRedeemedEvent(item, this.client.getUser(), named.amount(), named.currency());
         }
 
         return new FurnitureRedeemedEvent(item, this.client.getUser(), 0, FurnitureRedeemedEvent.CREDITS);

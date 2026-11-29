@@ -35,7 +35,8 @@
     "error": 1,
     "habboNotFound": 2,
     "roomNotFound": 3,
-    "systemError": 4
+    "systemError": 4,
+    "insufficientFunds": 5
   },
   "httpStatusMapping": {
     "unknownCommand": 404,
@@ -44,6 +45,7 @@
     "habboNotFound": 404,
     "roomNotFound": 404,
     "systemError": 500,
+    "insufficientFunds": 400,
     "unauthorized": 401,
     "replay": 409,
     "forbidden": 403,
@@ -59,6 +61,8 @@
     "givecredits",
     "givepixels",
     "givepoints",
+    "takecredits",
+    "takepoints",
     "hotelalert",
     "sendgift",
     "sendroombundle",

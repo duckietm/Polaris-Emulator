@@ -20,6 +20,9 @@ public abstract class RCONMessage<T> {
 
     public static final int SYSTEM_ERROR = 4;
 
+    /** A take ({@code takecredits} / {@code takepoints}) refused because the balance does not cover it. */
+    public static final int INSUFFICIENT_FUNDS = 5;
+
     public final Class<T> type;
     public int status = STATUS_OK;
     public String message = "";

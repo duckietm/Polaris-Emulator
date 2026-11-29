@@ -85,8 +85,15 @@ public final class EconomyLedger {
         return new EconomyMutationResult(balanceBefore, balanceAfter, true);
     }
 
+    /**
+     * The balance after {@code delta}, or a refusal: {@link EconomyInsufficientFundsException} when a debit would
+     * take the balance below zero, {@link IllegalArgumentException} for any other invalid balance.
+     */
     public static int checkedBalance(int balanceBefore, int delta) {
         long balanceAfter = (long) balanceBefore + delta;
+        if (delta < 0 && balanceAfter < 0) {
+            throw new EconomyInsufficientFundsException("economy mutation would produce an invalid balance");
+        }
         if (balanceBefore < 0 || balanceAfter < 0 || balanceAfter > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("economy mutation would produce an invalid balance");
         }

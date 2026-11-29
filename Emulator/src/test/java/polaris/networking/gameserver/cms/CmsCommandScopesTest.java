@@ -52,4 +52,13 @@ class CmsCommandScopesTest {
         assertEquals("moderation", CmsCommandScopes.groupFor("executecommand"));
         assertEquals("cache", CmsCommandScopes.groupFor("updatecatalog"));
     }
+
+    @Test
+    void takeCommandsAreEconomyCommandsLikeTheGiveCommands() {
+        assertEquals("economy", CmsCommandScopes.groupFor("takecredits"));
+        assertEquals("economy", CmsCommandScopes.groupFor("take_points"));
+        assertTrue(CmsCommandScopes.isAllowed(Set.of("economy:*"), "takecredits"));
+        assertTrue(CmsCommandScopes.isAllowed(Set.of("economy:takepoints"), "takepoints"));
+        assertFalse(CmsCommandScopes.isAllowed(Set.of("economy:givecredits"), "takecredits"));
+    }
 }

@@ -53,6 +53,8 @@ import polaris.messages.rcon.StalkUser;
 import polaris.messages.rcon.StressStart;
 import polaris.messages.rcon.StressStatus;
 import polaris.messages.rcon.StressStop;
+import polaris.messages.rcon.TakeCredits;
+import polaris.messages.rcon.TakePoints;
 import polaris.messages.rcon.TalkUser;
 import polaris.messages.rcon.UnbanUser;
 import polaris.messages.rcon.UpdateCatalog;
@@ -105,6 +107,8 @@ public class RCONServer extends Server {
         this.addRCONMessage("givecredits", GiveCredits.class);
         this.addRCONMessage("givepixels", GivePixels.class);
         this.addRCONMessage("givepoints", GivePoints.class);
+        this.addRCONMessage("takecredits", TakeCredits.class);
+        this.addRCONMessage("takepoints", TakePoints.class);
         this.addRCONMessage("hotelalert", HotelAlert.class);
         this.addRCONMessage("sendgift", SendGift.class);
         this.addRCONMessage("sendroombundle", SendRoomBundle.class);

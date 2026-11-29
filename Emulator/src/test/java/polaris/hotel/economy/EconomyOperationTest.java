@@ -1,6 +1,7 @@
 package polaris.hotel.economy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -50,6 +51,21 @@ class EconomyOperationTest {
         assertEquals(125, EconomyLedger.checkedBalance(100, 25));
         assertThrows(IllegalArgumentException.class, () -> EconomyLedger.checkedBalance(10, -11));
         assertThrows(IllegalArgumentException.class, () -> EconomyLedger.checkedBalance(Integer.MAX_VALUE, 1));
+    }
+
+    @Test
+    void anOverdraftIsReportedAsInsufficientFundsAndOtherRefusalsAreNot() {
+        assertThrows(EconomyInsufficientFundsException.class, () -> EconomyLedger.checkedBalance(10, -11));
+        assertThrows(EconomyInsufficientFundsException.class, () -> EconomyLedger.checkedBalance(0, -1));
+        assertThrows(EconomyInsufficientFundsException.class, () -> EconomyLedger.checkedBalance(-5, -1));
+        assertEquals(0, EconomyLedger.checkedBalance(10, -10));
+
+        IllegalArgumentException overflow =
+                assertThrows(IllegalArgumentException.class, () -> EconomyLedger.checkedBalance(Integer.MAX_VALUE, 1));
+        assertFalse(overflow instanceof EconomyInsufficientFundsException);
+        IllegalArgumentException corrupt =
+                assertThrows(IllegalArgumentException.class, () -> EconomyLedger.checkedBalance(-5, 1));
+        assertFalse(corrupt instanceof EconomyInsufficientFundsException);
     }
 
     @Test

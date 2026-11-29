@@ -42,6 +42,19 @@ class ReleasePipelineContractTest {
     }
 
     @Test
+    void shadedJarKeepsMultiReleaseClasses() throws Exception {
+        String pom = Files.readString(Path.of("pom.xml"));
+        String shade = pom.substring(pom.indexOf("<artifactId>maven-shade-plugin</artifactId>"));
+        String manifest =
+                shade.substring(shade.indexOf("ManifestResourceTransformer"), shade.indexOf("</manifestEntries>"));
+
+        // Hibernate Validator 9.2+ (hibernate-accessor) keeps its Java 24+ classes under META-INF/versions; without
+        // this
+        // entry the merged jar falls back to classes that need a missing backport library and RCON validation crashes.
+        assertTrue(manifest.contains("<Multi-Release>true</Multi-Release>"));
+    }
+
+    @Test
     void releaseArtifactsIncludeIntegrityMetadata() throws Exception {
         String workflow = Files.readString(RELEASE_WORKFLOW);
         String pom = Files.readString(Path.of("pom.xml"));

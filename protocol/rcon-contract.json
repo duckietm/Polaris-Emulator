@@ -12,7 +12,8 @@
   "statuses": {
     "ok": 0,
     "error": 1,
-    "systemError": 2
+    "systemError": 2,
+    "insufficientFunds": 5
   },
   "stressCommands": {
     "enabledBy": "stress.enabled",
@@ -55,6 +56,8 @@
     "givecredits",
     "givepixels",
     "givepoints",
+    "takecredits",
+    "takepoints",
     "hotelalert",
     "sendgift",
     "sendroombundle",

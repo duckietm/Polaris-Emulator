@@ -224,6 +224,11 @@
                                         <Implementation-Title>${project.name}</Implementation-Title>
                                         <Implementation-Version>${project.version}</Implementation-Version>
                                         <Java-Version>${maven.compiler.release}</Java-Version>
+                                        <!-- Libraries such as hibernate-accessor (Hibernate Validator 9.2+) ship their Java 24+
+                                             classes under META-INF/versions; without this flag the merged jar only offers their base
+                                             classes, which need a backport library that is not on the class path, and RCON fails
+                                             with NoClassDefFoundError: io/smallrye/classfile/ClassFileElement. -->
+                                        <Multi-Release>true</Multi-Release>
                                     </manifestEntries>
                                 </transformer>
                             </transformers>

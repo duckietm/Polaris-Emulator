@@ -30,8 +30,11 @@ public class ClothingValidationManager {
     /** figuredata defines around a dozen set types; this only has to be an upper bound. */
     private static final int MAX_FIGURE_PARTS = 24;
 
-    /** One part: a two-letter set type and its colour/model numbers, e.g. {@code hr-115-42}. */
-    private static final Pattern FIGURE_PART = Pattern.compile("^[a-zA-Z]{2}(-\\d{1,6}){1,5}$");
+    /**
+     * One part: a two-letter set type and its colour/model numbers, e.g. {@code hr-115-42}. Custom
+     * figuredata numbers sets past 999999, so up to nine digits are allowed: always within an int.
+     */
+    private static final Pattern FIGURE_PART = Pattern.compile("^[a-zA-Z]{2}(-\\d{1,9}){1,5}$");
 
     /**
      * Whether a figure string is shaped like a figure at all — checked for every incoming look,

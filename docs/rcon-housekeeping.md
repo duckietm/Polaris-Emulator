@@ -82,10 +82,10 @@ fields left out are `null` (treated as empty unless stated otherwise).
 | Field | Type | Used by |
 | ----- | ---- | ------- |
 | `action` | string | all (required) |
-| `user_id` | int | `user.*` |
+| `user_id` | int | `user.*`, `ticket.pick` (the moderator; 0 the system operator) |
 | `room_id` | int | `room.*` |
 | `ban_id` | int | `ban.revoke` |
-| `ticket_id` | int | `ticket.close`, `ticket.reply` |
+| `ticket_id` | int | `ticket.close`, `ticket.reply`, `ticket.pick`, `ticket.release` |
 | `note_id` | int | `user.note.delete` |
 | `owner_id` | int | `room.transfer` |
 | `rank` | int | `user.set_rank`, `hotel.permission.set` |
@@ -124,7 +124,7 @@ fields left out are `null` (treated as empty unless stated otherwise).
 | every other key or sentence | 1 |
 
 - Unknown action: status 1, message
-  `Unknown action. Use one of: user.kick, user.trade_lock, user.reset_password, user.set_rank, user.grant_item, user.set_hc, user.note.add, user.note.delete, room.open, room.close, room.settings, room.mute, room.kick_all, room.transfer, room.delete, hotel.alert, hotel.maintenance, hotel.maintenance.status, hotel.lockdown, hotel.lockdown.status, hotel.wordfilter.add, hotel.wordfilter.remove, hotel.permission.set, hotel.reload, hotel.dashboard, ban.revoke, ticket.list, ticket.close, ticket.reply`
+  `Unknown action. Use one of: user.kick, user.trade_lock, user.reset_password, user.set_rank, user.grant_item, user.set_hc, user.note.add, user.note.delete, room.open, room.close, room.settings, room.mute, room.kick_all, room.transfer, room.delete, hotel.alert, hotel.maintenance, hotel.maintenance.status, hotel.lockdown, hotel.lockdown.status, hotel.wordfilter.add, hotel.wordfilter.remove, hotel.permission.set, hotel.reload, hotel.dashboard, ban.revoke, ticket.list, ticket.close, ticket.reply, ticket.pick, ticket.release`
 - `action` missing or blank: status 1, message `action is required`.
 - An action that throws: status 4, message `The action failed: <ExceptionClass>`.
 
@@ -433,6 +433,29 @@ issue response alert, as a moderator holding the ticket sends). The reporter mus
 be online. With `close: true` the ticket is then closed as `resolved`. Errors:
 `invalid_input`, `ticket_not_found`, `user_offline`. Audit `ticket.reply`
 (`ticket=<id> closed=<bool> length=<n>`).
+
+#### `ticket.pick`
+
+| Field | Rule |
+| ----- | ---- |
+| `ticket_id` | an open or picked ticket |
+| `user_id` | the moderator taking it (a hotel account, online or not); `0` for the system operator |
+
+The moderator takes the ticket, as the mod tool's pick does: the moderators' lists
+show it held by them. A CMS's staff member is a hotel account, so a ticket taken
+in the CMS shows in game under their name. Errors: `ticket_not_found`,
+`user_not_found` (no account with that id). Audit `ticket.pick`
+(`ticket=<id> moderator=<user_id>`).
+
+#### `ticket.release`
+
+| Field | Rule |
+| ----- | ---- |
+| `ticket_id` | an open or picked ticket |
+
+The ticket goes back to the queue, as the mod tool's release does: no moderator,
+state `open`, saved. Errors: `ticket_not_found`. Audit `ticket.release`
+(`ticket=<id>`).
 
 ---
 

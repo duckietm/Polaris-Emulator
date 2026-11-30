@@ -93,6 +93,8 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
     static final String TICKET_LIST = "ticket.list";
     static final String TICKET_CLOSE = "ticket.close";
     static final String TICKET_REPLY = "ticket.reply";
+    static final String TICKET_PICK = "ticket.pick";
+    static final String TICKET_RELEASE = "ticket.release";
 
     /** hotel.maintenance's "now": a start with no countdown. */
     static final String MAINTENANCE_NOW = "now";
@@ -232,6 +234,8 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
         this.actions.put(TICKET_LIST, json -> HousekeepingResult.ok(0, this.ticketList()));
         this.actions.put(TICKET_CLOSE, this::ticketClose);
         this.actions.put(TICKET_REPLY, this::ticketReply);
+        this.actions.put(TICKET_PICK, this::ticketPick);
+        this.actions.put(TICKET_RELEASE, this::ticketRelease);
     }
 
     /** The rank-of-operator guard the system operator always passes. */
@@ -452,6 +456,66 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
             case USELESS -> modTools.closeTicketAsUseless(issue, reporter);
             case ABUSIVE -> modTools.closeTicketAsAbusive(issue, reporter);
             default -> modTools.closeTicketAsHandled(issue, reporter);
+        }
+    }
+
+    /**
+     * A moderator takes a ticket, as the mod tool's "pick" does: the moderators' lists show it held by
+     * them. {@code user_id} is the moderator (a CMS's staff member is a hotel account); 0 is the system
+     * operator.
+     */
+    private HousekeepingResult ticketPick(JSON json) {
+        ModToolIssue issue = this.openTicket(json.ticket_id);
+
+        if (issue == null) {
+            return HousekeepingResult.fail(TICKET_NOT_FOUND);
+        }
+
+        int moderatorId = Math.max(0, json.user_id);
+        String moderatorName = moderatorId == 0 ? HousekeepingOperator.SYSTEM_NAME : this.username(moderatorId);
+
+        if (moderatorName.isEmpty()) {
+            return HousekeepingResult.fail("housekeeping.error.user_not_found");
+        }
+
+        this.environment.get().getModToolManager().pickTicket(issue, moderatorId, moderatorName);
+        audit(TICKET_PICK, issue, "ticket=" + issue.id + " moderator=" + moderatorId);
+        return HousekeepingResult.ok(issue.id);
+    }
+
+    /** A held ticket goes back to the queue, as the mod tool's "release" does. */
+    private HousekeepingResult ticketRelease(JSON json) {
+        ModToolIssue issue = this.openTicket(json.ticket_id);
+
+        if (issue == null) {
+            return HousekeepingResult.fail(TICKET_NOT_FOUND);
+        }
+
+        issue.modId = 0;
+        issue.modName = "";
+        issue.state = ModToolTicketState.OPEN;
+
+        ModToolManager modTools = this.environment.get().getModToolManager();
+        modTools.updateTicketToMods(issue);
+        issue.updateInDatabase();
+        audit(TICKET_RELEASE, issue, "ticket=" + issue.id);
+        return HousekeepingResult.ok(issue.id);
+    }
+
+    /** An account's name: from the player online, else the database; "" when there is none. */
+    private String username(int userId) {
+        User online = this.environment.get().getUserManager().getUser(userId);
+
+        if (online != null) {
+            return text(online.getUserInfo().getUsername());
+        }
+
+        try {
+            return SqlQueries.queryOne(
+                            "SELECT username FROM users WHERE id = ? LIMIT 1", set -> set.getString("username"), userId)
+                    .orElse("");
+        } catch (SqlQueries.DataAccessException e) {
+            return "";
         }
     }
 

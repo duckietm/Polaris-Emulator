@@ -105,6 +105,9 @@ public class RedeemCommand extends Command {
                 }
             } else if (name.startsWith("CF_diamond_")) {
                 add(redeemables, item, FurnitureRedeemedEvent.DIAMONDS, parsePositiveRedeemValue(name, 2));
+            } else {
+                CreditFurni.Redeem named = CreditFurni.namedCurrency(name);
+                if (named != null) add(redeemables, item, named.currency(), named.amount());
             }
         }
 

@@ -36,6 +36,12 @@ game.port=3000
 rcon.host=127.0.0.1
 rcon.port=3001
 rcon.allowed=127.0.0.1;127.0.0.2
+# Shared secret: when set, every RCON request must carry it, so only your CMS (with the same value as
+# RCON_SECRET in its .env) can run commands, not any other program on an allowed machine. Use a long random
+# value (e.g. openssl rand -hex 32). Empty = no secret (the emulator warns at startup).
+rcon.secret=
+# RCON commands this hotel never uses, refused even with the secret (; separated), e.g. executecommand;setrank
+rcon.disabled_commands=
 
 # CMS HTTP API. Secure replacement for RCON, served on the game server port
 # (same paths as the other /api/* endpoints). Runs side by side with RCON so the

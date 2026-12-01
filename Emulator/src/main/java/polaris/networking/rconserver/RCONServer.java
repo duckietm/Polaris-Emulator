@@ -17,6 +17,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
 import polaris.messages.command.CommandRegistry;
 import polaris.messages.rcon.AlertUser;
 import polaris.messages.rcon.BanUser;
@@ -82,18 +83,18 @@ public class RCONServer extends Server {
 
     public RCONServer(String host, int port, boolean stressEnabled) throws Exception {
         super("RCON Server", host, port, 1, 2);
+        ConfigurationManager config = Emulator.getConfig();
 
         this.registry = new CommandRegistry();
 
         this.gsonBuilder = new GsonBuilder();
         this.gsonBuilder.registerTypeAdapter(RCONMessage.class, new RCONMessage.RCONMessageSerializer());
-        this.rateLimitEnabled = Emulator.getConfig().getBoolean("rcon.rate_limit.enabled", true);
+        this.rateLimitEnabled = config.getBoolean("rcon.rate_limit.enabled", true);
         RateLimiterConfig rateLimiterConfig = RateLimiterConfig.custom()
-                .limitForPeriod(Math.max(1, Emulator.getConfig().getInt("rcon.rate_limit.limit_for_period", 60)))
-                .limitRefreshPeriod(Duration.ofMillis(
-                        Math.max(100, Emulator.getConfig().getInt("rcon.rate_limit.refresh_period_ms", 1000))))
-                .timeoutDuration(
-                        Duration.ofMillis(Math.max(0, Emulator.getConfig().getInt("rcon.rate_limit.timeout_ms", 0))))
+                .limitForPeriod(Math.max(1, config.getInt("rcon.rate_limit.limit_for_period", 60)))
+                .limitRefreshPeriod(
+                        Duration.ofMillis(Math.max(100, config.getInt("rcon.rate_limit.refresh_period_ms", 1000))))
+                .timeoutDuration(Duration.ofMillis(Math.max(0, config.getInt("rcon.rate_limit.timeout_ms", 0))))
                 .build();
         this.rateLimiters = Caffeine.newBuilder()
                 .maximumSize(512)
@@ -150,7 +151,20 @@ public class RCONServer extends Server {
 
         Collections.addAll(
                 this.allowedAdresses,
-                Emulator.getConfig().getValue("rcon.allowed", "127.0.0.1").split(";"));
+                config.getValue("rcon.allowed", "127.0.0.1").split(";"));
+
+        String secret = config.getValue("rcon.secret", "");
+        if (!RconSecret.isConfigured(secret)) {
+            LOGGER.warn(
+                    "RCON has no rcon.secret: any program that reaches port {} from {} can run every RCON"
+                            + " command. Set rcon.secret here and the same value as RCON_SECRET in the CMS.",
+                    port,
+                    this.allowedAdresses);
+        } else if (secret.trim().length() < RconSecret.RECOMMENDED_MIN_LENGTH) {
+            LOGGER.warn(
+                    "rcon.secret is shorter than {} characters; use a long random value",
+                    RconSecret.RECOMMENDED_MIN_LENGTH);
+        }
     }
 
     @Override
@@ -177,6 +191,12 @@ public class RCONServer extends Server {
             return RconResponse.error(RCONMessage.STATUS_ERROR, "rate limited").toJson(this.gsonBuilder.create());
         }
 
+        if (isDisabled(key, Emulator.getConfig().getValue("rcon.disabled_commands", ""))) {
+            LOGGER.warn("RCON command {} from {} refused: listed in rcon.disabled_commands", key, remoteAddress(ctx));
+            return RconResponse.error(RCONMessage.STATUS_ERROR, "command disabled")
+                    .toJson(this.gsonBuilder.create());
+        }
+
         // Command lookup, payload parsing, validation and handling are transport-neutral
         // and shared with the CMS HTTP API through CommandRegistry. The {status, message}
         // envelope it produces is byte-identical to the legacy RCON response.
@@ -194,6 +214,21 @@ public class RCONServer extends Server {
      */
     public CommandRegistry getRegistry() {
         return this.registry;
+    }
+
+    /** Whether a command is switched off by {@code rcon.disabled_commands} (a ; or , separated list of keys). */
+    static boolean isDisabled(String key, String disabledCommands) {
+        if (key == null || disabledCommands == null || disabledCommands.isBlank()) {
+            return false;
+        }
+
+        for (String entry : disabledCommands.split("[;,]")) {
+            if (entry.trim().equalsIgnoreCase(key.trim())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private boolean acquirePermit(ChannelHandlerContext ctx) {

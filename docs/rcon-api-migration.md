@@ -12,11 +12,13 @@ catalog reloads, …) by opening a TCP socket to the emulator's **RCON** listene
 and sending `{"key": "...", "data": {...}}`. This has worked for ~15 years, but
 RCON has structural limits as a control plane:
 
-- **Authentication is network-only.** The sole gate is an IP allow-list
-  (`rcon.allowed`). Anything that can reach the port from an allowed address is
-  fully trusted. There is no per-caller identity, no secret, and no way to scope
-  what a given caller may do.
-- **Off-box use is unsafe.** Because there is no request-level secret, running the
+- **Authentication is coarse.** The gate is an IP allow-list (`rcon.allowed`)
+  plus, when `rcon.secret` (`RCON_SECRET`) is set, one shared secret that every
+  request must carry as `"secret"` (compared in constant time; refused requests
+  answer `unauthorized` and are logged). There is still no per-caller identity
+  and no way to scope what a caller may do beyond switching whole commands off
+  with `rcon.disabled_commands`.
+- **Off-box use is unsafe.** The secret travels in plain text, so running the
   CMS on a different server means trusting the network path completely.
 - **No audit trail or per-caller limits.** Rate limiting is per remote address
   only, and there is no record of who issued which command.

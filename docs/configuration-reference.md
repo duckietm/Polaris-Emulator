@@ -75,8 +75,10 @@ Unknown keys remain allowed for plugins. Database-backed hotel settings are docu
 | `persistence.executor.threads` | integer | `0` | `PERSISTENCE_EXECUTOR_THREADS` | yes | no | Dedicated persistence executor override; zero uses the selected operational profile. |
 | `polaris.events.honor_priority` | boolean | `false` | — | no | yes | Enables priority-ordered, cancellation-aware plugin event dispatch. |
 | `rcon.allowed` | string | `` | `RCON_ALLOWED` | yes | no | RCON listener setting. |
+| `rcon.disabled_commands` | string | `` | — | no | no | RCON command keys (; separated) the listener refuses, e.g. executecommand;setrank. |
 | `rcon.host` | string | `` | `RCON_HOST` | yes | no | RCON listener setting. |
 | `rcon.port` | integer | `0` | `RCON_PORT` | yes | no | RCON listener setting. |
+| `rcon.secret` | string | `` | `RCON_SECRET` | no | no | RCON shared secret; when set, every RCON request must carry it as "secret" (CMS: RCON_SECRET). |
 | `runtime.operational.profile` | string | `custom` | `RUNTIME_OPERATIONAL_PROFILE` | yes | no | Operational sizing preset: custom, small, medium, or large. |
 | `runtime.resilience.circuit.failure_percent` | integer | `50` | — | yes | no | Polaris startup setting. |
 | `runtime.resilience.circuit.half_open_calls` | integer | `3` | — | yes | no | Polaris startup setting. |

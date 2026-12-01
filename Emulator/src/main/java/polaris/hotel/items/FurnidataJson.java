@@ -40,6 +40,15 @@ public final class FurnidataJson {
 
     public static String stripJsonc(String content) {
         if (content == null || content.isEmpty()) return content;
+        return withoutTrailingCommas(maskComments(content));
+    }
+
+    /**
+     * Replace every JSONC comment with spaces (line breaks kept), so the result has the same
+     * length and offsets as {@code content}. Strings are left intact.
+     */
+    public static String maskComments(String content) {
+        if (content == null || content.isEmpty()) return content;
 
         StringBuilder withoutComments = new StringBuilder(content.length());
         boolean inString = false;
@@ -106,10 +115,13 @@ public final class FurnidataJson {
             withoutComments.append(current);
         }
 
-        String stripped = withoutComments.toString();
+        return withoutComments.toString();
+    }
+
+    private static String withoutTrailingCommas(String stripped) {
         StringBuilder withoutTrailingCommas = new StringBuilder(stripped.length());
-        inString = false;
-        escaped = false;
+        boolean inString = false;
+        boolean escaped = false;
 
         for (int index = 0; index < stripped.length(); index++) {
             char current = stripped.charAt(index);

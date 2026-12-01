@@ -22,6 +22,13 @@ class FigureStructureTest {
     }
 
     @Test
+    void acceptsSetIdsOfUpToNineDigits() {
+        // Custom figuredata (e.g. merged retro packs) numbers sets past 999999; refusing them saved the look
+        // in the editor but never let the user wear it. Nine digits always fit an int.
+        assertTrue(ClothingValidationManager.isStructurallyValidFigure("hd-180-1.ch-3000123-66.cc-123456789-1408"));
+    }
+
+    @Test
     void rejectsAFigureThatWouldNotFitTheColumn() {
         StringBuilder tooLong = new StringBuilder("hd-180-1");
         while (tooLong.length() <= ClothingValidationManager.MAX_FIGURE_LENGTH) {
@@ -48,6 +55,6 @@ class FigureStructureTest {
         assertFalse(ClothingValidationManager.isStructurallyValidFigure("hdx-180-1"));
         assertFalse(ClothingValidationManager.isStructurallyValidFigure("hd-180-1.<script>"));
         assertFalse(ClothingValidationManager.isStructurallyValidFigure("hd-180-1\nhd-180-1"));
-        assertFalse(ClothingValidationManager.isStructurallyValidFigure("hd-99999999-1"));
+        assertFalse(ClothingValidationManager.isStructurallyValidFigure("hd-2147483648-1"));
     }
 }

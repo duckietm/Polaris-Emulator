@@ -198,6 +198,8 @@ class RoomItemInputGuardContractTest {
     void footballGateLooksAreValidatedAsFigures() throws Exception {
         assertTrue(RoomItemInputGuard.isValidFigure("ch-3109-92-1408.lg-3116-82-1408.sh-3115-1408-1408"));
         assertTrue(RoomItemInputGuard.isValidFigure("ch-3112-1408-1408"));
+        assertTrue(RoomItemInputGuard.isValidFigure("ch-3000123-1408-1408")); // custom set ids past six digits
+        assertFalse(RoomItemInputGuard.isValidFigure("ch-2147483648-1408")); // would overflow an int
         assertFalse(RoomItemInputGuard.isValidFigure(null));
         assertFalse(RoomItemInputGuard.isValidFigure(""));
         assertFalse(RoomItemInputGuard.isValidFigure("ch-3109;lg-3116")); // extradata separator
@@ -205,7 +207,7 @@ class RoomItemInputGuardContractTest {
         assertFalse(RoomItemInputGuard.isValidFigure("ch-3109 lg-3116")); // whitespace
         assertFalse(RoomItemInputGuard.isValidFigure("<script>"));
         assertFalse(RoomItemInputGuard.isValidFigure("ch-")); // empty id
-        assertFalse(RoomItemInputGuard.isValidFigure("ch-99999999")); // absurd id length
+        assertFalse(RoomItemInputGuard.isValidFigure("ch-9999999999")); // absurd id length
         assertFalse(RoomItemInputGuard.isValidFigure("ch-3109." + "lg-3116.".repeat(200))); // over length cap
         assertTrue(
                 source("FootballGateSaveLookEvent").contains("RoomItemInputGuard.isValidFigure(look)"),

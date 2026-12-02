@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import javax.sql.DataSource;
 import polaris.util.SqlLikeEscaper;
 
@@ -216,6 +217,20 @@ public final class FurniEditorRepository {
             statement.setString(7, value(entry.newDescription()));
             statement.setInt(8, entry.timestamp());
             statement.executeUpdate();
+        }
+    }
+
+    /** Epoch seconds of the newest 'create' audit row for {@code classname}, if any. */
+    public OptionalLong lastCreateTimestamp(String classname) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT MAX(timestamp) FROM furnidata_edit_log WHERE classname = ? AND action = 'create'")) {
+            statement.setString(1, classname);
+            try (ResultSet set = statement.executeQuery()) {
+                if (!set.next()) return OptionalLong.empty();
+                long value = set.getLong(1);
+                return set.wasNull() ? OptionalLong.empty() : OptionalLong.of(value);
+            }
         }
     }
 

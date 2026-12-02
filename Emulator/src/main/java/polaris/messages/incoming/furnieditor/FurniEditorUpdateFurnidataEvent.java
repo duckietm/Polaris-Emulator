@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
 import polaris.hotel.items.FurnidataEntry;
 import polaris.hotel.items.FurnidataEntryBuilder;
 import polaris.hotel.items.FurnidataLock;
@@ -127,10 +128,10 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
         boolean structureWritten = false;
         List<FurnidataEntry> delta;
 
+        ConfigurationManager config = Emulator.getConfig();
         FurnidataLock.LOCK.lock();
         try {
-            FurnidataWriter writer = new FurnidataWriter(
-                    provider.getSource(), provider.isSourceDirectory(), provider.getMaxBytes(), 3 /* backupKeep */);
+            FurnidataWriter writer = FurniEditorWriters.forProvider(provider, config);
             written = textEdit && writer.write(classname, safeName, safeDesc);
             if (textEdit && !written) {
                 // Upsert: no furnidata entry for this classname yet → create a
@@ -140,7 +141,7 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
                     this.client.sendResponse(new FurniEditorResultComposer(false, "Item not found"));
                     return;
                 }
-                String createTier = Emulator.getConfig().getValue("items.furnidata.create_tier", "custom");
+                String createTier = config.getValue("items.furnidata.create_tier", "custom");
                 String entry = FurnidataEntryBuilder.build(
                         item, FurnitureTextProvider.sanitize(safeName), FurnitureTextProvider.sanitize(safeDesc));
                 FurnidataWriter.CreateResult cr =
@@ -183,12 +184,21 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
                 broadcastToAll(
                         new FurnitureDataReloadComposer(FurnitureDataReloadComposer.MODE_RELOAD_HINT, List.of()));
             } else if (!delta.isEmpty()) {
-                int deltaCap = Integer.parseInt(Emulator.getConfig().getValue("items.furnidata.delta.cap", "500"));
+                int deltaCap = Integer.parseInt(config.getValue("items.furnidata.delta.cap", "500"));
                 FurnitureDataReloadComposer composer = (delta.size() > deltaCap)
                         ? new FurnitureDataReloadComposer(FurnitureDataReloadComposer.MODE_RELOAD_HINT, List.of())
                         : new FurnitureDataReloadComposer(FurnitureDataReloadComposer.MODE_DELTA, delta);
                 broadcastToAll(composer);
             }
+        } catch (FurnidataWriter.MassRemovalException e) {
+            LOGGER.error(
+                    "FurniEditorUpdateFurnidataEvent: refused furnidata write for '{}': {}", classname, e.getMessage());
+            this.client.sendResponse(new FurniEditorResultComposer(false, e.getMessage()));
+            return;
+        } catch (java.io.IOException e) {
+            LOGGER.error("FurniEditorUpdateFurnidataEvent: furnidata write for '{}' failed", classname, e);
+            this.client.sendResponse(new FurniEditorResultComposer(false, "Write failed"));
+            return;
         } finally {
             FurnidataLock.LOCK.unlock();
         }

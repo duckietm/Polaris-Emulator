@@ -67,6 +67,14 @@ class MigrationRunnerIT {
             assertTrue(tableExists(ds, "wheel_prizes"), "current wheel schema must exist");
             assertTrue(tableExists(ds, "users_earnings_claims"), "current earnings schema must exist");
             assertTrue(tableExists(ds, "furnidata_edit_log"), "current furnidata audit schema must exist");
+            // The chain creates the old ('edit','revert') enum first; the furni editor also logs 'create'.
+            assertEquals("enum('edit','revert','create')", stringValue(ds, """
+                            SELECT COLUMN_TYPE
+                            FROM information_schema.COLUMNS
+                            WHERE TABLE_SCHEMA = DATABASE()
+                              AND TABLE_NAME = 'furnidata_edit_log'
+                              AND COLUMN_NAME = 'action'
+                            """));
             assertTrue(tableExists(ds, "messenger_messages"), "dev messenger history schema must exist");
             assertTrue(tableExists(ds, "logs_economy"), "dev economy audit schema must exist");
             assertTrue(tableExists(ds, "logs_soundboard"), "soundboard management audit schema must exist");
@@ -964,6 +972,41 @@ class MigrationRunnerIT {
             if (migration.hasEvidence()) last = migration.version();
         }
         return last;
+    }
+
+    @Test
+    void furnidataEditLogCreateActionMigrationOnlyChangesTheKnownOldShape() throws Exception {
+        requireDocker();
+        String migration = "db/migration/V20261129102842__furnidata_edit_log_create_action.sql";
+        String actionType = """
+                SELECT COLUMN_TYPE
+                FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = 'furnidata_edit_log'
+                  AND COLUMN_NAME = 'action'
+                """;
+        try (HikariDataSource ds = TestDatabase.freshDatabase("mig_furnidata_log")) {
+            // Absent table: nothing to do, no failure.
+            executeSqlResource(ds, migration);
+            assertEquals(null, stringValue(ds, actionType));
+
+            try (Connection c = ds.getConnection();
+                    Statement s = c.createStatement()) {
+                s.execute("CREATE TABLE furnidata_edit_log (id int NOT NULL AUTO_INCREMENT PRIMARY KEY,"
+                        + " action enum('edit','revert') NOT NULL DEFAULT 'edit')");
+            }
+            executeSqlResource(ds, migration);
+            assertEquals("enum('edit','revert','create')", stringValue(ds, actionType));
+            executeSqlResource(ds, migration); // rerun-safe
+            assertEquals("enum('edit','revert','create')", stringValue(ds, actionType));
+
+            try (Connection c = ds.getConnection();
+                    Statement s = c.createStatement()) {
+                s.execute("ALTER TABLE furnidata_edit_log MODIFY action enum('edit') NOT NULL DEFAULT 'edit'");
+            }
+            executeSqlResource(ds, migration); // unexpected shape: left alone, no failure
+            assertEquals("enum('edit')", stringValue(ds, actionType));
+        }
     }
 
     private static void installArcturusFixture(HikariDataSource ds) throws Exception {

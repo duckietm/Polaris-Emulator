@@ -17,7 +17,7 @@ public final class RoomItemInputGuard {
     private static final Pattern WALL_POSITION_PATTERN =
             Pattern.compile("^:w=-?\\d{1,3},-?\\d{1,3} l=-?\\d{1,4},-?\\d{1,4} [lr]$");
     private static final Pattern FIGURE_PATTERN =
-            Pattern.compile("^[a-z]{2,3}-\\d{1,6}(-\\d{1,6})*(\\.[a-z]{2,3}-\\d{1,6}(-\\d{1,6})*)*$");
+            Pattern.compile("^[a-z]{2,3}-\\d{1,9}(-\\d{1,9})*(\\.[a-z]{2,3}-\\d{1,9}(-\\d{1,9})*)*$");
 
     private RoomItemInputGuard() {}
 

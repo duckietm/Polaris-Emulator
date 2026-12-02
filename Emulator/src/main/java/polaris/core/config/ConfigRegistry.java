@@ -129,6 +129,8 @@ public final class ConfigRegistry {
                 "db.slow_query.max_sql_length",
                 "ws.port",
                 "session.reconnect.grace.seconds");
+        keys.add(definition("rcon.secret", ConfigKey.ValueType.STRING, "", false));
+        keys.add(definition("rcon.disabled_commands", ConfigKey.ValueType.STRING, "", false));
         keys.add(definition("session.recovery.ttl.seconds", ConfigKey.ValueType.INTEGER, "120", true));
         keys.add(definition("shutdown.drain.timeout.seconds", ConfigKey.ValueType.INTEGER, "15", true));
         keys.add(definition("runtime.threads", ConfigKey.ValueType.INTEGER, "8", true));
@@ -258,6 +260,7 @@ public final class ConfigRegistry {
             case "rcon.host" -> "RCON_HOST";
             case "rcon.port" -> "RCON_PORT";
             case "rcon.allowed" -> "RCON_ALLOWED";
+            case "rcon.secret" -> "RCON_SECRET";
             case "runtime.operational.profile" -> "RUNTIME_OPERATIONAL_PROFILE";
             case "persistence.executor.threads" -> "PERSISTENCE_EXECUTOR_THREADS";
             default -> "";
@@ -288,6 +291,12 @@ public final class ConfigRegistry {
         }
         if (name.startsWith("login.")) {
             return "Built-in login endpoint setting.";
+        }
+        if (name.equals("rcon.secret")) {
+            return "RCON shared secret; when set, every RCON request must carry it as \"secret\" (CMS: RCON_SECRET).";
+        }
+        if (name.equals("rcon.disabled_commands")) {
+            return "RCON command keys (; separated) the listener refuses, e.g. executecommand;setrank.";
         }
         if (name.startsWith("rcon.")) {
             return "RCON listener setting.";

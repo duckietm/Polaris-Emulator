@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
 
 public class RCONServerHandler extends ChannelInboundHandlerAdapter {
 
@@ -72,8 +73,18 @@ public class RCONServerHandler extends ChannelInboundHandlerAdapter {
             try {
                 JsonObject object = gson.fromJson(message, JsonObject.class);
                 key = object.get("key").getAsString();
-                response = Emulator.getRconServer()
-                        .handle(ctx, key, object.get("data").toString());
+                if (RconSecret.accepts(configuredSecret(), object.get("secret"))) {
+                    response = Emulator.getRconServer()
+                            .handle(ctx, key, object.get("data").toString());
+                } else {
+                    // Never run a command without the secret; the key only, the payload may carry user data.
+                    response = RconResponse.error(polaris.messages.rcon.RCONMessage.STATUS_ERROR, "unauthorized")
+                            .toJson(GSON);
+                    LOGGER.warn(
+                            "RCON request from {} refused: missing or wrong rcon.secret (key {})",
+                            remoteAddress(ctx),
+                            key);
+                }
             } catch (ArrayIndexOutOfBoundsException e) {
                 LOGGER.error("Unknown RCON Message: {}", key);
             } catch (Exception e) {
@@ -114,12 +125,18 @@ public class RCONServerHandler extends ChannelInboundHandlerAdapter {
         ctx.close();
     }
 
+    static String configuredSecret() {
+        ConfigurationManager config = Emulator.getConfig();
+        return config == null ? "" : config.getValue("rcon.secret", "");
+    }
+
     static int maxPayloadBytes() {
-        if (Emulator.getConfig() == null) {
+        ConfigurationManager config = Emulator.getConfig();
+        if (config == null) {
             return DEFAULT_MAX_PAYLOAD_BYTES;
         }
 
-        int configured = Emulator.getConfig().getInt("rcon.max_payload_bytes", DEFAULT_MAX_PAYLOAD_BYTES);
+        int configured = config.getInt("rcon.max_payload_bytes", DEFAULT_MAX_PAYLOAD_BYTES);
         return configured > 0 ? configured : DEFAULT_MAX_PAYLOAD_BYTES;
     }
 

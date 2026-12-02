@@ -23,10 +23,12 @@ import com.google.gson.JsonParser;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import polaris.database.SqlQueries;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.modtool.HousekeepingAuditLog;
@@ -34,6 +36,7 @@ import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolManager;
 import polaris.hotel.modtool.ModToolTicketState;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserManager;
 import polaris.messages.incoming.housekeeping.HousekeepingDeleteRoomEvent;
 import polaris.messages.incoming.housekeeping.HousekeepingKickUserEvent;
@@ -110,7 +113,9 @@ class HousekeepingRconTest {
                         "ban.revoke",
                         "ticket.list",
                         "ticket.close",
-                        "ticket.reply"),
+                        "ticket.reply",
+                        "ticket.pick",
+                        "ticket.release"),
                 this.command().actionKeys());
     }
 
@@ -445,6 +450,69 @@ class HousekeepingRconTest {
         assertEquals("housekeeping.error.invalid_input", empty.message);
         verify(this.modTools, never()).closeTicketAsHandled(any(), any());
         assertFalse(offline.status == RCONMessage.STATUS_OK);
+    }
+
+    @Test
+    void aTicketIsPickedByTheNamedModerator() {
+        ModToolIssue ticket = issue(7, ModToolTicketState.OPEN, 10);
+        User moderator = mock(User.class);
+        UserInfo info = mock(UserInfo.class);
+        when(info.getUsername()).thenReturn("Mod");
+        when(moderator.getUserInfo()).thenReturn(info);
+        when(this.users.getUser(8)).thenReturn(moderator);
+        this.tickets(ticket);
+
+        try (MockedStatic<HousekeepingAuditLog> audit = mockStatic(HousekeepingAuditLog.class)) {
+            Housekeeping command = this.run("{\"action\":\"ticket.pick\",\"ticket_id\":7,\"user_id\":8}");
+
+            assertEquals(RCONMessage.STATUS_OK, command.status);
+            verify(this.modTools).pickTicket(ticket, 8, "Mod");
+            audit.verify(() -> HousekeepingAuditLog.log(
+                    eq(0),
+                    eq("All-in-1 Manager"),
+                    eq("ticket.pick"),
+                    eq(HousekeepingAuditLog.TARGET_USER),
+                    eq(10),
+                    anyString(),
+                    eq("ticket=7 moderator=8"),
+                    eq("rcon")));
+        }
+    }
+
+    @Test
+    void aPickForAnAccountThatDoesNotExistIsRefused() {
+        this.tickets(issue(7, ModToolTicketState.OPEN, 10), issue(9, ModToolTicketState.CLOSED, 10));
+
+        try (MockedStatic<SqlQueries> sql = mockStatic(SqlQueries.class)) {
+            sql.when(() -> SqlQueries.queryOne(anyString(), any(), any())).thenReturn(Optional.empty());
+
+            Housekeeping unknown = this.run("{\"action\":\"ticket.pick\",\"ticket_id\":7,\"user_id\":404}");
+            Housekeeping closed = this.run("{\"action\":\"ticket.pick\",\"ticket_id\":9,\"user_id\":0}");
+
+            assertEquals("housekeeping.error.user_not_found", unknown.message);
+            assertEquals(RCONMessage.USER_NOT_FOUND, unknown.status);
+            assertEquals("housekeeping.error.ticket_not_found", closed.message);
+            verify(this.modTools, never()).pickTicket(any(), anyInt(), any());
+        }
+    }
+
+    @Test
+    void aReleasedTicketGoesBackToTheQueue() {
+        ModToolIssue ticket = issue(7, ModToolTicketState.PICKED, 10);
+        ticket.modId = 8;
+        ticket.modName = "Mod";
+        this.tickets(ticket);
+
+        try (MockedStatic<HousekeepingAuditLog> audit = mockStatic(HousekeepingAuditLog.class)) {
+            Housekeeping command = this.run("{\"action\":\"ticket.release\",\"ticket_id\":7}");
+
+            assertEquals(RCONMessage.STATUS_OK, command.status);
+            assertEquals(ModToolTicketState.OPEN, ticket.state);
+            assertEquals(0, ticket.modId);
+            assertEquals("", ticket.modName);
+            verify(this.modTools).updateTicketToMods(ticket);
+            verify(ticket).updateInDatabase();
+        }
     }
 
     @Test

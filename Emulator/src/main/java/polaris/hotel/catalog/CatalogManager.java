@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.Collectors;
+import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -105,6 +106,7 @@ import polaris.hotel.users.UserInventory;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.UserStats;
 import polaris.hotel.users.inventory.BadgesComponent;
+import polaris.hotel.users.inventory.ClothingGrants;
 import polaris.hotel.users.inventory.EffectsComponent;
 import polaris.messages.outgoing.catalog.AlertLimitedSoldOutComposer;
 import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
@@ -516,7 +518,7 @@ public class CatalogManager {
     private synchronized void loadLimitedNumbers() {
         Map<Integer, LinkedList<Integer>> limiteds = new HashMap<>();
         Int2IntMap totals = new Int2IntOpenHashMap();
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+        try (Connection connection = dataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement("SELECT * FROM catalog_items_limited")) {
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
@@ -949,6 +951,12 @@ public class CatalogManager {
         }
 
         replaceContents(this.clothing, loadedClothing);
+    }
+
+    /** Re-reads catalog_clothing (clothing the furnidata added while the hotel runs). */
+    public void reloadClothing() {
+        this.loadClothing();
+        this.markCatalogChanged();
     }
 
     public ClothItem getClothing(String name) {
@@ -2285,6 +2293,9 @@ public class CatalogManager {
         }
 
         Map<AddUserItemComposer.AddUserItemCategory, List<Integer>> unseenItems = purchase.unseenItems;
+        // Bought clothing unlocks in the avatar editor now; the furni it came as is deleted below with the other
+        // created items that did not end up in the list.
+        this.unlockBoughtClothing(user, purchasedEvent.itemsList);
         if (purchasedEvent.itemsList != null && !purchasedEvent.itemsList.isEmpty()) {
             if (item.isRentOffer()) {
                 int expires = RentableFurniture.expiresAfter(Emulator.getIntUnixTimestamp(), item.getRentDays());
@@ -2960,10 +2971,32 @@ public class CatalogManager {
         }
     }
 
+    private static DataSource dataSource() {
+        return Emulator.getDatabase().getDataSource();
+    }
+
+    /**
+     * Bought clothing unlocks in the avatar editor straight away (config {@value
+     * ClothingGrants#UNLOCK_ON_PURCHASE_KEY}, default off: the original flow, the furni is placed and redeemed). Returns the
+     * furni it took out of {@code items}; the caller deletes them.
+     */
+    private List<UserItem> unlockBoughtClothing(User user, Set<UserItem> items) {
+        return ClothingGrants.unlockOnPurchase(
+                user,
+                items,
+                () -> Emulator.getConfig().getBoolean(ClothingGrants.UNLOCK_ON_PURCHASE_KEY, false),
+                this::getClothing,
+                CatalogManager::dataSource);
+    }
+
     private void publishAtomicFurniturePurchase(User user, AtomicFurniturePurchase purchase) {
         this.publishCommittedCharges(user, purchase.credits(), purchase.points(), purchase.pointsType());
 
         Set<UserItem> items = purchase.event().itemsList;
+        // Bought clothing unlocks in the avatar editor now instead of arriving as furni to redeem.
+        for (UserItem unlocked : this.unlockBoughtClothing(user, items)) {
+            Emulator.getGameEnvironment().getItemManager().deleteItem(unlocked);
+        }
         user.getInventory().getItemsComponent().addItems(items);
         Map<AddUserItemComposer.AddUserItemCategory, List<Integer>> unseenItems = new HashMap<>();
         unseenItems.put(

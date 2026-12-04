@@ -131,7 +131,15 @@ public class GameEnvironment {
         this.itemManager = this.services.create("item manager", ItemManager::new, ItemManager::dispose);
         this.itemManager.load();
         sweepOrphanedChests();
+        // Clothing furni carry their figure set ids in customparams: catalog_clothing gets the ones it lacks before the
+        // catalog loads it (the furnidata adds the rest below).
+        polaris.hotel.catalog.ClothingCatalogSync.sync(polaris.hotel.catalog.ClothingCatalogSync.fromItems(
+                this.itemManager.getItems().values()));
         this.furnitureTextProvider = this.services.create("furniture text provider", FurnitureTextProvider::new);
+        // Furnidata clothing fills catalog_clothing; at start the catalog loads it itself, later reloads refresh it.
+        this.furnitureTextProvider.setOnClothingAdded(() -> {
+            if (this.catalogManager != null) this.catalogManager.reloadClothing();
+        });
         this.furnitureTextProvider.init();
         this.botManager = this.services.create("bot manager", BotManager::new, BotManager::dispose);
         this.petManager = this.services.create("pet manager", PetManager::new);

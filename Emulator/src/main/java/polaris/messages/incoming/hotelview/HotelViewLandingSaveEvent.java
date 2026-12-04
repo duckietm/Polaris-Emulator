@@ -37,7 +37,6 @@ public class HotelViewLandingSaveEvent extends MessageHandler {
             // AIR 13 LandingViewWidgetType entries the client renders as official widgets.
             "promoarticle",
             "avatarimage",
-            "roomhoppernetwork",
             "generic",
             "communitygoalvsmode",
             "communitygoalvsmodevote",

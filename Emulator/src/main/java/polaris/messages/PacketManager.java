@@ -842,7 +842,9 @@ public class PacketManager {
                     handler.handle();
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
+            // LinkageError: a handler class that cannot load (a static initializer that threw). That is a server
+            // bug in one packet; left to Netty it closed the player's connection on every such packet.
             PacketErrorLogLimiter.Decision decision =
                     this.errorLog.record(packet.getMessageId(), e.getClass(), System.currentTimeMillis());
             if (decision.log()) {

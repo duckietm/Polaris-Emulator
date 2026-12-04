@@ -129,16 +129,19 @@ public class FurnidataWatcher {
         // writes never swap the index concurrently. The lock is released before
         // the throttle/broadcast below so a slow broadcast can't stall editor saves.
         List<FurnidataEntry> delta;
+        FurnidataReader reader;
         FurnidataLock.LOCK.lock();
         try {
             Path source = this.provider.getSource();
             if (source == null) return;
-            FurnidataReader reader = new FurnidataReader(source, this.maxBytes);
+            reader = new FurnidataReader(source, this.maxBytes);
             delta = this.provider.reindex(reader.read());
             this.provider.indexDefaultDirections(reader.defaultDirections());
         } finally {
             FurnidataLock.LOCK.unlock();
         }
+        // New clothing in the furnidata goes to catalog_clothing outside the lock (database work).
+        this.provider.indexClothing(reader.clothingSets());
         if (delta.isEmpty()) return;
 
         // Min-interval throttle: the index has already been swapped, so we must

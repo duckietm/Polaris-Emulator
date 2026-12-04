@@ -41,10 +41,15 @@ public class RedeemClothingEvent extends MessageHandler {
 
             if (item != null
                     && item.getUserId() == this.client.getUser().getUserInfo().getId()) {
-                if (item instanceof InteractionClothing) {
-                    ClothItem clothing = Emulator.getGameEnvironment()
-                            .getCatalogManager()
-                            .getClothing(item.getBaseItem().getName());
+                // Clothing is any furni with a clothing definition (catalog_clothing, filled from the furnidata), not
+                // only those with interaction "clothing": new companions often come with another interaction type.
+                ClothItem clothing = item.getBaseItem() == null
+                        ? null
+                        : Emulator.getGameEnvironment()
+                                .getCatalogManager()
+                                .getClothing(item.getBaseItem().getName());
+
+                if (item instanceof InteractionClothing || clothing != null) {
 
                     if (clothing != null) {
                         if (!this.client

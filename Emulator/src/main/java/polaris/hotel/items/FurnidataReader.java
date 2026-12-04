@@ -28,6 +28,7 @@ public class FurnidataReader {
     private final Path source;
     private final long maxBytes;
     private final java.util.Map<String, Integer> defaultDirections = new java.util.HashMap<>();
+    private final java.util.Map<String, String> clothingSets = new java.util.LinkedHashMap<>();
 
     public FurnidataReader(Path source, long maxBytes) {
         this.source = source;
@@ -42,8 +43,17 @@ public class FurnidataReader {
         return java.util.Collections.unmodifiableMap(this.defaultDirections);
     }
 
+    /**
+     * The clothing furni seen by the last {@link #read()} ({@code specialtype} 23), classname to the figure set ids
+     * in their {@code customparams} ("3322", "3359,3360,3361"). Feeds catalog_clothing (ClothingCatalogSync).
+     */
+    public java.util.Map<String, String> clothingSets() {
+        return java.util.Collections.unmodifiableMap(this.clothingSets);
+    }
+
     public List<FurnidataEntry> read() {
         this.defaultDirections.clear();
+        this.clothingSets.clear();
         List<FurnidataEntry> out = new ArrayList<>();
         try {
             if (this.source == null || !Files.exists(this.source)) return out;
@@ -124,6 +134,7 @@ public class FurnidataReader {
                 if (type == FurnitureType.FLOOR) {
                     this.recordDefaultDirection(o);
                 }
+                this.recordClothing(o);
                 out.add(new FurnidataEntry(
                         o.get("id").getAsInt(),
                         o.get("classname").getAsString(),
@@ -153,6 +164,28 @@ public class FurnidataReader {
             }
         } catch (RuntimeException ignored) {
             // a defaultdir that is not a number is left out
+        }
+    }
+
+    private void recordClothing(JsonObject o) {
+        JsonElement specialType = o.get("specialtype");
+        JsonElement customParams = o.get("customparams");
+        if (specialType == null
+                || !specialType.isJsonPrimitive()
+                || customParams == null
+                || !customParams.isJsonPrimitive()) {
+            return;
+        }
+        try {
+            if (specialType.getAsInt() != polaris.hotel.catalog.ClothingCatalogSync.CLOTHING_SPECIAL_TYPE) return;
+            String classname = o.get("classname").getAsString().trim();
+            String setIds = polaris.hotel.catalog.ClothingCatalogSync.setIdsOf(customParams.getAsString());
+            // A colour variant (*N) is the same clothing; only the plain classname is a catalog_clothing name.
+            if (!classname.isEmpty() && classname.indexOf('*') < 0 && setIds != null) {
+                this.clothingSets.putIfAbsent(classname, setIds);
+            }
+        } catch (RuntimeException ignored) {
+            // a specialtype that is not a number is no clothing
         }
     }
 

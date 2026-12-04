@@ -40,6 +40,25 @@ public class FurnitureTextProvider {
         this(Boolean.parseBoolean(Emulator.getConfig().getValue("items.furnidata.names.enabled", "true")));
     }
 
+    /** Called when clothing from the furnidata was added to catalog_clothing (the catalog reloads its clothing). */
+    private volatile Runnable onClothingAdded = () -> {};
+
+    public void setOnClothingAdded(Runnable onClothingAdded) {
+        this.onClothingAdded = onClothingAdded == null ? () -> {} : onClothingAdded;
+    }
+
+    /**
+     * Adds the furnidata's clothing (classname -> figure set ids) that catalog_clothing lacks, so bought or redeemed
+     * clothing unlocks without hand-written rows, also for clothing added to the furnidata later. Never throws.
+     */
+    void indexClothing(java.util.Map<String, String> clothingSets) {
+        try {
+            if (polaris.hotel.catalog.ClothingCatalogSync.sync(clothingSets) > 0) this.onClothingAdded.run();
+        } catch (RuntimeException e) {
+            LOGGER.warn("FurnitureTextProvider: could not sync the furnidata clothing", e);
+        }
+    }
+
     /** Resolve the furnidata source from config and build the initial index. Never throws. */
     public void init() {
         try {
@@ -51,6 +70,7 @@ public class FurnitureTextProvider {
             FurnidataReader reader = new FurnidataReader(this.source, DEFAULT_MAX_BYTES);
             reindex(reader.read());
             indexDefaultDirections(reader.defaultDirections());
+            indexClothing(reader.clothingSets());
             LOGGER.info(
                     "Furniture Text Provider -> Indexed! ({} names, source: {})",
                     this.index.size(),
@@ -97,6 +117,7 @@ public class FurnitureTextProvider {
             FurnidataReader reader = new FurnidataReader(this.source, DEFAULT_MAX_BYTES);
             java.util.List<FurnidataEntry> delta = reindex(reader.read());
             indexDefaultDirections(reader.defaultDirections());
+            indexClothing(reader.clothingSets());
             return delta;
         } catch (Exception e) {
             LOGGER.warn("FurnitureTextProvider.reindexFromSource failed", e);

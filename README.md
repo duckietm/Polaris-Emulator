@@ -109,6 +109,6 @@ Writing a new plugin is covered in the
 
 ## Community
 
-[![Discord](https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/jqZfVrhbf)
+[![Discord](https://img.shields.io/badge/Discord-Join%20our%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/ErmjWMjZYG)
 
 Need help, want to contribute, or just want to chat?

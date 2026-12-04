@@ -384,6 +384,7 @@ Core hotel gameplay, economy, room, catalog and moderation settings.
 | `hotel.calendar.enabled` | `0` | `boolean` | Enable the hotel calendar feature. |
 | `hotel.calendar.pixels.hc_modifier` | `2.0` | `number` | Multiplier applied to calendar pixel rewards for HC users. |
 | `hotel.calendar.starttimestamp` | `1593561600` | `integer` | Unix timestamp used as the calendar start date. |
+| `hotel.catalog.clothing.unlock_on_purchase` | `0` | `boolean` | `1`: bought clothing (clothing furni with a `catalog_clothing` row) unlocks in the avatar editor straight away. `0` (default, as in the original): it arrives as furni that unlocks once placed and used ("Use & Bind Clothing"). catalog_clothing fills itself from the furnidata either way. |
 | `hotel.catalog.discounts.amount` | `6` | `integer` | Number of discount slots or discount batches shown by the catalog. |
 | `hotel.catalog.items.display.ordernum` | `1` | `boolean` | Respect catalog item order numbers when rendering pages. |
 | `hotel.catalog.ltd.limit.enabled` | `1` | `boolean` | Enable daily purchase limits for limited catalog items. |
@@ -497,6 +498,7 @@ Core hotel gameplay, economy, room, catalog and moderation settings.
 | `hotel.users.clothingvalidation.onlogin` | `0` | `boolean` | Run clothing validation when the related action occurs: onlogin. |
 | `hotel.users.clothingvalidation.onmannequin` | `0` | `boolean` | Run clothing validation when the related action occurs: onmannequin. |
 | `hotel.users.clothingvalidation.onmimic` | `0` | `boolean` | Run clothing validation when the related action occurs: onmimic. |
+| `hotel.users.clothingvalidation.soldsets` | `1` | `boolean` | A saved look may only wear a sold set (one a clothing furni unlocks, from `catalog_clothing`) the player owns; otherwise the save is refused and the client gets its current look back. Needs no figuredata. |
 | `hotel.users.max.friends` | `300` | `integer` | Maximum number of friends allowed for normal users. |
 | `hotel.users.max.friends.hc` | `1100` | `integer` | Maximum number of friends allowed for HC users. |
 | `hotel.users.max.rooms` | `50` | `integer` | Maximum number of rooms allowed for normal users. |

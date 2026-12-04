@@ -1,13 +1,16 @@
 package polaris.messages.incoming.users;
 
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.core.TextsManager;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.clothingvalidation.ClothingValidationManager;
+import polaris.hotel.users.clothingvalidation.SoldClothingCheck;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.users.RoomUserDataComposer;
 import polaris.messages.outgoing.users.UpdateUserLookComposer;
@@ -61,6 +64,25 @@ public class UserSaveLookEvent extends MessageHandler {
         Emulator.getPluginManager().fireEvent(lookEvent);
         if (lookEvent.isCancelled()) return;
 
+        GameEnvironment environment = Emulator.getGameEnvironment();
+
+        // A sold set (a clothing furni unlocks it) is only worn once owned: bought, redeemed or a collectible.
+        if (SoldClothingCheck.ENABLED.get() && environment != null && environment.getCatalogManager() != null) {
+            List<Integer> unowned = SoldClothingCheck.unownedSoldSets(
+                    lookEvent.newLook,
+                    environment.getCatalogManager()::isSoldClothingSet,
+                    this.client.getUser().getInventory().getWardrobeComponent().getWearableSets());
+            if (!unowned.isEmpty()) {
+                LOGGER.info(
+                        "{} tried to wear clothing they do not own (sets {})",
+                        this.client.getUser().getUserInfo().getUsername(),
+                        unowned);
+                // Re-sync the client, which already shows the look it just sent.
+                this.client.sendResponse(new UpdateUserLookComposer(this.client.getUser()));
+                return;
+            }
+        }
+
         String previousLook = this.client.getUser().getUserInfo().getLook();
         UserGender previousGender = this.client.getUser().getUserInfo().getGender();
         this.client
@@ -99,8 +121,7 @@ public class UserSaveLookEvent extends MessageHandler {
         // Saving the same look again is not a new look.
         if (changed) {
             AchievementManager.progressAchievement(
-                    this.client.getUser(),
-                    Emulator.getGameEnvironment().getAchievementManager().getAchievement("AvatarLooks"));
+                    this.client.getUser(), environment.getAchievementManager().getAchievement("AvatarLooks"));
         }
     }
 }

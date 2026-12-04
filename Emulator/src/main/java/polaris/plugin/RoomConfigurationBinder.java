@@ -305,6 +305,8 @@ final class RoomConfigurationBinder extends ConfigurationBinder {
                     this.configuration.getBoolean("hotel.users.clothingvalidation.onmannequin", false);
             ClothingValidationManager.VALIDATE_ON_FBALLGATE =
                     this.configuration.getBoolean("hotel.users.clothingvalidation.onfballgate", false);
+            polaris.hotel.users.clothingvalidation.SoldClothingCheck.ENABLED.set(
+                    this.configuration.getBoolean("hotel.users.clothingvalidation.soldsets", true));
 
             String newUrl = this.configuration.getValue("gamedata.figuredata.url");
             if (!ClothingValidationManager.FIGUREDATA_URL.equals(newUrl)) {

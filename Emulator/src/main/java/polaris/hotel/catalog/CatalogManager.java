@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -315,6 +316,7 @@ public class CatalogManager {
     public final Map<Integer, ClubOffer> clubOffers;
     public final Map<Integer, TargetOffer> targetOffers;
     public final Map<Integer, ClothItem> clothing;
+    private volatile IntOpenHashSet soldClothingSets = new IntOpenHashSet();
     public final Int2IntMap offerDefs;
     public final Int2IntMap buildersClubOfferDefs;
     /** The classic recycler box; see {@link RecyclerBox} for the one a hotel gives. */
@@ -951,6 +953,17 @@ public class CatalogManager {
         }
 
         replaceContents(this.clothing, loadedClothing);
+
+        IntOpenHashSet soldSets = new IntOpenHashSet();
+        for (ClothItem item : loadedClothing.values()) {
+            for (int setId : item.setId) soldSets.add(setId);
+        }
+        this.soldClothingSets = soldSets;
+    }
+
+    /** Whether a clothing furni unlocks this figure set (catalog_clothing): a set that has to be owned to wear. */
+    public boolean isSoldClothingSet(int setId) {
+        return this.soldClothingSets.contains(setId);
     }
 
     /** Re-reads catalog_clothing (clothing the furnidata added while the hotel runs). */

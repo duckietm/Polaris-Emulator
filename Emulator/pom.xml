@@ -38,14 +38,14 @@
         <slf4j.version>2.0.20</slf4j.version>
         <error-prone-annotations.version>2.53.0</error-prone-annotations.version>
         <logback.version>1.6.8</logback.version>
-        <jansi.version>4.7.0</jansi.version>
+        <jansi.version>4.7.1</jansi.version>
         <bcrypt.version>0.10.2</bcrypt.version>
         <jakarta-mail.version>2.0.5</jakarta-mail.version>
         <junit.version>6.1.3</junit.version>
         <javaparser.version>3.28.2</javaparser.version>
         <flyway.version>13.13.0</flyway.version>
         <testcontainers.version>2.0.5</testcontainers.version>
-        <mockito.version>5.24.0</mockito.version>
+        <mockito.version>5.25.0</mockito.version>
         <trove4j.reference.version>3.0.3</trove4j.reference.version>
 
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -61,13 +61,13 @@
         <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
         <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-        <versions-maven-plugin.version>2.25.2</versions-maven-plugin.version>
+        <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
         <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
         <jacoco-plugin.version>0.8.16</jacoco-plugin.version>
         <!-- Measured 39.4% of the instructions on the tests that run without Docker (CI runs more). Keep the minimum
              a few points under what is measured, and raise it when the coverage rises. -->
         <jacoco.minimum.instruction.coveredratio>0.35</jacoco.minimum.instruction.coveredratio>
-        <japicmp.version>0.27.0</japicmp.version>
+        <japicmp.version>0.28.0</japicmp.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <palantir-java-format.version>2.96.0</palantir-java-format.version>
         <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>

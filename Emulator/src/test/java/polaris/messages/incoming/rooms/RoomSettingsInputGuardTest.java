@@ -11,7 +11,10 @@ class RoomSettingsInputGuardTest {
     @Test
     void validatesRoomStateBeforeIndexing() {
         assertFalse(RoomSettingsInputGuard.isValidRoomState(-1));
-        assertFalse(RoomSettingsInputGuard.isValidRoomState(RoomState.values().length));
+        assertFalse(RoomSettingsInputGuard.isValidRoomState(4));
+        assertFalse(RoomSettingsInputGuard.isValidRoomState(5));
+        assertTrue(RoomSettingsInputGuard.isValidRoomState(7));
+        assertEquals(RoomState.FRIENDS_ONLY, RoomSettingsInputGuard.roomState(7));
         assertTrue(RoomSettingsInputGuard.isValidRoomState(RoomState.PASSWORD.getState()));
         assertEquals(RoomState.PASSWORD, RoomSettingsInputGuard.roomState(RoomState.PASSWORD.getState()));
     }

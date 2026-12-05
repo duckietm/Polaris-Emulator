@@ -322,6 +322,7 @@ class SecureLoginEventBehaviourTest {
             return this.maintenanceAllows;
         });
         maintenance.when(MaintenanceMode::getMessage).thenReturn("closed for maintenance");
+        maintenance.when(MaintenanceMode::hasCustomMessage).thenReturn(true);
         this.statics.add(maintenance);
         MockedStatic<ClothingValidationManager> clothing = mockStatic(ClothingValidationManager.class);
         clothing.when(() -> ClothingValidationManager.validateLook(any(User.class)))

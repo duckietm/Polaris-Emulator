@@ -7,6 +7,7 @@ import java.util.Objects;
 import polaris.Emulator;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
+import polaris.hotel.rooms.StackHeightCode;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
@@ -47,7 +48,7 @@ public class UpdateStackHeightComposer extends MessageComposer {
                     this.response.appendByte((int) t.x);
                     this.response.appendByte((int) t.y);
                     if (Emulator.getConfig().getBoolean("custom.stacking.enabled")) {
-                        this.response.appendShort((short) (t.z * 256.0));
+                        this.response.appendShort(StackHeightCode.encode(t.z, false));
                     } else {
                         this.response.appendShort(t.relativeHeight());
                     }
@@ -67,7 +68,7 @@ public class UpdateStackHeightComposer extends MessageComposer {
                 this.response.appendByte((int) t.x);
                 this.response.appendByte((int) t.y);
                 if (Emulator.getConfig().getBoolean("custom.stacking.enabled")) {
-                    this.response.appendShort((short) (t.z * 256.0));
+                    this.response.appendShort(StackHeightCode.encode(t.z, false));
                 } else {
                     this.response.appendShort(t.relativeHeight());
                 }
@@ -77,7 +78,7 @@ public class UpdateStackHeightComposer extends MessageComposer {
             this.response.appendByte(this.x);
             this.response.appendByte(this.y);
             if (Emulator.getConfig().getBoolean("custom.stacking.enabled")) {
-                this.response.appendShort((short) (this.z * 256.0));
+                this.response.appendShort(StackHeightCode.encode(this.z, false));
             } else {
                 this.response.appendShort((int) (this.height));
             }

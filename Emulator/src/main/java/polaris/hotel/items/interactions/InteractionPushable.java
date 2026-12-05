@@ -85,8 +85,8 @@ public abstract class InteractionPushable extends InteractionDefault {
         boolean isDrag = false;
         RoomUserRotation direction;
 
-        if (this.getX() == roomUnit.getGoal().x
-                && this.getY() == roomUnit.getGoal().y) // User clicked on the tile the ball is on, they want to kick it
+        if ((this.getX() == roomUnit.getGoal().x && this.getY() == roomUnit.getGoal().y)
+                || this.kicksWhenWalkedThrough()) // User clicked on the tile the ball is on, they want to kick it
         {
             velocity = this.getWalkOnVelocity(roomUnit, room);
             direction = this.getWalkOnDirection(roomUnit, room);
@@ -105,6 +105,11 @@ public abstract class InteractionPushable extends InteractionDefault {
             this.currentThread = new KickBallAction(this, room, roomUnit, direction, velocity, isDrag);
             Emulator.getThreading().run(this.currentThread, 0);
         }
+    }
+
+    /** Whether a unit walking through it on its way kicks it as well (and so bounces it), instead of dragging it. */
+    protected boolean kicksWhenWalkedThrough() {
+        return false;
     }
 
     public abstract int getWalkOnVelocity(RoomUnit roomUnit, Room room);

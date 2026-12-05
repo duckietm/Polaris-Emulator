@@ -922,4 +922,8 @@ public class Outgoing {
     public static final int PluginChannelMessageComposer = 10200;
     // CUSTOM bot dialogues in the bot menu, 10210-10219 (docs/plugin-author-guide.md).
     public static final int BotDialogueComposer = 10210;
+
+    // Polaris (Habbo build 116 features, headers of our own: 10300-10399).
+    public static final int PetRenameResultComposer = 10301;
+    public static final int TeleportRelinkResultComposer = 10303;
 }

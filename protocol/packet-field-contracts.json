@@ -230,6 +230,24 @@
         "origin": "custom",
         "feature": "bot_dialogue",
         "stability": "stable"
+      },
+      {
+        "name": "room_extras_client",
+        "direction": "client_to_server",
+        "start": 10300,
+        "end": 10399,
+        "origin": "custom",
+        "feature": "room_extras",
+        "stability": "stable"
+      },
+      {
+        "name": "room_extras_server",
+        "direction": "server_to_client",
+        "start": 10300,
+        "end": 10399,
+        "origin": "custom",
+        "feature": "room_extras",
+        "stability": "stable"
       }
     ],
     "aliases": [
@@ -4059,6 +4077,11 @@
           "kind": "scalar",
           "type": "boolean",
           "name": "apply"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "keepLights"
         }
       ]
     },
@@ -14330,6 +14353,60 @@
           "kind": "scalar",
           "type": "int",
           "name": "index"
+        }
+      ]
+    },
+    {
+      "name": "RENAME_PET",
+      "direction": "client_to_server",
+      "header": 10300,
+      "java": {
+        "symbol": "RenamePetEvent",
+        "className": "RenamePetEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/rooms/pets/RenamePetEvent.java"
+      },
+      "typescript": {
+        "symbol": "RENAME_PET",
+        "className": "RenamePetComposer",
+        "path": "packages/communication/src/messages/outgoing/room/pets/RenamePetComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "petId"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "name"
+        }
+      ]
+    },
+    {
+      "name": "RELINK_TELEPORT",
+      "direction": "client_to_server",
+      "header": 10302,
+      "java": {
+        "symbol": "RelinkTeleportEvent",
+        "className": "RelinkTeleportEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/rooms/items/RelinkTeleportEvent.java"
+      },
+      "typescript": {
+        "symbol": "RELINK_TELEPORT",
+        "className": "RelinkTeleportComposer",
+        "path": "packages/communication/src/messages/outgoing/room/furniture/RelinkTeleportComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "sourceId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "targetId"
         }
       ]
     },
@@ -28210,6 +28287,55 @@
         {
           "kind": "scalar",
           "type": "string",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "PET_RENAME_RESULT",
+      "direction": "server_to_client",
+      "header": 10301,
+      "java": {
+        "symbol": "PetRenameResultComposer",
+        "className": "PetRenameResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/rooms/pets/PetRenameResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "PET_RENAME_RESULT",
+        "className": "PetRenameResultParser",
+        "path": "packages/communication/src/messages/parser/room/pet/PetRenameResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "TELEPORT_RELINK_RESULT",
+      "direction": "server_to_client",
+      "header": 10303,
+      "java": {
+        "symbol": "TeleportRelinkResultComposer",
+        "className": "TeleportRelinkResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/rooms/items/TeleportRelinkResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "TELEPORT_RELINK_RESULT",
+        "className": "TeleportRelinkResultParser",
+        "path": "packages/communication/src/messages/parser/room/furniture/TeleportRelinkResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
           "name": ""
         }
       ]

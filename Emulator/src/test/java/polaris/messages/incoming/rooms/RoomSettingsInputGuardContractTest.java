@@ -16,9 +16,10 @@ class RoomSettingsInputGuardContractTest {
         String source = source();
 
         int stateRead = source.indexOf("int stateId = this.packet.readInt()");
-        int stateGuard = source.indexOf("stateId < 0 || stateId >= RoomState.values().length", stateRead);
-        int stateAssign = source.indexOf("RoomState state = RoomState.values()[stateId]", stateGuard);
-        int tagCount = source.indexOf("int count = this.packet.readInt()", stateAssign);
+        // Door modes are not contiguous (friends only is 7), so the state is looked up by its number, never indexed.
+        int stateAssign = source.indexOf("RoomState state = RoomState.fromState(stateId)", stateRead);
+        int stateGuard = source.indexOf("if (state == null)", stateAssign);
+        int tagCount = source.indexOf("int count = this.packet.readInt()", stateGuard);
         int tagGuard = source.indexOf("count < 0 || count > MAX_TAGS", tagCount);
         int tagLoop = source.indexOf("for (int i = 0; i < count; i++)", tagGuard);
 
@@ -30,8 +31,9 @@ class RoomSettingsInputGuardContractTest {
                 !source.contains("Math.min(this.packet.readInt(), 2)"),
                 "Room settings must reject oversized tag counts instead of truncating and desynchronizing the packet");
         assertTrue(
-                stateRead > -1 && stateGuard > stateRead && stateAssign > stateGuard,
-                "Room state must be range-checked before indexing RoomState.values()");
+                stateRead > -1 && stateAssign > stateRead && stateGuard > stateAssign,
+                "Room state must be looked up by its number and an unknown one refused");
+        assertTrue(!source.contains("RoomState.values()[stateId]"), "Room state must never index RoomState.values()");
         assertTrue(
                 tagCount > -1 && tagGuard > tagCount && tagLoop > tagGuard,
                 "Tag count must be range-checked before reading tag strings");

@@ -172,6 +172,12 @@ public class InteractionTeleport extends UserItem {
         return this.targetId;
     }
 
+    /** Whether someone is on their way through this teleport (stepped in, or being sent). */
+    public boolean isInUse() {
+        String state = this.getExtradata();
+        return this.roomUnitID != -1 || "1".equals(state) || "2".equals(state);
+    }
+
     public void setTargetId(int targetId) {
         this.targetId = targetId;
     }

@@ -88,7 +88,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     public static volatile String PREFIX_FORMAT = "[<font color=\"%color%\">%prefix%</font>] ";
     public static volatile int ROLLERS_MAXIMUM_ROLL_AVATARS = 1;
     public static volatile boolean MUTEAREA_CAN_WHISPER = false;
-    public static double MAXIMUM_FURNI_HEIGHT = 40d;
+    public static double MAXIMUM_FURNI_HEIGHT = 80d;
     public static final int WIRED_ACCESS_EVERYONE = 1;
     public static final int WIRED_ACCESS_USERS_WITH_RIGHTS = 2;
     public static final int WIRED_ACCESS_GROUP_MEMBERS = 4;

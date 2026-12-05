@@ -838,4 +838,8 @@ public class Incoming {
     // CUSTOM bot dialogues in the bot menu, 10210-10219 (docs/plugin-author-guide.md).
     public static final int BotDialogueOpenEvent = 10211;
     public static final int BotDialogueChooseEvent = 10212;
+
+    // Polaris (Habbo build 116 features, headers of our own: 10300-10399).
+    public static final int RenamePetEvent = 10300;
+    public static final int RelinkTeleportEvent = 10302;
 }

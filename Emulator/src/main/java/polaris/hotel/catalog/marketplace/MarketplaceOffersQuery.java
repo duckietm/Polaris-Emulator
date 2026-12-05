@@ -89,7 +89,8 @@ final class MarketplaceOffersQuery {
                 .append(" ',', 1) AS UNSIGNED) AS cheapest_id\n")
                 .append("    FROM marketplace_items l\n")
                 .append("    INNER JOIN items li ON li.id = l.item_id\n")
-                .append("    WHERE l.state = 1")
+                // A private offer is for its recipient alone and never listed.
+                .append("    WHERE l.state = 1 AND l.recipient_id = 0")
                 .append(" AND ((l.nft = 0 AND l.timestamp > ?) OR (l.nft = 1 AND l.timestamp > ?))")
                 .append(" AND l.price BETWEEN ? AND ?\n");
         if (!request.listsFurni() && !request.listsCollectibles()) {
@@ -135,7 +136,8 @@ final class MarketplaceOffersQuery {
                 .append("    SELECT si.item_id AS base_item_id, COUNT(*) AS sold_today\n")
                 .append("    FROM marketplace_items sl\n")
                 .append("    INNER JOIN items si ON si.id = sl.item_id\n")
-                .append("    WHERE sl.state = 2 AND sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE())")
+                .append("    WHERE sl.state = 2 AND sl.recipient_id = 0")
+                .append(" AND sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE())")
                 .append(" AND sl.sold_timestamp < UNIX_TIMESTAMP(CURDATE() + INTERVAL 1 DAY)\n")
                 .append("    GROUP BY si.item_id\n")
                 .append(") s ON s.base_item_id = g.base_item_id\n");

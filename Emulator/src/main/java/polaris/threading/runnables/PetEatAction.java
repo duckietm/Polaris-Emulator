@@ -8,7 +8,6 @@ import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetTasks;
 import polaris.hotel.pets.PetVocalsType;
 import polaris.hotel.rooms.RoomUnitStatus;
-import polaris.messages.outgoing.rooms.items.RemoveFloorItemComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
 
 public class PetEatAction implements Runnable {
@@ -23,17 +22,13 @@ public class PetEatAction implements Runnable {
     @Override
     public void run() {
         if (this.pet.getRoomUnit() != null && this.pet.getRoom() != null) {
-            // Check if food still has portions left (state < stateCount means food remaining)
-            int currentState = 0;
-            try {
-                currentState = Integer.parseInt(this.food.getExtradata());
-            } catch (NumberFormatException e) {
-                currentState = 0;
-            }
+            int currentState = this.food == null ? 0 : InteractionPetFood.portionState(this.food.getExtradata());
 
+            // The last state is the empty bowl: it stays in the room and the pet stops there.
             if (this.pet.levelHunger >= 10
                     && this.food != null
-                    && currentState < this.food.getBaseItem().getStateCount()) {
+                    && InteractionPetFood.hasPortionLeft(
+                            currentState, this.food.getBaseItem().getStateCount())) {
                 // Say eating vocal on first bite
                 if (currentState == 0 || Emulator.getRandom().nextInt(3) == 0) {
                     this.pet.say(this.pet.getPetData().randomVocal(PetVocalsType.EATING));
@@ -78,16 +73,6 @@ public class PetEatAction implements Runnable {
                 // Faster eating: 500ms between bites instead of 1000ms
                 Emulator.getThreading().run(this, 500);
             } else {
-                // Food is empty - remove it
-                if (this.food != null && currentState >= this.food.getBaseItem().getStateCount()) {
-                    var threading = Emulator.getThreading();
-                    threading.run(() -> threading.runPersistence(new QueryDeleteUserItem(this.food.getId())), 250);
-                    if (this.pet.getRoom() != null) {
-                        this.pet.getRoom().removeUserItem(this.food);
-                        this.pet.getRoom().sendComposer(new RemoveFloorItemComposer(this.food, true).compose());
-                    }
-                }
-
                 this.pet.setTask(PetTasks.FREE);
                 this.pet.getRoomUnit().removeStatus(RoomUnitStatus.EAT);
                 this.pet.getRoomUnit().setCanWalk(true);

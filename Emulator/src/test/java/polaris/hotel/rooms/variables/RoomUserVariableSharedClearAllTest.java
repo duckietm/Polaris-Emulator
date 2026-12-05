@@ -48,7 +48,40 @@ class RoomUserVariableSharedClearAllTest {
         }
     }
 
+    @Test
+    void pickingUpTheBoxOfASharedVariableDropsTheValuesOtherRoomsRead() throws Exception {
+        RoomJdbcTestSupport.RecordingDataSource database = new RoomJdbcTestSupport.RecordingDataSource();
+
+        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(database)) {
+            Room[] roomHolder = new Room[1];
+            RoomUserVariableManager manager = manager(database, roomHolder);
+            WiredExtraVariableReference reference = mock(WiredExtraVariableReference.class);
+            when(reference.isUserReference()).thenReturn(true);
+            when(reference.getSourceRoomId()).thenReturn(ROOM_ID);
+            when(reference.getSourceVariableItemId()).thenReturn(DEFINITION_ID);
+
+            assertTrue(manager.assignVariable(7, DEFINITION_ID, 5, true));
+            assertNotNull(WiredVariableReferenceSupport.getSharedUserAssignment(reference, 7));
+
+            // The room drops the box from its wired list before the managers hear about the pickup.
+            RoomSpecialTypes special = roomHolder[0].getRoomSpecialTypes();
+            when(special.getExtras()).thenReturn(new LinkedHashSet<>());
+            when(special.getExtras(0, 0)).thenReturn(new LinkedHashSet<>());
+            when(special.getExtra(DEFINITION_ID)).thenReturn(null);
+            manager.removeDefinition(DEFINITION_ID);
+
+            assertNull(WiredVariableReferenceSupport.getSharedUserAssignment(reference, 7));
+        } finally {
+            WiredVariableReferenceSupport.clearSharedUserDefinition(ROOM_ID, DEFINITION_ID);
+        }
+    }
+
     private static RoomUserVariableManager manager(RoomJdbcTestSupport.RecordingDataSource database) throws Exception {
+        return manager(database, new Room[1]);
+    }
+
+    private static RoomUserVariableManager manager(RoomJdbcTestSupport.RecordingDataSource database, Room[] roomHolder)
+            throws Exception {
         WiredExtraUserVariable definition = new WiredExtraUserVariable(DEFINITION_ID, 1, mock(Item.class), "", 0, 0);
         ResultSet set = mock(ResultSet.class);
         when(set.getString("wired_data"))
@@ -57,6 +90,7 @@ class RoomUserVariableSharedClearAllTest {
         definition.loadWiredData(set, null);
 
         Room room = mock(Room.class);
+        roomHolder[0] = room;
         RoomSpecialTypes special = mock(RoomSpecialTypes.class);
         Set<InteractionWiredExtra> extras = new LinkedHashSet<>(List.of(definition));
         when(room.getId()).thenReturn(ROOM_ID);

@@ -86,6 +86,9 @@ public class WiredEffectSaveDataEvent extends MessageHandler {
                         } else {
                             extra.needsUpdate(true);
                             Emulator.getThreading().run(extra);
+                            if (polaris.hotel.rooms.variables.DerivedVariableBoxes.shapesDerivedVariables(extra)) {
+                                polaris.hotel.wired.core.WiredContextVariableSupport.broadcastDefinitions(room);
+                            }
                         }
 
                         // Invalidate wired cache when effect is saved

@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.WeakHashMap;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraFurniVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraRoomVariable;
@@ -594,11 +595,12 @@ public final class WiredVariableLevelSystemSupport {
 
     private static LevelProgress calculateProgress(WiredExtraVariableLevelUpSystem levelSystem, int rawBaseValue) {
         int currentXp = Math.max(0, rawBaseValue);
-        List<LevelEntry> entries = buildThresholdEntries(levelSystem);
+        ThresholdTable table = thresholdTable(levelSystem);
+        List<LevelEntry> entries = table.entries;
 
         if (entries.isEmpty()) {
-            entries = new ArrayList<>();
-            entries.add(new LevelEntry(1, 0));
+            table = new ThresholdTable("", List.of(new LevelEntry(1, 0)), true);
+            entries = table.entries;
         }
 
         int maxLevel = entries.get(entries.size() - 1).level;
@@ -606,18 +608,17 @@ public final class WiredVariableLevelSystemSupport {
         int currentThreshold = 0;
         int nextThreshold = 0;
 
-        for (int index = 0; index < entries.size(); index++) {
-            LevelEntry entry = entries.get(index);
-
-            if (currentXp >= entry.requiredXp) {
-                currentLevel = entry.level;
-                currentThreshold = entry.requiredXp;
-                nextThreshold = (index + 1 < entries.size()) ? entries.get(index + 1).requiredXp : entry.requiredXp;
-                continue;
-            }
-
-            nextThreshold = entry.requiredXp;
-            break;
+        // Same result as walking the list until the first threshold above the XP, without the walk.
+        int stop = firstEntryAbove(table, currentXp);
+        if (stop > 0) {
+            LevelEntry reached = entries.get(stop - 1);
+            currentLevel = reached.level;
+            currentThreshold = reached.requiredXp;
+        }
+        if (stop < entries.size()) {
+            nextThreshold = entries.get(stop).requiredXp;
+        } else if (stop > 0) {
+            nextThreshold = currentThreshold;
         }
 
         boolean isAtMax = currentLevel >= maxLevel;
@@ -643,7 +644,79 @@ public final class WiredVariableLevelSystemSupport {
                 currentLevel, currentXp, progressXp, progressPercent, totalXpRequired, xpRemaining, false, maxLevel);
     }
 
+    private static final Map<WiredExtraVariableLevelUpSystem, ThresholdTable> THRESHOLD_TABLES =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * The thresholds of a level system, built once per configuration: a system can have up to 10,000 levels and is
+     * read on every variable read. The table is kept per box (dropped with it) and rebuilt when its settings change.
+     */
+    static ThresholdTable thresholdTable(WiredExtraVariableLevelUpSystem levelSystem) {
+        String signature = levelSystem.getMode() + "|" + levelSystem.getStepSize() + "|" + levelSystem.getMaxLevel()
+                + "|" + levelSystem.getFirstLevelXp() + "|" + levelSystem.getIncreaseFactor() + "|"
+                + levelSystem.getInterpolationText();
+        ThresholdTable cached = THRESHOLD_TABLES.get(levelSystem);
+        if (cached != null && cached.signature.equals(signature)) {
+            return cached;
+        }
+
+        List<LevelEntry> entries = List.copyOf(buildThresholdEntriesUncached(levelSystem));
+        boolean ascending = true;
+        for (int index = 1; index < entries.size() && ascending; index++) {
+            ascending = entries.get(index).requiredXp >= entries.get(index - 1).requiredXp;
+        }
+
+        ThresholdTable table = new ThresholdTable(signature, entries, ascending);
+        THRESHOLD_TABLES.put(levelSystem, table);
+        return table;
+    }
+
     private static List<LevelEntry> buildThresholdEntries(WiredExtraVariableLevelUpSystem levelSystem) {
+        return thresholdTable(levelSystem).entries;
+    }
+
+    /** Index of the first entry above the XP (entries.size() when none is): where the linear walk would stop. */
+    static int firstEntryAbove(ThresholdTable table, int xp) {
+        List<LevelEntry> entries = table.entries;
+        if (!table.ascending) {
+            for (int index = 0; index < entries.size(); index++) {
+                if (xp < entries.get(index).requiredXp) {
+                    return index;
+                }
+            }
+            return entries.size();
+        }
+
+        int low = 0;
+        int high = entries.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (entries.get(mid).requiredXp <= xp) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low;
+    }
+
+    static final class ThresholdTable {
+        private final String signature;
+        private final List<LevelEntry> entries;
+        private final boolean ascending;
+
+        private ThresholdTable(String signature, List<LevelEntry> entries, boolean ascending) {
+            this.signature = signature;
+            this.entries = entries;
+            this.ascending = ascending;
+        }
+
+        List<LevelEntry> entries() {
+            return this.entries;
+        }
+    }
+
+    private static List<LevelEntry> buildThresholdEntriesUncached(WiredExtraVariableLevelUpSystem levelSystem) {
         return switch (levelSystem.getMode()) {
             case WiredExtraVariableLevelUpSystem.MODE_EXPONENTIAL -> buildExponentialEntries(levelSystem);
             case WiredExtraVariableLevelUpSystem.MODE_MANUAL -> buildManualEntries(levelSystem);

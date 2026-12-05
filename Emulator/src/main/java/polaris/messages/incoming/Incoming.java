@@ -842,4 +842,14 @@ public class Incoming {
     // Polaris (Habbo build 116 features, headers of our own: 10300-10399).
     public static final int RenamePetEvent = 10300;
     public static final int RelinkTeleportEvent = 10302;
+    public static final int GetWornCollectiblesEvent = 10304;
+    public static final int GetPetLocationsEvent = 10306;
+    public static final int GetPetRetirementPriceEvent = 10308;
+    public static final int RetirePetEvent = 10310;
+    public static final int GetFurniRoomsEvent = 10312;
+    public static final int PickUpFurniFromRoomEvent = 10314;
+    public static final int GetNameChangeOfferEvent = 10316;
+    public static final int BuyNameChangeEvent = 10318;
+    public static final int MakePrivateMarketplaceOfferEvent = 10320;
+    public static final int GetPrivateMarketplaceOffersEvent = 10322;
 }

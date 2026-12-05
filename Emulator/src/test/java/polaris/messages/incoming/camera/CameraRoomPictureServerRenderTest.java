@@ -271,6 +271,57 @@ class CameraRoomPictureServerRenderTest {
 
         verify(this.user).alert("text:camera.render.busy");
         assertNull(CameraQuota.lastAttempt(1));
+        assertTrue(CameraQuota.startRender(1), "a render that could not be queued frees the user's slot");
         release.countDown();
+    }
+
+    @Test
+    void aUserHasOneServerRenderAtATime() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch entered = new CountDownLatch(1);
+        CameraAssetSource blocking = new CameraAssetSource() {
+            @Override
+            public BufferedImage image(String assetName) {
+                entered.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return null;
+            }
+
+            @Override
+            public boolean isConfigured() {
+                return true;
+            }
+
+            @Override
+            public String describe() {
+                return "blocking";
+            }
+        };
+        this.install(CameraRenderMode.AUTO, blocking, 4);
+        byte[] slowScene = CameraTestAssets.deflate(CameraTestAssets.airScene(
+                PLANES, "[{\"name\":\"x_1\",\"x\":0,\"y\":0,\"z\":0}]", "[]", ROOM, 1, System.currentTimeMillis()));
+
+        this.send(slowScene);
+        assertTrue(entered.await(5, TimeUnit.SECONDS));
+
+        // Past the cooldown, a second photo while the first still renders is refused and not counted.
+        CameraQuota.refundAttempt(1);
+        this.send(scene(ROOM));
+        verify(this.user).alert("text:camera.render.busy");
+        assertNull(CameraQuota.lastAttempt(1));
+        assertEquals(1, CameraQuota.dailyCount(1, NOW));
+
+        release.countDown();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        boolean freed = false;
+        while (!freed && System.nanoTime() < deadline) {
+            freed = CameraQuota.startRender(1);
+            if (!freed) Thread.onSpinWait();
+        }
+        assertTrue(freed, "the slot is free once the render is done");
     }
 }

@@ -39,6 +39,13 @@ public class BuyItemEvent extends MessageHandler {
             return;
         }
 
+        // Nothing is bought while the account's safety lock is on.
+        if (this.client.getUser().refusesPurchaseWhileSafetyLocked()) {
+            this.client.sendResponse(
+                    new MarketplaceBuyErrorComposer(MarketplaceBuyErrorComposer.REFRESH, 0, offerId, 0));
+            return;
+        }
+
         MarketPlace.buyItem(offerId, this.client);
     }
 }

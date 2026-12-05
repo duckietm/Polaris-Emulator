@@ -18,7 +18,6 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
-import polaris.hotel.users.UserStats;
 import polaris.imaging.camera.CameraPhotoFiles;
 import polaris.imaging.camera.CameraRenderException;
 import polaris.imaging.camera.CameraRenderMode;
@@ -61,23 +60,21 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
             return;
         }
 
-        UserStats userStats = user.getUserStats();
         int timestamp = Emulator.getIntUnixTimestamp();
-
-        if (userStats.cache.containsKey("camera_render_cooldown")) {
-            int cameraTimestamp = (Integer) userStats.cache.get("camera_render_cooldown");
-            if (timestamp - cameraTimestamp < CAMERA_RENDER_DELAY) {
-                String alertMessage = text("camera.wait")
-                        .replace("%seconds%", Integer.toString(CAMERA_RENDER_DELAY - (timestamp - cameraTimestamp)));
-                user.alert(alertMessage);
-                return;
-            }
-        }
-
-        userStats.cache.put("camera_render_cooldown", timestamp);
         UserInfo userInfo = user.getUserInfo();
         Room room = userInfo.getCurrentRoom();
         if (room == null || !room.isOwner(user)) return;
+
+        // The cooldown belongs to the user, not the session: a relog used to clear it.
+        Integer lastThumbnail = CameraQuota.lastThumbnail(userInfo.getId());
+        if (lastThumbnail != null && timestamp - lastThumbnail < CAMERA_RENDER_DELAY) {
+            String alertMessage = text("camera.wait")
+                    .replace("%seconds%", Integer.toString(CAMERA_RENDER_DELAY - (timestamp - lastThumbnail)));
+            user.alert(alertMessage);
+            return;
+        }
+
+        CameraQuota.markThumbnail(userInfo.getId(), timestamp);
 
         int count = this.packet.readInt();
 
@@ -124,6 +121,13 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
             user.alert(text("camera.error.creation"));
             return;
         }
+        // One server render per user at a time, shared with photos.
+        int userId = userInfo.getId();
+        if (!CameraQuota.startRender(userId)) {
+            user.alert(CameraRoomPictureEvent.text(
+                    "camera.render.busy", "The camera is busy right now. Please try again in a moment."));
+            return;
+        }
         int roomId = room.getId();
         String failure = text("camera.error.creation");
         GameClient gameClient = this.client;
@@ -141,9 +145,12 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                     } catch (CameraRenderException e) {
                         LOGGER.error("Thumbnail for room {} not saved: {}", roomId, e.getMessage());
                         user.alert(failure);
+                    } finally {
+                        CameraQuota.finishRender(userId);
                     }
                 },
                 error -> {
+                    CameraQuota.finishRender(userId);
                     LOGGER.warn(
                             "Thumbnail for room {} by {} not rendered: {} ({})",
                             roomId,
@@ -153,6 +160,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                     user.alert(failure);
                 });
         if (!service.submit(job)) {
+            CameraQuota.finishRender(userId);
             LOGGER.warn("Camera thumbnail for {} refused: the render queue is full.", userInfo.getUsername());
             user.alert(CameraRoomPictureEvent.text(
                     "camera.render.busy", "The camera is busy right now. Please try again in a moment."));

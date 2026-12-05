@@ -421,6 +421,22 @@ public class User implements Runnable {
         return true;
     }
 
+    public static final String SAFETY_LOCK_PURCHASE_TEXT = "hotel.safety_lock.purchase_blocked";
+
+    /**
+     * Whether a purchase must be refused because the account's safety lock is on; the player is told why. Every
+     * purchase path asks this, and the wallet takers below ask it too, so nothing costing credits or points slips by.
+     */
+    public boolean refusesPurchaseWhileSafetyLocked() {
+        if (this.userStats == null || !this.userStats.safetyLocked) return false;
+
+        if (this.client != null) {
+            this.alert(this.getText(
+                    SAFETY_LOCK_PURCHASE_TEXT, "Your account has a safety lock. Unlock it before you buy anything."));
+        }
+        return true;
+    }
+
     public boolean tryTakeCredits(int credits) {
         return this.tryTakeCredits(
                 credits,
@@ -430,7 +446,7 @@ public class User implements Runnable {
     }
 
     public boolean tryTakeCredits(int credits, String reason, String operationId, Integer actorId) {
-        if (credits <= 0) {
+        if (credits <= 0 || this.refusesPurchaseWhileSafetyLocked()) {
             return false;
         }
 
@@ -541,7 +557,7 @@ public class User implements Runnable {
     }
 
     public boolean tryTakePoints(int type, int points, String reason, String operationId, Integer actorId) {
-        if (points <= 0) {
+        if (points <= 0 || this.refusesPurchaseWhileSafetyLocked()) {
             return false;
         }
 

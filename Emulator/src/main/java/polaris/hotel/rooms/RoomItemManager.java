@@ -516,6 +516,10 @@ public class RoomItemManager {
      */
     public void addUserItem(UserItem item) {
         this.ownership.add(item);
+        // A level-up, time or quest add-on, or a variable box next to one, changes which name.* parts exist.
+        if (polaris.hotel.rooms.variables.DerivedVariableBoxes.shapesDerivedVariables(item)) {
+            polaris.hotel.wired.core.WiredContextVariableSupport.broadcastDefinitions(this.room);
+        }
     }
 
     /**

@@ -382,8 +382,9 @@ public class RoomVariableManager {
         this.ensurePersistentValuesLoaded();
         this.activeAssignmentsByDefinitionId.remove(definitionItemId);
         this.deletePersistentAssignment(definitionItemId);
+        // A picked-up box can no longer be looked up: clear the shared cache then too.
         WiredExtraRoomVariable definition = this.getDefinition(definitionItemId);
-        if (definition != null && definition.isSharedAvailability()) {
+        if (definition == null || definition.isSharedAvailability()) {
             WiredVariableReferenceSupport.clearSharedRoomDefinition(this.room.getId(), definitionItemId);
         }
         this.broadcastSnapshot();

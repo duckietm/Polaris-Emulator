@@ -53,6 +53,10 @@ public class ChestUpgradeCapacityEvent extends MessageHandler {
             this.refuse(itemId, ChestUpgradeResultComposer.RESULT_STARTER_CHEST);
             return;
         }
+        if (user.refusesPurchaseWhileSafetyLocked()) {
+            this.refuse(itemId, ChestUpgradeResultComposer.RESULT_NOT_ENOUGH_CURRENCY);
+            return;
+        }
 
         ChestStorage c = chest.getContents();
         int kind = chest.chestKind();

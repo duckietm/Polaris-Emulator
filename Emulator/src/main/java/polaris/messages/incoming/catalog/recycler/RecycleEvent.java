@@ -40,7 +40,8 @@ public class RecycleEvent extends MessageHandler {
             int cost = RecyclerRules.ducketCost();
             if (RecyclerRules.secondsToWait(userId) > 0
                     || (cost > 0
-                            && this.client.getUser().getUserInfo().getCurrencyAmount(RecyclerRules.DUCKETS) < cost)) {
+                            && (this.client.getUser().getUserInfo().getCurrencyAmount(RecyclerRules.DUCKETS) < cost
+                                    || this.client.getUser().refusesPurchaseWhileSafetyLocked()))) {
                 this.fail();
                 return;
             }

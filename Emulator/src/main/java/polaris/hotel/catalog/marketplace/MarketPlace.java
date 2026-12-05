@@ -39,7 +39,7 @@ import polaris.plugin.events.users.UserPointsEvent;
 public class MarketPlace {
     private static final Logger LOGGER = LoggerFactory.getLogger(MarketPlace.class);
     private static final String PURCHASE_OFFER_SQL = """
-            SELECT item_id, user_id, price, state, timestamp, nft
+            SELECT item_id, user_id, price, state, timestamp, nft, recipient_id
             FROM marketplace_items
             WHERE id = ? LIMIT 1
             """;
@@ -324,7 +324,7 @@ public class MarketPlace {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT avg(marketplace_items.price) as price, COUNT(*) as sold, (datediff(NOW(), DATE(from_unixtime(marketplace_items.timestamp)))) as day FROM marketplace_items INNER JOIN items ON items.id = marketplace_items.item_id INNER JOIN items_base ON items.item_id = items_base.id WHERE items.limited_data = '0:0' AND marketplace_items.state = 2 AND marketplace_items.nft = 0 AND items_base.sprite_id = ? AND DATE(from_unixtime(marketplace_items.timestamp)) >= NOW() - INTERVAL 30 DAY GROUP BY DATE(from_unixtime(marketplace_items.timestamp)) ORDER BY DATE(from_unixtime(marketplace_items.timestamp)) ASC",
+                        "SELECT avg(marketplace_items.price) as price, COUNT(*) as sold, (datediff(NOW(), DATE(from_unixtime(marketplace_items.timestamp)))) as day FROM marketplace_items INNER JOIN items ON items.id = marketplace_items.item_id INNER JOIN items_base ON items.item_id = items_base.id WHERE items.limited_data = '0:0' AND marketplace_items.state = 2 AND marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0 AND items_base.sprite_id = ? AND DATE(from_unixtime(marketplace_items.timestamp)) >= NOW() - INTERVAL 30 DAY GROUP BY DATE(from_unixtime(marketplace_items.timestamp)) ORDER BY DATE(from_unixtime(marketplace_items.timestamp)) ASC",
                         ResultSet.TYPE_SCROLL_INSENSITIVE,
                         ResultSet.CONCUR_READ_ONLY)) {
             statement.setInt(1, itemId);
@@ -367,7 +367,7 @@ public class MarketPlace {
         int lowest = 0;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT COUNT(*) as number, MIN(price) as lowest FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 1 AND nft = 0 AND timestamp >= ? AND items_base.sprite_id = ?",
+                        "SELECT COUNT(*) as number, MIN(price) as lowest FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 1 AND nft = 0 AND recipient_id = 0 AND timestamp >= ? AND items_base.sprite_id = ?",
                         ResultSet.TYPE_SCROLL_INSENSITIVE,
                         ResultSet.CONCUR_READ_ONLY)) {
             statement.setInt(1, Emulator.getIntUnixTimestamp() - 172800);
@@ -405,7 +405,7 @@ public class MarketPlace {
         int avg = 0;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT AVG(price) as avg FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 2 AND nft = 0 AND DATE(from_unixtime(timestamp)) >= NOW() - INTERVAL ? DAY AND items_base.sprite_id = ?",
+                        "SELECT AVG(price) as avg FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 2 AND nft = 0 AND recipient_id = 0 AND DATE(from_unixtime(timestamp)) >= NOW() - INTERVAL ? DAY AND items_base.sprite_id = ?",
                         ResultSet.TYPE_SCROLL_INSENSITIVE,
                         ResultSet.CONCUR_READ_ONLY)) {
             statement.setInt(1, days);
@@ -456,7 +456,15 @@ public class MarketPlace {
                                             == client.getUser().getUserInfo().getId();
                                     // A collectible is bought through the Collectibles marketplace, for emeralds.
                                     boolean collectible = set.getInt("nft") == 1;
-                                    if (set.getInt("state") != 1 || expired || ownOffer || collectible) {
+                                    // A private offer is for its recipient alone.
+                                    boolean forSomeoneElse = !PrivateMarketplace.mayBuy(
+                                            set.getInt("recipient_id"),
+                                            client.getUser().getUserInfo().getId());
+                                    if (set.getInt("state") != 1
+                                            || expired
+                                            || ownOffer
+                                            || collectible
+                                            || forSomeoneElse) {
                                         sendErrorMessage(client, set.getInt("item_id"), offerId);
                                     } else if ((MARKETPLACE_CURRENCY == 0
                                                     && price
@@ -564,7 +572,7 @@ public class MarketPlace {
                         "SELECT marketplace_items.*, COUNT( * ) AS count\n" + "FROM marketplace_items\n"
                                 + "INNER JOIN items ON marketplace_items.item_id = items.id\n"
                                 + "INNER JOIN items_base ON items.item_id = items_base.id\n"
-                                + "WHERE marketplace_items.nft = 0 AND items_base.sprite_id = ( \n"
+                                + "WHERE marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0 AND items_base.sprite_id = ( \n"
                                 + "SELECT items_base.sprite_id\n"
                                 + "FROM items_base\n"
                                 + "WHERE items_base.id = ? LIMIT 1)\n"
@@ -602,11 +610,26 @@ public class MarketPlace {
         return postOffer(client, item, price, false);
     }
 
+    /** Puts the item on sale for {@code recipientId} alone (a private offer); the same rules as a public one. */
+    public static boolean sellItemTo(GameClient client, UserItem item, int price, int recipientId) {
+        if (item == null || client == null || recipientId <= 0) return false;
+
+        if (!InventoryFlags.sellable(item.getBaseItem())) {
+            return false;
+        }
+
+        return postOffer(client, item, price, false, recipientId);
+    }
+
     /**
      * Puts the item on sale. A collectible offer ({@code nft}) is priced in emeralds; the caller has checked the
      * Collectibles marketplace rules.
      */
     static boolean postOffer(GameClient client, UserItem item, int price, boolean nft) {
+        return postOffer(client, item, price, nft, 0);
+    }
+
+    private static boolean postOffer(GameClient client, UserItem item, int price, boolean nft, int recipientId) {
         if (item == null || client == null) return false;
 
         // A rented item expires back to the hotel: listing it sells a loan.
@@ -633,7 +656,7 @@ public class MarketPlace {
 
         event.item.setFromGift(false);
 
-        MarketPlaceOffer offer = new MarketPlaceOffer(event.item, event.price, client.getUser(), nft);
+        MarketPlaceOffer offer = new MarketPlaceOffer(event.item, event.price, client.getUser(), nft, recipientId);
         if (!offer.isPersisted()) {
             event.item.setFromGift(fromGift);
             LOGGER.warn(

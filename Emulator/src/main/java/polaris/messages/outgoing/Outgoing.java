@@ -926,4 +926,14 @@ public class Outgoing {
     // Polaris (Habbo build 116 features, headers of our own: 10300-10399).
     public static final int PetRenameResultComposer = 10301;
     public static final int TeleportRelinkResultComposer = 10303;
+    public static final int WornCollectiblesComposer = 10305;
+    public static final int PetLocationsComposer = 10307;
+    public static final int PetRetirementPriceComposer = 10309;
+    public static final int PetRetirementResultComposer = 10311;
+    public static final int FurniRoomsComposer = 10313;
+    public static final int FurniRoomPickedUpComposer = 10315;
+    public static final int NameChangeOfferComposer = 10317;
+    public static final int NameChangeBoughtComposer = 10319;
+    public static final int PrivateMarketplaceOfferResultComposer = 10321;
+    public static final int PrivateMarketplaceOffersComposer = 10323;
 }

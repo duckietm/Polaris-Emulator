@@ -23,6 +23,7 @@ import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraFurniVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
+import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableReference;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomJdbcTestSupport;
 import polaris.hotel.rooms.RoomSpecialTypes;
@@ -76,6 +77,29 @@ class RoomVariableHolderLimitTest {
             assertTrue(manager.assignVariable(7, 11, 5, true));
             assertEquals(5, manager.getCurrentValue(7, 11));
             assertTrue(manager.assignVariable(8, 12, 3, true));
+        }
+    }
+
+    @Test
+    void aGiveThroughAReferenceBoxKeepsToTheCap() throws Exception {
+        WiredVariableHolderLimit.configure(1);
+        WiredExtraVariableReference reference = mock(WiredExtraVariableReference.class);
+        when(reference.getId()).thenReturn(11);
+        when(reference.isUserReference()).thenReturn(true);
+        when(reference.getVariableName()).thenReturn("shared");
+        when(reference.hasValue()).thenReturn(true);
+        Set<InteractionWiredExtra> extras = new LinkedHashSet<>(List.of(userVariable(10, "a"), reference));
+        RoomJdbcTestSupport.RecordingDataSource database = new RoomJdbcTestSupport.RecordingDataSource();
+        RoomUserVariableManager manager =
+                new RoomUserVariableManager(room(extras), new RoomUserVariableRepository(database), () -> 1000);
+
+        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(database);
+                MockedStatic<WiredManager> wired = mockStatic(WiredManager.class)) {
+            assertTrue(manager.assignVariable(7, 10, 1, true));
+
+            assertFalse(manager.assignVariable(7, 11, 4, true));
+            wired.verify(() -> WiredManager.noteTooManyVariables(
+                    eq(ROOM_ID), contains("user #7 already holds 1 variables"), eq("shared"), eq(11)));
         }
     }
 

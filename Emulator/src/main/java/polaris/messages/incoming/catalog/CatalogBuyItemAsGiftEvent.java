@@ -107,6 +107,11 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
+        if (this.client.getUser().refusesPurchaseWhileSafetyLocked()) {
+            this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+            return;
+        }
+
         if (Emulator.getIntUnixTimestamp() - this.client.getUser().getUserStats().lastGiftTimestamp
                 < CatalogManager.PURCHASE_COOLDOWN) {
             LOGGER.debug("cooldown blocked purchase");

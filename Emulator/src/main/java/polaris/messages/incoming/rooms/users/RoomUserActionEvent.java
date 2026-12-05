@@ -3,11 +3,13 @@ package polaris.messages.incoming.rooms.users;
 import polaris.Emulator;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUserAction;
+import polaris.hotel.users.DanceType;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.WiredUserActionType;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.users.RoomUserActionComposer;
+import polaris.messages.outgoing.rooms.users.RoomUserDanceComposer;
 import polaris.plugin.events.users.UserIdleEvent;
 
 public class RoomUserActionEvent extends MessageHandler {
@@ -60,6 +62,12 @@ public class RoomUserActionEvent extends MessageHandler {
 
             room.sendComposer(
                     new RoomUserActionComposer(user.getRoomUnit(), RoomUserAction.fromValue(action)).compose());
+
+            // A wave ends a dance, as in Habbo; the room sees the avatar stop.
+            if (stopsDance(action) && user.getRoomUnit().getDanceType() != DanceType.NONE) {
+                user.getRoomUnit().setDanceType(DanceType.NONE);
+                room.sendComposer(new RoomUserDanceComposer(user.getRoomUnit()).compose());
+            }
             if (action == 1 && user == this.client.getUser()) {
                 polaris.hotel.quests.QuestProgressEvents.progress(user, polaris.hotel.quests.QuestGoalType.WAVE, 1);
             }
@@ -87,5 +95,10 @@ public class RoomUserActionEvent extends MessageHandler {
                 WiredManager.triggerUserPerformsAction(room, user.getRoomUnit(), wiredAction, -1);
             }
         }
+    }
+
+    /** The actions that end a dance: a wave. */
+    static boolean stopsDance(int action) {
+        return action == RoomUserAction.WAVE.getAction();
     }
 }

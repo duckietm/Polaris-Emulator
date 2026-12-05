@@ -74,7 +74,7 @@ public class PetBehaviorManager {
         switch (state) {
             case RESTING -> {
                 this.pet.getRoomUnit().setCanWalk(false);
-                this.pet.getRoomUnit().setStatus(RoomUnitStatus.LAY, "0");
+                if (this.pet.canSitOrLie()) this.pet.getRoomUnit().setStatus(RoomUnitStatus.LAY, "0");
             }
             case EATING -> {
                 this.pet.getRoomUnit().setStatus(RoomUnitStatus.EAT, "0");

@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomOccupancy;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.UserItem;
@@ -44,13 +45,13 @@ public class InteractionGate extends UserItem {
 
         if (client != null && !room.hasRights(client.getUser()) && !executedByWired) return;
 
-        // If a Habbo is standing on a tile occupied by the gate, the gate shouldn't open/close
+        // Anyone standing in the gate (a player, pet or bot) keeps it as it is: it would shut them inside.
         for (RoomTile tile : room.getLayout()
                 .getTilesAt(
                         room.getLayout().getTile(this.getX(), this.getY()),
                         this.getBaseItem().getWidth(),
                         this.getBaseItem().getLength(),
-                        this.getRotation())) if (room.hasUsersAt(tile.x, tile.y)) return;
+                        this.getRotation())) if (RoomOccupancy.hasUnitsAt(room, tile.x, tile.y)) return;
 
         // Gate closed = 0, open = 1
         if (this.getExtradata().length() == 0) this.setExtradata("0");

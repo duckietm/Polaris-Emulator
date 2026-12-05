@@ -15,6 +15,7 @@ import polaris.hotel.earnings.EarningsCategory;
 import polaris.hotel.earnings.EarningsNotifications;
 import polaris.hotel.economy.EconomyMutationResult;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.InventoryFlags;
 import polaris.hotel.users.LedgerWalletMutation;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -594,7 +595,7 @@ public class MarketPlace {
     public static boolean sellItem(GameClient client, UserItem item, int price) {
         if (item == null || client == null) return false;
 
-        if (!item.getBaseItem().allowMarketplace()) {
+        if (!InventoryFlags.sellable(item.getBaseItem())) {
             return false;
         }
 

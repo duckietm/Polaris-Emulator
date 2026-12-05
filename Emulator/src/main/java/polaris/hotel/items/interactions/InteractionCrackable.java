@@ -2,20 +2,23 @@ package polaris.hotel.items.interactions;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.CrackableReward;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.subscriptions.SubscriptionClub;
 import polaris.messages.ServerMessage;
+import polaris.threading.ThreadPooling;
 import polaris.threading.runnables.CrackableExplode;
-import polaris.util.pathfinding.Rotation;
+import polaris.threading.runnables.RoomUnitWalkToLocation;
 
 public class InteractionCrackable extends UserItem {
     private final Object lock = new Object();
@@ -70,27 +73,30 @@ public class InteractionCrackable extends UserItem {
         }
 
         super.onClick(client, room, objects);
+        this.crack(client, room);
+    }
+
+    /**
+     * Cracks once beside it; from further away the user walks to the free tile beside it nearest to them and it
+     * cracks when they arrive. They used to be sent to the tile behind it (the far side) and had to click again.
+     */
+    private void crack(GameClient client, Room room) {
         synchronized (this.lock) {
             if (this.getRoomId() == 0) return;
 
             if (this.cracked) return;
 
+            RoomUnit unit = client.getUser().getRoomUnit();
+            RoomTile itemTile = room.getLayout().getTile(this.getX(), this.getY());
+
             if (this.userRequiredToBeAdjacent()
-                    && client.getUser()
-                                    .getRoomUnit()
-                                    .getCurrentLocation()
-                                    .distance(room.getLayout().getTile(this.getX(), this.getY()))
-                            > 1.5) {
-                client.getUser()
-                        .getRoomUnit()
-                        .setGoalLocation(room.getLayout()
-                                .getTileInFront(
-                                        room.getLayout().getTile(this.getX(), this.getY()),
-                                        Rotation.Calculate(
-                                                client.getUser().getRoomUnit().getX(),
-                                                client.getUser().getRoomUnit().getY(),
-                                                this.getX(),
-                                                this.getY())));
+                    && itemTile != null
+                    && unit.getCurrentLocation().distance(itemTile) > 1.5) {
+                RoomTile beside = nearestFreeTile(room.getLayout().getTilesAround(itemTile), unit.getCurrentLocation());
+                if (beside == null) return;
+
+                unit.setGoalLocation(beside);
+                threading().run(new RoomUnitWalkToLocation(unit, beside, room, () -> this.crack(client, room), null));
                 return;
             }
 
@@ -108,6 +114,22 @@ public class InteractionCrackable extends UserItem {
 
             this.onTick(client.getUser(), room);
         }
+    }
+
+    /** The walkable tile among {@code around} nearest to {@code from}, or null when none is free. */
+    static RoomTile nearestFreeTile(List<RoomTile> around, RoomTile from) {
+        RoomTile nearest = null;
+
+        for (RoomTile tile : around) {
+            if (tile == null || !tile.isWalkable()) continue;
+            if (nearest == null || tile.distance(from) < nearest.distance(from)) nearest = tile;
+        }
+
+        return nearest;
+    }
+
+    private static ThreadPooling threading() {
+        return Emulator.getThreading();
     }
 
     public void onTick(User user, Room room) {
@@ -150,7 +172,7 @@ public class InteractionCrackable extends UserItem {
                                         .getItemManager()
                                         .getCrackableCount(this.getBaseItem().getId())) {
                     this.cracked = true;
-                    Emulator.getThreading()
+                    threading()
                             .run(
                                     new CrackableExplode(
                                             room, this, user, !this.placeInRoom(), this.getX(), this.getY()),

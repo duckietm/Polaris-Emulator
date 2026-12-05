@@ -3,6 +3,11 @@ package polaris.hotel.pets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import polaris.Emulator;
+import polaris.hotel.pets.actions.ActionDown;
+import polaris.hotel.pets.actions.ActionNest;
+import polaris.hotel.pets.actions.ActionPlayDead;
+import polaris.hotel.pets.actions.ActionRoll;
+import polaris.hotel.pets.actions.ActionSit;
 import polaris.hotel.rooms.RoomUnitStatus;
 import polaris.hotel.users.User;
 
@@ -78,6 +83,8 @@ public class PetCommand implements Comparable<PetCommand> {
         }
 
         if (this.action != null) {
+            if (blockedByPosture(pet, this.action)) return;
+
             // Allow repeating actions - removed the task comparison check
             if (this.action.stopsPetWalking) {
                 pet.getRoomUnit().setGoalLocation(pet.getRoomUnit().getCurrentLocation());
@@ -109,5 +116,16 @@ public class PetCommand implements Comparable<PetCommand> {
                 pet.recordCommandExecution(this.id);
             }
         }
+    }
+
+    /** Sit, down, nest, roll and play dead are refused by a pet that may not sit or lie (a saddled horse). */
+    static boolean blockedByPosture(Pet pet, PetAction action) {
+        if (pet.canSitOrLie()) return false;
+
+        return action instanceof ActionSit
+                || action instanceof ActionDown
+                || action instanceof ActionNest
+                || action instanceof ActionRoll
+                || action instanceof ActionPlayDead;
     }
 }

@@ -572,7 +572,13 @@ public class Pet implements ISerialize, Runnable {
         message.appendInt(-1);
     }
 
+    /** Whether the pet may sit or lie down; a saddled horse may not. */
+    public boolean canSitOrLie() {
+        return true;
+    }
+
     public void findNest() {
+        if (!this.canSitOrLie()) return;
         if (this.room == null || this.room.getRoomSpecialTypes() == null || this.petData == null) {
             return;
         }

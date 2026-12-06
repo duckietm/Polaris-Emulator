@@ -17,8 +17,8 @@ public class WiredExtraAnimationTime extends InteractionWiredExtra {
     public static final int MIN_DURATION_MS = 50;
     public static final int MAX_DURATION_MS = 2000;
 
-    // A fresh box starts at the official 50 ms.
-    private int durationMs = MIN_DURATION_MS;
+    // A fresh box starts at the usual move time, 500 ms: the official 50 ms made every move a jump.
+    private int durationMs = WiredMovementsComposer.DEFAULT_DURATION;
 
     public WiredExtraAnimationTime(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -100,7 +100,7 @@ public class WiredExtraAnimationTime extends InteractionWiredExtra {
 
     @Override
     public void onPickUp() {
-        this.durationMs = MIN_DURATION_MS;
+        this.durationMs = WiredMovementsComposer.DEFAULT_DURATION;
     }
 
     @Override

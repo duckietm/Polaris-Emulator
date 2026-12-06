@@ -1045,8 +1045,18 @@ public final class WiredInternalVariableSupport {
         FurnitureMovementError error;
 
         if (origin != null) {
+            // A height change from a box glides like the one outside a box (see below), at the speed of the box's
+            // stack: its animation-time add-on, instant with the no-animation add-on, 500 ms without either.
             error = WiredMoveCarryHelper.moveFurni(
-                    room, origin.stackItem(), item, targetTile, rotation, z, null, true, origin.ctx());
+                    room,
+                    origin.stackItem(),
+                    item,
+                    targetTile,
+                    rotation,
+                    z,
+                    null,
+                    !isAltitudeOnly(item, x, y, rotation, z),
+                    origin.ctx());
         } else if (isAltitudeOnly(item, x, y, rotation, z)) {
             // Only the height changes (the creator tools' inspection, a variable write outside a move box): the furni
             // glides there and lifts whoever stands or sits on it in the same movement, as a wired move does. Placed

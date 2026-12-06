@@ -1354,7 +1354,7 @@ CASE legacy-zero OUT eyJhY2hpZXZlbWVudHMiOltdfQ==
 CASE legacy-tab OUT eyJhY2hpZXZlbWVudHMiOltdfQ==
 
 TYPE polaris.hotel.items.interactions.wired.extra.WiredExtraAnimationTime
-CASE blank OUT eyJkdXJhdGlvbk1zIjo1MH0=
+CASE blank OUT eyJkdXJhdGlvbk1zIjo1MDB9
 CASE json-empty OUT eyJkdXJhdGlvbk1zIjo1MH0=
 CASE json-malformed OUT eyJkdXJhdGlvbk1zIjo1MDB9
 CASE legacy-zero OUT eyJkdXJhdGlvbk1zIjo1MH0=

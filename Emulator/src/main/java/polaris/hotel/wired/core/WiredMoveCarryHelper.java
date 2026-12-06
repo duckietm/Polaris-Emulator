@@ -255,8 +255,15 @@ public final class WiredMoveCarryHelper {
         // still animating there, and a repeating move left them bouncing out of step with their seat.
         // The same goes for the users standing on it: a furni that wired raises or lowers lifts everyone it holds up
         // in its own movement, so they glide with it instead of snapping to the new height.
+        // Raised or lowered without a turn, the furni stacked on it goes along by the same height, at the same speed.
+        List<UserItem> stacked = (z != null
+                        && isSameTile(oldLocation, targetTile)
+                        && rotation % 8 == movingItem.getRotation()
+                        && Double.compare(z, oldZ) != 0)
+                ? stackedOn(movingItem, room.getFloorItems())
+                : List.of();
         if (!carryContext.active && isSameTile(oldLocation, targetTile)) {
-            carryContext = prepareInPlaceCarryContext(room, movingItem, List.of());
+            carryContext = prepareInPlaceCarryContext(room, movingItem, stacked);
         }
 
         // A furni that stays on its own tiles cannot land on anyone: wired may raise, lower or turn it while users
@@ -326,6 +333,11 @@ public final class WiredMoveCarryHelper {
             }
         }
 
+        List<WiredMovementsComposer.MovementData> stackMovements = new ArrayList<>();
+        if (result == FurnitureMovementError.NONE && !stacked.isEmpty()) {
+            moveStack(room, stacked, movingItem.getZ() - oldZ, stackMovements, animationDuration, useWiredMovements);
+        }
+
         if (result == FurnitureMovementError.NONE) {
             if (!useWiredMovements) {
                 applyInstantCarryState(room, movingItem, targetTile, rotation, carryContext);
@@ -366,7 +378,8 @@ public final class WiredMoveCarryHelper {
                         (animationElapsedOverride != null) ? Math.max(0, animationElapsedOverride) : 0,
                         anchorType,
                         anchorId,
-                        jumpStrength);
+                        jumpStrength,
+                        stackMovements);
             }
         }
 
@@ -421,7 +434,13 @@ public final class WiredMoveCarryHelper {
             if (z != null) {
                 result = room.moveFurniTo(movingItem, targetTile, rotation, z, actor, sendUpdates, false);
                 if (result == FurnitureMovementError.NONE && !stacked.isEmpty()) {
-                    moveStack(room, stacked, movingItem.getZ() - oldZ, stackMovements);
+                    moveStack(
+                            room,
+                            stacked,
+                            movingItem.getZ() - oldZ,
+                            stackMovements,
+                            WiredMovementsComposer.DEFAULT_DURATION,
+                            true);
                 }
             } else if (inPlace) {
                 result = room.moveFurniTo(movingItem, targetTile, rotation, actor, sendUpdates, false);
@@ -1304,10 +1323,16 @@ public final class WiredMoveCarryHelper {
     /**
      * Moves the stacked furni by the base's change in height, each kept between the floor and the height limit: the
      * top one first going up and the bottom one first going down, so each lands where the one under it still is or
-     * already went. A furni that cannot follow stays where it is.
+     * already went. A furni that cannot follow stays where it is. Animated, each gets a movement of {@code duration}
+     * in {@code movements}; without animation (the no-animation add-on) it is updated in place at once.
      */
     private static void moveStack(
-            Room room, List<UserItem> stacked, double delta, List<WiredMovementsComposer.MovementData> movements) {
+            Room room,
+            List<UserItem> stacked,
+            double delta,
+            List<WiredMovementsComposer.MovementData> movements,
+            int duration,
+            boolean animate) {
         if (delta == 0.0D || room.getLayout() == null) {
             return;
         }
@@ -1328,12 +1353,13 @@ public final class WiredMoveCarryHelper {
                     room.getLayout().getHeightAtSquare(tile.x, tile.y),
                     Math.min(RoomFurniHeightLimit.current(), oldZ + delta));
             if (Double.compare(newZ, oldZ) == 0
-                    || room.moveFurniTo(item, tile, item.getRotation(), newZ, null, false, false)
-                            != FurnitureMovementError.NONE) {
+                    || room.moveFurniTo(item, tile, item.getRotation(), newZ, null, !animate, false)
+                            != FurnitureMovementError.NONE
+                    || !animate) {
                 continue;
             }
 
-            room.getWiredRuntime().markFurnitureMoving(item, WiredMovementsComposer.DEFAULT_DURATION);
+            room.getWiredRuntime().markFurnitureMoving(item, duration);
             movements.add(WiredMovementsComposer.furniMovement(
                     item.getId(),
                     tile.x,
@@ -1343,7 +1369,7 @@ public final class WiredMoveCarryHelper {
                     oldZ,
                     item.getZ(),
                     item.getRotation(),
-                    WiredMovementsComposer.DEFAULT_DURATION,
+                    duration,
                     0,
                     WiredMovementsComposer.FURNI_ANCHOR_NONE,
                     0));
@@ -1747,7 +1773,8 @@ public final class WiredMoveCarryHelper {
             int animationElapsed,
             int anchorType,
             int anchorId,
-            int jumpStrength) {
+            int jumpStrength,
+            List<WiredMovementsComposer.MovementData> stackMovements) {
         List<CarriedUnitMove> carriedMoves = getCarriedUnitMoves(room, movingItem, targetTile, rotation, carryContext);
         List<WiredMovementsComposer.MovementData> movements = new ArrayList<>();
         movements.add(WiredMovementsComposer.furniMovement(
@@ -1763,6 +1790,7 @@ public final class WiredMoveCarryHelper {
                 animationElapsed,
                 anchorType,
                 anchorId));
+        movements.addAll(stackMovements);
 
         for (CarriedUnitMove carriedMove : carriedMoves) {
             movements.add(carriedUnitMovement(carriedMove, animationDuration));

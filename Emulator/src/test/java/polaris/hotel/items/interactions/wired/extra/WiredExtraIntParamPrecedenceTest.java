@@ -29,6 +29,16 @@ class WiredExtraIntParamPrecedenceTest {
     }
 
     @Test
+    void aNewOrPickedUpAnimationTimeBoxStartsAtTheUsualMoveTime() throws Exception {
+        WiredExtraAnimationTime extra = new WiredExtraAnimationTime(1, 1, base(), "", 0, 0);
+        assertEquals(500, extra.getDurationMs());
+
+        extra.saveData(new WiredSettings(new int[] {1200}, "", new int[0], 0), null);
+        extra.onPickUp();
+        assertEquals(500, extra.getDurationMs());
+    }
+
+    @Test
     void movementCurveKeepsTheIntWhenBothAreSent() throws Exception {
         WiredExtraMovementCurve extra = new WiredExtraMovementCurve(1, 1, base(), "", 0, 0);
 

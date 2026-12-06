@@ -86,6 +86,18 @@ class WiredAltitudeWriteLiftTest {
     }
 
     @Test
+    void anAltitudeWriteFromABoxGoesThroughTheWiredLiftToo() {
+        try (var scope =
+                WiredInternalVariableSupport.beginWiredFurniMove(mock(UserItem.class), mock(WiredContext.class))) {
+            WiredInternalVariableSupport.writeFurniValue(room, item, "@altitude", 400);
+        }
+
+        // Animated by the box's stack (or at 500 ms), not placed with an instant update of its own.
+        verify(room).moveFurniTo(eq(item), eq(tile), eq(0), eq(4.0), any(), eq(false), eq(false));
+        verify(room, never()).moveFurniTo(eq(item), eq(tile), eq(0), eq(4.0), any(), eq(true), anyBoolean());
+    }
+
+    @Test
     void aPositionWriteStillPlacesTheFurniDirectly() {
         WiredInternalVariableSupport.writeFurniValue(room, item, "@position_x", 5);
 

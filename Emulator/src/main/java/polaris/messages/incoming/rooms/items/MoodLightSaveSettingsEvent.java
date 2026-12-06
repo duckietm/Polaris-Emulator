@@ -33,6 +33,8 @@ public class MoodLightSaveSettingsEvent extends MessageHandler {
         String color = this.packet.readString();
         int brightness = this.packet.readInt();
         boolean apply = this.packet.readBoolean();
+        // Flash's second flag, always false there; Octane sends "keep furniture lights unchanged" in it.
+        boolean keepLights = this.packet.bytesAvailable() > 0 && this.packet.readBoolean();
 
         if (Emulator.getConfig().getBoolean("moodlight.color_check.enabled", true)
                 && !MOODLIGHT_AVAILABLE_COLORS.contains(color)) {
@@ -53,6 +55,7 @@ public class MoodLightSaveSettingsEvent extends MessageHandler {
                 data.setBackgroundOnly(backgroundOnly == 2);
                 data.setColor(color);
                 data.setIntensity(brightness);
+                data.setKeepLights(keepLights);
                 if (apply) data.enable();
 
                 for (UserItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionMoodLight.class)) {

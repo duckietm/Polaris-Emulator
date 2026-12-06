@@ -4,6 +4,7 @@ import polaris.Emulator;
 import polaris.hotel.catalog.CatalogManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
+import polaris.messages.outgoing.catalog.AlertPurchaseUnavailableComposer;
 import polaris.messages.outgoing.generic.alerts.HotelWillCloseInMinutesComposer;
 import polaris.threading.runnables.ShutdownEmulator;
 
@@ -21,6 +22,12 @@ public class CatalogBuyItemEvent extends MessageHandler {
 
     @Override
     public void handle() {
+        // Free offers never reach the wallet, so the safety lock is checked here as well.
+        if (this.client.getUser().refusesPurchaseWhileSafetyLocked()) {
+            this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+            return;
+        }
+
         if (Emulator.getIntUnixTimestamp() - this.client.getUser().getUserStats().lastPurchaseTimestamp
                 >= CatalogManager.PURCHASE_COOLDOWN) {
             this.client.getUser().getUserStats().lastPurchaseTimestamp = Emulator.getIntUnixTimestamp();

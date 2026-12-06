@@ -756,6 +756,15 @@ public class RoomManager {
             }
         }
 
+        // In a room now: out of every full room's line, or a later turn would forward them out of this one.
+        for (int lineRoomId : RoomVisitorQueueSupport.leaveAll(user, room.getId())) {
+            Room line = this.getRoom(lineRoomId);
+            if (line != null) {
+                RoomVisitorQueueSupport.broadcastStatus(line);
+                this.admitNextQueuedUser(line);
+            }
+        }
+
         user.getUserInfo().setRoomQueueId(0);
         user.getClient().sendResponse(new HideDoorbellComposer(room.getId(), ""));
 
@@ -939,7 +948,10 @@ public class RoomManager {
      * @return true when the visitor was queued and sent to the hotel view
      */
     boolean queuedBecauseFull(final User user, final Room room) {
-        if (room.getUserCount() < room.getUsersMax()
+        long now = System.currentTimeMillis();
+        // A waiter whose turn came walks into the place held for them; everyone else counts the held places as taken.
+        if (RoomVisitorQueueSupport.hasHeldPlace(room, user.getUserInfo().getId(), now)
+                || room.getUserCount() + RoomVisitorQueueSupport.heldPlaces(room, now) < room.getUsersMax()
                 || user.hasPermission(Permission.ACC_FULLROOMS)
                 || room.hasRights(user)) {
             return false;
@@ -1347,7 +1359,8 @@ public class RoomManager {
      * the room and refresh the position of everybody still waiting.
      */
     public void admitNextQueuedUser(Room room) {
-        if (room == null || room.getUserCount() >= room.getUsersMax()) {
+        long now = System.currentTimeMillis();
+        if (room == null || room.getUserCount() + RoomVisitorQueueSupport.heldPlaces(room, now) >= room.getUsersMax()) {
             return;
         }
 
@@ -1361,7 +1374,13 @@ public class RoomManager {
                     // client drops spectator mode on YouAreNotSpectator (3242).
                     next.getClient().sendResponse(new YouAreNotSpectatorComposer(room.getId()));
                 }
+                // Their place is kept until they arrive; if they never do, the next waiter gets it.
+                RoomVisitorQueueSupport.holdPlace(room, next.getUserInfo().getId(), now);
                 next.getClient().sendResponse(new ForwardToRoomComposer(room.getId()));
+                polaris.threading.ThreadPooling threading = polaris.WiredPlatform.threading();
+                if (threading != null) {
+                    threading.run(() -> this.admitNextQueuedUser(room), RoomVisitorQueueSupport.HELD_PLACE_MS + 100);
+                }
                 break;
             }
             nextQueued = RoomVisitorQueueSupport.pollNextQueued(room);

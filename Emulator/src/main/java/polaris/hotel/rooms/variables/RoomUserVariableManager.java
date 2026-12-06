@@ -272,6 +272,19 @@ public class RoomUserVariableManager {
         Integer previousValue =
                 (definitionInfo.hasValue() && hadBefore) ? this.getCurrentValue(userId, definitionItemId) : null;
 
+        // The per-holder cap also holds for a variable given through a reference or echo box ("From Another Room").
+        if (!hadBefore
+                && (extra instanceof WiredExtraVariableReference || extra instanceof WiredExtraVariableEcho)
+                && !WiredVariableHolderLimit.hasRoomFor(this.heldVariableCount(userId))) {
+            WiredVariableHolderLimit.noteRefused(
+                    this.room.getId(),
+                    holderKindName(userId),
+                    UserVariableHolders.idOf(userId),
+                    definitionInfo.getName(),
+                    definitionItemId);
+            return false;
+        }
+
         if (extra instanceof WiredExtraVariableReference) {
             boolean changed = WiredVariableReferenceSupport.assignSharedUserVariable(
                     (WiredExtraVariableReference) extra, userId, normalizedValue, overrideExisting);
@@ -776,6 +789,12 @@ public class RoomUserVariableManager {
         return previousValues.size();
     }
 
+    /** How many different variables of this room the holder holds directly (the cap's count). */
+    private int heldVariableCount(int userId) {
+        Map<Integer, RoomVariableAssignment> assignments = this.activeAssignmentsByUserId.get(userId);
+        return assignments == null ? 0 : assignments.size();
+    }
+
     public void removeDefinition(int definitionItemId) {
         this.deletePersistentAssignmentsForDefinition(definitionItemId);
         boolean changed = false;
@@ -792,8 +811,10 @@ public class RoomUserVariableManager {
             }
         }
 
+        // A picked-up box has already left the room's wired list, so it can no longer be looked up: clear the
+        // shared cache then too, or other rooms keep reading its old values.
         WiredExtraUserVariable definition = this.getDefinition(definitionItemId);
-        if (definition != null && definition.isSharedAvailability()) {
+        if (definition == null || definition.isSharedAvailability()) {
             WiredVariableReferenceSupport.clearSharedUserDefinition(this.room.getId(), definitionItemId);
         }
 

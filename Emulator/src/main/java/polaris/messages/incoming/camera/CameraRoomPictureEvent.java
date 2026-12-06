@@ -177,6 +177,12 @@ public class CameraRoomPictureEvent extends MessageHandler {
             handleImageProcessingError(user);
             return false;
         }
+        // One server render per user at a time; a second is refused at once and not counted.
+        int userId = userInfo.getId();
+        if (!CameraQuota.startRender(userId)) {
+            user.alert(text("camera.render.busy", "The camera is busy right now. Please try again in a moment."));
+            return false;
+        }
         byte[] scene = ByteBufUtil.getBytes(this.image);
         int roomId = room.getId();
         String failure = text("camera.error.creation", null);
@@ -194,9 +200,12 @@ public class CameraRoomPictureEvent extends MessageHandler {
                     } catch (CameraRenderException e) {
                         LOGGER.error("Camera photo for {} not saved: {}", userInfo.getUsername(), e.getMessage());
                         user.alert(failure);
+                    } finally {
+                        CameraQuota.finishRender(userId);
                     }
                 },
                 error -> {
+                    CameraQuota.finishRender(userId);
                     LOGGER.warn(
                             "Camera photo for {} (room {}) not rendered: {} ({})",
                             userInfo.getUsername(),
@@ -206,6 +215,7 @@ public class CameraRoomPictureEvent extends MessageHandler {
                     user.alert(failure);
                 });
         if (!service.submit(job)) {
+            CameraQuota.finishRender(userId);
             LOGGER.warn("Camera photo for {} refused: the render queue is full.", userInfo.getUsername());
             user.alert(text("camera.render.busy", "The camera is busy right now. Please try again in a moment."));
             return false;

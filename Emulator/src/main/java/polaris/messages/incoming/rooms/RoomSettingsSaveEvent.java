@@ -143,10 +143,10 @@ public class RoomSettingsSaveEvent extends MessageHandler {
         }
 
         int stateId = this.packet.readInt();
-        if (stateId < 0 || stateId >= RoomState.values().length) {
+        RoomState state = RoomState.fromState(stateId);
+        if (state == null) {
             return null;
         }
-        RoomState state = RoomState.values()[stateId];
 
         String password = this.packet.readString();
         if (password == null || password.length() > MAX_ROOM_PASSWORD_LENGTH) {

@@ -32,7 +32,7 @@ public final class CatalogPaymentService {
     private CatalogPaymentService() {}
 
     public static boolean tryTake(User user, int credits, int pointsType, int points) {
-        if (user == null || credits < 0 || points < 0) {
+        if (user == null || credits < 0 || points < 0 || user.refusesPurchaseWhileSafetyLocked()) {
             return false;
         }
 

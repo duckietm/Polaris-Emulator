@@ -61,6 +61,8 @@ public class InteractionNest extends UserItem {
 
         if (!pet.getPetData().haveNest(this)) return;
 
+        if (!pet.canSitOrLie()) return;
+
         if (pet.getEnergy() > 85) return;
 
         pet.setTask(PetTasks.NEST);

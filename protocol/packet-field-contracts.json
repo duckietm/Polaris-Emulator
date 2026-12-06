@@ -230,6 +230,24 @@
         "origin": "custom",
         "feature": "bot_dialogue",
         "stability": "stable"
+      },
+      {
+        "name": "room_extras_client",
+        "direction": "client_to_server",
+        "start": 10300,
+        "end": 10399,
+        "origin": "custom",
+        "feature": "room_extras",
+        "stability": "stable"
+      },
+      {
+        "name": "room_extras_server",
+        "direction": "server_to_client",
+        "start": 10300,
+        "end": 10399,
+        "origin": "custom",
+        "feature": "room_extras",
+        "stability": "stable"
       }
     ],
     "aliases": [
@@ -4059,6 +4077,11 @@
           "kind": "scalar",
           "type": "boolean",
           "name": "apply"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "keepLights"
         }
       ]
     },
@@ -14332,6 +14355,254 @@
           "name": "index"
         }
       ]
+    },
+    {
+      "name": "RENAME_PET",
+      "direction": "client_to_server",
+      "header": 10300,
+      "java": {
+        "symbol": "RenamePetEvent",
+        "className": "RenamePetEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/rooms/pets/RenamePetEvent.java"
+      },
+      "typescript": {
+        "symbol": "RENAME_PET",
+        "className": "RenamePetComposer",
+        "path": "packages/communication/src/messages/outgoing/room/pets/RenamePetComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "petId"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "name"
+        }
+      ]
+    },
+    {
+      "name": "RELINK_TELEPORT",
+      "direction": "client_to_server",
+      "header": 10302,
+      "java": {
+        "symbol": "RelinkTeleportEvent",
+        "className": "RelinkTeleportEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/rooms/items/RelinkTeleportEvent.java"
+      },
+      "typescript": {
+        "symbol": "RELINK_TELEPORT",
+        "className": "RelinkTeleportComposer",
+        "path": "packages/communication/src/messages/outgoing/room/furniture/RelinkTeleportComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "sourceId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "targetId"
+        }
+      ]
+    },
+    {
+      "name": "GET_WORN_COLLECTIBLES",
+      "direction": "client_to_server",
+      "header": 10304,
+      "java": {
+        "symbol": "GetWornCollectiblesEvent",
+        "className": "GetWornCollectiblesEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/collectibles/GetWornCollectiblesEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_WORN_COLLECTIBLES",
+        "className": "GetWornCollectiblesComposer",
+        "path": "packages/communication/src/messages/outgoing/collectibles/GetWornCollectiblesComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "roomUnitId"
+        }
+      ]
+    },
+    {
+      "name": "GET_PET_LOCATIONS",
+      "direction": "client_to_server",
+      "header": 10306,
+      "java": {
+        "symbol": "GetPetLocationsEvent",
+        "className": "GetPetLocationsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/inventory/pets/GetPetLocationsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_PET_LOCATIONS",
+        "className": "GetPetLocationsComposer",
+        "path": "packages/communication/src/messages/outgoing/inventory/pets/GetPetLocationsComposer.ts"
+      },
+      "fields": []
+    },
+    {
+      "name": "GET_PET_RETIREMENT_PRICE",
+      "direction": "client_to_server",
+      "header": 10308,
+      "java": {
+        "symbol": "GetPetRetirementPriceEvent",
+        "className": "GetPetRetirementPriceEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/inventory/pets/GetPetRetirementPriceEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_PET_RETIREMENT_PRICE",
+        "className": "GetPetRetirementPriceComposer",
+        "path": "packages/communication/src/messages/outgoing/inventory/pets/GetPetRetirementPriceComposer.ts"
+      },
+      "fields": []
+    },
+    {
+      "name": "RETIRE_PET",
+      "direction": "client_to_server",
+      "header": 10310,
+      "java": {
+        "symbol": "RetirePetEvent",
+        "className": "RetirePetEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/inventory/pets/RetirePetEvent.java"
+      },
+      "typescript": {
+        "symbol": "RETIRE_PET",
+        "className": "RetirePetComposer",
+        "path": "packages/communication/src/messages/outgoing/inventory/pets/RetirePetComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "petId"
+        }
+      ]
+    },
+    {
+      "name": "GET_FURNI_ROOMS",
+      "direction": "client_to_server",
+      "header": 10312,
+      "java": {
+        "symbol": "GetFurniRoomsEvent",
+        "className": "GetFurniRoomsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/inventory/furni/GetFurniRoomsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_FURNI_ROOMS",
+        "className": "GetFurniRoomsComposer",
+        "path": "packages/communication/src/messages/outgoing/inventory/furni/GetFurniRoomsComposer.ts"
+      },
+      "fields": []
+    },
+    {
+      "name": "PICK_UP_FURNI_FROM_ROOM",
+      "direction": "client_to_server",
+      "header": 10314,
+      "java": {
+        "symbol": "PickUpFurniFromRoomEvent",
+        "className": "PickUpFurniFromRoomEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/inventory/furni/PickUpFurniFromRoomEvent.java"
+      },
+      "typescript": {
+        "symbol": "PICK_UP_FURNI_FROM_ROOM",
+        "className": "PickUpFurniFromRoomComposer",
+        "path": "packages/communication/src/messages/outgoing/inventory/furni/PickUpFurniFromRoomComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "roomId"
+        }
+      ]
+    },
+    {
+      "name": "GET_NAME_CHANGE_OFFER",
+      "direction": "client_to_server",
+      "header": 10316,
+      "java": {
+        "symbol": "GetNameChangeOfferEvent",
+        "className": "GetNameChangeOfferEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/users/namechange/GetNameChangeOfferEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_NAME_CHANGE_OFFER",
+        "className": "GetNameChangeOfferComposer",
+        "path": "packages/communication/src/messages/outgoing/user/GetNameChangeOfferComposer.ts"
+      },
+      "fields": []
+    },
+    {
+      "name": "BUY_NAME_CHANGE",
+      "direction": "client_to_server",
+      "header": 10318,
+      "java": {
+        "symbol": "BuyNameChangeEvent",
+        "className": "BuyNameChangeEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/users/namechange/BuyNameChangeEvent.java"
+      },
+      "typescript": {
+        "symbol": "BUY_NAME_CHANGE",
+        "className": "BuyNameChangeComposer",
+        "path": "packages/communication/src/messages/outgoing/user/BuyNameChangeComposer.ts"
+      },
+      "fields": []
+    },
+    {
+      "name": "MAKE_PRIVATE_MARKETPLACE_OFFER",
+      "direction": "client_to_server",
+      "header": 10320,
+      "java": {
+        "symbol": "MakePrivateMarketplaceOfferEvent",
+        "className": "MakePrivateMarketplaceOfferEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/catalog/marketplace/MakePrivateMarketplaceOfferEvent.java"
+      },
+      "typescript": {
+        "symbol": "MAKE_PRIVATE_MARKETPLACE_OFFER",
+        "className": "MakePrivateMarketplaceOfferComposer",
+        "path": "packages/communication/src/messages/outgoing/marketplace/MakePrivateMarketplaceOfferComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "GET_PRIVATE_MARKETPLACE_OFFERS",
+      "direction": "client_to_server",
+      "header": 10322,
+      "java": {
+        "symbol": "GetPrivateMarketplaceOffersEvent",
+        "className": "GetPrivateMarketplaceOffersEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/catalog/marketplace/GetPrivateMarketplaceOffersEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_PRIVATE_MARKETPLACE_OFFERS",
+        "className": "GetPrivateMarketplaceOffersComposer",
+        "path": "packages/communication/src/messages/outgoing/marketplace/GetPrivateMarketplaceOffersComposer.ts"
+      },
+      "fields": []
     },
     {
       "name": "CLIENT_LATENCY",
@@ -28211,6 +28482,424 @@
           "kind": "scalar",
           "type": "string",
           "name": ""
+        }
+      ]
+    },
+    {
+      "name": "PET_RENAME_RESULT",
+      "direction": "server_to_client",
+      "header": 10301,
+      "java": {
+        "symbol": "PetRenameResultComposer",
+        "className": "PetRenameResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/rooms/pets/PetRenameResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "PET_RENAME_RESULT",
+        "className": "PetRenameResultParser",
+        "path": "packages/communication/src/messages/parser/room/pet/PetRenameResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "TELEPORT_RELINK_RESULT",
+      "direction": "server_to_client",
+      "header": 10303,
+      "java": {
+        "symbol": "TeleportRelinkResultComposer",
+        "className": "TeleportRelinkResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/rooms/items/TeleportRelinkResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "TELEPORT_RELINK_RESULT",
+        "className": "TeleportRelinkResultParser",
+        "path": "packages/communication/src/messages/parser/room/furniture/TeleportRelinkResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "WORN_COLLECTIBLES",
+      "direction": "server_to_client",
+      "header": 10305,
+      "java": {
+        "symbol": "WornCollectiblesComposer",
+        "className": "WornCollectiblesComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/collectibles/WornCollectiblesComposer.java"
+      },
+      "typescript": {
+        "symbol": "WORN_COLLECTIBLES",
+        "className": "WornCollectiblesParser",
+        "path": "packages/communication/src/messages/parser/collectibles/WornCollectiblesParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PET_LOCATIONS",
+      "direction": "server_to_client",
+      "header": 10307,
+      "java": {
+        "symbol": "PetLocationsComposer",
+        "className": "PetLocationsComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/inventory/pets/PetLocationsComposer.java"
+      },
+      "typescript": {
+        "symbol": "PET_LOCATIONS",
+        "className": "PetLocationsParser",
+        "path": "packages/communication/src/messages/parser/inventory/pets/PetLocationsParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PET_RETIREMENT_PRICE",
+      "direction": "server_to_client",
+      "header": 10309,
+      "java": {
+        "symbol": "PetRetirementPriceComposer",
+        "className": "PetRetirementPriceComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/inventory/pets/PetRetirementPriceComposer.java"
+      },
+      "typescript": {
+        "symbol": "PET_RETIREMENT_PRICE",
+        "className": "PetRetirementPriceParser",
+        "path": "packages/communication/src/messages/parser/inventory/pets/PetRetirementPriceParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "PET_RETIREMENT_RESULT",
+      "direction": "server_to_client",
+      "header": 10311,
+      "java": {
+        "symbol": "PetRetirementResultComposer",
+        "className": "PetRetirementResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/inventory/pets/PetRetirementResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "PET_RETIREMENT_RESULT",
+        "className": "PetRetirementResultParser",
+        "path": "packages/communication/src/messages/parser/inventory/pets/PetRetirementResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "FURNI_ROOMS",
+      "direction": "server_to_client",
+      "header": 10313,
+      "java": {
+        "symbol": "FurniRoomsComposer",
+        "className": "FurniRoomsComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/inventory/furni/FurniRoomsComposer.java"
+      },
+      "typescript": {
+        "symbol": "FURNI_ROOMS",
+        "className": "FurniRoomsParser",
+        "path": "packages/communication/src/messages/parser/inventory/furniture/FurniRoomsParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FURNI_ROOM_PICKED_UP",
+      "direction": "server_to_client",
+      "header": 10315,
+      "java": {
+        "symbol": "FurniRoomPickedUpComposer",
+        "className": "FurniRoomPickedUpComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/inventory/furni/FurniRoomPickedUpComposer.java"
+      },
+      "typescript": {
+        "symbol": "FURNI_ROOM_PICKED_UP",
+        "className": "FurniRoomPickedUpParser",
+        "path": "packages/communication/src/messages/parser/inventory/furniture/FurniRoomPickedUpParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "NAME_CHANGE_OFFER",
+      "direction": "server_to_client",
+      "header": 10317,
+      "java": {
+        "symbol": "NameChangeOfferComposer",
+        "className": "NameChangeOfferComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/users/namechange/NameChangeOfferComposer.java"
+      },
+      "typescript": {
+        "symbol": "NAME_CHANGE_OFFER",
+        "className": "NameChangeOfferParser",
+        "path": "packages/communication/src/messages/parser/user/NameChangeOfferParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "NAME_CHANGE_BOUGHT",
+      "direction": "server_to_client",
+      "header": 10319,
+      "java": {
+        "symbol": "NameChangeBoughtComposer",
+        "className": "NameChangeBoughtComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/users/namechange/NameChangeBoughtComposer.java"
+      },
+      "typescript": {
+        "symbol": "NAME_CHANGE_BOUGHT",
+        "className": "NameChangeBoughtParser",
+        "path": "packages/communication/src/messages/parser/user/NameChangeBoughtParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "PRIVATE_MARKETPLACE_OFFER_RESULT",
+      "direction": "server_to_client",
+      "header": 10321,
+      "java": {
+        "symbol": "PrivateMarketplaceOfferResultComposer",
+        "className": "PrivateMarketplaceOfferResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/catalog/marketplace/PrivateMarketplaceOfferResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "PRIVATE_MARKETPLACE_OFFER_RESULT",
+        "className": "PrivateMarketplaceOfferResultParser",
+        "path": "packages/communication/src/messages/parser/marketplace/PrivateMarketplaceOfferResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "PRIVATE_MARKETPLACE_OFFERS",
+      "direction": "server_to_client",
+      "header": 10323,
+      "java": {
+        "symbol": "PrivateMarketplaceOffersComposer",
+        "className": "PrivateMarketplaceOffersComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/catalog/marketplace/PrivateMarketplaceOffersComposer.java"
+      },
+      "typescript": {
+        "symbol": "PRIVATE_MARKETPLACE_OFFERS",
+        "className": "PrivateMarketplaceOffersParser",
+        "path": "packages/communication/src/messages/parser/marketplace/PrivateMarketplaceOffersParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            }
+          ]
         }
       ]
     }

@@ -120,6 +120,17 @@ public class Item implements ISerialize {
             }
         }
 
+        // Habbo's stock furni added after the migrations ran come in on "default": give them theirs.
+        if ((this.interactionType != null) && "default".equalsIgnoreCase(this.interactionType.getName())) {
+            String stock = StockInteractions.interactionFor(this.name);
+            if (stock == null) stock = StockInteractions.interactionFor(this.fullName);
+
+            ItemInteraction stockInteraction = stock == null ? null : itemManager.getItemInteraction(stock);
+            if ((stockInteraction != null) && !"default".equalsIgnoreCase(stockInteraction.getName())) {
+                this.interactionType = stockInteraction;
+            }
+        }
+
         if (WiredWebApiOwnership.isWebApiItem(this)) {
             if (this.allowTrade || this.allowMarketplace || this.allowGift || this.allowRecyle) {
                 LoggerFactory.getLogger(Item.class)

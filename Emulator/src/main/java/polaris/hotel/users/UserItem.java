@@ -507,7 +507,9 @@ public abstract class UserItem implements Runnable, IEventTriggers {
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        if (client != null && this.getBaseItem().getType() == FurnitureType.FLOOR) {
+        // Floor and wall furni alike: State Updated and State Changed take wall furni as picks too.
+        FurnitureType furnitureType = this.getBaseItem().getType();
+        if (client != null && (furnitureType == FurnitureType.FLOOR || furnitureType == FurnitureType.WALL)) {
             if (objects != null && objects.length >= 2) {
                 if (objects[1] instanceof WiredEffectType) {
                     return;

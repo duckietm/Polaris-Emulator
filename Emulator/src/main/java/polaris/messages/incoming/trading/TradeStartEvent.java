@@ -3,6 +3,7 @@ package polaris.messages.incoming.trading;
 import polaris.Emulator;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomRightLevels;
 import polaris.hotel.rooms.RoomTrade;
 import polaris.hotel.rooms.RoomUnitStatus;
 import polaris.hotel.users.User;
@@ -29,14 +30,13 @@ public class TradeStartEvent extends MessageHandler {
                         return;
                     }
 
-                    if ((room.getTradeMode() == 0
-                                    || (room.getTradeMode() == 1
-                                            && this.client
-                                                            .getUser()
-                                                            .getUserInfo()
-                                                            .getId()
-                                                    != room.getOwnerId()))
-                            && !tradeAnywhere) {
+                    if (!tradeAnywhere
+                            && !roomAllowsTrade(
+                                    room.getTradeMode(),
+                                    this.client.getUser().getRoomUnit().getRightsLevel(),
+                                    targetUser == null
+                                            ? null
+                                            : targetUser.getRoomUnit().getRightsLevel())) {
                         this.client.sendResponse(
                                 new TradeStartFailComposer(TradeStartFailComposer.ROOM_TRADING_NOT_ALLOWED));
                         return;
@@ -77,5 +77,21 @@ public class TradeStartEvent extends MessageHandler {
                 }
             }
         }
+    }
+
+    /**
+     * Whether the room's trade setting lets these two trade, by the client's own rule (AvatarInfoUtilities): 0 nobody,
+     * 1 when either of them controls the room (any rights level but none or group member), 2 everyone.
+     */
+    static boolean roomAllowsTrade(int tradeMode, RoomRightLevels starter, RoomRightLevels target) {
+        return switch (tradeMode) {
+            case 1 -> controlsRoom(starter) || controlsRoom(target);
+            case 2 -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean controlsRoom(RoomRightLevels level) {
+        return level != null && level != RoomRightLevels.NONE && level != RoomRightLevels.GUILD_RIGHTS;
     }
 }

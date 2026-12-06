@@ -166,7 +166,15 @@ public class RoomLayout {
 
         this.doorTile = (this.doorX >= 0 && this.doorX < this.mapSizeX && this.doorY >= 0 && this.doorY < this.mapSizeY)
                 ? this.roomTiles[this.doorX][this.doorY]
-                : null;
+                : firstOpenTile(this.roomTiles, this.mapSizeX, this.mapSizeY);
+
+        // A door outside the map (a model edited by hand) left every entry without a tile: the first open tile
+        // becomes the door instead.
+        if (this.doorTile != null && (this.doorTile.x != this.doorX || this.doorTile.y != this.doorY)) {
+            this.doorX = this.doorTile.x;
+            this.doorY = this.doorTile.y;
+            this.doorZ = this.doorTile.z;
+        }
 
         if (this.doorTile != null) {
             this.doorTile.setAllowStack(false);
@@ -183,6 +191,17 @@ public class RoomLayout {
                 }
             }
         }
+    }
+
+    /** The first tile that is not a wall, row by row; null for a map without one. */
+    static RoomTile firstOpenTile(RoomTile[][] tiles, int sizeX, int sizeY) {
+        for (int y = 0; y < sizeY; y++) {
+            for (int x = 0; x < sizeX; x++) {
+                if (tiles[x][y] != null && tiles[x][y].state != RoomTileState.INVALID) return tiles[x][y];
+            }
+        }
+
+        return null;
     }
 
     public String getName() {

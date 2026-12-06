@@ -27,6 +27,12 @@ public final class RoomVisitorQueueSupport {
     /** roomId -> (userId -> queue target), insertion ordered. */
     private static final Map<Integer, Map<Integer, Integer>> QUEUES = new ConcurrentHashMap<>();
 
+    /** How long a freed place stays held for the waiter it was forwarded to (Habbo/Turbo: 30 s). */
+    public static final long HELD_PLACE_MS = 30_000L;
+
+    /** roomId -> (userId -> time in ms the held place runs out). */
+    private static final Map<Integer, Map<Integer, Long>> HELD_PLACES = new ConcurrentHashMap<>();
+
     private RoomVisitorQueueSupport() {}
 
     /**
@@ -97,6 +103,11 @@ public final class RoomVisitorQueueSupport {
             removed = queue.remove(user.getUserInfo().getId()) != null;
         }
 
+        Map<Integer, Long> held = HELD_PLACES.get(room.getId());
+        if (held != null) {
+            held.remove(user.getUserInfo().getId());
+        }
+
         if (removed) {
             broadcastStatus(room);
         }
@@ -116,6 +127,9 @@ public final class RoomVisitorQueueSupport {
             synchronized (queue) {
                 queue.remove(userId);
             }
+        }
+        for (Map<Integer, Long> held : HELD_PLACES.values()) {
+            held.remove(userId);
         }
     }
 
@@ -204,7 +218,85 @@ public final class RoomVisitorQueueSupport {
     public static void clear(Room room) {
         if (room != null) {
             QUEUES.remove(room.getId());
+            HELD_PLACES.remove(room.getId());
         }
+    }
+
+    /**
+     * Keeps a freed place of {@code room} for the waiter forwarded to it, so nobody walking in meanwhile takes it
+     * and sends them to the back of the line.
+     */
+    public static void holdPlace(Room room, int userId, long nowMs) {
+        if (room == null || userId <= 0) {
+            return;
+        }
+
+        HELD_PLACES
+                .computeIfAbsent(room.getId(), ignored -> new ConcurrentHashMap<>())
+                .put(userId, nowMs + HELD_PLACE_MS);
+    }
+
+    /** Whether {@code userId} has a place of {@code room} held that has not run out. */
+    public static boolean hasHeldPlace(Room room, int userId, long nowMs) {
+        if (room == null) {
+            return false;
+        }
+
+        Map<Integer, Long> held = HELD_PLACES.get(room.getId());
+        if (held == null) {
+            return false;
+        }
+
+        Long until = held.get(userId);
+        return until != null && until > nowMs;
+    }
+
+    /** The places of {@code room} still held for forwarded waiters; run-out ones are dropped. */
+    public static int heldPlaces(Room room, long nowMs) {
+        if (room == null) {
+            return 0;
+        }
+
+        Map<Integer, Long> held = HELD_PLACES.get(room.getId());
+        if (held == null) {
+            return 0;
+        }
+
+        held.values().removeIf(until -> until <= nowMs);
+        return held.size();
+    }
+
+    /**
+     * The user is now in {@code enteredRoomId} (0: none): they leave every line and give back every held place,
+     * so no later turn forwards them out of where they are. Returns the rooms whose line or held places changed.
+     */
+    public static List<Integer> leaveAll(User user, int enteredRoomId) {
+        List<Integer> changed = new ArrayList<>();
+        if (user == null) {
+            return changed;
+        }
+
+        int userId = user.getUserInfo().getId();
+        for (Map.Entry<Integer, Map<Integer, Integer>> entry : QUEUES.entrySet()) {
+            Map<Integer, Integer> queue = entry.getValue();
+            boolean removed;
+            synchronized (queue) {
+                removed = queue.remove(userId) != null;
+            }
+            if (removed) {
+                changed.add(entry.getKey());
+            }
+        }
+
+        for (Map.Entry<Integer, Map<Integer, Long>> entry : HELD_PLACES.entrySet()) {
+            if (entry.getValue().remove(userId) != null
+                    && entry.getKey() != enteredRoomId
+                    && !changed.contains(entry.getKey())) {
+                changed.add(entry.getKey());
+            }
+        }
+
+        return changed;
     }
 
     /** Sends the current position to every user waiting for {@code room}. */

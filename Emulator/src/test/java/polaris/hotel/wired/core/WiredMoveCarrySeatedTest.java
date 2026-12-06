@@ -65,12 +65,30 @@ class WiredMoveCarrySeatedTest {
     }
 
     @Test
-    void aSitterAndAPetNobodyRidesAreNotLifted() {
+    void aSitterOnASeatRidesWithTheSeatButAPetOnItIsLifted() {
         Fixture fixture = new Fixture(true);
         fixture.unit(1, 4, 8, RoomUnitStatus.SIT);
-        fixture.unit(3, 4, 8, null, RoomUnitType.PET);
+        RoomUnit pet = fixture.unit(3, 4, 8, RoomUnitStatus.SIT, RoomUnitType.PET);
 
-        assertTrue(lifted(fixture).isEmpty());
+        // The sitter is carried by seatedRiders; the pet, whatever its pose, is held up by the furni.
+        assertEquals(List.of(pet), lifted(fixture));
+    }
+
+    @Test
+    void aUserWhoSitsOrLiesOnAFurniThatIsNoSeatIsLifted() {
+        Fixture fixture = new Fixture(false);
+        RoomUnit sitting = fixture.unit(1, 4, 8, RoomUnitStatus.SIT);
+        RoomUnit lying = fixture.unit(2, 4, 8, RoomUnitStatus.LAY);
+
+        assertEquals(List.of(sitting, lying), lifted(fixture));
+    }
+
+    @Test
+    void aPetStandingOnTheFurniIsLifted() {
+        Fixture fixture = new Fixture(false);
+        RoomUnit pet = fixture.unit(3, 4, 8, null, RoomUnitType.PET);
+
+        assertEquals(List.of(pet), lifted(fixture));
     }
 
     @Test

@@ -30,16 +30,8 @@ public class InteractionPetFood extends InteractionDefault {
 
         if (this.getExtradata().length() == 0) this.setExtradata("0");
 
-        // Check if there's food left (state < stateCount means food remaining)
-        int currentState = 0;
-        try {
-            currentState = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException e) {
-            currentState = 0;
-        }
-
-        // If food is empty (state >= max states), don't allow eating
-        if (currentState >= this.getBaseItem().getStateCount()) {
+        // An empty bowl stays in the room, but nothing is eaten from it.
+        if (!this.hasPortionLeft()) {
             return;
         }
 
@@ -62,6 +54,28 @@ public class InteractionPetFood extends InteractionDefault {
                 }
             }
         }
+    }
+
+    /** The bite this food is at: its state, 0 when unset or unreadable. */
+    public static int portionState(String extradata) {
+        try {
+            return Math.max(0, Integer.parseInt(extradata));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Whether a pet can still eat from food at {@code state}. The last state is the empty bowl: it stays in the room
+     * and is never eaten from, so food with a single state is never eaten either.
+     */
+    public static boolean hasPortionLeft(int state, int stateCount) {
+        return state < stateCount - 1;
+    }
+
+    public boolean hasPortionLeft() {
+        return hasPortionLeft(
+                portionState(this.getExtradata()), this.getBaseItem().getStateCount());
     }
 
     @Override

@@ -32,6 +32,12 @@ public class RideablePet extends Pet {
         this.hasSaddle = hasSaddle;
     }
 
+    /** A saddled horse stays on its feet: it neither sits nor lies down (as in the original). */
+    @Override
+    public boolean canSitOrLie() {
+        return !this.hasSaddle();
+    }
+
     public boolean anyoneCanRide() {
         return this.anyoneCanRide;
     }

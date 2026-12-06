@@ -1,6 +1,7 @@
 package polaris.messages.outgoing.inventory;
 
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.InventoryFlags;
 import polaris.hotel.items.interactions.InteractionGift;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestCurrency;
@@ -65,11 +66,11 @@ public class InventoryUpdateItemComposer extends MessageComposer {
 
             this.userItem.serializeExtradata(this.response);
         }
-        this.response.appendBoolean(this.userItem.getBaseItem().allowRecyle());
+        this.response.appendBoolean(InventoryFlags.recyclable(this.userItem.getBaseItem()));
         this.response.appendBoolean(this.userItem.getBaseItem().allowTrade());
         this.response.appendBoolean(
                 !this.userItem.isLimited() && this.userItem.getBaseItem().allowInventoryStack());
-        this.response.appendBoolean(this.userItem.getBaseItem().allowMarketplace());
+        this.response.appendBoolean(InventoryFlags.sellable(this.userItem.getBaseItem()));
         this.response.appendInt(this.userItem.getSecondsToExpiration());
         this.response.appendBoolean(this.userItem.hasRentPeriod());
         this.response.appendInt(-1);

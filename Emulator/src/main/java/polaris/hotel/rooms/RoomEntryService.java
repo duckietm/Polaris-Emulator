@@ -135,6 +135,11 @@ final class RoomEntryService {
             this.requestDoorbell(user, room, roomId);
         } else if (room.getState() == RoomState.PASSWORD) {
             this.checkPassword(user, room, password, spawn);
+        } else if (room.getState() == RoomState.FRIENDS_ONLY) {
+            user.getClient()
+                    .sendResponse(new RoomEnterErrorComposer(
+                            RoomEnterErrorComposer.ROOM_ERROR_CANT_ENTER, RoomEnterErrorComposer.FRIENDS_ONLY));
+            this.returnToHotel(user);
         } else {
             this.returnToHotel(user);
         }
@@ -147,8 +152,13 @@ final class RoomEntryService {
                 || user.hasPermission(Permission.ACC_ANYROOMOWNER)
                 || user.hasPermission(Permission.ACC_ENTERANYROOM)
                 || room.hasRights(user)
-                || (room.getState().equals(RoomState.INVISIBLE) && room.hasRights(user))
+                || (room.getState() == RoomState.FRIENDS_ONLY && isFriendOfOwner(user, room))
                 || (room.hasGuild() && room.getGuildRightLevel(user).isGreaterThan(RoomRightLevels.GUILD_RIGHTS));
+    }
+
+    /** Whether the user is on the owner's friends list (friendships are mutual, so the user's own list says it). */
+    static boolean isFriendOfOwner(User user, Room room) {
+        return user.getMessenger() != null && user.getMessenger().getFriend(room.getOwnerId()) != null;
     }
 
     private void requestDoorbell(User user, Room room, int roomId) {

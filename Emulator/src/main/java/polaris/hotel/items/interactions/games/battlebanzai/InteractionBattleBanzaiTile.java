@@ -52,17 +52,21 @@ public class InteractionBattleBanzaiTile extends UserItem {
     public void onWalkOn(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
         super.onWalkOn(roomUnit, room, objects);
 
+        this.markFor(room.getUser(roomUnit), room);
+    }
+
+    /**
+     * One step of the player's team on this tile, for a player in a running Banzai game: their own step, or the puck
+     * they kicked landing here. A locked tile stays as it is.
+     */
+    public void markFor(User user, Room room) {
+        if (user == null || room == null) return;
+
         if (this.getExtradata().isEmpty()) this.setExtradata("0");
 
         int state = Integer.parseInt(this.getExtradata());
 
         if (state % 3 == 2) return;
-
-        User user = room.getUser(roomUnit);
-
-        if (user == null) return;
-
-        if (this.isLocked()) return;
 
         if (user.getUserInfo().getCurrentGame() != null
                 && user.getUserInfo().getCurrentGame().equals(BattleBanzaiGame.class)) {

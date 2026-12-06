@@ -41,7 +41,8 @@ public class MoodLightDataComposer extends MessageComposer {
 
     /** Whether dimmer extradata ({@code enabled ? 2 : 1, preset, type, colour, intensity}) says it is on. */
     static boolean isEnabled(String extradata) {
-        if (extradata == null || extradata.split(",").length != 5) return false;
+        int fields = extradata == null ? 0 : extradata.split(",").length;
+        if (fields != 5 && fields != 6) return false;
         try {
             return RoomMoodlightData.fromString(extradata).isEnabled();
         } catch (NumberFormatException e) {
@@ -86,6 +87,18 @@ public class MoodLightDataComposer extends MessageComposer {
 
         this.response.appendBoolean(this.isOn);
         this.response.appendInt(BuildersClubItemIds.toWire(this.itemId));
+
+        // Octane's tail, after everything AIR reads: per preset whether it keeps the furniture lights unchanged.
+        this.response.appendInt(3);
+        int written = 0;
+        for (RoomMoodlightData data : this.moodLightData) {
+            if (written == 3) break;
+            this.response.appendBoolean(data.keepsLights());
+            written++;
+        }
+        for (; written < 3; written++) {
+            this.response.appendBoolean(false);
+        }
 
         return this.response;
     }

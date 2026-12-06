@@ -272,7 +272,7 @@ public class SecureLoginEvent extends MessageHandler {
             LOGGER.info(
                     "[Maintenance] Rejected resumed session for user id={} (rank below hotel.maintenance.min_rank)",
                     user.getUserInfo().getId());
-            this.client.sendResponse(new GenericAlertComposer(MaintenanceMode.getMessage()));
+            this.client.sendResponse(maintenanceRefusal());
             clients().forceDisposeClient(this.client);
             return false;
         }
@@ -332,7 +332,7 @@ public class SecureLoginEvent extends MessageHandler {
                 LOGGER.info(
                         "[Maintenance] Rejected login for user id={} (rank below hotel.maintenance.min_rank)",
                         user.getUserInfo().getId());
-                this.client.sendResponse(new GenericAlertComposer(MaintenanceMode.getMessage()));
+                this.client.sendResponse(maintenanceRefusal());
                 clients().disposeClient(this.client);
                 return false;
             }
@@ -446,6 +446,16 @@ public class SecureLoginEvent extends MessageHandler {
         }
     }
 
+    /**
+     * A refused login hears when the hotel reopens (LoginFailedHotelClosed); a message the hotel set
+     * itself is shown as an alert instead.
+     */
+    private static ServerMessage maintenanceRefusal() {
+        return MaintenanceMode.hasCustomMessage()
+                ? new GenericAlertComposer(MaintenanceMode.getMessage()).compose()
+                : MaintenanceMode.loginRefusedNotice();
+    }
+
     private static void addHotelMessages(ArrayList<ServerMessage> messages, User user) {
         messages.add(new UserPermissionsComposer(user).compose());
         messages.add(new AvailableCommandsComposer(Emulator.getGameEnvironment()
@@ -471,6 +481,9 @@ public class SecureLoginEvent extends MessageHandler {
         // it when it opens (Game2GetAccountGameStatus), no placeholder here.
 
         messages.add(new UserClubComposer(user, SubscriptionClub.CLUB, UserClubComposer.RESPONSE_TYPE_LOGIN).compose());
+
+        // Staff signing in while the hotel is closed are told it is, and when it reopens.
+        if (MaintenanceMode.isEnabled()) messages.add(MaintenanceMode.closedNotice(false));
 
         if (user.hasPermission(Permission.ACC_SUPPORTTOOL)) {
             messages.add(new ModToolComposer(user).compose());

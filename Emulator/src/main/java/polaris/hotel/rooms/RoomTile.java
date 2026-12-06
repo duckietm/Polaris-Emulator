@@ -83,14 +83,13 @@ public class RoomTile {
         return this.allowStack;
     }
 
+    /** The tile as the stacking height map sends it ({@link StackHeightCode}). */
     public short relativeHeight() {
         if (this.state == RoomTileState.INVALID) {
-            return Short.MAX_VALUE;
-        } else if (!this.allowStack && (this.state == RoomTileState.BLOCKED || this.state == RoomTileState.SIT)) {
-            return 64 * 256;
+            return StackHeightCode.NO_TILE;
         }
 
-        return this.allowStack ? (short) (this.getStackHeight() * 256.0) : 64 * 256;
+        return this.allowStack ? StackHeightCode.encode(this.getStackHeight(), false) : StackHeightCode.encode(0, true);
     }
 
     @Override

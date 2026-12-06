@@ -6,6 +6,7 @@ import java.util.Set;
 import org.apache.commons.math3.util.Pair;
 import polaris.Emulator;
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionBackgroundToner;
 import polaris.hotel.items.interactions.InteractionBuildArea;
 import polaris.hotel.items.interactions.InteractionCannon;
@@ -205,10 +206,18 @@ final class RoomItemPlacementService {
             }
         }
 
+        // Raised or lowered on its own tiles, the furni lands on nothing new: what rests on it is not in its way.
+        boolean heightOnly = this.isInThisRoom(item)
+                && tile.x == item.getX()
+                && tile.y == item.getY()
+                && rotation % 8 == item.getRotation();
+
         List<Pair<RoomTile, Set<UserItem>>> tileFurniture = new ArrayList<>();
         for (RoomTile occupiedTile : occupiedTiles) {
             tileFurniture.add(Pair.create(occupiedTile, this.facade.getItemsAt(occupiedTile)));
-            UserItem topItem = this.facade.getTopItemAt(occupiedTile.x, occupiedTile.y, item);
+            UserItem topItem = heightOnly
+                    ? topItemUnder(item, this.facade.getItemsAt(occupiedTile))
+                    : this.facade.getTopItemAt(occupiedTile.x, occupiedTile.y, item);
             if (topItem != null && !topItem.getBaseItem().allowStack() && !occupiedTile.getAllowStack()) {
                 return FurnitureMovementError.CANT_STACK;
             }
@@ -217,6 +226,23 @@ final class RoomItemPlacementService {
         return item.canStackAt(this.room, tileFurniture)
                 ? FurnitureMovementError.NONE
                 : FurnitureMovementError.CANT_STACK;
+    }
+
+    /**
+     * The highest furni at a tile that starts below {@code item}: what it stands on. Furni resting on it is left out, so a
+     * chair on a table does not stop the table being raised or lowered in place.
+     */
+    static UserItem topItemUnder(UserItem item, Iterable<UserItem> itemsAtTile) {
+        UserItem highest = null;
+        for (UserItem other : itemsAtTile) {
+            if (other == item || other.getZ() >= item.getZ()) continue;
+            if (highest != null
+                    && highest.getZ() + Item.getCurrentHeight(highest) > other.getZ() + Item.getCurrentHeight(other)) {
+                continue;
+            }
+            highest = other;
+        }
+        return highest;
     }
 
     FurnitureMovementError placeFloorFurniture(UserItem item, RoomTile tile, int rotation, User owner) {

@@ -9,6 +9,7 @@ import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.catalog.RecyclerAchievements;
 import polaris.hotel.catalog.RecyclerPrize;
 import polaris.hotel.catalog.RecyclerRules;
+import polaris.hotel.items.InventoryFlags;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.users.UserItem;
@@ -39,7 +40,8 @@ public class RecycleEvent extends MessageHandler {
             int cost = RecyclerRules.ducketCost();
             if (RecyclerRules.secondsToWait(userId) > 0
                     || (cost > 0
-                            && this.client.getUser().getUserInfo().getCurrencyAmount(RecyclerRules.DUCKETS) < cost)) {
+                            && (this.client.getUser().getUserInfo().getCurrencyAmount(RecyclerRules.DUCKETS) < cost
+                                    || this.client.getUser().refusesPurchaseWhileSafetyLocked()))) {
                 this.fail();
                 return;
             }
@@ -66,7 +68,7 @@ public class RecycleEvent extends MessageHandler {
 
                 // A rented item is on loan: recycling it turns a few credits of rent
                 // into a real prize. The count check below then fails the request.
-                if (item.getBaseItem().allowRecyle() && !item.hasRentPeriod()) {
+                if (InventoryFlags.recyclable(item.getBaseItem()) && !item.hasRentPeriod()) {
                     items.add(item);
                 }
             }

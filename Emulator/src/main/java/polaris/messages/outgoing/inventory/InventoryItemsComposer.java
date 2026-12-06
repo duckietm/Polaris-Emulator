@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.InventoryFlags;
 import polaris.hotel.items.interactions.InteractionGift;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestCurrency;
@@ -92,11 +93,11 @@ public class InventoryItemsComposer extends MessageComposer {
 
             userItem.serializeExtradata(this.response);
         }
-        this.response.appendBoolean(userItem.getBaseItem().allowRecyle());
+        this.response.appendBoolean(InventoryFlags.recyclable(userItem.getBaseItem()));
         this.response.appendBoolean(userItem.getBaseItem().allowTrade());
         this.response.appendBoolean(
                 !userItem.isLimited() && userItem.getBaseItem().allowInventoryStack());
-        this.response.appendBoolean(userItem.getBaseItem().allowMarketplace());
+        this.response.appendBoolean(InventoryFlags.sellable(userItem.getBaseItem()));
         this.response.appendInt(userItem.getSecondsToExpiration());
         this.response.appendBoolean(true);
         this.response.appendInt(-1);

@@ -105,4 +105,13 @@ class WiredVariableAddonIdsTest {
         assertEquals("answer", capturerState.stringParam());
         assertArrayEquals(new String[] {"ctx:33"}, capturerState.variableIds());
     }
+
+    @Test
+    void aCapturerNameKeepsNoHashSoTheChatMarkerCanCatchIt() throws Exception {
+        WiredExtraTextInputVariable capturer = new WiredExtraTextInputVariable(9, 1, mock(Item.class), "", 0, 0);
+        capturer.loadWiredData(
+                row("{\"variableToken\":\"custom:33\",\"capturerName\":\"#(sc#ore)\",\"displayType\":1}"), null);
+        assertEquals("score", capturer.getCapturerName());
+        assertEquals("#(score)", capturer.getPlaceholderToken());
+    }
 }

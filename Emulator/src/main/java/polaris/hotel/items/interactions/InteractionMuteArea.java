@@ -150,7 +150,7 @@ public class InteractionMuteArea extends InteractionCustomValues {
                 UserItem item = new InteractionDefault(id, -1, effectItem, "1", 0, 0);
                 item.setX(tile.x);
                 item.setY(tile.y);
-                item.setZ(tile.relativeHeight());
+                item.setZ(tile.getStackHeight());
                 items.add(item);
             }
 

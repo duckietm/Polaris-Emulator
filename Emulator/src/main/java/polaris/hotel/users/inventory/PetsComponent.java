@@ -74,6 +74,13 @@ public class PetsComponent {
         }
     }
 
+    /** Takes pet {@code id} out of the inventory in one step, so two requests for it cannot both get it. */
+    public Pet takePet(int id) {
+        synchronized (this.pets) {
+            return this.pets.remove(id);
+        }
+    }
+
     public void removePet(Pet pet) {
         synchronized (this.pets) {
             this.pets.remove(pet.getId());

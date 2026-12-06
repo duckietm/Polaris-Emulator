@@ -1,13 +1,15 @@
 package polaris.messages.incoming.catalog;
 
 import org.apache.commons.lang3.StringUtils;
-import polaris.Emulator;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.catalog.PetNameErrorComposer;
 
 public class CheckPetNameEvent extends MessageHandler {
-    public static volatile int PET_NAME_LENGTH_MINIMUM = Emulator.getConfig().getInt("hotel.pets.name.length.min");
-    public static volatile int PET_NAME_LENGTH_MAXIMUM = Emulator.getConfig().getInt("hotel.pets.name.length.max");
+    // The hotel's own limits come from hotel.pets.name.length.min/max (RoomConfigurationBinder, at start and on every
+    // configuration update). Reading the configuration here, when the class loads, failed the class for good wherever
+    // it loaded first without one, as in a test run, and every later use of it threw NoClassDefFoundError.
+    public static volatile int PET_NAME_LENGTH_MINIMUM = 3;
+    public static volatile int PET_NAME_LENGTH_MAXIMUM = 15;
 
     @Override
     public void handle() throws Exception {

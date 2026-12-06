@@ -15,12 +15,11 @@ final class RoomSettingsInputGuard {
     private RoomSettingsInputGuard() {}
 
     static boolean isValidRoomState(int value) {
-        return value >= 0 && value < RoomState.values().length;
+        return RoomState.fromState(value) != null;
     }
 
     static RoomState roomState(int value) {
-        RoomState[] states = RoomState.values();
-        return states[value];
+        return RoomState.fromState(value);
     }
 
     static boolean isValidUsersMax(int value) {

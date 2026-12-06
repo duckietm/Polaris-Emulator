@@ -270,6 +270,9 @@ final class RoomItemRegistry {
                 || item instanceof WiredExtraVariableTextConnector
                 || item instanceof WiredExtraPointerVariable) {
             broadcastDefinitions = true;
+        } else if (polaris.hotel.rooms.variables.DerivedVariableBoxes.shapesDerivedVariables(item)) {
+            // A level-up, time or quest add-on: its name.* parts go with it.
+            broadcastDefinitions = true;
         } else if (item instanceof WiredExtraVariableReference reference) {
             if (reference.isRoomReference()) {
                 this.room.getRoomVariableManager().removeDefinition(item.getId());

@@ -852,6 +852,7 @@ public class RoomUnitManager {
             user.getInventory().getPetsComponent().addPet(pet);
             user.getClient().sendResponse(new AddPetComposer(pet));
             this.currentPets.remove(pet.getId());
+            this.forgetUnitVariables(UserVariableHolders.ofPet(pet.getId()));
             this.room.sendComposer(new RoomUserRemoveComposer(pet.getRoomUnit()).compose());
         }
     }
@@ -888,6 +889,7 @@ public class RoomUnitManager {
             }
 
             this.currentPets.remove(pet.getId());
+            this.forgetUnitVariables(UserVariableHolders.ofPet(pet.getId()));
             this.room.sendComposer(new RoomUserRemoveComposer(pet.getRoomUnit()).compose());
         }
     }

@@ -3,8 +3,6 @@ package polaris.hotel.items.interactions.games.battlebanzai;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import polaris.hotel.gameclients.GameClient;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.battlebanzai.BattleBanzaiGame;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionPushable;
 import polaris.hotel.rooms.Room;
@@ -12,7 +10,6 @@ import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.RoomUserRotation;
-import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 
 public class InteractionBattleBanzaiPuck extends InteractionPushable {
@@ -25,9 +22,15 @@ public class InteractionBattleBanzaiPuck extends InteractionPushable {
         super(id, userId, item, extradata, limitedStack, limitedSells);
     }
 
+    /** Tiles a kick rolls the puck (5, 4, 5 seen on the official client; 5 taken). */
+    static final int KICK_TILES = 5;
+
+    /** Time between two of its steps, even (100-170 ms seen). */
+    static final int STEP_MS = 150;
+
     @Override
     public int getWalkOnVelocity(RoomUnit roomUnit, Room room) {
-        return 6;
+        return KICK_TILES;
     }
 
     @Override
@@ -45,9 +48,15 @@ public class InteractionBattleBanzaiPuck extends InteractionPushable {
         return roomUnit.getBodyRotation();
     }
 
+    /** A player walking onto it on their way kicks it on as well, as in Habbo; there is no dragging it. */
+    @Override
+    protected boolean kicksWhenWalkedThrough() {
+        return true;
+    }
+
     @Override
     public int getDragVelocity(RoomUnit roomUnit, Room room) {
-        return 1;
+        return KICK_TILES;
     }
 
     @Override
@@ -57,7 +66,7 @@ public class InteractionBattleBanzaiPuck extends InteractionPushable {
 
     @Override
     public int getTackleVelocity(RoomUnit roomUnit, Room room) {
-        return 6;
+        return KICK_TILES;
     }
 
     @Override
@@ -67,7 +76,7 @@ public class InteractionBattleBanzaiPuck extends InteractionPushable {
 
     @Override
     public int getNextRollDelay(int currentStep, int totalSteps) {
-        return (totalSteps == 1) ? 500 : 100 + (currentStep * 100);
+        return STEP_MS;
     }
 
     @Override
@@ -195,25 +204,23 @@ public class InteractionBattleBanzaiPuck extends InteractionPushable {
             int nextRoll,
             int currentStep,
             int totalSteps) {
-        User user = room.getUser(kicker);
+        // Each Banzai tile it lands on is one step of the kicker's team; the puck itself keeps its state. It used to
+        // fire the walk-on of whatever furni topped the tile (a teleporter, a switch...) for the kicker, and paint the
+        // puck in the team's colour.
+        InteractionBattleBanzaiTile tile = banzaiTileAt(room, to);
 
-        if (user != null) {
-            BattleBanzaiGame game = (BattleBanzaiGame) room.getGame(BattleBanzaiGame.class);
-            if (game != null) {
-                GameTeam team = game.getTeamForUser(user);
-                if (team != null) {
-                    UserItem item = room.getTopItemAt(to.x, to.y);
-                    try {
-                        item.onWalkOn(kicker, room, null);
-                    } catch (Exception e) {
-                        return;
-                    }
-                    this.setExtradata(team.teamColor.type + "");
-                    room.updateItemState(this);
-                }
-            }
+        if (tile != null) tile.markFor(room.getUser(kicker), room);
+    }
+
+    /** The Banzai tile on {@code tile}, or null. */
+    static InteractionBattleBanzaiTile banzaiTileAt(Room room, RoomTile tile) {
+        if (room == null || tile == null) return null;
+
+        for (UserItem item : room.getItemsAt(tile)) {
+            if (item instanceof InteractionBattleBanzaiTile banzaiTile) return banzaiTile;
         }
-        // TODO Implement point counting logic.
+
+        return null;
     }
 
     @Override

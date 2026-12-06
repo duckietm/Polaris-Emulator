@@ -59,6 +59,11 @@ public class MarketPlaceOffer implements Runnable {
 
     /** Posts a new offer; {@code nft} marks a Collectibles marketplace offer. */
     public MarketPlaceOffer(UserItem item, int price, User user, boolean nft) {
+        this(item, price, user, nft, 0);
+    }
+
+    /** Posts a new offer; a {@code recipientId} above 0 makes it a private offer only that user may buy. */
+    public MarketPlaceOffer(UserItem item, int price, User user, boolean nft, int recipientId) {
         this.nft = nft;
         this.price = price;
         this.baseItem = item.getBaseItem();
@@ -70,7 +75,8 @@ public class MarketPlaceOffer implements Runnable {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "INSERT INTO marketplace_items (item_id, user_id, price, timestamp, state, nft) VALUES (?, ?, ?, ?, ?, ?)",
+                        "INSERT INTO marketplace_items (item_id, user_id, price, timestamp, state, nft, recipient_id)"
+                                + " VALUES (?, ?, ?, ?, ?, ?, ?)",
                         Statement.RETURN_GENERATED_KEYS)) {
             statement.setInt(1, item.getId());
             statement.setInt(2, user.getUserInfo().getId());
@@ -78,6 +84,7 @@ public class MarketPlaceOffer implements Runnable {
             statement.setInt(4, this.timestamp);
             statement.setString(5, this.state.getState() + "");
             statement.setInt(6, this.nft ? 1 : 0);
+            statement.setInt(7, Math.max(0, recipientId));
             statement.execute();
 
             try (ResultSet id = statement.getGeneratedKeys()) {

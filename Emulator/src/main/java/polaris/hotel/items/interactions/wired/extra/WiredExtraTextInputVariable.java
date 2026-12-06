@@ -247,6 +247,9 @@ public class WiredExtraTextInputVariable extends InteractionWiredExtra implement
             normalized = (wrapped.group(1) != null ? wrapped.group(1) : wrapped.group(2)).trim();
         }
 
+        // A '#' ends a marker in the chat text, so a name holding one could never be caught.
+        normalized = normalized.replace("#", "").trim();
+
         if (normalized.length() > MAX_CAPTURER_NAME_LENGTH) {
             normalized = normalized.substring(0, MAX_CAPTURER_NAME_LENGTH);
         }

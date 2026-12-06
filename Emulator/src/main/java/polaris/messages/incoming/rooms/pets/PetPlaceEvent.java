@@ -4,6 +4,7 @@ import polaris.Emulator;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomOccupancy;
 import polaris.hotel.rooms.RoomPlayTestSupport;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
@@ -65,12 +66,14 @@ public class PetPlaceEvent extends MessageHandler {
                                     .getBodyRotation()
                                     .getValue());
 
-            if (tile == null || !tile.isWalkable()) {
+            boolean frontFree = tile != null && tile.isWalkable() && !isTaken(room, tile);
+
+            if (!frontFree) {
                 this.client.sendResponse(new PetErrorComposer(PetErrorComposer.ROOM_ERROR_PETS_NO_FREE_TILES));
             }
 
-            // Check if tile exists and is walkable. Else place it in the current location the Habbo is standing.
-            if (tile == null || !tile.isWalkable()) {
+            // Check if tile exists, is walkable and free. Else place it in the current location the Habbo is standing.
+            if (!frontFree) {
                 tile = playerTile;
 
                 // If the current tile is not walkable, place it at the door.
@@ -80,6 +83,12 @@ public class PetPlaceEvent extends MessageHandler {
             }
         } else {
             tile = room.getLayout().getTile((short) x, (short) y);
+
+            // Habbo refuses a tile someone (a player, pet or bot) stands on: PetPlacingError 4.
+            if (tile != null && isTaken(room, tile)) {
+                this.client.sendResponse(new PetErrorComposer(PetErrorComposer.ROOM_ERROR_PETS_SELECTED_TILE_NOT_FREE));
+                return;
+            }
         }
 
         if (tile == null || !tile.isWalkable() || !tile.getAllowStack()) {
@@ -118,5 +127,10 @@ public class PetPlaceEvent extends MessageHandler {
      */
     public static boolean isFullFor(Room room, User user) {
         return room.getCurrentPets().size() >= Room.MAXIMUM_PETS && !user.hasPermission(Permission.ACC_UNLIMITED_PETS);
+    }
+
+    /** Whether a player, pet or bot stands on the tile. */
+    static boolean isTaken(Room room, RoomTile tile) {
+        return RoomOccupancy.hasUnitsAt(room, tile.x, tile.y);
     }
 }

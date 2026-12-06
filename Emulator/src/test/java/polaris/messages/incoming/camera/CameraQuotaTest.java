@@ -51,4 +51,26 @@ class CameraQuotaTest {
         assertFalse(source.substring(invalid, source.indexOf("this.image =", invalid))
                 .contains("refundAttempt"));
     }
+
+    @Test
+    void theThumbnailCooldownOutlivesTheSession() throws Exception {
+        CameraQuota.markThumbnail(7, 1_000);
+        assertEquals(1_000, CameraQuota.lastThumbnail(7));
+        assertNull(CameraQuota.lastThumbnail(8));
+
+        String source = Files.readString(
+                Path.of("src/main/java/polaris/messages/incoming/camera/CameraRoomThumbnailEvent.java"));
+        assertFalse(source.contains("camera_render_cooldown"), "the session cache is emptied by every login");
+        assertTrue(source.contains("CameraQuota.startRender"));
+    }
+
+    @Test
+    void oneServerRenderPerUser() {
+        assertTrue(CameraQuota.startRender(7));
+        assertFalse(CameraQuota.startRender(7));
+        assertTrue(CameraQuota.startRender(8), "another user has a slot of their own");
+
+        CameraQuota.finishRender(7);
+        assertTrue(CameraQuota.startRender(7));
+    }
 }

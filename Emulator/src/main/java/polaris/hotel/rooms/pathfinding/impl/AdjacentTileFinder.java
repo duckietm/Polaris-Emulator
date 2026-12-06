@@ -10,9 +10,12 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import polaris.hotel.items.interactions.interfaces.ConditionalGate;
+import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
+import polaris.hotel.users.UserItem;
 
 /**
  * The old pathfinder's neighbour lookup. The pathfinder no longer uses it (see GridSearch); it stays
@@ -94,7 +97,24 @@ public class AdjacentTileFinder {
         RoomTile offX = findTile(context, newX, y);
         RoomTile offY = findTile(context, x, newY);
 
-        return offX == null || offY == null || (!offX.isWalkable() && !offY.isWalkable());
+        return offX == null || offY == null || (blocksCorner(context, offX) && blocksCorner(context, offY));
+    }
+
+    /**
+     * A side tile of a diagonal step that counts as blocked: one nobody walks on, or a gate that turns this unit
+     * away (the HC gate to a non-member, any gate to a pet or bot). A gate's tile is open to the plan, so a unit
+     * used to cut past its corner where a fence meets it.
+     */
+    static boolean blocksCorner(PathfinderContext context, RoomTile side) {
+        if (!side.isWalkable()) return true;
+
+        RoomUnit unit = context.getRoomUnit();
+        Room room = context.getRoom();
+        if (unit == null || room == null) return false;
+
+        UserItem top = room.getTopItemAt(side.x, side.y);
+
+        return top instanceof ConditionalGate && !top.canWalkOn(unit, room, null);
     }
 
     private static void addAdjacent(

@@ -119,8 +119,13 @@ public final class MaintenanceCountdown {
                 continue;
             }
 
-            if (MaintenanceMode.canLogin(user.getUserInfo().getRank().getId())) continue;
+            // InfoHotelClosed with the reopening time: staff who stay are told, the rest are sent home.
+            if (MaintenanceMode.canLogin(user.getUserInfo().getRank().getId())) {
+                user.getClient().sendResponse(MaintenanceMode.closedNotice(false));
+                continue;
+            }
 
+            user.getClient().sendResponse(MaintenanceMode.closedNotice(true));
             clients.disconnectWithReason(user.getClient(), DisconnectReasonComposer.MAINTENANCE);
         }
     }

@@ -710,6 +710,9 @@ final class RoomItemMovementService {
                     .getRoomSpecialTypes()
                     .updateExtraLocation((InteractionWiredExtra) item, oldLocation.x, oldLocation.y);
             WiredManager.invalidateRoom(this.room);
+            if (polaris.hotel.rooms.variables.DerivedVariableBoxes.shapesDerivedVariables(item)) {
+                polaris.hotel.wired.core.WiredContextVariableSupport.broadcastDefinitions(this.room);
+            }
         }
     }
 

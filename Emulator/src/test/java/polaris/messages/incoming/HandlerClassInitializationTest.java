@@ -54,11 +54,9 @@ class HandlerClassInitializationTest {
                 } catch (Throwable error) {
                     Throwable cause = error.getCause() != null ? error.getCause() : error;
 
-                    // A handler that reads the configuration at load time (CheckPetNameEvent) needs the running
-                    // server, where the configuration is loaded before any packet arrives; that is not this bug.
-                    if (cause instanceof NullPointerException
-                            && String.valueOf(cause.getMessage()).contains("Emulator.getConfig()")) continue;
-
+                    // No exception either for a handler that reads the configuration when it loads: one that fails
+                    // here stays failed for the rest of the test run, so a later test of it throws
+                    // NoClassDefFoundError, depending on the order the tests run in.
                     failures.add(name + ": " + cause);
                 }
             }

@@ -17,6 +17,8 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import polaris.hotel.items.FurnitureDirections;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.interactions.InteractionStackHelper;
+import polaris.hotel.items.interactions.InteractionStackWalkHelper;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraAnimationTime;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraMoveCarryUsers;
@@ -26,6 +28,7 @@ import polaris.hotel.items.interactions.wired.extra.WiredExtraMovementCurve;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraProjectile;
 import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomFurniHeightLimit;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
@@ -46,6 +49,8 @@ public final class WiredMoveCarryHelper {
     private static final double DIRECT_HEIGHT_TOLERANCE = 0.1D;
     /** A rider is drawn one unit above the pet he rides. */
     private static final double RIDER_HEIGHT = 1.0D;
+    /** How close a furni's bottom is to the top under it to count as resting on it. */
+    private static final double STACK_TOLERANCE = 0.01D;
 
     private static final int STATUS_SUPPRESSION_GRACE_MS = 250;
     private static final long USER_FOLLOWER_TTL_MS = 10000L;
@@ -251,7 +256,7 @@ public final class WiredMoveCarryHelper {
         // The same goes for the users standing on it: a furni that wired raises or lowers lifts everyone it holds up
         // in its own movement, so they glide with it instead of snapping to the new height.
         if (!carryContext.active && isSameTile(oldLocation, targetTile)) {
-            carryContext = prepareInPlaceCarryContext(room, movingItem);
+            carryContext = prepareInPlaceCarryContext(room, movingItem, List.of());
         }
 
         // A furni that stays on its own tiles cannot land on anyone: wired may raise, lower or turn it while users
@@ -389,9 +394,18 @@ public final class WiredMoveCarryHelper {
 
         // A stack without a movement extra lifts as well: a furni raised or lowered on its own tiles takes everyone
         // it holds up along in its movement, instead of leaving them to snap to the new height with the tile update.
+        // Raised or lowered without a turn, the furni stacked on it goes along by the same height.
+        List<UserItem> stacked = (!sendUpdates
+                        && inPlace
+                        && z != null
+                        && rotation % 8 == movingItem.getRotation()
+                        && Double.compare(z, oldZ) != 0)
+                ? stackedOn(movingItem, room.getFloorItems())
+                : List.of();
         CarryContext lift = (!sendUpdates && inPlace && z != null)
-                ? prepareInPlaceCarryContext(room, movingItem)
+                ? prepareInPlaceCarryContext(room, movingItem, stacked)
                 : CarryContext.disabled();
+        List<WiredMovementsComposer.MovementData> stackMovements = new ArrayList<>();
         Set<Integer> previousSuppressedRoomUnitIds = SUPPRESSED_STATUS_ROOM_UNIT_IDS.get();
 
         if (lift.active) {
@@ -406,6 +420,9 @@ public final class WiredMoveCarryHelper {
         try {
             if (z != null) {
                 result = room.moveFurniTo(movingItem, targetTile, rotation, z, actor, sendUpdates, false);
+                if (result == FurnitureMovementError.NONE && !stacked.isEmpty()) {
+                    moveStack(room, stacked, movingItem.getZ() - oldZ, stackMovements);
+                }
             } else if (inPlace) {
                 result = room.moveFurniTo(movingItem, targetTile, rotation, actor, sendUpdates, false);
             } else {
@@ -448,6 +465,7 @@ public final class WiredMoveCarryHelper {
                     WiredMovementsComposer.FURNI_ANCHOR_NONE,
                     0));
 
+            movements.addAll(stackMovements);
             for (CarriedUnitMove liftedMove : liftedMoves) {
                 movements.add(carriedUnitMovement(liftedMove, WiredMovementsComposer.DEFAULT_DURATION));
             }
@@ -456,7 +474,7 @@ public final class WiredMoveCarryHelper {
                 for (WiredMovementsComposer.MovementData movement : movements) {
                     collect(collectedMovements, movement);
                 }
-            } else if (liftedMoves.isEmpty()) {
+            } else if (liftedMoves.isEmpty() && stackMovements.isEmpty()) {
                 room.sendComposer(new FloorItemOnRollerComposer(
                                 movingItem, null, oldLocation, oldZ, targetTile, movingItem.getZ(), 0, room)
                         .compose());
@@ -1233,6 +1251,105 @@ public final class WiredMoveCarryHelper {
         return new CarryContext(true, carriedUnits, carriedIds);
     }
 
+    /**
+     * The furni resting on {@code base}, directly or on another furni that does, lowest first: each stands with its
+     * bottom on the top of one of them and covers a tile of it. Stack helpers keep their own height and stay.
+     */
+    static List<UserItem> stackedOn(UserItem base, Collection<UserItem> floorItems) {
+        List<UserItem> candidates = new ArrayList<>();
+        for (UserItem item : floorItems) {
+            if (item != base
+                    && item.getBaseItem() != null
+                    && item.getZ() >= base.getZ()
+                    && !(item instanceof InteractionStackHelper)
+                    && !(item instanceof InteractionStackWalkHelper)) {
+                candidates.add(item);
+            }
+        }
+        candidates.sort(Comparator.comparingDouble(UserItem::getZ));
+
+        List<UserItem> carriers = new ArrayList<>();
+        carriers.add(base);
+        boolean added = true;
+        while (added) {
+            added = false;
+            for (java.util.Iterator<UserItem> it = candidates.iterator(); it.hasNext(); ) {
+                UserItem item = it.next();
+                for (UserItem carrier : carriers) {
+                    if (Math.abs(item.getZ() - (carrier.getZ() + Item.getCurrentHeight(carrier))) <= STACK_TOLERANCE
+                            && footprint(item).intersects(footprint(carrier))) {
+                        carriers.add(item);
+                        it.remove();
+                        added = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        carriers.remove(0);
+        carriers.sort(Comparator.comparingDouble(UserItem::getZ));
+        return carriers;
+    }
+
+    private static java.awt.Rectangle footprint(UserItem item) {
+        return RoomLayout.getRectangle(
+                item.getX(),
+                item.getY(),
+                item.getBaseItem().getWidth(),
+                item.getBaseItem().getLength(),
+                item.getRotation());
+    }
+
+    /**
+     * Moves the stacked furni by the base's change in height, each kept between the floor and the height limit: the
+     * top one first going up and the bottom one first going down, so each lands where the one under it still is or
+     * already went. A furni that cannot follow stays where it is.
+     */
+    private static void moveStack(
+            Room room, List<UserItem> stacked, double delta, List<WiredMovementsComposer.MovementData> movements) {
+        if (delta == 0.0D || room.getLayout() == null) {
+            return;
+        }
+
+        List<UserItem> order = new ArrayList<>(stacked);
+        if (delta > 0.0D) {
+            Collections.reverse(order);
+        }
+
+        for (UserItem item : order) {
+            RoomTile tile = room.getLayout().getTile(item.getX(), item.getY());
+            if (tile == null) {
+                continue;
+            }
+
+            double oldZ = item.getZ();
+            double newZ = Math.max(
+                    room.getLayout().getHeightAtSquare(tile.x, tile.y),
+                    Math.min(RoomFurniHeightLimit.current(), oldZ + delta));
+            if (Double.compare(newZ, oldZ) == 0
+                    || room.moveFurniTo(item, tile, item.getRotation(), newZ, null, false, false)
+                            != FurnitureMovementError.NONE) {
+                continue;
+            }
+
+            room.getWiredRuntime().markFurnitureMoving(item, WiredMovementsComposer.DEFAULT_DURATION);
+            movements.add(WiredMovementsComposer.furniMovement(
+                    item.getId(),
+                    tile.x,
+                    tile.y,
+                    tile.x,
+                    tile.y,
+                    oldZ,
+                    item.getZ(),
+                    item.getRotation(),
+                    WiredMovementsComposer.DEFAULT_DURATION,
+                    0,
+                    WiredMovementsComposer.FURNI_ANCHOR_NONE,
+                    0));
+        }
+    }
+
     private static boolean isSameTile(RoomTile a, RoomTile b) {
         return a != null && b != null && a.x == b.x && a.y == b.y;
     }
@@ -1283,10 +1400,11 @@ public final class WiredMoveCarryHelper {
     }
 
     /**
-     * The units a furni holds up without sitting or lying on it, in the order their entries are sent: the users and
-     * bots standing directly on it, the ones who asked to walk away but have not taken a step yet, the ones whose
-     * announced step ends on it, and a rider followed by his horse. A user on a rug stacked on the furni has the rug
-     * as his height source and is left to the tile update; a pet that nobody rides is not lifted.
+     * The units a furni holds up, other than the users and bots sitting or lying on a seat or bed (seatedRiders), in
+     * the order their entries are sent: the users and bots directly on it (standing, or sitting and lying there with
+     * :sit or :lay), the ones who asked to walk away but have not taken a step yet, the ones whose announced step
+     * ends on it, a rider followed by his horse, and then the pets on it in any pose. A user on a rug stacked on the
+     * furni has the rug as his height source and is left to the tile update.
      */
     static List<LiftedUnit> liftedUnits(Room room, UserItem movingItem) {
         List<LiftedUnit> lifted = new ArrayList<>();
@@ -1311,15 +1429,30 @@ public final class WiredMoveCarryHelper {
             return lifted;
         }
 
+        // A user or bot sitting or lying on a seat or bed rides along through seatedRiders; one that sits or lies
+        // (:sit, :lay) on any other furni is held up by it like a stander.
+        boolean seat =
+                movingItem.getBaseItem().allowSit() || movingItem.getBaseItem().allowLay();
+        List<RoomUnit> pets = new ArrayList<>();
+        Set<Integer> listed = new HashSet<>();
+
         for (RoomUnit roomUnit : room.getRoomUnits()) {
             if (roomUnit == null
-                    || (roomUnit.getRoomUnitType() != RoomUnitType.USER
-                            && roomUnit.getRoomUnitType() != RoomUnitType.BOT)
                     || roomUnit.getCurrentLocation() == null
                     || !roomUnit.isInRoom()
-                    || roomUnit.hasStatus(RoomUnitStatus.SIT)
-                    || roomUnit.hasStatus(RoomUnitStatus.LAY)
                     || !occupiesMovingFurni(occupiedTiles, roomUnit)) {
+                continue;
+            }
+
+            // A pet sits and lies wherever it likes: whatever its pose, the furni holds it up. Pets are listed after
+            // the others, so a horse comes with its rider and is not listed twice.
+            if (roomUnit.getRoomUnitType() == RoomUnitType.PET) {
+                pets.add(roomUnit);
+                continue;
+            }
+
+            if ((roomUnit.getRoomUnitType() != RoomUnitType.USER && roomUnit.getRoomUnitType() != RoomUnitType.BOT)
+                    || (seat && (roomUnit.hasStatus(RoomUnitStatus.SIT) || roomUnit.hasStatus(RoomUnitStatus.LAY)))) {
                 continue;
             }
 
@@ -1334,8 +1467,16 @@ public final class WiredMoveCarryHelper {
             boolean stepping = roomUnit.hasStatus(RoomUnitStatus.MOVE);
 
             lifted.add(new LiftedUnit(roomUnit, stepping, horse != null, null));
+            listed.add(roomUnit.getId());
             if (horse != null) {
                 lifted.add(new LiftedUnit(horse, stepping, false, roomUnit));
+                listed.add(horse.getId());
+            }
+        }
+
+        for (RoomUnit pet : pets) {
+            if (!listed.contains(pet.getId()) && room.getTopItemAt(pet.getX(), pet.getY()) == movingItem) {
+                lifted.add(new LiftedUnit(pet, pet.hasStatus(RoomUnitStatus.MOVE), false, null));
             }
         }
 
@@ -1366,9 +1507,19 @@ public final class WiredMoveCarryHelper {
      * Everyone a furni that stays on its tile takes along, carried without a carry-users extra: the users sitting or
      * lying on it and the units it holds up (see {@link #liftedUnits}).
      */
-    private static CarryContext prepareInPlaceCarryContext(Room room, UserItem movingItem) {
+    private static CarryContext prepareInPlaceCarryContext(Room room, UserItem movingItem, List<UserItem> stacked) {
         List<RoomUnit> seated = seatedRiders(room, movingItem);
-        List<LiftedUnit> lifted = liftedUnits(room, movingItem);
+        List<LiftedUnit> lifted = new ArrayList<>(liftedUnits(room, movingItem));
+        List<RoomUnit> stackSeated = new ArrayList<>();
+
+        // The units on the furni stacked on it go along too, by the same height: each keeps its height above the base.
+        for (UserItem item : stacked) {
+            for (RoomUnit roomUnit : seatedRiders(room, item)) {
+                stackSeated.add(roomUnit);
+                lifted.add(new LiftedUnit(roomUnit, false, false, null));
+            }
+            lifted.addAll(liftedUnits(room, item));
+        }
 
         if (seated.isEmpty() && lifted.isEmpty()) {
             return CarryContext.disabled();
@@ -1376,7 +1527,9 @@ public final class WiredMoveCarryHelper {
 
         // The carry holds the rider's status back while the seat animates, and a repeater keeps renewing that, so the
         // status that sat the user down would never reach the clients: send it once as the ride starts.
-        List<RoomUnit> unannounced = ridersToAnnounce(seated);
+        List<RoomUnit> riders = new ArrayList<>(seated);
+        riders.addAll(stackSeated);
+        List<RoomUnit> unannounced = ridersToAnnounce(riders);
         if (!unannounced.isEmpty()) {
             room.sendComposer(new RoomUserStatusComposer(unannounced, true).compose());
         }

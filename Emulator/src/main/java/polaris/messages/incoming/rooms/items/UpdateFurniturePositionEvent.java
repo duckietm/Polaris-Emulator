@@ -10,6 +10,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomPlayTestSupport;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertKeys;
@@ -61,6 +62,23 @@ public class UpdateFurniturePositionEvent extends MessageHandler {
 
         RoomTile oldTile = room.getLayout().getTile(item.getX(), item.getY());
         double oldZ = item.getZ();
+
+        // Only the height changes (the creator tools' inspection sets @altitude this way): the furni goes through the
+        // wired lift, which takes the users and bots standing or sitting on it along in the same animation. Placed
+        // directly, the furni glided to its new height while the units on it stayed where they were.
+        if (tile == oldTile && rotation == item.getRotation() && Double.compare(z, oldZ) != 0) {
+            error = WiredMoveCarryHelper.moveFurni(
+                    room, null, item, tile, rotation, z, this.client.getUser(), false, null);
+            if (error != FurnitureMovementError.NONE) {
+                this.client.sendResponse(
+                        new BubbleAlertComposer(BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, error.errorCode));
+                this.client.sendResponse(new FloorItemUpdateComposer(item));
+                return;
+            }
+
+            room.getRollerManager().noteMovedByUser(item);
+            return;
+        }
 
         error = room.moveFurniTo(item, tile, rotation, z, this.client.getUser(), false, true);
         if (error != FurnitureMovementError.NONE) {

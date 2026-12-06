@@ -1042,11 +1042,30 @@ public final class WiredInternalVariableSupport {
         }
 
         FurniMoveOrigin origin = FURNI_MOVE_ORIGIN.get();
-        FurnitureMovementError error = (origin != null)
-                ? WiredMoveCarryHelper.moveFurni(
-                        room, origin.stackItem(), item, targetTile, rotation, z, null, true, origin.ctx())
-                : room.moveFurniTo(item, targetTile, rotation, z, null, true, true);
+        FurnitureMovementError error;
+
+        if (origin != null) {
+            error = WiredMoveCarryHelper.moveFurni(
+                    room, origin.stackItem(), item, targetTile, rotation, z, null, true, origin.ctx());
+        } else if (isAltitudeOnly(item, x, y, rotation, z)) {
+            // Only the height changes (the creator tools' inspection, a variable write outside a move box): the furni
+            // glides there and lifts whoever stands or sits on it in the same movement, as a wired move does. Placed
+            // directly, the furni animated while its users snapped to the new height, or stayed behind until they
+            // moved.
+            error = WiredMoveCarryHelper.moveFurni(room, null, item, targetTile, rotation, z, null, false, null);
+        } else {
+            error = room.moveFurniTo(item, targetTile, rotation, z, null, true, true);
+        }
+
         return error == FurnitureMovementError.NONE;
+    }
+
+    /** Whether a placement keeps the furni's tile and rotation and changes its height alone. */
+    static boolean isAltitudeOnly(UserItem item, int x, int y, int rotation, double z) {
+        return item.getX() == x
+                && item.getY() == y
+                && item.getRotation() == rotation
+                && Double.compare(item.getZ(), z) != 0;
     }
 
     /**

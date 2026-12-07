@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.GiftCurrency;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.wired.extra.WiredWebApiOwnership;
@@ -24,44 +25,50 @@ public class GiftCommand extends Command {
     public boolean handle(GameClient gameClient, String[] params) throws Exception {
         if (params.length >= 3) {
             String username = params[1];
-            int itemId;
+            // ":gift name credits:500" (or duckets:100, points:5:20) wraps currency instead of a furni.
+            GiftCurrency currency = GiftCurrency.fromWord(params[2]);
+            Item baseItem = null;
 
-            try {
-                itemId = Integer.parseInt(params[2]);
-            } catch (Exception e) {
-                gameClient
-                        .getUser()
-                        .whisper(
-                                Emulator.getTexts().getValue("commands.error.cmd_gift.not_a_number"),
-                                RoomChatMessageBubbles.ALERT);
-                return true;
-            }
+            if (currency == null) {
+                int itemId;
 
-            if (itemId <= 0) {
-                gameClient
-                        .getUser()
-                        .whisper(
-                                Emulator.getTexts().getValue("commands.error.cmd_gift.not_a_number"),
-                                RoomChatMessageBubbles.ALERT);
-                return true;
-            }
+                try {
+                    itemId = Integer.parseInt(params[2]);
+                } catch (Exception e) {
+                    gameClient
+                            .getUser()
+                            .whisper(
+                                    Emulator.getTexts().getValue("commands.error.cmd_gift.not_a_number"),
+                                    RoomChatMessageBubbles.ALERT);
+                    return true;
+                }
 
-            Item baseItem = Emulator.getGameEnvironment().getItemManager().getItem(itemId);
+                if (itemId <= 0) {
+                    gameClient
+                            .getUser()
+                            .whisper(
+                                    Emulator.getTexts().getValue("commands.error.cmd_gift.not_a_number"),
+                                    RoomChatMessageBubbles.ALERT);
+                    return true;
+                }
 
-            if (baseItem == null) {
-                gameClient
-                        .getUser()
-                        .whisper(
-                                Emulator.getTexts()
-                                        .getValue("commands.error.cmd_gift.not_found")
-                                        .replace("%itemid%", itemId + ""),
-                                RoomChatMessageBubbles.ALERT);
-                return true;
-            }
+                baseItem = Emulator.getGameEnvironment().getItemManager().getItem(itemId);
 
-            if (WiredWebApiOwnership.isWebApiItem(baseItem)) {
-                gameClient.sendResponse(new BubbleAlertComposer(WiredWebApiOwnership.NOT_TRANSFERABLE_KEY));
-                return true;
+                if (baseItem == null) {
+                    gameClient
+                            .getUser()
+                            .whisper(
+                                    Emulator.getTexts()
+                                            .getValue("commands.error.cmd_gift.not_found")
+                                            .replace("%itemid%", itemId + ""),
+                                    RoomChatMessageBubbles.ALERT);
+                    return true;
+                }
+
+                if (WiredWebApiOwnership.isWebApiItem(baseItem)) {
+                    gameClient.sendResponse(new BubbleAlertComposer(WiredWebApiOwnership.NOT_TRANSFERABLE_KEY));
+                    return true;
+                }
             }
 
             UserInfo userInfo = UserManager.getOfflineUserInfo(username);
@@ -95,7 +102,11 @@ public class GiftCommand extends Command {
             Item giftItem = CommandGifts.pickWrapper(giftFurniture, items, Emulator.getRandom());
 
             // The wrapper is checked before anything is created, and the content goes again if the gift fails.
-            if (!CommandGifts.send(items, baseItem, giftItem, username, finalMessage)) {
+            boolean sent = currency != null
+                    ? CommandGifts.sendCurrency(items, currency, giftItem, username, finalMessage)
+                    : CommandGifts.send(items, baseItem, giftItem, username, finalMessage);
+
+            if (!sent) {
                 gameClient
                         .getUser()
                         .whisperLocalizedOrDefault(
@@ -111,7 +122,7 @@ public class GiftCommand extends Command {
                             Emulator.getTexts()
                                     .getValue("commands.succes.cmd_gift")
                                     .replace("%username%", username)
-                                    .replace("%itemname%", baseItem.getName()),
+                                    .replace("%itemname%", currency != null ? currency.describe() : baseItem.getName()),
                             RoomChatMessageBubbles.ALERT);
 
             User user = Emulator.getGameEnvironment().getUserManager().getUser(userInfo.getId());

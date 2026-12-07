@@ -9,6 +9,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.items.GiftCurrency;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.InteractionGift;
 import polaris.hotel.rooms.Room;
@@ -18,6 +19,7 @@ import polaris.hotel.users.UserItem;
 import polaris.messages.outgoing.inventory.AddUserItemComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 import polaris.messages.outgoing.inventory.InventoryUpdateItemComposer;
+import polaris.messages.outgoing.rooms.items.CurrencyPresentOpenedComposer;
 import polaris.messages.outgoing.rooms.items.PresentItemOpenedComposer;
 
 public class OpenGift implements Runnable {
@@ -40,6 +42,15 @@ public class OpenGift implements Runnable {
     static boolean stillWrapped(UserItem content, int giftOwnerId) {
         return content.getRoomId() == 0
                 && (content.getUserId() == ItemManager.GIFT_CONTENT_OWNER || content.getUserId() == giftOwnerId);
+    }
+
+    /** Hands the currency of an opened gift to whoever opened it. */
+    static void giveCurrency(User user, GiftCurrency currency) {
+        if (currency.type() == GiftCurrency.CREDITS) {
+            user.giveCredits(currency.amount(), "economy.gift.credits");
+        } else {
+            user.givePoints(currency.type(), currency.amount(), "economy.gift.currency");
+        }
     }
 
     @Override
@@ -135,6 +146,16 @@ public class OpenGift implements Runnable {
             if (inside != null) {
                 this.user.getClient().sendResponse(new InventoryUpdateItemComposer(inside));
                 this.user.getClient().sendResponse(new PresentItemOpenedComposer(inside, "", false));
+            }
+
+            GiftCurrency currency = ((InteractionGift) this.item).getCurrency();
+            if (currency != null) {
+                giveCurrency(this.user, currency);
+
+                // A gift of furni and currency shows the furni; the purse update tells of the rest.
+                if (inside == null) {
+                    this.user.getClient().sendResponse(new CurrencyPresentOpenedComposer(currency));
+                }
             }
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);

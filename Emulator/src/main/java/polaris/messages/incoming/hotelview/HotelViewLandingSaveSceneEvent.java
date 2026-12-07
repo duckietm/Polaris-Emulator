@@ -1,6 +1,7 @@
 package polaris.messages.incoming.hotelview;
 
 import polaris.Emulator;
+import polaris.hotel.hotelview.HotelViewManager;
 import polaris.hotel.hotelview.HotelViewScene;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
@@ -20,25 +21,29 @@ public class HotelViewLandingSaveSceneEvent extends MessageHandler {
 
         if (user == null || !user.hasPermission(Permission.ACC_HOTELVIEW_EDIT)) return;
 
-        Emulator.getGameEnvironment()
-                .getHotelViewManager()
-                .saveScene(new HotelViewScene(
-                        limited(this.packet.readString()),
-                        limited(this.packet.readString()),
-                        limited(this.packet.readString()),
-                        limited(this.packet.readString()),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readInt(),
-                        this.packet.readBoolean(),
-                        this.packet.readString(),
-                        this.packet.readInt(),
-                        java.util.List.of()));
+        HotelViewManager manager = Emulator.getGameEnvironment().getHotelViewManager();
+
+        manager.saveScene(new HotelViewScene(
+                limited(this.packet.readString()),
+                limited(this.packet.readString()),
+                limited(this.packet.readString()),
+                limited(this.packet.readString()),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readInt(),
+                this.packet.readBoolean(),
+                this.packet.readString(),
+                this.packet.readInt(),
+                java.util.List.of(),
+                // A client from before the toolbar option sends no flag: the current choice is kept.
+                this.packet.bytesAvailable() > 0
+                        ? this.packet.readBoolean()
+                        : manager.getScene().backgroundUnderToolbar()));
     }
 
     private static String limited(String value) {

@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
+import polaris.core.TextsManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.soundboard.SoundboardCatalogCommand;
@@ -27,23 +29,18 @@ public class UpdateSoundboardCommand extends Command {
     public UpdateSoundboardCommand() {
         super(
                 "cmd_update_soundboard",
-                Emulator.getTexts()
-                        .getValue("commands.keys.cmd_update_soundboard", "update_soundboard;reload_soundboard")
+                texts().getValue("commands.keys.cmd_update_soundboard", "update_soundboard;reload_soundboard")
                         .split(";"));
     }
 
     @Override
     public boolean handle(GameClient gameClient, String[] params) {
-        String folder =
-                Emulator.getConfig().getValue("soundboard.sync.sounds.path", "").trim();
-        String manifest = Emulator.getConfig()
-                .getValue("soundboard.sync.manifest.path", "")
-                .trim();
+        String folder = config().getValue("soundboard.sync.sounds.path", "").trim();
+        String manifest = config().getValue("soundboard.sync.manifest.path", "").trim();
         if (folder.isEmpty() || manifest.isEmpty()) {
             whisper(
                     gameClient,
-                    Emulator.getTexts()
-                            .getValue(
+                    texts().getValue(
                                     "commands.error.cmd_update_soundboard.not_configured",
                                     "Set soundboard.sync.sounds.path and soundboard.sync.manifest.path in emulator_settings first."));
             return true;
@@ -52,11 +49,9 @@ public class UpdateSoundboardCommand extends Command {
         var environment = Emulator.getGameEnvironment();
         SoundboardManager manager = environment.getSoundboardManager();
         int staffUserId = gameClient.getUser().getUserInfo().getId();
-        int minRank = Math.max(1, Emulator.getConfig().getInt("soundboard.sync.min_rank", 1));
+        int minRank = Math.max(1, config().getInt("soundboard.sync.min_rank", 1));
         int cooldown = Math.clamp(
-                Emulator.getConfig().getInt("soundboard.sync.cooldown.seconds", 0),
-                0,
-                SoundboardManager.MAX_PAD_COOLDOWN_SECONDS);
+                config().getInt("soundboard.sync.cooldown.seconds", 0), 0, SoundboardManager.MAX_PAD_COOLDOWN_SECONDS);
         Set<String> catalog = manager.getCatalog().stream()
                 .map(sound -> sound.classname == null ? "" : sound.classname.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
@@ -66,7 +61,7 @@ public class UpdateSoundboardCommand extends Command {
             report = SoundboardFolderSync.run(
                     Path.of(folder),
                     Path.of(manifest),
-                    Emulator.getConfig().getValue("soundboard.sync.category", ""),
+                    config().getValue("soundboard.sync.category", ""),
                     catalog::contains,
                     (classname, name) -> {
                         SoundboardCatalogResult result = manager.upsert(
@@ -78,8 +73,7 @@ public class UpdateSoundboardCommand extends Command {
             LOGGER.error("Soundboard folder sync failed", exception);
             whisper(
                     gameClient,
-                    Emulator.getTexts()
-                            .getValue(
+                    texts().getValue(
                                     "commands.error.cmd_update_soundboard.failed",
                                     "The soundboard folder could not be read: %error%")
                             .replace("%error%", String.valueOf(exception.getMessage())));
@@ -91,8 +85,7 @@ public class UpdateSoundboardCommand extends Command {
 
         whisper(
                 gameClient,
-                Emulator.getTexts()
-                        .getValue(
+                texts().getValue(
                                 "commands.success.cmd_update_soundboard",
                                 "Soundboard updated: %added% new pads, %renamed% files renamed, %manifest% manifest entries added, %unchanged% unchanged.")
                         .replace(
@@ -106,12 +99,19 @@ public class UpdateSoundboardCommand extends Command {
         if (report.catalogStopped()) {
             whisper(
                     gameClient,
-                    Emulator.getTexts()
-                            .getValue(
+                    texts().getValue(
                                     "commands.error.cmd_update_soundboard.catalog_stopped",
                                     "Some pads were not added: the catalog is full or the database refused them."));
         }
         return true;
+    }
+
+    private static ConfigurationManager config() {
+        return Emulator.getConfig();
+    }
+
+    private static TextsManager texts() {
+        return Emulator.getTexts();
     }
 
     private static void whisper(GameClient gameClient, String text) {

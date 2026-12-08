@@ -409,6 +409,9 @@ U|polaris/hotel/commands/UpdatePollsCommand.java|CALL|getGameEnvironment|1
 U|polaris/hotel/commands/UpdatePollsCommand.java|CALL|getTexts|2
 U|polaris/hotel/commands/UpdateRewardTracksCommand.java|CALL|getGameEnvironment|1
 U|polaris/hotel/commands/UpdateRewardTracksCommand.java|CALL|getTexts|2
+U|polaris/hotel/commands/UpdateSoundboardCommand.java|CALL|getConfig|1
+U|polaris/hotel/commands/UpdateSoundboardCommand.java|CALL|getGameEnvironment|1
+U|polaris/hotel/commands/UpdateSoundboardCommand.java|CALL|getTexts|1
 U|polaris/hotel/commands/UpdateTextsCommand.java|CALL|getGameEnvironment|1
 U|polaris/hotel/commands/UpdateTextsCommand.java|CALL|getTexts|4
 U|polaris/hotel/commands/UpdateWordFilterCommand.java|CALL|getGameEnvironment|1

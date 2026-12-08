@@ -97,6 +97,14 @@ public final class SnowWarConstants {
     public static final int OBJECT_TYPE_MACHINE = 3;
     public static final int OBJECT_TYPE_TREE = 4;
     public static final int OBJECT_TYPE_PILE = 5;
+    /** The snowman of the cooperative mode (ours; only sent in that mode). */
+    public static final int OBJECT_TYPE_SNOWMAN = 6;
+
+    // Snowman defence: the snowman's hitbox, and how long a knocked-out bot
+    // lies in the snow before it is taken off the arena (in subturns).
+    public static final int SNOWMAN_RADIUS = 1400;
+    public static final int SNOWMAN_COLLISION_HEIGHT = 4000;
+    public static final int PVE_BOT_KNOCKOUT_FRAMES = 30;
 
     // Generic error codes (SnowStormGenericErrorComposer)
     public static final int ERROR_QUEUE_FULL = 1;

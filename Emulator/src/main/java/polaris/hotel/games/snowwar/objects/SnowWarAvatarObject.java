@@ -217,7 +217,7 @@ public class SnowWarAvatarObject extends SnowWarGameObject {
             attr.getRotation(),
             attr.getHealth().get(),
             attr.getSnowballCount().get(),
-            0, // is_bot
+            this.gamePlayer.isBot() ? 1 : 0, // is_bot
             attr.getActivityTimer(),
             attr.getActivityState().getStateId(),
             nextGoal.getX(),
@@ -246,7 +246,7 @@ public class SnowWarAvatarObject extends SnowWarGameObject {
         response.appendInt(attr.getRotation());
         response.appendInt(attr.getHealth().get());
         response.appendInt(attr.getSnowballCount().get());
-        response.appendInt(0); // is_bot
+        response.appendInt(this.gamePlayer.isBot() ? 1 : 0); // is_bot
         response.appendInt(attr.getActivityTimer());
         response.appendInt(attr.getActivityState().getStateId());
         response.appendInt(nextGoal.getX());
@@ -257,11 +257,10 @@ public class SnowWarAvatarObject extends SnowWarGameObject {
         response.appendInt(this.gamePlayer.getUserId());
         response.appendInt(this.gamePlayer.getTeamId());
         response.appendInt(this.objectId);
-        response.appendString(this.gamePlayer.getUser().getUserInfo().getUsername());
+        response.appendString(this.gamePlayer.getName());
         response.appendString("");
-        response.appendString(this.gamePlayer.getUser().getUserInfo().getLook());
-        response.appendString(
-                this.gamePlayer.getUser().getUserInfo().getGender().name().toUpperCase());
+        response.appendString(this.gamePlayer.getLook());
+        response.appendString(this.gamePlayer.getGender());
     }
 
     @Override

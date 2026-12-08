@@ -62,6 +62,7 @@ public class SnowWarGame {
     private final List<SnowWarPileObject> piles = new ArrayList<>();
     private final List<SnowWarTreeObject> trees = new ArrayList<>();
     private final AtomicInteger objectIdCounter = new AtomicInteger(0);
+    private final AtomicInteger botIdCounter = new AtomicInteger(0);
     private final Random random = new Random();
 
     private volatile SnowWarGameState state = SnowWarGameState.WAITING_FOR_PLAYERS;
@@ -81,12 +82,24 @@ public class SnowWarGame {
     private static final int PREFETCH_ATTEMPTS = 3;
     private static final long PREFETCH_RETRY_MS = 15_000L;
 
+    /** The cooperative "Snowman defence" mode of this match; {@code null} in a team match. */
+    private final SnowWarPveController pve;
+
     public SnowWarGame(int id, int mapId, List<User> participants) {
+        this(id, mapId, participants, false);
+    }
+
+    public SnowWarGame(int id, int mapId, List<User> participants, boolean cooperative) {
         this.id = id;
         this.mapId = mapId;
         this.map = SnowWarMapsManager.getMap(mapId);
+        this.pve = cooperative
+                ? new SnowWarPveController(this, SnowWarPveSettings.read(SnowWarGame::setting), this.random)
+                : null;
 
-        this.gameLengthSeconds = setting("gamecenter.snowwar.game.length.seconds", 180);
+        this.gameLengthSeconds = this.pve != null
+                ? this.pve.getSettings().gameLengthSeconds()
+                : setting("gamecenter.snowwar.game.length.seconds", 180);
         this.preparingSeconds = setting("gamecenter.snowwar.preparing.seconds", 10);
         this.restartSeconds = setting("gamecenter.snowwar.restart.seconds", 30);
         // 0 switches idle removal off; the warning comes this long before removal.
@@ -102,11 +115,15 @@ public class SnowWarGame {
         for (User user : participants) {
             participantIds.add(user.getUserInfo().getId());
         }
-        Map<Integer, Integer> teams =
-                SnowWarTeams.assign(participantIds, SnowWarManager.getInstance().getPreferredTeams(), this.teamCount);
+        // Cooperative: every player is on the same team, the bots on the other.
+        Map<Integer, Integer> teams = this.pve != null
+                ? Map.of()
+                : SnowWarTeams.assign(
+                        participantIds, SnowWarManager.getInstance().getPreferredTeams(), this.teamCount);
         for (User user : participants) {
             int userId = user.getUserInfo().getId();
-            SnowWarGamePlayer player = new SnowWarGamePlayer(user, this.nextObjectId(), teams.getOrDefault(userId, 0));
+            SnowWarGamePlayer player = new SnowWarGamePlayer(
+                    user, this.nextObjectId(), teams.getOrDefault(userId, SnowWarPveController.HUMAN_TEAM));
             synchronized (this.players) {
                 this.players.put(player.getUserId(), player);
             }
@@ -129,7 +146,7 @@ public class SnowWarGame {
     }
 
     /** All SnowWar match settings come from emulator_settings through here. */
-    private static int setting(String key, int defaultValue) {
+    static int setting(String key, int defaultValue) {
         return Emulator.getConfig().getInt(key, defaultValue);
     }
 
@@ -185,6 +202,64 @@ public class SnowWarGame {
         synchronized (this.players) {
             return new ArrayList<>(this.players.values());
         }
+    }
+
+    /** The players with a hotel user behind them (everyone, outside the cooperative mode). */
+    public List<SnowWarGamePlayer> getHumanPlayers() {
+        List<SnowWarGamePlayer> humans = new ArrayList<>();
+        for (SnowWarGamePlayer player : this.getActivePlayers()) {
+            if (!player.isBot()) {
+                humans.add(player);
+            }
+        }
+        return humans;
+    }
+
+    List<SnowWarGamePlayer> getBots() {
+        List<SnowWarGamePlayer> bots = new ArrayList<>();
+        for (SnowWarGamePlayer player : this.getActivePlayers()) {
+            if (player.isBot()) {
+                bots.add(player);
+            }
+        }
+        return bots;
+    }
+
+    /** A bot joins the match (cooperative mode). Its id is negative and unique across matches. */
+    SnowWarGamePlayer addBot(String name, String look, String gender) {
+        int botId = -((this.id * 1000) + this.botIdCounter.incrementAndGet());
+        SnowWarGamePlayer bot =
+                new SnowWarGamePlayer(botId, this.nextObjectId(), SnowWarPveController.BOT_TEAM, name, look, gender);
+        synchronized (this.players) {
+            this.players.put(botId, bot);
+        }
+        return bot;
+    }
+
+    void removeBot(SnowWarGamePlayer bot) {
+        synchronized (this.players) {
+            this.players.remove(bot.getUserId());
+        }
+        SnowWarPlayers.remove(bot.getUserId());
+    }
+
+    public boolean isCooperative() {
+        return this.pve != null;
+    }
+
+    /** The cooperative mode of this match, or {@code null}. */
+    SnowWarPveController getPve() {
+        return this.pve;
+    }
+
+    /** How the cooperative match went (SnowWarPveState outcome); 0 in a team match. */
+    public int getCooperativeOutcome() {
+        return this.pve == null ? 0 : this.pve.getState().getOutcome();
+    }
+
+    /** A tile nobody can walk on because of something the match put there (the snowman). */
+    public boolean isObstacle(SnowWarPoint tile) {
+        return this.pve != null && this.pve.blocks(tile);
     }
 
     public SnowWarGamePlayer getPlayer(int userId) {
@@ -325,6 +400,13 @@ public class SnowWarGame {
 
     private void assignSpawnPoints() {
         List<SnowWarPoint> occupied = new ArrayList<>();
+        if (this.pve != null) {
+            // The snowman takes its tile first, so nobody starts on it.
+            SnowWarPoint snowman = this.pve.placeSnowman();
+            if (snowman != null) {
+                occupied.add(snowman);
+            }
+        }
 
         int centerX = this.map.getSizeX() / 2;
         int centerY = this.map.getSizeY() / 2;
@@ -381,8 +463,16 @@ public class SnowWarGame {
 
         this.state = SnowWarGameState.ENDING;
 
-        List<SnowWarGamePlayer> finalPlayers = this.getActivePlayers();
-        SnowWarManager.getInstance().recordScores(finalPlayers);
+        // Bots are not part of the results, the scores or the friends feed.
+        List<SnowWarGamePlayer> finalPlayers = this.getHumanPlayers();
+        if (this.pve != null) {
+            // Still undecided here means the match was cut short.
+            this.pve.getState().abandon();
+        }
+        // Points against bots only count for the leaderboards when the hotel says so.
+        if (this.pve == null || setting("gamecenter.snowwar.pve.scores.enabled", 0) == 1) {
+            SnowWarManager.getInstance().recordScores(finalPlayers);
+        }
         if (this.task != null) {
             for (SnowWarGamePlayer player : finalPlayers) {
                 FriendActivityNotifier.finishedGame(player.getUser(), FriendActivityNotifier.SNOWSTORM);
@@ -438,7 +528,7 @@ public class SnowWarGame {
         SnowWarManager.getInstance().onGameFinished(this);
 
         if (!rematchers.isEmpty()) {
-            SnowWarManager.getInstance().enqueueRematch(rematchers, rematchTeams);
+            SnowWarManager.getInstance().enqueueRematch(rematchers, rematchTeams, this.pve != null);
         }
     }
 
@@ -469,15 +559,14 @@ public class SnowWarGame {
             }
         }
 
-        int remainingPlayers;
-        synchronized (this.players) {
-            remainingPlayers = this.players.size();
-        }
+        int remainingPlayers = this.getHumanPlayers().size();
 
         // A match normally needs 2+ players to continue, but when the hotel
         // configures gamecenter.snowwar.players.min=1 (solo testing) a lone
         // player may keep playing until they leave.
-        int endThreshold = Math.min(2, SnowWarManager.getInstance().getMinimumPlayers());
+        // The cooperative mode goes on while anyone is left to defend the snowman.
+        int endThreshold =
+                this.pve != null ? 1 : Math.min(2, SnowWarManager.getInstance().getMinimumPlayers());
 
         if (remainingPlayers < endThreshold
                 && (this.state == SnowWarGameState.WAITING_FOR_PLAYERS
@@ -568,7 +657,7 @@ public class SnowWarGame {
      * they still do nothing, so an AFK player cannot spoil a match.
      */
     void checkIdlePlayers(long now) {
-        for (SnowWarGamePlayer player : this.getActivePlayers()) {
+        for (SnowWarGamePlayer player : this.getHumanPlayers()) {
             IdleStatus status = idleStatus(
                     now - player.getLastActionTime(), player.isIdleWarned(), this.idleTimeoutMs, this.idleWarningMs);
             if (status == IdleStatus.WARN) {
@@ -621,7 +710,7 @@ public class SnowWarGame {
         this.runAction(player, () -> this.applyWalk(player, worldX, worldY));
     }
 
-    private void applyWalk(SnowWarGamePlayer player, int worldX, int worldY) {
+    void applyWalk(SnowWarGamePlayer player, int worldX, int worldY) {
         SnowWarAttributes attr = player.getAttributes();
 
         // AIR's HumanGameObject.changeMoveTarget cancels an in-progress
@@ -639,7 +728,7 @@ public class SnowWarGame {
         int tileY = SnowWarMath.convertToGameCoordinate(worldY);
 
         SnowWarTile targetTile = this.map.getTile(tileX, tileY);
-        if (targetTile == null || targetTile.isBlocked()) {
+        if (targetTile == null || targetTile.isBlocked() || this.isObstacle(new SnowWarPoint(tileX, tileY))) {
             return;
         }
 
@@ -691,7 +780,7 @@ public class SnowWarGame {
     /**
      * Common throw path (README 13.4).
      */
-    private void throwSnowball(SnowWarGamePlayer player, int worldX, int worldY, int trajectory) {
+    void throwSnowball(SnowWarGamePlayer player, int worldX, int worldY, int trajectory) {
         if (this.state != SnowWarGameState.RUNNING || this.task == null) {
             return;
         }
@@ -754,7 +843,7 @@ public class SnowWarGame {
         this.runAction(player, () -> this.applyCreateSnowball(player));
     }
 
-    private void applyCreateSnowball(SnowWarGamePlayer player) {
+    void applyCreateSnowball(SnowWarGamePlayer player) {
         SnowWarAttributes attr = player.getAttributes();
 
         if (attr.getActivityState() != SnowWarActivityState.NORMAL) {
@@ -847,6 +936,9 @@ public class SnowWarGame {
         objects.addAll(this.machines);
         this.piles.stream().filter(SnowWarPileObject::isAlive).forEach(objects::add);
         this.trees.stream().filter(SnowWarTreeObject::isAlive).forEach(objects::add);
+        if (this.pve != null && this.pve.getSnowman() != null) {
+            objects.add(this.pve.getSnowman());
+        }
 
         for (SnowWarGamePlayer player : this.getActivePlayers()) {
             if (player.getAvatar() != null) {
@@ -878,7 +970,7 @@ public class SnowWarGame {
     public void broadcast(MessageComposer composer) {
         ServerMessage message = composer.compose();
 
-        for (SnowWarGamePlayer player : this.getActivePlayers()) {
+        for (SnowWarGamePlayer player : this.getHumanPlayers()) {
             if (player.getUser().getClient() != null) {
                 player.getUser().getClient().sendResponse(message);
             }

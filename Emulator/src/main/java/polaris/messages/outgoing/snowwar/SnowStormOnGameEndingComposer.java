@@ -18,7 +18,8 @@ import polaris.messages.outgoing.Outgoing;
  * score, playerCount, players[userId, name, score]]}, then the official
  * Game2GameEnding extras appended as an optional tail so older clients keep
  * parsing: {@code int playerWithMostHits, int playerWithMostKills, int count,
- * stats[userId, figure, gender, snowballHits, kills, skillLevel]}.
+ * stats[userId, figure, gender, snowballHits, kills, skillLevel]}, then {@code int cooperative, int outcome} for the
+ * "Snowman defence" mode.
  */
 public class SnowStormOnGameEndingComposer extends MessageComposer {
 
@@ -42,7 +43,7 @@ public class SnowStormOnGameEndingComposer extends MessageComposer {
         this.response.appendInt(this.secondsToResults);
         this.response.appendInt(this.game.getTeamCount());
 
-        List<SnowWarGamePlayer> players = this.game.getActivePlayers();
+        List<SnowWarGamePlayer> players = this.game.getHumanPlayers();
 
         for (int teamId = 0; teamId < this.game.getTeamCount(); teamId++) {
             List<SnowWarGamePlayer> teamPlayers = new ArrayList<>();
@@ -61,7 +62,7 @@ public class SnowStormOnGameEndingComposer extends MessageComposer {
 
             for (SnowWarGamePlayer player : teamPlayers) {
                 this.response.appendInt(player.getUserId());
-                this.response.appendString(player.getUser().getUserInfo().getUsername());
+                this.response.appendString(player.getName());
                 this.response.appendInt(player.getAttributes().getScore().get());
             }
         }
@@ -73,13 +74,17 @@ public class SnowStormOnGameEndingComposer extends MessageComposer {
         for (SnowWarGamePlayer player : players) {
             SnowWarAttributes attributes = player.getAttributes();
             this.response.appendInt(player.getUserId());
-            this.response.appendString(player.getUser().getUserInfo().getLook());
-            this.response.appendString(
-                    player.getUser().getUserInfo().getGender().name().toUpperCase());
+            this.response.appendString(player.getLook());
+            this.response.appendString(player.getGender());
             this.response.appendInt(attributes.getSnowballHits().get());
             this.response.appendInt(attributes.getKills().get());
             this.response.appendInt(this.skillLevels.getOrDefault(player.getUserId(), 1));
         }
+
+        // Cooperative mode tail: 1 when the match was "Snowman defence", then
+        // how it went (SnowWarPveState: 1 = snowman defended, 2 = snowman fell).
+        this.response.appendInt(this.game.isCooperative() ? 1 : 0);
+        this.response.appendInt(this.game.getCooperativeOutcome());
 
         return this.response;
     }

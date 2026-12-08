@@ -89,6 +89,15 @@ public class SnowWarManager {
     private volatile boolean arenaQueueActive = false;
     private volatile int countdownSeconds = 0;
     private volatile int selectedArenaId = ARENA_IDS.get(0);
+
+    /** Lobby modes: two teams against each other, or everyone together against bots. */
+    public static final int MODE_TEAMS = 0;
+
+    public static final int MODE_COOPERATIVE = 1;
+
+    /** What the forming lobby will play; its leader chooses (see {@link #selectMode}). */
+    private volatile int selectedMode = MODE_TEAMS;
+
     private volatile List<SnowWarArenaDefinition> availableArenas;
 
     private static final long LEADERBOARD_CACHE_MS = 10_000L;
@@ -122,6 +131,28 @@ public class SnowWarManager {
 
     public int getMinimumPlayers() {
         return Math.max(1, Emulator.getConfig().getInt("gamecenter.snowwar.players.min", 2));
+    }
+
+    /** The cooperative "Snowman defence" mode is off unless the hotel switches it on. */
+    public boolean isCooperativeEnabled() {
+        return SnowWarGame.setting("gamecenter.snowwar.pve.enabled", 0) == 1;
+    }
+
+    private boolean isCooperativeLobby() {
+        return this.selectedMode == MODE_COOPERATIVE && this.isCooperativeEnabled();
+    }
+
+    /** Players the forming lobby needs: a cooperative match can be played alone. */
+    private int getLobbyMinimumPlayers() {
+        return this.isCooperativeLobby()
+                ? Math.max(1, SnowWarGame.setting("gamecenter.snowwar.pve.players.min", 1))
+                : this.getMinimumPlayers();
+    }
+
+    private int getLobbyMaximumPlayers() {
+        return this.isCooperativeLobby()
+                ? Math.max(this.getLobbyMinimumPlayers(), SnowWarGame.setting("gamecenter.snowwar.pve.players.max", 4))
+                : this.getMaximumMatchPlayers();
     }
 
     private int getMaximumMatchPlayers() {
@@ -360,6 +391,7 @@ public class SnowWarManager {
         // leader can still pick another one.
         if (added && newLobby) {
             this.selectedArenaId = this.pickDefaultArenaId();
+            this.selectedMode = MODE_TEAMS;
         }
 
         // Already queued: don't re-add or re-broadcast to everyone, but DO
@@ -390,7 +422,7 @@ public class SnowWarManager {
                 new SnowStormGamesInformationComposer(
                         this.getQueueSize(),
                         this.gamesPlayed.get(),
-                        this.getMinimumPlayers(),
+                        this.getLobbyMinimumPlayers(),
                         user.hasPermission(BUILD_PERMISSION)));
     }
 
@@ -446,6 +478,35 @@ public class SnowWarManager {
         this.broadcastLobbyTeams();
     }
 
+    /**
+     * The lobby leader chooses what the next match is: teams or the
+     * cooperative "Snowman defence". Anything else is ignored.
+     */
+    public void selectMode(User user, int mode) {
+        if (user == null || (mode != MODE_TEAMS && mode != MODE_COOPERATIVE)) {
+            return;
+        }
+        if (mode == MODE_COOPERATIVE && !this.isCooperativeEnabled()) {
+            return;
+        }
+
+        synchronized (this.queue) {
+            if (this.queue.isEmpty()
+                    || this.queue.iterator().next() != user.getUserInfo().getId()
+                    || this.selectedMode == mode) {
+                return;
+            }
+            this.selectedMode = mode;
+        }
+
+        // The number of players the lobby waits for depends on the mode.
+        for (Integer userId : this.getQueueSnapshot()) {
+            this.sendGamesInformation(this.onlineUser(userId));
+        }
+        this.broadcastQueuePositions();
+        this.maybeStartCountdown();
+    }
+
     private int getQueueSize() {
         synchronized (this.queue) {
             return this.queue.size();
@@ -496,11 +557,11 @@ public class SnowWarManager {
      * counted from 1; -1 means "not waiting for an arena".
      */
     private void sendArenaQueuePositions() {
-        if (this.getQueueSize() < this.getMinimumPlayers()) {
+        if (this.getQueueSize() < this.getLobbyMinimumPlayers()) {
             this.clearArenaQueuePositions();
             return;
         }
-        int matchSize = Math.max(1, this.getMaximumMatchPlayers());
+        int matchSize = Math.max(1, this.getLobbyMaximumPlayers());
         int index = 0;
         for (Integer userId : this.getQueueSnapshot()) {
             User user = this.onlineUser(userId);
@@ -549,7 +610,7 @@ public class SnowWarManager {
             return;
         }
 
-        if (this.getQueueSize() < this.getMinimumPlayers()) {
+        if (this.getQueueSize() < this.getLobbyMinimumPlayers()) {
             return;
         }
 
@@ -592,7 +653,7 @@ public class SnowWarManager {
             this.preferredTeams.remove(userId);
         }
 
-        if (this.getQueueSize() < this.getMinimumPlayers()) {
+        if (this.getQueueSize() < this.getLobbyMinimumPlayers()) {
             this.countdownRunning = false;
             // AIR Game2GameCancelled (3493): the countdown had already started
             // and the lobby fell apart, so the waiting clients drop back to the
@@ -629,7 +690,7 @@ public class SnowWarManager {
     private void broadcastLobbyTeams() {
         List<User> roster = new ArrayList<>();
         for (Integer userId : this.getQueueSnapshot()) {
-            if (roster.size() >= this.getMaximumMatchPlayers()) {
+            if (roster.size() >= this.getLobbyMaximumPlayers()) {
                 break;
             }
             User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
@@ -643,6 +704,17 @@ public class SnowWarManager {
         for (User user : roster) {
             rosterIds.add(user.getUserInfo().getId());
         }
+        boolean cooperative = this.isCooperativeLobby();
+        Map<Integer, Integer> teams;
+        if (cooperative) {
+            // Everyone on the same side, as in the match.
+            teams = new HashMap<>();
+            for (Integer userId : rosterIds) {
+                teams.put(userId, 0);
+            }
+        } else {
+            teams = SnowWarTeams.assign(rosterIds, this.preferredTeams, 2);
+        }
         this.broadcastToQueue(new SnowStormLobbyTeamsComposer(
                 roster,
                 2,
@@ -650,7 +722,9 @@ public class SnowWarManager {
                 this.selectedArenaId,
                 this.getAvailableArenas(),
                 this.lobbySkillLevels(rosterIds),
-                SnowWarTeams.assign(rosterIds, this.preferredTeams, 2)));
+                teams,
+                cooperative ? MODE_COOPERATIVE : MODE_TEAMS,
+                this.isCooperativeEnabled()));
     }
 
     /** The teams queued rematchers keep (read by SnowWarGame when the match forms). */
@@ -663,7 +737,7 @@ public class SnowWarManager {
      * the queue together, at its head, and keep their teams in the next
      * match.
      */
-    void enqueueRematch(List<User> rematchers, Map<Integer, Integer> teams) {
+    void enqueueRematch(List<User> rematchers, Map<Integer, Integer> teams, boolean cooperative) {
         List<Integer> group = new ArrayList<>();
         for (User user : rematchers) {
             int userId = user.getUserInfo().getId();
@@ -687,9 +761,14 @@ public class SnowWarManager {
             this.queue.clear();
             this.queue.addAll(group);
             this.queue.addAll(rest);
+            // The rematchers lead the lobby now: it plays what they played.
+            if (cooperative && this.isCooperativeEnabled()) {
+                this.selectedMode = MODE_COOPERATIVE;
+            }
         }
         this.broadcastQueuePositions();
         this.broadcastLobbyTeams();
+        this.maybeStartCountdown();
     }
 
     /**
@@ -735,13 +814,17 @@ public class SnowWarManager {
 
         List<User> participants = new ArrayList<>();
         int arenaId;
+        boolean cooperative;
+        int minimumPlayers;
 
         synchronized (this.queue) {
             arenaId = this.selectedArenaId;
+            cooperative = this.isCooperativeLobby();
+            minimumPlayers = this.getLobbyMinimumPlayers();
             List<Integer> queued = new ArrayList<>(this.queue);
 
             for (Integer userId : queued) {
-                if (participants.size() >= this.getMaximumMatchPlayers()) {
+                if (participants.size() >= this.getLobbyMaximumPlayers()) {
                     break;
                 }
 
@@ -766,9 +849,10 @@ public class SnowWarManager {
 
             // The remaining queue forms a new lobby with a new leader.
             this.selectedArenaId = this.pickDefaultArenaId();
+            this.selectedMode = MODE_TEAMS;
         }
 
-        if (participants.size() < this.getMinimumPlayers()) {
+        if (participants.size() < minimumPlayers) {
             // Not enough online players after filtering; put them back.
             synchronized (this.queue) {
                 for (User user : participants) {
@@ -802,7 +886,7 @@ public class SnowWarManager {
         }
         participants = paying;
 
-        if (participants.size() < this.getMinimumPlayers()) {
+        if (participants.size() < minimumPlayers) {
             // Someone had no games left: the paid players wait for the next
             // match (marked paid, so they are not charged again).
             synchronized (this.queue) {
@@ -814,7 +898,7 @@ public class SnowWarManager {
             return;
         }
 
-        SnowWarGame game = new SnowWarGame(this.gameIdCounter.incrementAndGet(), arenaId, participants);
+        SnowWarGame game = new SnowWarGame(this.gameIdCounter.incrementAndGet(), arenaId, participants, cooperative);
         this.games.put(game.getId(), game);
 
         List<Integer> participantIds = new ArrayList<>();

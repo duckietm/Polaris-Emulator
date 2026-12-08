@@ -139,13 +139,17 @@ public class SnowWarGameTask implements Runnable {
         long tickStarted = System.nanoTime();
         try {
             // Match timer.
+            SnowWarPveController pve = this.game.getPve();
             if (this.game.getTotalSecondsLeft() <= 0) {
+                if (pve != null) {
+                    pve.getState().timeUp();
+                }
                 this.game.endGame();
                 return;
             }
 
             // Treat disconnected players as having left the arena.
-            for (SnowWarGamePlayer player : this.game.getActivePlayers()) {
+            for (SnowWarGamePlayer player : this.game.getHumanPlayers()) {
                 if (player.getUser().getClient() == null
                         || Emulator.getGameEnvironment().getUserManager().getUser(player.getUserId()) == null) {
                     this.game.exitGame(player.getUserId());
@@ -161,6 +165,11 @@ public class SnowWarGameTask implements Runnable {
                 return;
             }
 
+            // Cooperative mode: waves and bots act like players between two ticks.
+            if (pve != null) {
+                pve.tick(this.currentTurn + 1, this);
+            }
+
             // Queue movement events for players who are walking.
             for (SnowWarGamePlayer player : this.game.getActivePlayers()) {
                 SnowWarAttributes attr = player.getAttributes();
@@ -174,6 +183,12 @@ public class SnowWarGameTask implements Runnable {
             this.game.broadcast(
                     new SnowStormGameStatusComposer(this.currentTurn, this.currentChecksum, this.turnEventsList));
             this.consecutiveFailures = 0;
+
+            // The snowman fell or the last wave is cleared: the turn that
+            // says so has gone out, now the match ends.
+            if (pve != null && !pve.getState().isRunning()) {
+                this.game.endGame();
+            }
         } catch (Exception e) {
             // An exception escaping a fixed-rate task cancels it silently, so
             // never let one out. A tick that keeps failing would leave the
@@ -462,6 +477,11 @@ public class SnowWarGameTask implements Runnable {
                 }
             }
 
+            SnowWarPveController pve = this.game.getPve();
+            if (pve != null && pve.absorbSnowball(tile, ball, subturnEvents)) {
+                return true;
+            }
+
             for (SnowWarGamePlayer player : activePlayers) {
                 SnowWarAvatarObject avatar = player.getAvatar();
                 SnowWarAttributes attr = player.getAttributes();
@@ -514,6 +534,9 @@ public class SnowWarGameTask implements Runnable {
                     new SnowWarStunEvent(player.getObjectId(), ball.getThrower().getObjectId(), ball.getDirection()));
             delayedEvents.add(new SnowWarDelayedEvent(SnowWarDelayedEventType.HIT, player, ball));
             delayedEvents.add(new SnowWarDelayedEvent(SnowWarDelayedEventType.STUN, player, ball));
+            if (player.isBot() && this.game.getPve() != null) {
+                this.game.getPve().onBotKnockedOut(subturnEvents);
+            }
         }
     }
 

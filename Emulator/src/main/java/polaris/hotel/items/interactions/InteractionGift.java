@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.GiftCurrency;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
@@ -28,6 +29,7 @@ public class InteractionGift extends UserItem {
     private String message = "";
     private String sender = "";
     private String look = "";
+    private GiftCurrency currency = null;
 
     public InteractionGift(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -129,6 +131,7 @@ public class InteractionGift extends UserItem {
             }
 
             this.trustedSender = isTrustedSenderData(data, count);
+            this.currency = currencyData(data, count);
         } else {
             this.itemId = new int[0];
             this.colorId = 0;
@@ -152,6 +155,16 @@ public class InteractionGift extends UserItem {
      */
     static boolean isTrustedSenderData(String[] data, int count) {
         return data != null && data.length - count >= 8 && TRUSTED_SENDER.equals(data[count + 7]);
+    }
+
+    /** The currency a gift's data holds: the field after the trusted-sender one. Null for a gift of furni only. */
+    static GiftCurrency currencyData(String[] data, int count) {
+        return data != null && data.length - count >= 9 ? GiftCurrency.parse(data[count + 8]) : null;
+    }
+
+    /** The currency whoever opens this gift gets, or null. */
+    public GiftCurrency getCurrency() {
+        return this.currency;
     }
 
     public boolean isTrustedSender() {

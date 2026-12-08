@@ -21,7 +21,8 @@ import polaris.messages.outgoing.Outgoing;
  * (objectId, userId, teamId, name, look, gender) with objectId 0 so the client
  * can reuse the existing player parser. The AIR GameLobbyPlayerData skill
  * level (1..30) follows as an optional tail {@code int count, [userId,
- * skillLevel]} after the arena list.
+ * skillLevel]} after the arena list, then {@code int mode, boolean
+ * cooperativeAvailable} for the cooperative "Snowman defence" mode.
  */
 public class SnowStormLobbyTeamsComposer extends MessageComposer {
 
@@ -32,6 +33,8 @@ public class SnowStormLobbyTeamsComposer extends MessageComposer {
     private final List<SnowWarArenaDefinition> arenas;
     private final Map<Integer, Integer> skillLevels;
     private final Map<Integer, Integer> teams;
+    private final int mode;
+    private final boolean cooperativeAvailable;
 
     public SnowStormLobbyTeamsComposer(
             List<User> players,
@@ -61,6 +64,25 @@ public class SnowStormLobbyTeamsComposer extends MessageComposer {
             List<SnowWarArenaDefinition> arenas,
             Map<Integer, Integer> skillLevels,
             Map<Integer, Integer> teams) {
+        this(players, teamCount, leaderUserId, selectedArenaId, arenas, skillLevels, teams, 0, false);
+    }
+
+    /**
+     * {@code mode}: 0 = teams, 1 = cooperative "Snowman defence";
+     * {@code cooperativeAvailable}: the hotel offers that mode, so the leader may choose it.
+     */
+    public SnowStormLobbyTeamsComposer(
+            List<User> players,
+            int teamCount,
+            int leaderUserId,
+            int selectedArenaId,
+            List<SnowWarArenaDefinition> arenas,
+            Map<Integer, Integer> skillLevels,
+            Map<Integer, Integer> teams,
+            int mode,
+            boolean cooperativeAvailable) {
+        this.mode = mode;
+        this.cooperativeAvailable = cooperativeAvailable;
         this.teams = teams;
         this.players = players;
         this.teamCount = teamCount;
@@ -103,6 +125,10 @@ public class SnowStormLobbyTeamsComposer extends MessageComposer {
             this.response.appendInt(
                     this.skillLevels.getOrDefault(user.getUserInfo().getId(), 1));
         }
+
+        // Mode tail: what the lobby will play and whether the cooperative mode is on offer.
+        this.response.appendInt(this.mode);
+        this.response.appendBoolean(this.cooperativeAvailable);
 
         return this.response;
     }

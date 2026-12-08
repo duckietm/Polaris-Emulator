@@ -116,7 +116,7 @@ public class HotelViewManager {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement(
-                            "SELECT background_url, left_url, right_url, drape_url, left_x, left_y, right_x, right_y, drape_x, drape_y, hall_of_fame_x, hall_of_fame_y, hall_of_fame_enabled, hall_of_fame_mode, hall_of_fame_currency_type FROM hotelview_landing_settings WHERE id = 1");
+                            "SELECT background_url, left_url, right_url, drape_url, left_x, left_y, right_x, right_y, drape_x, drape_y, hall_of_fame_x, hall_of_fame_y, hall_of_fame_enabled, hall_of_fame_mode, hall_of_fame_currency_type, background_under_toolbar FROM hotelview_landing_settings WHERE id = 1");
                     ResultSet set = statement.executeQuery()) {
                 if (set.next()) {
                     boolean hallOfFameEnabled = set.getBoolean("hall_of_fame_enabled");
@@ -140,7 +140,8 @@ public class HotelViewManager {
                             hallOfFameCurrencyType,
                             hallOfFameEnabled
                                     ? loadHallOfFameUsers(connection, hallOfFameMode, hallOfFameCurrencyType)
-                                    : List.of());
+                                    : List.of(),
+                            set.getBoolean("background_under_toolbar"));
                 }
             }
 
@@ -211,7 +212,7 @@ public class HotelViewManager {
     public synchronized boolean saveScene(HotelViewScene scene) {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE hotelview_landing_settings SET background_url = ?, left_url = ?, right_url = ?, drape_url = ?, left_x = ?, left_y = ?, right_x = ?, right_y = ?, drape_x = ?, drape_y = ?, hall_of_fame_x = ?, hall_of_fame_y = ?, hall_of_fame_enabled = ?, hall_of_fame_mode = ?, hall_of_fame_currency_type = ? WHERE id = 1")) {
+                        "UPDATE hotelview_landing_settings SET background_url = ?, left_url = ?, right_url = ?, drape_url = ?, left_x = ?, left_y = ?, right_x = ?, right_y = ?, drape_x = ?, drape_y = ?, hall_of_fame_x = ?, hall_of_fame_y = ?, hall_of_fame_enabled = ?, hall_of_fame_mode = ?, hall_of_fame_currency_type = ?, background_under_toolbar = ? WHERE id = 1")) {
             statement.setString(1, scene.backgroundUrl());
             statement.setString(2, scene.leftUrl());
             statement.setString(3, scene.rightUrl());
@@ -227,6 +228,7 @@ public class HotelViewManager {
             statement.setBoolean(13, scene.hallOfFameEnabled());
             statement.setString(14, normalizeHallOfFameMode(scene.hallOfFameMode()));
             statement.setInt(15, Math.max(0, scene.hallOfFameCurrencyType()));
+            statement.setBoolean(16, scene.backgroundUnderToolbar());
 
             if (statement.executeUpdate() != 1) return false;
 

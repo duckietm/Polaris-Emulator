@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import jakarta.validation.constraints.Positive;
 import java.util.Map;
 import polaris.Emulator;
+import polaris.hotel.items.GiftCurrency;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionGift;
 import polaris.hotel.users.User;
@@ -29,27 +30,39 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
             return;
         }
 
-        if (json.itemid <= 0) {
+        // "currency": "credits" | "duckets" | "points:<type>" with an "amount" wraps currency instead of a furni.
+        boolean wantsCurrency = json.currency != null && !json.currency.isBlank();
+        GiftCurrency currency = wantsCurrency ? GiftCurrency.fromWord(json.currency.strip() + ":" + json.amount) : null;
+        if (wantsCurrency && currency == null) {
             this.status = RCONMessage.STATUS_ERROR;
-            this.message = Emulator.getTexts().getValue("commands.error.cmd_gift.not_a_number");
+            this.message = "invalid currency";
             return;
         }
 
-        Item baseItem = Emulator.getGameEnvironment().getItemManager().getItem(json.itemid);
-        if (baseItem == null) {
-            this.status = RCONMessage.STATUS_ERROR;
-            this.message = Emulator.getTexts()
-                    .getValue("commands.error.cmd_gift.not_found")
-                    .replace("%itemid%", json.itemid + "");
-            return;
-        }
+        Item baseItem = null;
+        if (currency == null) {
+            if (json.itemid <= 0) {
+                this.status = RCONMessage.STATUS_ERROR;
+                this.message = Emulator.getTexts().getValue("commands.error.cmd_gift.not_a_number");
+                return;
+            }
 
-        if (!baseItem.allowGift()) {
-            this.status = RCONMessage.STATUS_ERROR;
-            this.message = Emulator.getTexts()
-                    .getValue("commands.error.cmd_gift.not_found")
-                    .replace("%itemid%", json.itemid + "");
-            return;
+            baseItem = Emulator.getGameEnvironment().getItemManager().getItem(json.itemid);
+            if (baseItem == null) {
+                this.status = RCONMessage.STATUS_ERROR;
+                this.message = Emulator.getTexts()
+                        .getValue("commands.error.cmd_gift.not_found")
+                        .replace("%itemid%", json.itemid + "");
+                return;
+            }
+
+            if (!baseItem.allowGift()) {
+                this.status = RCONMessage.STATUS_ERROR;
+                this.message = Emulator.getTexts()
+                        .getValue("commands.error.cmd_gift.not_found")
+                        .replace("%itemid%", json.itemid + "");
+                return;
+            }
         }
 
         User user = Emulator.getGameEnvironment().getUserManager().getUser(json.user_id);
@@ -62,19 +75,23 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
             return;
         }
 
-        UserItem item =
-                Emulator.getGameEnvironment().getItemManager().createGiftContent(userInfo.getId(), baseItem, 0, 0, "");
         Item giftItem = this.randomGiftItem();
-        if (item == null || giftItem == null) {
+        UserItem item = currency != null || giftItem == null
+                ? null
+                : Emulator.getGameEnvironment()
+                        .getItemManager()
+                        .createGiftContent(userInfo.getId(), baseItem, 0, 0, "");
+        if (giftItem == null || (currency == null && item == null)) {
             this.status = RCONMessage.SYSTEM_ERROR;
             this.message = "gift configuration unavailable";
             return;
         }
 
-        String extraData = "1\t" + item.getId();
         // A gift sent over RCON is from the hotel: trusted.
-        extraData +=
-                "\t0\t0\t0\t" + sanitizeGiftMessage(json.message) + "\t0\t0" + InteractionGift.trustedSenderField(true);
+        String extraData = currency != null
+                ? currency.giftData(sanitizeGiftMessage(json.message))
+                : "1\t" + item.getId() + "\t0\t0\t0\t" + sanitizeGiftMessage(json.message) + "\t0\t0"
+                        + InteractionGift.trustedSenderField(true);
 
         if (Emulator.getGameEnvironment().getItemManager().createGift(userInfo.getUsername(), giftItem, extraData, 0, 0)
                 == null) {
@@ -86,7 +103,11 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
         this.message = Emulator.getTexts()
                 .getValue("commands.succes.cmd_gift")
                 .replace("%username%", userInfo.getUsername())
-                .replace("%itemname%", item.getBaseItem().getName());
+                .replace(
+                        "%itemname%",
+                        currency != null
+                                ? currency.describe()
+                                : item.getBaseItem().getName());
 
         if (user != null) {
             user.getClient().sendResponse(new InventoryRefreshComposer());
@@ -131,8 +152,12 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
         @Positive(message = "invalid user")
         public int user_id = -1;
 
-        @Positive(message = "invalid item")
+        /** Checked in the handler: a currency gift has none. */
         public int itemid = -1;
+
+        public String currency = "";
+
+        public int amount = 0;
 
         public String message = "";
     }

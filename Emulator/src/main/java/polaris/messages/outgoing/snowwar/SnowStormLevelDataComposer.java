@@ -26,7 +26,7 @@ public class SnowStormLevelDataComposer extends MessageComposer {
     protected ServerMessage composeInternal() {
         this.response.init(Outgoing.SnowStormLevelDataComposer);
 
-        List<SnowWarGamePlayer> players = this.game.getActivePlayers();
+        List<SnowWarGamePlayer> players = this.game.getHumanPlayers();
 
         this.response.appendInt(this.game.getGameLengthSeconds());
         this.response.appendInt(this.game.getMapId());
@@ -37,10 +37,9 @@ public class SnowStormLevelDataComposer extends MessageComposer {
             this.response.appendInt(player.getObjectId());
             this.response.appendInt(player.getUserId());
             this.response.appendInt(player.getTeamId());
-            this.response.appendString(player.getUser().getUserInfo().getUsername());
-            this.response.appendString(player.getUser().getUserInfo().getLook());
-            this.response.appendString(
-                    player.getUser().getUserInfo().getGender().name().toUpperCase());
+            this.response.appendString(player.getName());
+            this.response.appendString(player.getLook());
+            this.response.appendString(player.getGender());
         }
 
         this.response.appendString(this.game.getMap().getHeightmapForPacket());

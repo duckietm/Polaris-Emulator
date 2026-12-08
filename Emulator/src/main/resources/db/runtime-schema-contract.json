@@ -70,7 +70,7 @@
     "habbicons": ["available", "collection_id", "cost_credits", "cost_points", "default_owned", "id", "name", "points_type"],
     "habbo_mentions": ["id", "mention_type", "message", "read", "room_id", "room_name", "sender_user_id", "sender_username", "target_user_id", "timestamp"],
     "hot_looks": ["enabled", "figure", "gender", "id", "sort_order"],
-    "hotelview_landing_settings": ["background_url", "drape_url", "drape_x", "drape_y", "hall_of_fame_currency_type", "hall_of_fame_enabled", "hall_of_fame_mode", "hall_of_fame_x", "hall_of_fame_y", "id", "left_url", "left_x", "left_y", "right_url", "right_x", "right_y"],
+    "hotelview_landing_settings": ["background_under_toolbar", "background_url", "drape_url", "drape_x", "drape_y", "hall_of_fame_currency_type", "hall_of_fame_enabled", "hall_of_fame_mode", "hall_of_fame_x", "hall_of_fame_y", "id", "left_url", "left_x", "left_y", "right_url", "right_x", "right_y"],
     "hotelview_landing_slots": ["body", "button_text", "config_json", "enabled", "id", "image_url", "link", "progress", "progress_label", "title", "type"],
     "hotelview_landing_votes": ["option_id", "slot_id", "user_id"],
     "hotelview_news": ["button_link", "button_text", "button_type", "id", "image", "text", "title"],

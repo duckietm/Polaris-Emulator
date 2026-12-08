@@ -1654,6 +1654,9 @@ public class PacketManager {
                 Incoming.UNKNOWN_SNOWSTORM_6015, // lobby leader selects the next arena
                 polaris.messages.incoming.snowwar.SnowStormSelectArenaEvent.class);
         this.registerHandler(
+                Incoming.UNKNOWN_SNOWSTORM_6016, // lobby leader selects teams or the cooperative mode
+                polaris.messages.incoming.snowwar.SnowStormSelectModeEvent.class);
+        this.registerHandler(
                 Incoming.SnowStormGetAllTimeLeaderboardEvent,
                 polaris.messages.incoming.snowwar.SnowStormGetAllTimeLeaderboardEvent.class);
         this.registerHandler(

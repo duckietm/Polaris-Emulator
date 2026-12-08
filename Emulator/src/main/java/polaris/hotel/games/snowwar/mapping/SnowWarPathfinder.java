@@ -30,7 +30,7 @@ public final class SnowWarPathfinder {
     public static boolean isValidTile(SnowWarGame game, SnowWarGamePlayer player, SnowWarPoint position) {
         SnowWarTile tile = game.getMap().getTile(position);
 
-        if (tile == null || !tile.isWalkable()) {
+        if (tile == null || !tile.isWalkable() || game.isObstacle(position)) {
             return false;
         }
 

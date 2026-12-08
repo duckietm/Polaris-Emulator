@@ -9,6 +9,9 @@ import polaris.hotel.users.User;
 public class SnowWarGamePlayer {
 
     private final User user;
+    private final String botName;
+    private final String botLook;
+    private final String botGender;
     private final int userId;
     private final int objectId;
     private final int teamId;
@@ -21,11 +24,47 @@ public class SnowWarGamePlayer {
 
     public SnowWarGamePlayer(User user, int objectId, int teamId) {
         this.user = user;
+        this.botName = null;
+        this.botLook = null;
+        this.botGender = null;
         this.userId = user.getUserInfo().getId();
         this.objectId = objectId;
         this.teamId = teamId;
     }
 
+    /**
+     * A bot of the cooperative mode: no hotel user behind it. {@code botId}
+     * is negative, so it can never be a real user's id.
+     */
+    SnowWarGamePlayer(int botId, int objectId, int teamId, String name, String look, String gender) {
+        this.user = null;
+        this.botName = name;
+        this.botLook = look;
+        this.botGender = gender;
+        this.userId = botId;
+        this.objectId = objectId;
+        this.teamId = teamId;
+    }
+
+    public boolean isBot() {
+        return this.user == null;
+    }
+
+    public String getName() {
+        return this.user == null ? this.botName : this.user.getUserInfo().getUsername();
+    }
+
+    public String getLook() {
+        return this.user == null ? this.botLook : this.user.getUserInfo().getLook();
+    }
+
+    public String getGender() {
+        return this.user == null
+                ? this.botGender
+                : this.user.getUserInfo().getGender().name().toUpperCase();
+    }
+
+    /** The hotel user; {@code null} for a bot. */
     public User getUser() {
         return this.user;
     }

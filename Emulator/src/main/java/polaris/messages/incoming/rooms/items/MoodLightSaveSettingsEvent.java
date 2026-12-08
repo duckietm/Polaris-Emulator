@@ -17,6 +17,17 @@ public class MoodLightSaveSettingsEvent extends MessageHandler {
             Arrays.asList("#74F5F5,#0053F7,#E759DE,#EA4532,#F2F851,#82F349,#000000".split(","));
     public static int MIN_BRIGHTNESS = (int) Math.floor(0.3 * 0xFF);
 
+    /** True for {@code #RRGGBB}: the only form a moodlight colour may have. */
+    static boolean isHexColor(String color) {
+        if (color == null || color.length() != 7 || color.charAt(0) != '#') return false;
+
+        for (int index = 1; index < 7; index++) {
+            if (Character.digit(color.charAt(index), 16) < 0) return false;
+        }
+
+        return true;
+    }
+
     @Override
     public void handle() throws Exception {
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
@@ -35,6 +46,13 @@ public class MoodLightSaveSettingsEvent extends MessageHandler {
         boolean apply = this.packet.readBoolean();
         // Flash's second flag, always false there; Octane sends "keep furniture lights unchanged" in it.
         boolean keepLights = this.packet.bytesAvailable() > 0 && this.packet.readBoolean();
+
+        // The colour is stored inside the comma-separated moodlight data: anything but #RRGGBB is refused, also
+        // where the hotel lets players type a free colour (the hex colour field).
+        if (!isHexColor(color)) {
+            ScripterManager.scripterDetected(this.client, "User tried to set a moodlight to a malformed color");
+            return;
+        }
 
         if (Emulator.getConfig().getBoolean("moodlight.color_check.enabled", true)
                 && !MOODLIGHT_AVAILABLE_COLORS.contains(color)) {

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import polaris.hotel.items.GiftCurrency;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.InteractionGift;
@@ -61,6 +62,22 @@ final class CommandGifts {
         }
 
         if (item != null) items.deleteItem(item);
+
+        return false;
+    }
+
+    /** Sends a gift that holds currency instead of furni. True when the gift was delivered. */
+    static boolean sendCurrency(
+            ItemManager items, GiftCurrency currency, Item wrapper, String username, String message) {
+        if (currency == null || wrapper == null) return false;
+
+        try {
+            String clean = message == null ? "" : message.replace('\t', ' ');
+
+            return items.createGift(username, wrapper, currency.giftData(clean), 0, 0) != null;
+        } catch (RuntimeException e) {
+            LOGGER.error("Could not send a currency gift to {}", username, e);
+        }
 
         return false;
     }

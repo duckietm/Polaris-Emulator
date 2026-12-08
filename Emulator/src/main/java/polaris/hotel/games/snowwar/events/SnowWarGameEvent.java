@@ -18,6 +18,10 @@ public abstract class SnowWarGameEvent {
     public static final int TYPE_DELETE_OBJECT = 8;
     public static final int TYPE_STUN = 9;
     public static final int TYPE_RAY_GUN_BURST = 10;
+    // Snowman defence (cooperative mode), our own events.
+    public static final int TYPE_PVE_STATUS = 14;
+    public static final int TYPE_PVE_BOT_SPAWN = 15;
+    public static final int TYPE_PVE_BOT_REMOVED = 16;
 
     private final int type;
 

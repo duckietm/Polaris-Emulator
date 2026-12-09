@@ -68,7 +68,9 @@ public class SearchResultList implements ISerialize, Comparable<SearchResultList
 
             message.appendInt(this.rooms.size());
 
-            Collections.sort(this.rooms);
+            if (this.displayOrder != DisplayOrder.GIVEN) {
+                Collections.sort(this.rooms);
+            }
             for (Room room : this.rooms) {
                 room.serialize(message);
             }

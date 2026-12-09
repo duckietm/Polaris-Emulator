@@ -41,6 +41,7 @@ import polaris.hotel.messenger.MessengerBuddy;
 import polaris.hotel.navigation.NavigatorFilterComparator;
 import polaris.hotel.navigation.NavigatorFilterField;
 import polaris.hotel.navigation.NavigatorManager;
+import polaris.hotel.navigation.NavigatorTextSearch;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetData;
@@ -317,8 +318,8 @@ public class RoomManager {
         Map<Integer, List<Room>> rooms = new HashMap<>();
         String query = filterField.databaseQuery + " AND rooms.state NOT LIKE " + (showInvisible ? "''" : "'invisible'")
                 + (category >= 0 ? "AND rooms.category = '" + category + "'" : "")
-                + "  ORDER BY rooms.users, rooms.id DESC LIMIT " + (page * NavigatorManager.MAXIMUM_RESULTS_PER_PAGE)
-                + "" + ((page * NavigatorManager.MAXIMUM_RESULTS_PER_PAGE) + NavigatorManager.MAXIMUM_RESULTS_PER_PAGE);
+                + " ORDER BY rooms.users DESC, rooms.id ASC LIMIT "
+                + (page * NavigatorManager.MAXIMUM_RESULTS_PER_PAGE) + ", " + NavigatorManager.MAXIMUM_RESULTS_PER_PAGE;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(
@@ -337,6 +338,39 @@ public class RoomManager {
                     }
 
                     rooms.get(set.getInt("category")).add(room);
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Caught SQL exception", e);
+        }
+
+        return rooms;
+    }
+
+    /**
+     * The rooms a navigator text search finds, in the order the search gives them (the busiest first). A room that
+     * is not loaded is read from its row, as the other navigator lists do.
+     */
+    public List<Room> searchRooms(NavigatorTextSearch.Statement search) {
+        List<Room> rooms = new ArrayList<>();
+
+        try (Connection connection = this.openConnection();
+                PreparedStatement statement = connection.prepareStatement(search.sql())) {
+            int index = 1;
+            for (Object parameter : search.parameters()) {
+                statement.setObject(index++, parameter);
+            }
+
+            try (ResultSet set = statement.executeQuery()) {
+                while (set.next()) {
+                    Room room = this.activeRooms.get(set.getInt("id"));
+
+                    if (room == null) {
+                        room = new Room(set, this.roomDependencies());
+                        this.registerActiveRoom(room);
+                    }
+
+                    rooms.add(room);
                 }
             }
         } catch (SQLException e) {

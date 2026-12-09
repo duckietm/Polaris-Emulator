@@ -61,13 +61,13 @@
         <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
         <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-        <versions-maven-plugin.version>2.25.2</versions-maven-plugin.version>
+        <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
         <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
         <jacoco-plugin.version>0.8.16</jacoco-plugin.version>
         <!-- Measured 39.4% of the instructions on the tests that run without Docker (CI runs more). Keep the minimum
              a few points under what is measured, and raise it when the coverage rises. -->
         <jacoco.minimum.instruction.coveredratio>0.35</jacoco.minimum.instruction.coveredratio>
-        <japicmp.version>0.27.0</japicmp.version>
+        <japicmp.version>0.28.0</japicmp.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <palantir-java-format.version>2.96.0</palantir-java-format.version>
         <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>

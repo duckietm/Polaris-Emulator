@@ -15,9 +15,9 @@ import polaris.hotel.navigation.NavigatorTextSearch.Statement;
 class NavigatorTextSearchTest {
     @Test
     void aKnownPrefixPicksWhatTheTextIsLookedForIn() {
-        assertEquals(new Query(Field.ANYTHING, "Objecto"), NavigatorTextSearch.parse("  Objecto "));
+        assertEquals(new Query(Field.ANYTHING, "OctaneUser"), NavigatorTextSearch.parse("  OctaneUser "));
         assertEquals(new Query(Field.ROOM_NAME, "lab"), NavigatorTextSearch.parse("roomname:lab"));
-        assertEquals(new Query(Field.OWNER, "Objecto"), NavigatorTextSearch.parse("OWNER: Objecto"));
+        assertEquals(new Query(Field.OWNER, "OctaneUser"), NavigatorTextSearch.parse("OWNER: OctaneUser"));
         assertEquals(new Query(Field.TAG, "wired"), NavigatorTextSearch.parse("tag:wired"));
         assertEquals(new Query(Field.GROUP, "GF1 lab"), NavigatorTextSearch.parse("group:GF1 lab"));
         assertEquals(new Query(Field.DESCRIPTION, "cosy"), NavigatorTextSearch.parse("desc:cosy"));
@@ -39,13 +39,13 @@ class NavigatorTextSearchTest {
 
     @Test
     void anOwnerIsTheWholeUserName() {
-        Statement statement = NavigatorTextSearch.statement(new Query(Field.OWNER, "Objecto"), false, -1, 13);
+        Statement statement = NavigatorTextSearch.statement(new Query(Field.OWNER, "OctaneUser"), false, -1, 13);
 
         assertEquals(
                 "SELECT rooms.* FROM rooms WHERE (rooms.owner_id = (SELECT users.id FROM users WHERE users.username = ? LIMIT 1))"
                         + " AND rooms.state <> 'invisible' ORDER BY rooms.users DESC, rooms.id ASC LIMIT ?",
                 statement.sql());
-        assertEquals(List.of("Objecto", 13), statement.parameters());
+        assertEquals(List.of("OctaneUser", 13), statement.parameters());
     }
 
     @Test
@@ -62,7 +62,7 @@ class NavigatorTextSearchTest {
         assertTrue(wordStartFinds("LAB", "GF1 group lab"));
         assertTrue(wordStartFinds("wired", "[Wired Games] P3"));
         assertTrue(wordStartFinds("[wired", "[Wired Games] P3"));
-        assertTrue(wordStartFinds("Objecto", "Objectoo's room"));
+        assertTrue(wordStartFinds("OctaneUser", "OctaneUser2's room"));
         assertFalse(wordStartFinds("lab", "Collaboration hub"));
         assertFalse(wordStartFinds("laboration", "Collaboration hub"));
     }
@@ -100,7 +100,7 @@ class NavigatorTextSearchTest {
 
     @Test
     void withoutAPrefixTheOwnersRoomsComeFirstThenTheBusiest() {
-        Statement statement = NavigatorTextSearch.statement(new Query(Field.ANYTHING, "Objecto"), false, -1, 36);
+        Statement statement = NavigatorTextSearch.statement(new Query(Field.ANYTHING, "OctaneUser"), false, -1, 36);
         String owner = "rooms.owner_id = (SELECT users.id FROM users WHERE users.username = ? LIMIT 1)";
 
         assertEquals(
@@ -110,7 +110,7 @@ class NavigatorTextSearchTest {
                         + ") DESC, rooms.users DESC, rooms.id ASC LIMIT ?",
                 statement.sql());
         assertEquals(
-                List.of("Objecto", "(?i)(^|[^[:alnum:]])Objecto", "%;Objecto;%", "Objecto", 36),
+                List.of("OctaneUser", "(?i)(^|[^[:alnum:]])OctaneUser", "%;OctaneUser;%", "OctaneUser", 36),
                 statement.parameters());
     }
 
@@ -133,7 +133,7 @@ class NavigatorTextSearchTest {
 
     private static RoomText room() {
         return new RoomText(
-                "Objecto", "[Wired] Lab-test (v2.0)", "wired;50%_off;fun", "GF1 Builders", "A cosy place", "Big Party");
+                "OctaneUser", "[Wired] Lab-test (v2.0)", "wired;50%_off;fun", "GF1 Builders", "A cosy place", "Big Party");
     }
 
     private static boolean finds(String text) {
@@ -142,9 +142,9 @@ class NavigatorTextSearchTest {
 
     @Test
     void aTabSearchFindsARoomByTheRulesOfTheDatabaseSearch() {
-        assertTrue(finds("objecto"));
+        assertTrue(finds("octaneuser"));
         assertFalse(finds("object"));
-        assertTrue(finds("owner:OBJECTO"));
+        assertTrue(finds("owner:OCTANEUSER"));
         assertFalse(finds("owner:Objec"));
 
         assertTrue(finds("wired"));
@@ -182,9 +182,9 @@ class NavigatorTextSearchTest {
 
     @Test
     void theNamedOwnersRoomsComeFirstOnlyWhenTheOwnerIsSearched() {
-        assertTrue(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("objecto"), room()));
-        assertTrue(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("owner:Objecto"), room()));
-        assertFalse(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("roomname:Objecto"), room()));
+        assertTrue(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("octaneuser"), room()));
+        assertTrue(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("owner:OctaneUser"), room()));
+        assertFalse(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("roomname:OctaneUser"), room()));
         assertFalse(NavigatorTextSearch.isOwner(NavigatorTextSearch.parse("lab"), room()));
     }
 }

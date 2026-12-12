@@ -19,7 +19,12 @@ class UpdateSoundboardCommandTest {
         }
 
         for (Code code : new Code[] {
-            Code.INVALID_NAME, Code.INVALID_URL, Code.INVALID_RANK, Code.INVALID_ORDER, Code.NOT_FOUND, Code.INVALID_COOLDOWN
+            Code.INVALID_NAME,
+            Code.INVALID_URL,
+            Code.INVALID_RANK,
+            Code.INVALID_ORDER,
+            Code.NOT_FOUND,
+            Code.INVALID_COOLDOWN
         }) {
             assertEquals(
                     PadOutcome.SKIPPED,

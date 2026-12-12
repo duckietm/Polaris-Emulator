@@ -55,16 +55,19 @@ class GiveFurniRconTest {
     @Test
     void writesEveryCopyInOneTransactionForOnlineAndOfflineUsers() throws Exception {
         String source = Files.readString(Path.of("src/main/java/polaris/messages/rcon/GiveFurni.java"));
+        String delivery = Files.readString(Path.of("src/main/java/polaris/messages/rcon/RconFurniDelivery.java"));
 
         assertTrue(source.contains("UserManager.getOfflineUserInfo(json.user_id)"), "offline users must be found");
         assertTrue(source.contains("USER_NOT_FOUND"), "a missing user must use the RCON missing-user status");
-        assertTrue(source.contains("connection.setAutoCommit(false)"), "all copies must be one transaction");
-        assertTrue(source.contains("connection.rollback()"), "a refused copy must give nothing");
+        assertTrue(source.contains("RconFurniDelivery.createAll("), "givefurni must use the shared delivery");
+        assertTrue(source.contains("RconFurniDelivery.deliver("), "givefurni must show the furni to an online user");
+        assertTrue(delivery.contains("connection.setAutoCommit(false)"), "all copies must be one transaction");
+        assertTrue(delivery.contains("connection.rollback()"), "a refused copy must give nothing");
         assertTrue(
-                source.contains("createItem(connection, userInfo.getId(), baseItem, 0, 0, \"\")"),
+                delivery.contains("createItem(connection, userId, baseItem, 0, 0, \"\")"),
                 "copies must go through ItemManager so the web-api box limit holds");
         assertTrue(
-                source.contains("getItemsComponent().addItems(created)"),
+                delivery.contains("getItemsComponent().addItems(created)"),
                 "an online user must see the furni without logging in again");
     }
 }

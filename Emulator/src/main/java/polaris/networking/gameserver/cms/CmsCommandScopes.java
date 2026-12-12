@@ -38,6 +38,7 @@ public final class CmsCommandScopes {
             Map.entry("givefurni", "economy"),
             Map.entry("givepet", "economy"),
             Map.entry("giveeffect", "economy"),
+            Map.entry("givecatalogitem", "economy"),
             Map.entry("sendroombundle", "economy"),
             Map.entry("giveuserclothing", "economy"),
             Map.entry("modifysubscription", "economy"),

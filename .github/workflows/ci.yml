@@ -102,6 +102,12 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
+          # Every job shares one Maven cache key, and the first job to finish saves it: usually one that never
+          # loads Spotless or SpotBugs. This job then fetched those plugins from Maven Central on every run and
+          # failed whenever Central answered 429. Adding this workflow to the hash gives the job its own cache.
+          cache-dependency-path: |
+            Emulator/pom.xml
+            .github/workflows/ci.yml
 
       # Formatting is ratcheted from the PR base; SpotBugs analyses the compiled
       # main classes at maximum effort, which is the slowest single step of the

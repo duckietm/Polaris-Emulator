@@ -3,6 +3,7 @@ package polaris.messages.rcon;
 import com.google.gson.Gson;
 import jakarta.validation.constraints.Positive;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.catalog.CatalogPage;
 import polaris.hotel.catalog.layouts.RoomBundleLayout;
 import polaris.hotel.users.User;
@@ -16,22 +17,37 @@ public class SendRoomBundle extends RCONMessage<SendRoomBundle.JSON> {
 
     @Override
     public void handle(Gson gson, JSON json) {
-        if (json.catalog_page > 0 && json.user_id > 0) {
-            User user = Emulator.getGameEnvironment().getUserManager().getUser(json.user_id);
-            CatalogPage page = Emulator.getGameEnvironment().getCatalogManager().getCatalogPage(json.catalog_page);
-
-            if ((page instanceof RoomBundleLayout)) {
-                if (user != null) {
-                    ((RoomBundleLayout) page).buyRoom(user);
-                } else {
-                    UserInfo info = UserManager.getOfflineUserInfo(json.user_id);
-
-                    if (info != null) {
-                        ((RoomBundleLayout) page).buyRoom(null, json.user_id, info.getUsername());
-                    }
-                }
-            }
+        if (json.catalog_page <= 0 || json.user_id <= 0) {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = json.user_id <= 0 ? "invalid user" : "invalid catalog page";
+            return;
         }
+
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        CatalogPage page = environment.getCatalogManager().getCatalogPage(json.catalog_page);
+        if (!(page instanceof RoomBundleLayout bundle)) {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = "not a room bundle page";
+            return;
+        }
+
+        User user = environment.getUserManager().getUser(json.user_id);
+        UserInfo info = user != null ? user.getUserInfo() : UserManager.getOfflineUserInfo(json.user_id);
+        if (info == null) {
+            this.status = RCONMessage.USER_NOT_FOUND;
+            this.message = "user not found";
+            return;
+        }
+
+        // An online user is held to their room limit (and told so); the copy is written in one transaction.
+        if (!bundle.tryBuyRoom(user, info.getId(), info.getUsername())) {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message =
+                    user != null ? "room bundle could not be given (room limit?)" : "room bundle could not be given";
+            return;
+        }
+
+        this.message = user != null ? "" : "offline";
     }
 
     static class JSON {

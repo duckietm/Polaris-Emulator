@@ -62,6 +62,7 @@
     "sendgift",
     "givepet",
     "giveeffect",
+    "givecatalogitem",
     "givefurni",
     "sendroombundle",
     "setrank",

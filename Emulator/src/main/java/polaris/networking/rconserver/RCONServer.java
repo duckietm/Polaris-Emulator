@@ -30,6 +30,7 @@ import polaris.messages.rcon.ExecuteCommand;
 import polaris.messages.rcon.ForwardUser;
 import polaris.messages.rcon.FriendRequest;
 import polaris.messages.rcon.GiveBadge;
+import polaris.messages.rcon.GiveCatalogItem;
 import polaris.messages.rcon.GiveCredits;
 import polaris.messages.rcon.GiveEffect;
 import polaris.messages.rcon.GiveFurni;
@@ -118,6 +119,7 @@ public class RCONServer extends Server {
         this.addRCONMessage("givefurni", GiveFurni.class);
         this.addRCONMessage("givepet", GivePet.class);
         this.addRCONMessage("giveeffect", GiveEffect.class);
+        this.addRCONMessage("givecatalogitem", GiveCatalogItem.class);
         this.addRCONMessage("sendroombundle", SendRoomBundle.class);
         this.addRCONMessage("setrank", SetRank.class);
         this.addRCONMessage("updatewordfilter", UpdateWordfilter.class);

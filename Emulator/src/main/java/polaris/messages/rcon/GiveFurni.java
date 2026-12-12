@@ -3,9 +3,8 @@ package polaris.messages.rcon;
 import com.google.gson.Gson;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,8 +17,6 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.UserManager;
-import polaris.messages.outgoing.inventory.AddUserItemComposer;
-import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 
 /**
  * Puts furni straight into a user's inventory, online or offline (a CMS game reward). The furni is named by its
@@ -67,29 +64,10 @@ public class GiveFurni extends RCONMessage<GiveFurni.GiveFurniJSON> {
             return;
         }
 
-        List<UserItem> created = new ArrayList<>();
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            boolean autoCommit = connection.getAutoCommit();
-            connection.setAutoCommit(false);
-            try {
-                for (int i = 0; i < json.amount; i++) {
-                    UserItem item = itemManager.createItem(connection, userInfo.getId(), baseItem, 0, 0, "");
-                    if (item == null) {
-                        // The web-api box limit, or an item the database refused: nothing is given.
-                        connection.rollback();
-                        this.status = RCONMessage.STATUS_ERROR;
-                        this.message = "furni could not be given";
-                        return;
-                    }
-                    created.add(item);
-                }
-                connection.commit();
-            } catch (SQLException | RuntimeException e) {
-                connection.rollback();
-                throw e;
-            } finally {
-                connection.setAutoCommit(autoCommit);
-            }
+        List<UserItem> created;
+        try {
+            created = RconFurniDelivery.createAll(
+                    itemManager, userInfo.getId(), Collections.nCopies(json.amount, baseItem));
         } catch (SQLException | RuntimeException e) {
             LOGGER.error("Could not give furni over RCON", e);
             this.status = RCONMessage.SYSTEM_ERROR;
@@ -97,18 +75,15 @@ public class GiveFurni extends RCONMessage<GiveFurni.GiveFurniJSON> {
             return;
         }
 
-        // Looked up again: a user who logged in while the rows were written gets them now, not at the next login.
-        // The inventory is keyed by item id, so one that already loaded them from the database is not doubled.
-        User online = environment.getUserManager().getUser(userInfo.getId());
-        if (online != null) {
-            online.getInventory().getItemsComponent().addItems(created);
-            if (online.getClient() != null) {
-                online.getClient().sendResponse(new AddUserItemComposer(created));
-                online.getClient().sendResponse(new InventoryRefreshComposer());
-            }
+        if (created == null) {
+            // The web-api box limit, or an item the database refused: nothing is given.
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = "furni could not be given";
+            return;
         }
 
-        this.message = online != null ? "" : "offline";
+        boolean online = RconFurniDelivery.deliver(environment, userInfo.getId(), created);
+        this.message = online ? "" : "offline";
     }
 
     /** Why the payload is refused, or null when it may be given. */

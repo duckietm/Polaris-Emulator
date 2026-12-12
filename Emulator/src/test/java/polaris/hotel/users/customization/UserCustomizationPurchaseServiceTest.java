@@ -124,6 +124,71 @@ class UserCustomizationPurchaseServiceTest {
     }
 
     @Test
+    void nickIconRowIsStoredBeforeThePointsAreTaken() throws Exception {
+        UserCustomizationRepository repository = nickIconRepository();
+        when(repository.insertNickIcon(7, "star")).thenReturn(41);
+        User user = nickIconBuyer();
+        UserCustomizationPurchaseService service = new UserCustomizationPurchaseService(repository, List.of());
+
+        try (MockedStatic<LedgerWalletMutation> ledger = mockStatic(LedgerWalletMutation.class)) {
+            var result = service.purchaseNickIcon(user, "star");
+
+            assertAll(
+                    () -> assertEquals(UserCustomizationPurchaseService.Status.SUCCESS, result.status()),
+                    () -> assertEquals(41, result.nickIcon().getId()),
+                    () -> assertEquals("star", result.nickIcon().getIconKey()));
+            ledger.verify(() -> LedgerWalletMutation.execute(any(), any()));
+        }
+        verify(repository, never()).deleteNickIcon(anyInt(), anyInt());
+    }
+
+    @Test
+    void failedNickIconInsertTakesNoPoints() throws Exception {
+        UserCustomizationRepository repository = nickIconRepository();
+        when(repository.insertNickIcon(7, "star")).thenThrow(new SQLException("pool timeout"));
+        UserCustomizationPurchaseService service = new UserCustomizationPurchaseService(repository, List.of());
+
+        try (MockedStatic<LedgerWalletMutation> ledger = mockStatic(LedgerWalletMutation.class)) {
+            var result = service.purchaseNickIcon(nickIconBuyer(), "star");
+
+            assertEquals("Unable to complete the purchase.", result.message());
+            ledger.verifyNoInteractions();
+        }
+    }
+
+    @Test
+    void failedNickIconDebitRemovesTheStoredRow() throws Exception {
+        UserCustomizationRepository repository = nickIconRepository();
+        when(repository.insertNickIcon(7, "star")).thenReturn(41);
+        UserCustomizationPurchaseService service = new UserCustomizationPurchaseService(repository, List.of());
+
+        try (MockedStatic<LedgerWalletMutation> ledger = mockStatic(LedgerWalletMutation.class)) {
+            ledger.when(() -> LedgerWalletMutation.execute(any(), any())).thenThrow(new SQLException("deadlock"));
+
+            var result = service.purchaseNickIcon(nickIconBuyer(), "star");
+
+            assertEquals(UserCustomizationPurchaseService.Status.FAILURE, result.status());
+        }
+        verify(repository).deleteNickIcon(41, 7);
+    }
+
+    private static UserCustomizationRepository nickIconRepository() throws SQLException {
+        UserCustomizationRepository repository = mock(UserCustomizationRepository.class);
+        when(repository.findNickIcon("star"))
+                .thenReturn(Optional.of(new UserCustomizationRepository.NickIconOffer("star", 10, 5, true)));
+        return repository;
+    }
+
+    private static User nickIconBuyer() {
+        User user = mock(User.class, RETURNS_DEEP_STUBS);
+        when(user.getInventory().getNickIconsComponent().getNickIconByKey("star"))
+                .thenReturn(null);
+        when(user.getUserInfo().getId()).thenReturn(7);
+        when(user.getUserInfo().getCurrencyAmount(5)).thenReturn(100);
+        return user;
+    }
+
+    @Test
     void freePurchaseStoresThePrefixAndReturnsIt() throws Exception {
         UserCustomizationRepository repository = mock(UserCustomizationRepository.class);
         when(repository.loadPrefixSettings()).thenReturn(Map.of("price_credits", 0, "font_price_credits", 0));

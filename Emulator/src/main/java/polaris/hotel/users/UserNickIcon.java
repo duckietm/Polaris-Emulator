@@ -30,6 +30,17 @@ public class UserNickIcon implements Runnable {
         this.needsDelete = false;
     }
 
+    /** A nick icon whose row is already stored under {@code id}, not worn. */
+    public UserNickIcon(int id, int userId, String iconKey) {
+        this.id = id;
+        this.userId = userId;
+        this.iconKey = iconKey;
+        this.active = false;
+        this.needsInsert = false;
+        this.needsUpdate = false;
+        this.needsDelete = false;
+    }
+
     public UserNickIcon(int userId, String iconKey) {
         this.id = 0;
         this.userId = userId;

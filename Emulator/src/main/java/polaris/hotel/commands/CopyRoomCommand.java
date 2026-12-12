@@ -68,25 +68,30 @@ public class CopyRoomCommand extends Command {
     /** Writes the copy in one transaction; null when nothing was copied. */
     private static RoomCopier.Result copy(int sourceRoomId, int ownerId, String ownerName) {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            connection.setAutoCommit(false);
-            RoomCopier.Result result = null;
-            try {
-                result = RoomCopier.copy(connection, sourceRoomId, ownerId, ownerName);
-                if (result == null) {
-                    connection.rollback();
-                    return null;
-                }
-                connection.commit();
-                return result;
-            } catch (SQLException e) {
-                connection.rollback();
-                throw e;
-            } finally {
-                connection.setAutoCommit(true);
-            }
-        } catch (SQLException e) {
+            return copy(connection, sourceRoomId, ownerId, ownerName);
+        } catch (SQLException | RuntimeException e) {
             LOGGER.error("Room {} could not be copied for user {}", sourceRoomId, ownerId, e);
             return null;
+        }
+    }
+
+    /**
+     * Commits the copy only when it completed. Whatever stops it is rolled back before auto-commit is restored,
+     * because turning auto-commit back on commits an open transaction and would keep half a room.
+     */
+    static RoomCopier.Result copy(Connection connection, int sourceRoomId, int ownerId, String ownerName)
+            throws SQLException {
+        connection.setAutoCommit(false);
+        boolean committed = false;
+        try {
+            RoomCopier.Result result = RoomCopier.copy(connection, sourceRoomId, ownerId, ownerName);
+            if (result == null) return null;
+            connection.commit();
+            committed = true;
+            return result;
+        } finally {
+            if (!committed) connection.rollback();
+            connection.setAutoCommit(true);
         }
     }
 }

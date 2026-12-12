@@ -63,11 +63,23 @@ public class UpdateSoundboardCommand extends Command {
                     Path.of(manifest),
                     config().getValue("soundboard.sync.category", ""),
                     catalog::contains,
-                    (classname, name) -> {
-                        SoundboardCatalogResult result = manager.upsert(
-                                staffUserId,
-                                new SoundboardCatalogCommand(0, name, classname, "", minRank, true, cooldown));
-                        return result.successful();
+                    new SoundboardFolderSync.PadWriter() {
+                        @Override
+                        public boolean add(String classname, String name) {
+                            return write(classname, name) == SoundboardFolderSync.PadOutcome.ADDED;
+                        }
+
+                        @Override
+                        public SoundboardFolderSync.PadOutcome write(String classname, String name) {
+                            SoundboardCatalogResult result = manager.upsert(
+                                    staffUserId,
+                                    new SoundboardCatalogCommand(0, name, classname, "", minRank, true, cooldown));
+                            SoundboardFolderSync.PadOutcome outcome = outcomeOf(result);
+                            if (outcome == SoundboardFolderSync.PadOutcome.SKIPPED) {
+                                LOGGER.warn("Soundboard pad {} was not added: {}", classname, result.code());
+                            }
+                            return outcome;
+                        }
                     });
         } catch (IOException | RuntimeException exception) {
             LOGGER.error("Soundboard folder sync failed", exception);
@@ -104,6 +116,19 @@ public class UpdateSoundboardCommand extends Command {
                                     "Some pads were not added: the catalog is full or the database refused them."));
         }
         return true;
+    }
+
+    /**
+     * A full catalog or a database that refuses stops every pad after it; a refusal of this pad's own name, address,
+     * rank or cooldown leaves the next clips to be tried.
+     */
+    static SoundboardFolderSync.PadOutcome outcomeOf(SoundboardCatalogResult result) {
+        return switch (result.code()) {
+            case SUCCESS -> SoundboardFolderSync.PadOutcome.ADDED;
+            case CATALOG_FULL, PERSISTENCE_FAILURE, FORBIDDEN -> SoundboardFolderSync.PadOutcome.STOP;
+            case INVALID_NAME, INVALID_URL, INVALID_RANK, INVALID_ORDER, NOT_FOUND, INVALID_COOLDOWN ->
+                SoundboardFolderSync.PadOutcome.SKIPPED;
+        };
     }
 
     private static ConfigurationManager config() {

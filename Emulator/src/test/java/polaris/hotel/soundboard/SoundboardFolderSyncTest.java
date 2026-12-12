@@ -115,6 +115,34 @@ class SoundboardFolderSyncTest {
     }
 
     @Test
+    void aPadRefusedOnItsOwnDoesNotHoldBackTheClipsAfterIt() throws Exception {
+        Path manifest = this.folder.resolve("SoundData.json");
+        Files.writeString(this.folder.resolve("a.mp3"), "x");
+        Files.writeString(this.folder.resolve("b.mp3"), "x");
+        List<String> tried = new ArrayList<>();
+
+        SoundboardFolderSync.Report report = SoundboardFolderSync.run(
+                this.folder, manifest, "", classname -> false, new SoundboardFolderSync.PadWriter() {
+                    @Override
+                    public boolean add(String classname, String name) {
+                        throw new AssertionError("write decides");
+                    }
+
+                    @Override
+                    public SoundboardFolderSync.PadOutcome write(String classname, String name) {
+                        tried.add(classname);
+                        return classname.equals("a")
+                                ? SoundboardFolderSync.PadOutcome.SKIPPED
+                                : SoundboardFolderSync.PadOutcome.ADDED;
+                    }
+                });
+
+        assertEquals(List.of("a", "b"), tried);
+        assertEquals(List.of("b"), report.addedToCatalog());
+        assertFalse(report.catalogStopped());
+    }
+
+    @Test
     void stopsAddingPadsWhenTheCatalogRefuses() throws Exception {
         Path manifest = this.folder.resolve("SoundData.json");
         Files.writeString(this.folder.resolve("a.mp3"), "x");

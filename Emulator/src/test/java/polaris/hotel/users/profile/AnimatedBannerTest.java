@@ -75,8 +75,7 @@ class AnimatedBannerTest {
         assertPlacement(51.2, 5120, 220 - 1280, huge);
         assertTrue(huge.pixelated());
 
-        AnimatedBanner.Placement tiny =
-                AnimatedBanner.clamp(new AnimatedBanner.Placement(1e-9, 5, 5, false), 200, 50);
+        AnimatedBanner.Placement tiny = AnimatedBanner.clamp(new AnimatedBanner.Placement(1e-9, 5, 5, false), 200, 50);
         assertPlacement(4.4, 640, 110, tiny);
     }
 

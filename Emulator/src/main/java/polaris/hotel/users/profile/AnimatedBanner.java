@@ -38,6 +38,7 @@ public final class AnimatedBanner {
     public static final int HEIGHT = 110;
     /** The editor's zoom limit, PROFILE_IMAGE_MAX_ZOOM in the client: eight times the scale that fills the frame. */
     private static final double MAX_ZOOM = 8;
+
     public static final int MAX_FRAMES = 120;
     public static final int MAX_SOURCE_SIDE = 2048;
     /** The written GIF may grow past the upload, but not without limit. */

@@ -66,6 +66,27 @@ class AnimatedBannerTest {
     }
 
     @Test
+    void anEditorPlacementIsKeptAndAnyOtherIsBroughtBackInsideTheEditorsLimits() {
+        AnimatedBanner.Placement filling = new AnimatedBanner.Placement(6.4, 640, 110, false);
+        assertEquals(filling, AnimatedBanner.clamp(filling, 200, 50));
+
+        AnimatedBanner.Placement huge =
+                AnimatedBanner.clamp(new AnimatedBanner.Placement(1e300, 1e9, -1e9, true), 200, 50);
+        assertPlacement(51.2, 5120, 220 - 1280, huge);
+        assertTrue(huge.pixelated());
+
+        AnimatedBanner.Placement tiny =
+                AnimatedBanner.clamp(new AnimatedBanner.Placement(1e-9, 5, 5, false), 200, 50);
+        assertPlacement(4.4, 640, 110, tiny);
+    }
+
+    private static void assertPlacement(double scale, double centerX, double centerY, AnimatedBanner.Placement actual) {
+        assertEquals(scale, actual.scale(), 1e-9);
+        assertEquals(centerX, actual.centerX(), 1e-6);
+        assertEquals(centerY, actual.centerY(), 1e-6);
+    }
+
+    @Test
     void animatedBannersAreServedUnderTheirOwnExtension() {
         assertTrue(ProfileImageService.isValidFileName("12_banner_0123456789abcdef.gif"));
         assertFalse(ProfileImageService.isValidFileName("12_banner_0123456789abcdef.png"));

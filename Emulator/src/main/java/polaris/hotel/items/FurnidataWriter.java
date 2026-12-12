@@ -118,10 +118,14 @@ public class FurnidataWriter {
             return CreateResult.NO_TARGET;
         }
 
-        // Guard: duplicate classname / id collision (scan the whole source).
-        for (FurnidataEntry e : new FurnidataReader(source, maxBytes).read()) {
+        // Guard: duplicate classname / id collision (scan the whole source). The classname is looked for in every
+        // entry first: an existing entry that shares its id with an earlier one is still an edit, not a collision.
+        List<FurnidataEntry> entries = new FurnidataReader(source, maxBytes).read();
+        for (FurnidataEntry e : entries) {
             String ecn = e.classname() == null ? "" : e.classname().trim().toLowerCase(java.util.Locale.ROOT);
             if (ecn.equals(cn)) return CreateResult.ALREADY_EXISTS;
+        }
+        for (FurnidataEntry e : entries) {
             if (e.id() == id) return CreateResult.ID_COLLISION;
         }
 

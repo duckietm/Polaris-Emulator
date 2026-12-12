@@ -44,16 +44,27 @@ class RedeemCommandAtomicityTest {
     }
 
     @Test
-    void aFurniThatDidNotCommitIsNeitherRemovedNorCounted() throws Exception {
+    void aFurniThatDidNotCommitGoesBackAndIsNotCounted() throws Exception {
         String source = source();
 
         int commit = source.indexOf("RedeemItemTransaction.commit(");
-        int bail = source.indexOf("if (mutation == null) continue;", commit);
-        int removal = source.indexOf("removeUserItem(redeemable.item())", commit);
+        int bail = source.indexOf("if (mutation == null) {", commit);
+        int putBack = source.indexOf("inventory.addItem(redeemable.item());", bail);
         int count = source.indexOf("addRedeemPoints(redeemed", commit);
 
         assertTrue(bail > commit, "a commit that did not happen stops this furni:\n" + source);
-        assertTrue(bail < removal, "the furni leaves the inventory only after its commit");
+        assertTrue(putBack > bail, "the furni of a commit that did not happen goes back to the inventory");
         assertTrue(bail < count, "only what committed is reported to the user");
+    }
+
+    @Test
+    void aFurniAPluginKeepsInTheInventoryIsNotPaidFor() throws Exception {
+        String source = source();
+
+        int removal = source.indexOf("if (!inventory.tryRemoveUserItem(redeemable.item())) continue;");
+        int commit = source.indexOf("RedeemItemTransaction.commit(");
+
+        assertTrue(
+                removal >= 0 && removal < commit, "the furni leaves the inventory before it is paid for:\n" + source);
     }
 }

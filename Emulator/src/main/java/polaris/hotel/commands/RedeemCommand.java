@@ -13,6 +13,7 @@ import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.users.LedgerWalletMutation;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.users.inventory.ItemsComponent;
 import polaris.messages.incoming.rooms.items.RedeemItemTransaction;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 import polaris.messages.outgoing.users.UserCreditsComposer;
@@ -49,7 +50,12 @@ public class RedeemCommand extends Command {
         // deletes for later, so a failure in between - or a shutdown - left the user with
         // the credits and the furni both.
         Map<Integer, Integer> redeemed = new LinkedHashMap<>();
+        ItemsComponent inventory = user.getInventory().getItemsComponent();
         for (Redeemable redeemable : redeemables) {
+            // Taken out of the inventory before it is paid for: a plugin that keeps it there keeps it unpaid, instead
+            // of leaving a furni that is paid for and deleted still in the inventory.
+            if (!inventory.tryRemoveUserItem(redeemable.item())) continue;
+
             EconomyMutationResult mutation = LedgerWalletMutation.coordinated(user, () -> {
                 EconomyMutationResult result = RedeemItemTransaction.commit(
                         redeemable.item().getId(),
@@ -63,9 +69,11 @@ public class RedeemCommand extends Command {
                 return result;
             });
 
-            if (mutation == null) continue;
+            if (mutation == null) {
+                inventory.addItem(redeemable.item());
+                continue;
+            }
 
-            user.getInventory().getItemsComponent().removeUserItem(redeemable.item());
             addRedeemPoints(redeemed, redeemable.currencyType(), redeemable.amount());
         }
 

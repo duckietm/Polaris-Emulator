@@ -20,6 +20,7 @@ import polaris.hotel.users.LedgerWalletMutation;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.WalletBalanceMath;
+import polaris.hotel.users.inventory.ItemsComponent;
 import polaris.messages.ServerMessage;
 import polaris.messages.incoming.catalog.marketplace.RequestOffersEvent;
 import polaris.messages.outgoing.catalog.marketplace.MarketplaceBuyErrorComposer;
@@ -654,11 +655,19 @@ public class MarketPlace {
         int clientItemId = event.item.getGiftAdjustedId();
         boolean fromGift = event.item.isFromGift();
 
+        // The item leaves the inventory before it goes on sale: a plugin that keeps it there would leave it usable
+        // while a buyer gets it as well.
+        ItemsComponent inventory = client.getUser().getInventory().getItemsComponent();
+        if (!inventory.tryRemoveUserItem(event.item)) {
+            return false;
+        }
+
         event.item.setFromGift(false);
 
         MarketPlaceOffer offer = new MarketPlaceOffer(event.item, event.price, client.getUser(), nft, recipientId);
         if (!offer.isPersisted()) {
             event.item.setFromGift(fromGift);
+            inventory.addItem(event.item);
             LOGGER.warn(
                     "Marketplace offer insert failed for user {} item {}",
                     client.getUser().getUserInfo().getId(),
@@ -670,7 +679,6 @@ public class MarketPlace {
         client.sendResponse(new InventoryRefreshComposer());
 
         client.getUser().getInventory().addMarketplaceOffer(offer);
-        client.getUser().getInventory().getItemsComponent().removeUserItem(event.item);
         item.setUserId(-1);
         item.needsUpdate(true);
         Emulator.getThreading().run(item);

@@ -48,7 +48,6 @@ public class PurchaseNickIconEvent extends MessageHandler {
             if (result.currencyChanged()) {
                 this.client.sendResponse(new UserCurrencyComposer(user));
             }
-            result.nickIcon().run();
             user.getInventory().getNickIconsComponent().addNickIcon(result.nickIcon());
             this.client.sendResponse(new UserNickIconsComposer(user));
         } catch (SQLException exception) {

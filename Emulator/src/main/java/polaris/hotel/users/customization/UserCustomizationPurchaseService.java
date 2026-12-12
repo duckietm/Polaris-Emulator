@@ -317,13 +317,23 @@ public final class UserCustomizationPurchaseService {
         if (offer.points() > 0 && user.getUserInfo().getCurrencyAmount(offer.pointsType()) < offer.points()) {
             return PurchaseResult.failure("Not enough points.");
         }
+        int userId = user.getUserInfo().getId();
+        // As for a prefix, the row is stored before the points are taken: a failed insert costs the player nothing,
+        // and a failed debit removes the row again.
+        int nickIconId;
+        try {
+            nickIconId = this.repository.insertNickIcon(userId, iconKey);
+        } catch (SQLException exception) {
+            LOGGER.error("Unable to store nick icon {} for user {}", iconKey, userId, exception);
+            return PurchaseResult.failure("Unable to complete the purchase.");
+        }
+
         if (offer.points() > 0) {
             try {
                 LedgerWalletMutation.execute(
                         user,
                         debit(
-                                EconomyOperationId.create(
-                                        "nick-icon:" + user.getUserInfo().getId() + ":" + iconKey),
+                                EconomyOperationId.create("nick-icon:" + userId + ":" + iconKey),
                                 user,
                                 offer.pointsType(),
                                 offer.points(),
@@ -331,11 +341,24 @@ public final class UserCustomizationPurchaseService {
                                 "inventory.nick_icon.purchase",
                                 iconKey));
             } catch (IllegalArgumentException exception) {
+                this.discardNickIcon(nickIconId, userId);
                 return PurchaseResult.failure("Not enough points.");
+            } catch (SQLException | RuntimeException exception) {
+                LOGGER.error("Unable to debit nick icon {} for user {}", iconKey, userId, exception);
+                this.discardNickIcon(nickIconId, userId);
+                return PurchaseResult.failure("Unable to complete the purchase.");
             }
         }
-        UserNickIcon nickIcon = new UserNickIcon(user.getUserInfo().getId(), iconKey);
+        UserNickIcon nickIcon = new UserNickIcon(nickIconId, userId, iconKey);
         return PurchaseResult.nickIcon(nickIcon, offer.points() > 0);
+    }
+
+    private void discardNickIcon(int nickIconId, int userId) {
+        try {
+            this.repository.deleteNickIcon(nickIconId, userId);
+        } catch (SQLException exception) {
+            LOGGER.error("Unable to remove unpaid nick icon {} of user {}", nickIconId, userId, exception);
+        }
     }
 
     public static boolean containsControlChars(String text) {

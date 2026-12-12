@@ -351,6 +351,20 @@ class CraftingEventsBehaviourTest {
                 })
                 .when(items)
                 .removeUserItem(any(UserItem.class));
+        when(items.tryRemoveUserItem(any(UserItem.class))).thenAnswer(i -> {
+            UserItem item = i.getArgument(0);
+            boolean removed = this.inventory.remove(item.getId()) != null;
+            this.record("inventory.tryRemove(" + this.label(item) + ") -> " + removed);
+            return removed;
+        });
+        doAnswer(i -> {
+                    Collection<UserItem> back = i.getArgument(0);
+                    for (UserItem item : back) this.inventory.put(item.getId(), item);
+                    return this.record("inventory.addItems("
+                            + back.stream().map(this::label).collect(Collectors.joining(", ")) + ")");
+                })
+                .when(items)
+                .addItems(any());
         UserInventory inventory = mock(UserInventory.class);
         when(inventory.getItemsComponent()).thenReturn(items);
 

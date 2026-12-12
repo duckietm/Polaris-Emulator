@@ -36,6 +36,9 @@ public final class AnimatedBanner {
     public static final int WIDTH = 640;
 
     public static final int HEIGHT = 110;
+    /** The editor's zoom limit, PROFILE_IMAGE_MAX_ZOOM in the client: eight times the scale that fills the frame. */
+    private static final double MAX_ZOOM = 8;
+
     public static final int MAX_FRAMES = 120;
     public static final int MAX_SOURCE_SIDE = 2048;
     /** The written GIF may grow past the upload, but not without limit. */
@@ -177,8 +180,33 @@ public final class AnimatedBanner {
         }
     }
 
+    /**
+     * The placement the client's editor allows, in the full-size frame: between fitting and eight times filling it,
+     * with no empty band along an axis the picture covers. An editor placement comes back unchanged; anything else
+     * (a scale of 1e300, a centre far outside) is drawn as the nearest one the editor could have sent.
+     */
+    static Placement clamp(Placement placement, int imageWidth, int imageHeight) {
+        double frameWidth = WIDTH * 2.0;
+        double frameHeight = HEIGHT * 2.0;
+        double fit = Math.min(frameWidth / imageWidth, frameHeight / imageHeight);
+        double fill = Math.max(frameWidth / imageWidth, frameHeight / imageHeight);
+        double scale = Math.min(fill * MAX_ZOOM, Math.max(fit, placement.scale()));
+        return new Placement(
+                scale,
+                clampAxis(placement.centerX(), imageWidth * scale, frameWidth),
+                clampAxis(placement.centerY(), imageHeight * scale, frameHeight),
+                placement.pixelated());
+    }
+
+    private static double clampAxis(double center, double length, double frameLength) {
+        double half = length / 2;
+        if (length <= frameLength) return frameLength / 2;
+        return Math.min(half, Math.max(frameLength - half, center));
+    }
+
     /** One frame placed in the half-size banner, over a darkened covering copy where it leaves the strip empty. */
-    static BufferedImage place(BufferedImage source, Placement placement) {
+    static BufferedImage place(BufferedImage source, Placement requested) {
+        Placement placement = clamp(requested, source.getWidth(), source.getHeight());
         double half = 0.5;
         double scale = placement.scale() * half;
         double width = source.getWidth() * scale;

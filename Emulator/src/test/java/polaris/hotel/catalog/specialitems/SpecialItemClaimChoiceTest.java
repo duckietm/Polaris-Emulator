@@ -39,6 +39,7 @@ class SpecialItemClaimChoiceTest {
     private final List<Integer> created = new ArrayList<>();
     private final UserItem item = mock(UserItem.class);
     private boolean creates = true;
+    private boolean createThrows = false;
     private SpecialItemClaimService service;
 
     @BeforeEach
@@ -51,6 +52,7 @@ class SpecialItemClaimChoiceTest {
         this.service = new SpecialItemClaimService(
                 this.dataSource, id -> id == 404 ? null : mock(Item.class), (userId, itemId) -> {
                     this.created.add(itemId);
+                    if (this.createThrows) throw new IllegalStateException("item table unavailable");
                     return this.creates ? this.item : null;
                 });
         this.offers.put(DRAGON, 100);
@@ -159,6 +161,21 @@ class SpecialItemClaimChoiceTest {
                 SpecialItemClaimService.Outcome.CLAIMED,
                 this.service.claim(7, DRAGON, 0, 1000).outcome(),
                 "a failed claim can be tried again");
+    }
+
+    @Test
+    void aFurniThatThrowsLeavesTheClaimOpen() throws Exception {
+        this.createThrows = true;
+        assertEquals(
+                SpecialItemClaimService.Outcome.FAILED,
+                this.service.claim(7, DRAGON, 0, 1000).outcome());
+        assertEquals(false, this.service.claim(7, DRAGON, 1000).claimed());
+
+        this.createThrows = false;
+        assertEquals(
+                SpecialItemClaimService.Outcome.CLAIMED,
+                this.service.claim(7, DRAGON, 0, 1000).outcome(),
+                "a claim whose furni threw can be tried again");
     }
 
     @Test

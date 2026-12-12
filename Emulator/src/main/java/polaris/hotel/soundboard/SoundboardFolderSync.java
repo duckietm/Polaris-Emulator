@@ -43,6 +43,22 @@ public final class SoundboardFolderSync {
     /** Adds one pad to the catalog; false stops the run (the catalog is full or the database refused). */
     public interface PadWriter {
         boolean add(String classname, String name);
+
+        /**
+         * What adding one pad came to. A writer that can tell a refusal of this one pad (a name or a rank the catalog
+         * does not take) from one that stops every pad after it overrides this, so one bad clip does not hold back the
+         * rest of the folder.
+         */
+        default PadOutcome write(String classname, String name) {
+            return add(classname, name) ? PadOutcome.ADDED : PadOutcome.STOP;
+        }
+    }
+
+    /** The answer of {@link PadWriter#write}: the pad was added, this pad alone was refused, or no pad can be added. */
+    public enum PadOutcome {
+        ADDED,
+        SKIPPED,
+        STOP
     }
 
     public record Report(
@@ -119,10 +135,11 @@ public final class SoundboardFolderSync {
             }
 
             if (classname != null && !catalogStopped && !inCatalog.test(classname)) {
-                if (padWriter.add(classname, displayName)) {
+                PadOutcome outcome = padWriter.write(classname, displayName);
+                if (outcome == PadOutcome.ADDED) {
                     addedToCatalog.add(classname);
                     changed = true;
-                } else {
+                } else if (outcome == PadOutcome.STOP) {
                     catalogStopped = true;
                 }
             }

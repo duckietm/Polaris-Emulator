@@ -1857,6 +1857,13 @@ U|polaris/messages/rcon/GiveBadge.java|CALL|getGameEnvironment|1
 U|polaris/messages/rcon/GiveBadge.java|CALL|getTexts|4
 U|polaris/messages/rcon/GiveCredits.java|CALL|getConfig|1
 U|polaris/messages/rcon/GiveCredits.java|CALL|getGameEnvironment|1
+U|polaris/messages/rcon/GiveEffect.java|CALL|getDatabase|1
+U|polaris/messages/rcon/GiveEffect.java|CALL|getGameEnvironment|1
+U|polaris/messages/rcon/GiveFurni.java|CALL|getConfig|1
+U|polaris/messages/rcon/GiveFurni.java|CALL|getDatabase|1
+U|polaris/messages/rcon/GiveFurni.java|CALL|getGameEnvironment|1
+U|polaris/messages/rcon/GivePet.java|CALL|getDatabase|1
+U|polaris/messages/rcon/GivePet.java|CALL|getGameEnvironment|1
 U|polaris/messages/rcon/GivePixels.java|CALL|getConfig|1
 U|polaris/messages/rcon/GivePixels.java|CALL|getGameEnvironment|1
 U|polaris/messages/rcon/GivePoints.java|CALL|getConfig|1

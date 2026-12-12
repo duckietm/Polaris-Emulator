@@ -215,6 +215,78 @@ As `takecredits`, for `users_currency` (`UserPointsEvent`, operation
 | `int itemid` * | > 0 — catalog item id |
 | `String message` | gift note (default `""`) |
 
+#### `givefurni` — put furni straight into the inventory
+| Field | Constraint |
+| ----- | ---------- |
+| `int user_id` * | > 0 |
+| `int itemid` | > 0 — base item id (`items_base.id`); used when given |
+| `String item_name` | ≤ 255 — furni classname (`items_base.item_name`), when no `itemid` is given |
+| `int amount` | > 0, ≤ `rcon.givefurni.max_amount` (default 100); default `1` |
+
+For game rewards from the CMS. Works for online and offline users: the copies
+are written to `items` in one transaction (all or none). An online user gets them
+in the open inventory at once; an offline user finds them at the next login.
+Only floor and wall furni can be given (no effects, badges, bots, pets or club).
+No gift wrapper: use `sendgift` for that.
+
+| Answer | Meaning |
+| ------ | ------- |
+| `0` `""` / `0` `"offline"` | Given (online / offline). |
+| `1` `"invalid user"` / `"invalid item"` / `"invalid amount"` / `"amount exceeds rcon grant ceiling"` | Refused payload. |
+| `1` `"item not found"` / `"item is not furni"` | No such base item, or not a floor / wall furni. |
+| `1` `"furni could not be given"` | A copy was refused (e.g. the web-api box limit); nothing was given. |
+| `2` `"user not found"` | No such user. |
+| `4` `"failed to give furni"` | Database failure; the transaction was rolled back. |
+
+Example: `{"key":"givefurni","data":{"user_id":1,"item_name":"throne","amount":2}}`
+
+#### `givepet` — put a pet straight into the pet inventory
+| Field | Constraint |
+| ----- | ---------- |
+| `int user_id` * | > 0 |
+| `int type` * | ≥ 0 — pet type (`pet_actions.pet_type`), e.g. `0` dog, `1` cat, `15` horse |
+| `int race` | ≥ 0 — breed (default `0`) |
+| `String color` | six hex digits (default `FFFFFF`) |
+| `String name` | 3–15 letters or digits, as in the shop (default `Pet`) |
+
+For game rewards from the CMS. Works for online and offline users: an online user
+gets the pet in the open pet inventory at once; an offline user finds it at the
+next login. The pet inventory limit holds as for a pet bought in the shop.
+Monster plants (`16`), gnomes (`26`) and leprechauns (`27`) need more than type,
+race and colour and cannot be given here.
+
+| Answer | Meaning |
+| ------ | ------- |
+| `0` `""` / `0` `"offline"` | Given (online / offline). |
+| `1` `"invalid user"` / `"invalid type"` / `"invalid race"` / `"invalid color"` / `"invalid name"` | Refused payload. |
+| `1` `"pet type not found"` | The hotel has no pet of that type. |
+| `1` `"pet inventory full"` | The user already has the most pets an inventory holds; nothing was given. |
+| `2` `"user not found"` | No such user. |
+| `4` `"failed to give pet"` | Database failure. |
+
+Example: `{"key":"givepet","data":{"user_id":1,"type":15,"race":3,"name":"Winner"}}`
+
+#### `giveeffect` — give an avatar effect
+| Field | Constraint |
+| ----- | ---------- |
+| `int user_id` * | > 0 |
+| `int effect_id` * | > 0 — avatar effect id |
+| `int duration` | ≥ 0 — seconds one copy lasts once switched on; `0` = permanent (default `86400`, one day) |
+| `int amount` | 1–100 — copies stacked, as buying it that many times (default `1`) |
+
+For game rewards from the CMS. Works for online and offline users: an online user
+gets it in the effects list at once; an offline user finds it at the next login.
+A permanent effect stays permanent when timed copies are added later.
+
+| Answer | Meaning |
+| ------ | ------- |
+| `0` `""` / `0` `"offline"` | Given (online / offline). |
+| `1` `"invalid user"` / `"invalid effect"` / `"invalid duration"` / `"invalid amount"` / `"amount exceeds rcon grant ceiling"` | Refused payload. |
+| `2` `"user not found"` | No such user. |
+| `4` `"failed to give effect"` | Database failure. |
+
+Example: `{"key":"giveeffect","data":{"user_id":1,"effect_id":4,"duration":0}}`
+
 #### `sendroombundle` — send a room bundle from a catalog page
 | Field | Constraint |
 | ----- | ---------- |
@@ -225,7 +297,20 @@ As `takecredits`, for `users_currency` (`UserPointsEvent`, operation
 | Field | Constraint |
 | ----- | ---------- |
 | `int user_id` * | > 0 |
-| `int clothing_id` * | > 0 |
+| `int clothing_id` * | > 0 — `catalog_clothing.id` |
+
+Works for online and offline users (a clothing item already owned is kept as is).
+An online user gets the clothing in the wardrobe at once with the "figure set
+redeemed" bubble; an offline user has it at the next login.
+
+| Answer | Meaning |
+| ------ | ------- |
+| `0` `"granted clothing"` | Given (or already owned). |
+| `1` `"invalid user or clothing"` / `"clothing not found"` | Refused payload, or no such `catalog_clothing` row. |
+| `2` `"user not found"` | No such user. |
+| `4` `"failed to grant clothing"` | Database failure. |
+
+Example: `{"key":"giveuserclothing","data":{"user_id":1,"clothing_id":12}}`
 
 #### `modifysubscription` — add/remove a subscription (e.g. HABBO_CLUB)
 | Field | Constraint |
@@ -234,6 +319,13 @@ As `takecredits`, for `users_currency` (`UserPointsEvent`, operation
 | `String type` * | non-blank, ≤ 64, `[A-Za-z0-9_]+` — e.g. `HABBO_CLUB` |
 | `String action` * | non-blank, ≤ 16, one of `add`/`remove`/`a`/`r`/`+`/`-` (case-insensitive) |
 | `int duration` | seconds to add/remove; `-1` removes the subscription entirely (default `-1`) |
+
+Works for online and offline users. Adding extends a running subscription or starts
+a new one. One call adds at most `rcon.subscription.max_duration_seconds` (default
+31,536,000, one year); more is refused with `"duration must be between 1 and … seconds"`.
+
+Give HC for 31 days (a game reward):
+`{"key":"modifysubscription","data":{"user_id":1,"type":"HABBO_CLUB","action":"add","duration":2678400}}`
 
 ### Users & profile
 

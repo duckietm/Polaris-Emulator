@@ -97,6 +97,17 @@ class ProfileImageServiceTest {
     }
 
     @Test
+    void anUploadTakesTheSlotBeforeItIsDecoded() {
+        ProfileImageService service = new ProfileImageService();
+
+        assertTrue(service.reserveUpload(7, 1_000L, 30_000L));
+        assertFalse(service.reserveUpload(7, 1_001L, 30_000L), "a parallel or failed attempt waits too");
+        assertTrue(service.reserveUpload(8, 1_001L, 30_000L), "another player has a slot of their own");
+        assertFalse(service.reserveUpload(7, 30_999L, 30_000L));
+        assertTrue(service.reserveUpload(7, 31_000L, 30_000L));
+    }
+
+    @Test
     void reportsTheFeaturesTheHotelHasOn() {
         assertEquals(7, ProfileImageService.Settings.DEFAULTS.features());
         assertEquals(

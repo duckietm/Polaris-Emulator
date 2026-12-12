@@ -70,7 +70,7 @@ import polaris.messages.rcon.UpdateWheel;
 import polaris.messages.rcon.UpdateWordfilter;
 import polaris.networking.Server;
 
-@SuppressWarnings({"rawtypes", "unchecked"})
+@SuppressWarnings("rawtypes")
 public class RCONServer extends Server {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RCONServer.class);

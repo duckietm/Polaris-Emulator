@@ -90,6 +90,34 @@ public final class UserCustomizationRepository {
         }
     }
 
+    /** Stores a nick icon the user owns, not worn, and returns its generated id. */
+    public int insertNickIcon(int userId, String iconKey) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "INSERT INTO user_nick_icons (user_id, icon_key, active) VALUES (?, ?, 0)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, userId);
+            statement.setString(2, iconKey);
+            statement.execute();
+            try (ResultSet set = statement.getGeneratedKeys()) {
+                if (!set.next()) {
+                    throw new SQLException("No id was generated for the new nick icon");
+                }
+                return set.getInt(1);
+            }
+        }
+    }
+
+    public void deleteNickIcon(int nickIconId, int userId) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement =
+                        connection.prepareStatement("DELETE FROM user_nick_icons WHERE id = ? AND user_id = ?")) {
+            statement.setInt(1, nickIconId);
+            statement.setInt(2, userId);
+            statement.execute();
+        }
+    }
+
     public void deletePrefix(int prefixId, int userId) throws SQLException {
         try (Connection connection = this.dataSource.getConnection();
                 PreparedStatement statement =

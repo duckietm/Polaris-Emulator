@@ -140,6 +140,8 @@ public class CatalogManager {
 
     public record GiftWrappingSnapshot(Map<Integer, Integer> wrappers, Map<Integer, Integer> furniture) {}
 
+    // The switch names the deprecated custom_prefix layout, kept in the enum for plugin ABI compatibility.
+    @SuppressWarnings("deprecation")
     public static final Map<String, Class<? extends CatalogPage>> pageDefinitions =
             new ConcurrentHashMap<>(CatalogPageLayouts.values().length) {
                 {

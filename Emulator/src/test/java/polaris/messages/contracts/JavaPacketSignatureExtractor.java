@@ -202,7 +202,7 @@ final class JavaPacketSignatureExtractor {
             }
             if (wireType != null) {
                 ScalarSchema field = new ScalarSchema(wireType, inferredName(call));
-                IfStmt guard = call.findAncestor(IfStmt.class).orElse(null);
+                IfStmt guard = ancestor(call, IfStmt.class).orElse(null);
                 fields.add(
                         guard != null && isOptionalTail(guard, context.method(), context.side())
                                 ? new OptionalSchema(inferredName(call), List.of(field))
@@ -310,7 +310,7 @@ final class JavaPacketSignatureExtractor {
                 return ExtractionResult.unsupported(
                         unresolved + ": " + call.getNameAsString() + " is overridden below " + type.getNameAsString());
             }
-            type = method.findAncestor(TypeDeclaration.class)
+            type = ancestor(method, TypeDeclaration.class)
                     .<TypeDeclaration<?>>map(owner -> owner)
                     .orElse(type);
             target = method;
@@ -807,6 +807,12 @@ final class JavaPacketSignatureExtractor {
             if (current instanceof com.github.javaparser.ast.stmt.Statement) return "";
         }
         return "";
+    }
+
+    // Node.findAncestor takes Class<N>... and JavaParser does not mark it @SafeVarargs.
+    @SuppressWarnings("unchecked")
+    private static <N> Optional<N> ancestor(Node node, Class<N> type) {
+        return node.findAncestor(type);
     }
 }
 

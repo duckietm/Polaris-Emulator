@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.longThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,7 +40,7 @@ class WiredDelayedLifecycleCompatibilityTest {
         field.setAccessible(true);
         previousThreading = (ThreadPooling) field.get(null);
         scheduler = mock(ThreadPooling.class);
-        when(scheduler.run(any(Runnable.class), anyLong())).thenReturn(mock(ScheduledFuture.class));
+        doReturn(mock(ScheduledFuture.class)).when(scheduler).run(any(Runnable.class), anyLong());
         field.set(null, scheduler);
     }
 

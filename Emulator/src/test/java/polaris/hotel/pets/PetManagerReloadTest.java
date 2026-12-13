@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.lang.reflect.Field;
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -36,7 +35,6 @@ class PetManagerReloadTest {
         petData.put(type, data);
         set(manager, "petData", petData);
         set(manager, "petRaces", new HashMap<>());
-        set(manager, "breedingPetType", new Int2IntOpenHashMap());
         set(manager, "breedingReward", new HashMap<>());
         return manager;
     }

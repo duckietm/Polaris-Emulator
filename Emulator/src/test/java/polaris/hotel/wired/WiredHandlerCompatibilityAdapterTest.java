@@ -218,9 +218,8 @@ class WiredHandlerCompatibilityAdapterTest {
         when(trigger.requiresActor()).thenReturn(false);
     }
 
-    @SuppressWarnings("unchecked")
     private static Class<? extends InteractionWiredTrigger> exactClass(InteractionWiredTrigger trigger) {
-        return (Class<? extends InteractionWiredTrigger>) trigger.getClass();
+        return trigger.getClass();
     }
 
     private static void installRuntime(Room room) throws ReflectiveOperationException {

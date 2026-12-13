@@ -356,6 +356,7 @@ public final class WiredUserMovementHelper {
             switch (roomUnit.getRoomUnitType()) {
                 case BOT -> room.updateBotsAt(targetTile.x, targetTile.y);
                 case PET -> room.updatePetsAt(targetTile.x, targetTile.y);
+                case USER, UNKNOWN -> {}
             }
         }
 

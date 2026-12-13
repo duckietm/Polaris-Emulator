@@ -1,5 +1,6 @@
 package polaris.networking.gameserver;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -9,15 +10,19 @@ import org.junit.jupiter.api.Test;
 class GamePacketExecutionContractTest {
 
     @Test
-    void tcpAndWebSocketPipelinesUseTheSameOffIoExecutionGroup() throws Exception {
+    void tcpAndWebSocketPipelinesHandPacketsToTheSharedPacketWorkers() throws Exception {
         String tcp = source("GameServer.java");
         String webSocket = source("WebSocketChannelInitializer.java");
 
         assertTrue(
-                tcp.contains("GamePacketExecutionGroup.get()"), "TCP packet handlers must be off the Netty I/O loop");
+                tcp.contains("GamePacketExecutionGroup.admissionHandler(\"gameMessageHandler\")"),
+                "TCP packet reads must run on the packet workers, off the Netty I/O loop");
         assertTrue(
-                webSocket.contains("GamePacketExecutionGroup.get()"),
-                "WebSocket packet handlers must use the shared execution group");
+                webSocket.contains("GamePacketExecutionGroup.admissionHandler(\"gameMessageHandler\")"),
+                "WebSocket packet reads must run on the shared packet workers");
+        assertFalse(tcp.contains("@SuppressWarnings(\"deprecation\")"), "no handler is bound to an executor group");
+        assertFalse(
+                webSocket.contains("@SuppressWarnings(\"deprecation\")"), "no handler is bound to an executor group");
         assertLatencyProbeOrder(tcp);
         assertLatencyProbeOrder(webSocket);
     }
@@ -38,11 +43,11 @@ class GamePacketExecutionContractTest {
 
     private static void assertLatencyProbeOrder(String pipelineSource) {
         int marker = pipelineSource.indexOf("new PacketDispatchMarker()");
-        int latency = pipelineSource.indexOf("\"packetDispatchLatency\"");
-        int handler = pipelineSource.indexOf("\"gameMessageHandler\"");
+        int admission = pipelineSource.indexOf("\"packetExecutionAdmission\"");
+        int handler = pipelineSource.indexOf("\"gameMessageHandler\", new GameMessageHandler()");
 
         assertTrue(marker >= 0);
-        assertTrue(latency > marker, "dispatch latency must start after the I/O marker");
-        assertTrue(handler > latency, "dispatch latency must be observed before packet handling");
+        assertTrue(admission > marker, "dispatch latency must start at the I/O marker, before admission");
+        assertTrue(handler > admission, "the packet handler must come right after its admission handler");
     }
 }

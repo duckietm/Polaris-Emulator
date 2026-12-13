@@ -11,7 +11,6 @@ import io.netty.handler.logging.LoggingHandler;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslHandler;
 import io.netty.handler.timeout.ReadTimeoutHandler;
-import io.netty.util.concurrent.EventExecutorGroup;
 import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLEngine;
 import polaris.Emulator;
@@ -32,7 +31,6 @@ import polaris.networking.gameserver.decoders.GameClientMessageLogger;
 import polaris.networking.gameserver.decoders.GameMessageHandler;
 import polaris.networking.gameserver.decoders.GameMessageRateLimit;
 import polaris.networking.gameserver.decoders.GamePolicyDecoder;
-import polaris.networking.gameserver.decoders.PacketDispatchLatencyHandler;
 import polaris.networking.gameserver.decoders.PacketDispatchMarker;
 import polaris.networking.gameserver.encoders.GameServerMessageEncoder;
 import polaris.networking.gameserver.encoders.GameServerMessageLogger;
@@ -88,11 +86,7 @@ public class WebSocketChannelInitializer extends ChannelInitializer<SocketChanne
                 .build();
     }
 
-    // Netty 4.2 deprecates binding a handler to an EventExecutorGroup in favour of handlers that
-    // hand their own work off. The packet and blocking HTTP handlers rely on that binding for
-    // their admission and backpressure, so it stays until the dispatch path is reworked.
     @Override
-    @SuppressWarnings("deprecation")
     protected void initChannel(SocketChannel ch) {
         ch.pipeline().addLast("logger", new LoggingHandler());
         ch.pipeline()
@@ -125,45 +119,45 @@ public class WebSocketChannelInitializer extends ChannelInitializer<SocketChanne
         ExecutionBackpressureSettings backpressureSettings = configuration == null
                 ? ExecutionBackpressureSettings.defaults()
                 : ExecutionBackpressureSettings.from(configuration);
-        EventExecutorGroup blockingHttp =
-                BlockingHttpExecutionGroup.get(this.blockingHttpThreads, backpressureSettings);
+        // Each admission handler runs the read of the handler after it on the blocking HTTP workers.
+        BlockingHttpExecutionGroup.get(this.blockingHttpThreads, backpressureSettings);
         ch.pipeline()
                 .addLast(
                         "blockingHttpAdmissionAssets",
                         BlockingHttpExecutionGroup.admissionHandler("nitroSecureAssetHandler"));
-        ch.pipeline().addLast(blockingHttp, "nitroSecureAssetHandler", new NitroSecureAssetHandler());
+        ch.pipeline().addLast("nitroSecureAssetHandler", new NitroSecureAssetHandler());
         // The secure API derives a key for every request: on the socket event loop that stalled every other
         // connection of the loop, so it runs on the blocking HTTP executor like the asset handler.
         ch.pipeline()
                 .addLast(
                         "blockingHttpAdmissionApi",
                         BlockingHttpExecutionGroup.admissionHandler("nitroSecureApiHandler"));
-        ch.pipeline().addLast(blockingHttp, "nitroSecureApiHandler", new NitroSecureApiHandler());
+        ch.pipeline().addLast("nitroSecureApiHandler", new NitroSecureApiHandler());
         ch.pipeline().addLast("authHttpHandler", new AuthHttpHandler());
         ch.pipeline().addLast("blockingHttpAdmissionCms", BlockingHttpExecutionGroup.admissionHandler("cmsApiHandler"));
-        ch.pipeline().addLast(blockingHttp, "cmsApiHandler", new CmsApiHandler());
+        ch.pipeline().addLast("cmsApiHandler", new CmsApiHandler());
         ch.pipeline()
                 .addLast("blockingHttpAdmissionWired", BlockingHttpExecutionGroup.admissionHandler("wiredApiHandler"));
-        ch.pipeline().addLast(blockingHttp, "wiredApiHandler", new WiredVariableApiHandler());
+        ch.pipeline().addLast("wiredApiHandler", new WiredVariableApiHandler());
         ch.pipeline()
                 .addLast("blockingHttpAdmissionBadge", BlockingHttpExecutionGroup.admissionHandler("badgeHttpHandler"));
-        ch.pipeline().addLast(blockingHttp, "badgeHttpHandler", new BadgeHttpHandler());
+        ch.pipeline().addLast("badgeHttpHandler", new BadgeHttpHandler());
         // Profile pictures are decoded, re-encoded and read from disk: blocking work, off the socket loop.
         ch.pipeline()
                 .addLast(
                         "blockingHttpAdmissionProfileImage",
                         BlockingHttpExecutionGroup.admissionHandler("profileImageHttpHandler"));
-        ch.pipeline().addLast(blockingHttp, "profileImageHttpHandler", new ProfileImageHttpHandler(configuration));
+        ch.pipeline().addLast("profileImageHttpHandler", new ProfileImageHttpHandler(configuration));
         ch.pipeline()
                 .addLast(
                         "blockingHttpAdmissionBadgeLeaderboard",
                         BlockingHttpExecutionGroup.admissionHandler("badgeLeaderboardHttpHandler"));
-        ch.pipeline().addLast(blockingHttp, "badgeLeaderboardHttpHandler", new BadgeLeaderboardHttpHandler());
+        ch.pipeline().addLast("badgeLeaderboardHttpHandler", new BadgeLeaderboardHttpHandler());
         ch.pipeline()
                 .addLast(
                         "blockingHttpAdmissionStats",
                         BlockingHttpExecutionGroup.admissionHandler("emuStatsHttpHandler"));
-        ch.pipeline().addLast(blockingHttp, "emuStatsHttpHandler", new EmuStatsHttpHandler());
+        ch.pipeline().addLast("emuStatsHttpHandler", new EmuStatsHttpHandler());
         // Served from memory: the scripts are read from the plugin jars when the plugins load.
         ch.pipeline()
                 .addLast(
@@ -193,11 +187,8 @@ public class WebSocketChannelInitializer extends ChannelInitializer<SocketChanne
         ch.pipeline().addLast(new GameMessageRateLimit());
         ch.pipeline().addLast("packetDispatchMarker", new PacketDispatchMarker());
         ch.pipeline()
-                .addLast(
-                        "packetExecutionAdmission", GamePacketExecutionGroup.admissionHandler("packetDispatchLatency"));
-        ch.pipeline()
-                .addLast(GamePacketExecutionGroup.get(), "packetDispatchLatency", new PacketDispatchLatencyHandler());
-        ch.pipeline().addLast(GamePacketExecutionGroup.get(), "gameMessageHandler", new GameMessageHandler());
+                .addLast("packetExecutionAdmission", GamePacketExecutionGroup.admissionHandler("gameMessageHandler"));
+        ch.pipeline().addLast("gameMessageHandler", new GameMessageHandler());
         ch.pipeline().addLast("messageEncoder", new GameServerMessageEncoder());
 
         if (PacketManager.DEBUG_SHOW_PACKETS) {

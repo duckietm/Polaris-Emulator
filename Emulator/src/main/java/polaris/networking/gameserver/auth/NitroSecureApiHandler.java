@@ -20,9 +20,9 @@ import io.netty.handler.codec.http.QueryStringDecoder;
 import io.netty.util.AttributeKey;
 import io.netty.util.ReferenceCountUtil;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import javax.crypto.SecretKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -323,11 +323,16 @@ public class NitroSecureApiHandler extends ChannelDuplexHandler {
         return nonce != null && NONCE_RE.matcher(nonce).matches();
     }
 
+    // The request is read on the blocking HTTP workers and the response is written on the event loop,
+    // so the queue between the two is a concurrent one.
     private static void enqueueContext(ChannelHandlerContext ctx, SecureApiContext context) {
         Deque<SecureApiContext> queue = ctx.channel().attr(SECURE_CONTEXTS).get();
         if (queue == null) {
-            queue = new ArrayDeque<>();
-            ctx.channel().attr(SECURE_CONTEXTS).set(queue);
+            Deque<SecureApiContext> created = new ConcurrentLinkedDeque<>();
+            queue = ctx.channel().attr(SECURE_CONTEXTS).setIfAbsent(created);
+            if (queue == null) {
+                queue = created;
+            }
         }
 
         queue.addLast(context);

@@ -1,6 +1,8 @@
 package polaris.hotel.commands;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import polaris.Emulator;
@@ -12,6 +14,9 @@ import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 
 public class EventCommand extends Command {
+    private static final DateTimeFormatter TIME =
+            DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
+
     /**
      * How long the client keeps the announcement on screen before closing it on its own.
      */
@@ -109,7 +114,7 @@ public class EventCommand extends Command {
                 room.getId(),
                 sender.getUserInfo().getUsername(),
                 sender.getUserInfo().getLook(),
-                new SimpleDateFormat("HH:mm").format(Emulator.getDate()),
+                TIME.format(Instant.now()),
                 message,
                 !closing);
 

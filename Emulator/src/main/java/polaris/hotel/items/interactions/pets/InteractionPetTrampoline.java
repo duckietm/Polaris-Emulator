@@ -75,7 +75,7 @@ public class InteractionPetTrampoline extends InteractionDefault {
             Emulator.getThreading()
                     .run(
                             () -> {
-                                new PetClearPosture(pet, RoomUnitStatus.JUMP, null, false);
+                                new PetClearPosture(pet, RoomUnitStatus.JUMP, null, false).run();
                                 pet.getRoomUnit().setGoalLocation(room.getRandomWalkableTile());
                                 this.setExtradata("0");
                                 room.updateItemState(this);

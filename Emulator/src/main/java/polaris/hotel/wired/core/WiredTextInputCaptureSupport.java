@@ -18,7 +18,6 @@ import polaris.hotel.wired.api.WiredStack;
 
 public final class WiredTextInputCaptureSupport {
     private static final int MATCH_CONTAINS = 0;
-    private static final int MATCH_EXACT = 1;
     private static final int MATCH_ALL_WORDS = 2;
     // The official capture token is "#(name)"; ours, "#name#", keeps working for saved keywords.
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("#\\(([^()#]+)\\)|#([^#]+)#");

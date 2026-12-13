@@ -262,7 +262,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                         && height != tile.z
                         && room.getTopItemAt(x, y) != null) {
                     if (plan.autoPickup()) {
-                        Set<UserItem> here = room.getItemsAt(x, y);
+                        Set<UserItem> here = room.getItemsAt(tile);
                         if (here != null) itemsToPickup.addAll(here);
                         continue;
                     }

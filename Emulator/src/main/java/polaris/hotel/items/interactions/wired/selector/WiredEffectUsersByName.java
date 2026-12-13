@@ -72,8 +72,6 @@ public class WiredEffectUsersByName extends InteractionWiredEffect implements Wi
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) {
-        int[] params = settings.getIntParams();
-
         String names = normalizeNamesText(settings.getStringParam());
         refuseOversizedNames(settings.getStringParam(), names);
         this.namesText = names;

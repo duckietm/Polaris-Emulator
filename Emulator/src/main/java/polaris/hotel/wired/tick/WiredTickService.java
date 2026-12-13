@@ -213,7 +213,6 @@ public final class WiredTickService {
         this.shardScheduled = new AtomicBoolean[shards];
 
         for (int i = 0; i < shards; i++) {
-            final int shardIndex = i;
             final String name = i < workerCount ? "WiredTickShard-" + i : "WiredTickHeavy-" + (i - workerCount);
             this.shardExecutors[i] = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, name);

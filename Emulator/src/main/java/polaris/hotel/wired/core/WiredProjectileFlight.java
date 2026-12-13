@@ -38,7 +38,6 @@ public final class WiredProjectileFlight {
     static final int MAX_PATH_TILES = 256;
 
     private final int[] pathX;
-    private final int[] pathY;
     private final int[] avatarsOnPath;
     private final int[] furniOnPath;
     private final int sourceX;
@@ -53,7 +52,6 @@ public final class WiredProjectileFlight {
 
     private WiredProjectileFlight(
             int[] pathX,
-            int[] pathY,
             int[] avatarsOnPath,
             int[] furniOnPath,
             int sourceX,
@@ -66,7 +64,6 @@ public final class WiredProjectileFlight {
             int durationMs,
             int variablesMask) {
         this.pathX = pathX;
-        this.pathY = pathY;
         this.avatarsOnPath = avatarsOnPath;
         this.furniOnPath = furniOnPath;
         this.sourceX = sourceX;
@@ -107,7 +104,6 @@ public final class WiredProjectileFlight {
 
         return new WiredProjectileFlight(
                 path[0],
-                path[1],
                 avatars,
                 furni,
                 sourceX,

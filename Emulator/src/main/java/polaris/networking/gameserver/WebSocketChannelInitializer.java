@@ -14,8 +14,6 @@ import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.util.concurrent.EventExecutorGroup;
 import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLEngine;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.core.ConfigurationManager;
 import polaris.messages.PacketManager;
@@ -50,7 +48,6 @@ import polaris.networking.gameserver.stats.EmuStatsHttpHandler;
 import polaris.networking.gameserver.wired.WiredVariableApiHandler;
 
 public class WebSocketChannelInitializer extends ChannelInitializer<SocketChannel> {
-    private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketChannelInitializer.class);
     private static final int MAX_FRAME_SIZE = 500000;
     // A connection that has not upgraded to WebSocket is closed after this many seconds without a read: before, an
     // HTTP connection could hold its aggregation buffer open for as long as it liked. 0 turns it off.

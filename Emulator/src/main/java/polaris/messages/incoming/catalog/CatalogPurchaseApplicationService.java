@@ -57,14 +57,12 @@ final class CatalogPurchaseApplicationService {
     private final GameClient client;
     private final GameEnvironment environment;
     private final TextsManager texts;
-    private final ThreadPooling threading;
 
     CatalogPurchaseApplicationService(
             GameClient client, GameEnvironment environment, TextsManager texts, ThreadPooling threading) {
         this.client = client;
         this.environment = environment;
         this.texts = texts;
-        this.threading = threading;
     }
 
     void purchase(CatalogPurchaseCommand command) {

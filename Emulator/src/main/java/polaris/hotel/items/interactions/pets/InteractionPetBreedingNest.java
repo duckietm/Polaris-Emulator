@@ -206,27 +206,6 @@ public class InteractionPetBreedingNest extends UserItem {
         }
     }
 
-    private String generateBabyName(String nameOne, String nameTwo) {
-        // Take first half of parent 1's name and second half of parent 2's name
-        int mid1 = Math.max(1, nameOne.length() / 2);
-        int mid2 = nameTwo.length() / 2;
-
-        String part1 = nameOne.substring(0, mid1);
-        String part2 = nameTwo.substring(mid2);
-
-        String combined = part1 + part2;
-
-        // Ensure name is between 1 and 15 characters
-        if (combined.length() > 15) {
-            combined = combined.substring(0, 15);
-        }
-        if (combined.isEmpty()) {
-            combined = "Baby";
-        }
-
-        return combined;
-    }
-
     /**
      * Official {@code ConfirmBreedingResult} (AIR 13, header 1625 here): the
      * codes {@code AvatarInfoWidget} turns into an alert - 0 closes the dialog,

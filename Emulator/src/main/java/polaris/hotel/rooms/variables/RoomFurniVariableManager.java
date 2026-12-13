@@ -582,15 +582,11 @@ public class RoomFurniVariableManager {
     public void removeDefinition(int definitionItemId) {
         this.ensurePermanentAssignmentsLoaded();
 
-        boolean changed = false;
-
         for (Map.Entry<Integer, ConcurrentHashMap<Integer, RoomVariableAssignment>> entry :
                 this.activeAssignmentsByFurniId.entrySet()) {
             ConcurrentHashMap<Integer, RoomVariableAssignment> assignments = entry.getValue();
 
-            if (assignments.remove(definitionItemId) != null) {
-                changed = true;
-            }
+            assignments.remove(definitionItemId);
 
             if (assignments.isEmpty()) {
                 this.activeAssignmentsByFurniId.remove(entry.getKey(), assignments);

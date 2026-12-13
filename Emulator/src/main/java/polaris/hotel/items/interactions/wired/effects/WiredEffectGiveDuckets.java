@@ -82,7 +82,6 @@ public class WiredEffectGiveDuckets extends InteractionWiredEffect {
         }
         this.amount = nextAmount;
 
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 

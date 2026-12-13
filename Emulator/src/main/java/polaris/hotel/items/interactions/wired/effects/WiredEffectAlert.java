@@ -5,7 +5,6 @@ import java.sql.SQLException;
 import java.util.List;
 import polaris.Emulator;
 import polaris.hotel.items.Item;
-import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.WiredEffectType;
@@ -23,7 +22,6 @@ public class WiredEffectAlert extends WiredEffectWhisper {
 
     @Override
     public void execute(WiredContext ctx) {
-        Room room = ctx.room();
         List<RoomUnit> sourceUsers = resolveUsers(ctx);
         List<User> recipients = resolveRecipients(ctx, sourceUsers);
         User sharedSourceUser = (this.visibilitySelection == VISIBILITY_ALL_ROOM_USERS)

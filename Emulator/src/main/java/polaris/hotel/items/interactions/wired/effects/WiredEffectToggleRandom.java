@@ -193,7 +193,6 @@ public class WiredEffectToggleRandom extends InteractionWiredEffect {
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
-        int[] params = settings.getIntParams();
         // Official: no int params; the furni source is the official source slot.
         this.furniSource = settings.furniSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 

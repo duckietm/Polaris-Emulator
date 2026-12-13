@@ -102,7 +102,7 @@ public class SessionResumeManager {
             return false;
         }
 
-        ghostSessions.put(userId, new GhostSession(user, ssoTicket, future, previousEffectId, previousEffectEnd));
+        ghostSessions.put(userId, new GhostSession(user, future, previousEffectId, previousEffectEnd));
 
         applyPausedEffect(user);
 
@@ -268,32 +268,14 @@ public class SessionResumeManager {
         }
     }
 
-    private void clearSsoTicket(int userId) {
-        try (var connection = Emulator.getDatabase().getDataSource().getConnection();
-                var statement = connection.prepareStatement("UPDATE users SET auth_ticket = ? WHERE id = ? LIMIT 1")) {
-            statement.setString(1, "");
-            statement.setInt(2, userId);
-            statement.execute();
-        } catch (Exception e) {
-            LOGGER.error("[SessionResume] Failed to clear SSO ticket for user " + userId, e);
-        }
-    }
-
     private static class GhostSession {
         final User user;
-        final String ssoTicket;
         final ScheduledFuture<?> disposeFuture;
         final int previousEffectId;
         final int previousEffectEnd;
 
-        GhostSession(
-                User user,
-                String ssoTicket,
-                ScheduledFuture<?> disposeFuture,
-                int previousEffectId,
-                int previousEffectEnd) {
+        GhostSession(User user, ScheduledFuture<?> disposeFuture, int previousEffectId, int previousEffectEnd) {
             this.user = user;
-            this.ssoTicket = ssoTicket;
             this.disposeFuture = disposeFuture;
             this.previousEffectId = previousEffectId;
             this.previousEffectEnd = previousEffectEnd;

@@ -12,6 +12,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Maven Central answers bursts with 429. The resolver retries those; the default three retries five seconds
+  # apart were not enough to ride one out.
+  MAVEN_ARGS: -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000
+
 jobs:
   # The database jobs below take three runners; a pull request that touches neither the migrations nor the database
   # code skips them. A push to main or dev always runs them.
@@ -71,7 +76,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      # One cache per job: each job loads different plugins, and with one shared key the job that finished first
+      # decided what the others got. When pom.xml changes, restore-keys starts from the previous repository, so
+      # only what is new comes from Maven Central instead of every job downloading everything at once.
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ github.job }}-${{ hashFiles('Emulator/pom.xml', 'Emulator/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
 
       # `verify` runs the unit tests (Surefire, including the isolated lifecycle fork)
       # and the *IT integration tests (Failsafe), which build the schema by running
@@ -101,13 +118,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-          # Every job shares one Maven cache key, and the first job to finish saves it: usually one that never
-          # loads Spotless or SpotBugs. This job then fetched those plugins from Maven Central on every run and
-          # failed whenever Central answered 429. Adding this workflow to the hash gives the job its own cache.
-          cache-dependency-path: |
-            Emulator/pom.xml
-            .github/workflows/ci.yml
+
+      # One cache per job: each job loads different plugins, and with one shared key the job that finished first
+      # decided what the others got. When pom.xml changes, restore-keys starts from the previous repository, so
+      # only what is new comes from Maven Central instead of every job downloading everything at once.
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ github.job }}-${{ hashFiles('Emulator/pom.xml', 'Emulator/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
 
       # Formatting is ratcheted from the PR base; SpotBugs analyses the compiled
       # main classes at maximum effort, which is the slowest single step of the
@@ -132,7 +155,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "26"
-          cache: maven
+
+      # One cache per job: each job loads different plugins, and with one shared key the job that finished first
+      # decided what the others got. When pom.xml changes, restore-keys starts from the previous repository, so
+      # only what is new comes from Maven Central instead of every job downloading everything at once.
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ github.job }}-${{ hashFiles('Emulator/pom.xml', 'Emulator/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
 
       - name: Build clean package
         run: ./mvnw -B clean package
@@ -164,7 +199,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      # One cache per job: each job loads different plugins, and with one shared key the job that finished first
+      # decided what the others got. When pom.xml changes, restore-keys starts from the previous repository, so
+      # only what is new comes from Maven Central instead of every job downloading everything at once.
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ github.job }}-${{ hashFiles('Emulator/pom.xml', 'Emulator/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
 
       - name: Verify migrations against ${{ matrix.mariadb }}
         env:
@@ -202,7 +249,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      # One cache per job: each job loads different plugins, and with one shared key the job that finished first
+      # decided what the others got. When pom.xml changes, restore-keys starts from the previous repository, so
+      # only what is new comes from Maven Central instead of every job downloading everything at once.
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ github.job }}-${{ hashFiles('Emulator/pom.xml', 'Emulator/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
 
       - name: Install MariaDB client tools
         run: |

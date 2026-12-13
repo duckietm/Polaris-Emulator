@@ -499,7 +499,6 @@ class FloorPlanEditorSaveEventBehaviourTest {
             Set<UserItem> here = this.items.get(i.getArgument(0) + "," + i.getArgument(1));
             return here == null || here.isEmpty() ? null : here.iterator().next();
         });
-        when(room.getItemsAt(anyInt(), anyInt())).thenAnswer(i -> this.itemsAt(i.getArgument(0), i.getArgument(1)));
         when(room.getItemsAt(any(RoomTile.class))).thenAnswer(i -> {
             RoomTile tile = i.getArgument(0);
             return this.itemsAt(tile.x, tile.y);

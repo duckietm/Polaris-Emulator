@@ -232,7 +232,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
                 if (square.equalsIgnoreCase("x") && room.getTopItemAt(x, y) != null) {
                     if (plan.autoPickup()) {
-                        Set<UserItem> here = room.getItemsAt(x, y);
+                        Set<UserItem> here = room.getItemsAt(room.getLayout().getTile((short) x, (short) y));
                         if (here != null) itemsToPickup.addAll(here);
                         continue;
                     }

@@ -283,7 +283,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
     private int loggedAsReward(
             List<? extends InteractionWiredContract> contracts, int times, java.util.function.IntSupplier payout) {
         int contractId = contracts.isEmpty() ? 0 : contracts.get(0).getId();
-        try (ChestTransactionLog.Scope ignored = ChestTransactionLog.begin(
+        try (ChestTransactionLog.Scope _ = ChestTransactionLog.begin(
                 ChestTransactionLog.METHOD_CONTRACT_REWARD, ChestTransactionLog.contractInfo(contractId, times))) {
             return payout.getAsInt();
         }

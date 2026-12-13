@@ -50,7 +50,7 @@ public class RoomCycleManager {
     }
 
     public void cycle() {
-        try (GameClientFlushBatch ignored = GameClientFlushBatch.open()) {
+        try (GameClientFlushBatch _ = GameClientFlushBatch.open()) {
             this.cycleWithCoalescedFlushes();
         }
     }

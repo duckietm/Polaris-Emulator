@@ -11,7 +11,7 @@ import polaris.messages.outgoing.hotelway.nux.NewUserGiftComposer;
 import polaris.messages.outgoing.hotelway.nux.NuxAlertComposer;
 
 public class UserNuxEvent extends MessageHandler {
-    public static Map<Integer, String> keys = new HashMap<Integer, String>() {
+    public static Map<Integer, String> keys = new HashMap<>() {
         {
             this.put(1, "BOTTOM_BAR_RECEPTION");
             this.put(2, "BOTTOM_BAR_NAVIGATOR");

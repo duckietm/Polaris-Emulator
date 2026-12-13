@@ -39,9 +39,9 @@ final class CatalogAdminSmartSaveResponder {
             Gson gson) {
         String code =
                 switch (exception) {
-                    case CatalogConcurrentModificationException ignored -> "CONFLICT";
-                    case CatalogUndoConflictException ignored -> "CONFLICT";
-                    case IllegalArgumentException ignored -> "VALIDATION_FAILED";
+                    case CatalogConcurrentModificationException _ -> "CONFLICT";
+                    case CatalogUndoConflictException _ -> "CONFLICT";
+                    case IllegalArgumentException _ -> "VALIDATION_FAILED";
                     default -> "INTERNAL_ERROR";
                 };
         // Anything other than a rejected edit is a defect, not operator error: it must reach the

@@ -198,7 +198,7 @@ public class FurnidataWriter {
     }
 
     /** For single-file just returns the file; for split-tier, the tier file that contains cn. */
-    private Path locateFile(String cn) throws IOException {
+    private Path locateFile(String cn) {
         if (!directory) {
             // confirm existence via the reader (size-guarded, parses the same way)
             return containsClassname(source, cn) ? source : null;
@@ -365,7 +365,7 @@ public class FurnidataWriter {
      *
      * @return ordered list of existing, in-bounds data files (earliest tier first).
      */
-    private List<Path> splitTierFilesInOrder() throws IOException {
+    private List<Path> splitTierFilesInOrder() {
         Path base = source.toAbsolutePath().normalize();
         List<String> tiers = manifestList(base, "tiers", DEFAULT_TIERS);
         List<Path> result = new ArrayList<>();

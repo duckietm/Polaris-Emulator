@@ -15,7 +15,7 @@ public class RequestOwnGuildsEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
-        Set<Guild> guilds = new HashSet<Guild>();
+        Set<Guild> guilds = new HashSet<>();
 
         for (int i : this.client.getUser().getUserStats().guilds) {
             if (i == 0) continue;

@@ -141,7 +141,7 @@ public class CatalogManager {
     public record GiftWrappingSnapshot(Map<Integer, Integer> wrappers, Map<Integer, Integer> furniture) {}
 
     public static final Map<String, Class<? extends CatalogPage>> pageDefinitions =
-            new ConcurrentHashMap<String, Class<? extends CatalogPage>>(CatalogPageLayouts.values().length) {
+            new ConcurrentHashMap<>(CatalogPageLayouts.values().length) {
                 {
                     for (CatalogPageLayouts layout : CatalogPageLayouts.values()) {
                         switch (layout) {

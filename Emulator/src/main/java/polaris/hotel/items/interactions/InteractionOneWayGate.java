@@ -89,8 +89,8 @@ public class InteractionOneWayGate extends UserItem implements ConditionalGate {
 
             if (tileInfront.x == unit.getX() && tileInfront.y == unit.getY()) {
                 if (!currentLocation.hasUnits()) {
-                    List<Runnable> onSuccess = new ArrayList<Runnable>();
-                    List<Runnable> onFail = new ArrayList<Runnable>();
+                    List<Runnable> onSuccess = new ArrayList<>();
+                    List<Runnable> onFail = new ArrayList<>();
 
                     onSuccess.add(() -> {
                         unit.setCanLeaveRoomByDoor(false);

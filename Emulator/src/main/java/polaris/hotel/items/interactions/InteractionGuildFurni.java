@@ -13,7 +13,7 @@ import polaris.messages.ServerMessage;
 
 public class InteractionGuildFurni extends InteractionDefault {
     private int guildId;
-    private static final Set<String> ROTATION_8_ITEMS = new HashSet<String>() {
+    private static final Set<String> ROTATION_8_ITEMS = new HashSet<>() {
         {
             this.add("gld_wall_tall");
         }

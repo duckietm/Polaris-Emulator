@@ -1092,7 +1092,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
     }
 
     private boolean writeFurniInternalValue(WiredContext ctx, Room room, UserItem item, String key, int value) {
-        try (var scope = WiredInternalVariableSupport.beginWiredFurniMove(this, ctx)) {
+        try (var _ = WiredInternalVariableSupport.beginWiredFurniMove(this, ctx)) {
             return WiredInternalVariableSupport.writeFurniValue(room, item, key, value);
         }
     }

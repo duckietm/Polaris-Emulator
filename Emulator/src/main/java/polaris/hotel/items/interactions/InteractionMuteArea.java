@@ -22,7 +22,7 @@ import polaris.messages.outgoing.rooms.items.RemoveFloorItemComposer;
 import polaris.messages.outgoing.rooms.items.RoomFloorItemsComposer;
 
 public class InteractionMuteArea extends InteractionCustomValues {
-    public static Map<String, String> defaultValues = new HashMap<String, String>() {
+    public static Map<String, String> defaultValues = new HashMap<>() {
         {
             this.put("tilesLeft", "0");
         }

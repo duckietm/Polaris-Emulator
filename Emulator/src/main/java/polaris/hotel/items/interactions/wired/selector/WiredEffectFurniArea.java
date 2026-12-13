@@ -61,7 +61,7 @@ public class WiredEffectFurniArea extends InteractionWiredEffect implements Wire
 
         for (int x = rootX; x <= maxX; x++) {
             for (int y = rootY; y <= maxY; y++) {
-                for (UserItem item : room.getItemsAt(x, y)) {
+                for (UserItem item : room.getItemsAt(room.getLayout().getTile((short) x, (short) y))) {
                     if (item != null
                             && (includeWiredItems || !(item instanceof InteractionWired))
                             && !result.contains(item)) {

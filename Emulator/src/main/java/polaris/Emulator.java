@@ -1,8 +1,6 @@
 package polaris;
 
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.ConsoleAppender;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -410,17 +408,10 @@ public final class Emulator {
             return;
         }
 
+        // The console appender writes through System.out on every call, so installing the ANSI console
+        // here is enough for the log output to keep its colours.
         try {
             AnsiConsole.systemInstall();
-
-            ch.qos.logback.classic.Logger root =
-                    (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
-            ConsoleAppender<ILoggingEvent> appender = (ConsoleAppender<ILoggingEvent>) root.getAppender("Console");
-            if (appender != null) {
-                appender.stop();
-                appender.setWithJansi(true);
-                appender.start();
-            }
         } catch (Throwable e) {
             LOGGER.debug("Unable to install Jansi console bridge; continuing with raw console output.", e);
         }

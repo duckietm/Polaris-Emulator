@@ -951,7 +951,7 @@ public class WiredTradingManager {
     private int logged(Negotiation negotiation, int method, java.util.function.IntSupplier settlement) {
         String info = ChestTransactionLog.contractInfo(
                 firstOf(negotiation.contractIds()), negotiation.session().settledTimes());
-        try (ChestTransactionLog.Scope ignored = ChestTransactionLog.begin(method, info)) {
+        try (ChestTransactionLog.Scope _ = ChestTransactionLog.begin(method, info)) {
             return settlement.getAsInt();
         }
     }

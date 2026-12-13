@@ -167,8 +167,8 @@ public class InteractionVendingMachine extends UserItem {
             }
 
             if (tileToWalkTo != null) {
-                List<Runnable> onSuccess = new ArrayList<Runnable>();
-                List<Runnable> onFail = new ArrayList<Runnable>();
+                List<Runnable> onSuccess = new ArrayList<>();
+                List<Runnable> onFail = new ArrayList<>();
 
                 onSuccess.add(() -> {
                     tryInteract(client, room, unit);

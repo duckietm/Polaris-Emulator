@@ -1123,7 +1123,7 @@ public final class WiredInternalVariableSupport {
 
         int count = 0;
 
-        for (Object ignored : values) {
+        for (Object _ : values) {
             count++;
         }
 

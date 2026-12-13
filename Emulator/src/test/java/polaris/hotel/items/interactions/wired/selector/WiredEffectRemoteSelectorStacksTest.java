@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredTrigger;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.rooms.MockRoomTiles;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.UserItem;
@@ -37,8 +38,9 @@ class WiredEffectRemoteSelectorStacksTest {
         when(this.room.getUserItem(11)).thenReturn(picksChair);
         when(this.room.getUserItem(20)).thenReturn(this.triggerB);
         when(this.room.getUserItem(30)).thenReturn(this.chair);
-        when(this.room.getItemsAt(1, 1)).thenReturn(new LinkedHashSet<>(List.of(this.triggerA, picksChair)));
-        when(this.room.getItemsAt(2, 2)).thenReturn(new LinkedHashSet<>(List.of(this.triggerB)));
+        MockRoomTiles.install(this.room);
+        MockRoomTiles.itemsAt(this.room, 1, 1, new LinkedHashSet<>(List.of(this.triggerA, picksChair)));
+        MockRoomTiles.itemsAt(this.room, 2, 2, new LinkedHashSet<>(List.of(this.triggerB)));
         Set<UserItem> floor = new LinkedHashSet<>(List.of(this.triggerA, picksChair, this.triggerB, this.chair));
         when(this.room.getFloorItems()).thenReturn(floor);
         when(this.room.getRoomUnits()).thenReturn(new LinkedHashSet<RoomUnit>());
@@ -92,7 +94,7 @@ class WiredEffectRemoteSelectorStacksTest {
         UserItem triggerC = trigger(40, 3, 3);
         when(this.room.getUserItem(40)).thenReturn(triggerC);
         WiredEffectRemoteSelector nested = this.remoteAt(41, 3, 3, 10);
-        when(this.room.getItemsAt(3, 3)).thenReturn(new LinkedHashSet<>(List.of(triggerC, nested)));
+        MockRoomTiles.itemsAt(this.room, 3, 3, new LinkedHashSet<>(List.of(triggerC, nested)));
 
         assertEquals(Set.of(this.chair), this.run(0, 40));
     }
@@ -105,8 +107,8 @@ class WiredEffectRemoteSelectorStacksTest {
         when(this.room.getUserItem(60)).thenReturn(triggerE);
         WiredEffectRemoteSelector d = this.remoteAt(51, 4, 4, 60);
         WiredEffectRemoteSelector e = this.remoteAt(61, 5, 5, 50, 10);
-        when(this.room.getItemsAt(4, 4)).thenReturn(new LinkedHashSet<>(List.of(triggerD, d)));
-        when(this.room.getItemsAt(5, 5)).thenReturn(new LinkedHashSet<>(List.of(triggerE, e)));
+        MockRoomTiles.itemsAt(this.room, 4, 4, new LinkedHashSet<>(List.of(triggerD, d)));
+        MockRoomTiles.itemsAt(this.room, 5, 5, new LinkedHashSet<>(List.of(triggerE, e)));
 
         assertEquals(Set.of(this.chair), this.run(0, 50));
     }

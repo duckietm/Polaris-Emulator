@@ -132,14 +132,11 @@ public class WiredConditionSelectionQuantity extends InteractionWiredCondition
     public boolean evaluate(WiredContext ctx) {
         int count = this.resolveCount(ctx);
 
-        switch (this.comparison) {
-            case COMPARISON_LESS_THAN:
-                return count < this.quantity;
-            case COMPARISON_GREATER_THAN:
-                return count > this.quantity;
-            default:
-                return count == this.quantity;
-        }
+        return switch (this.comparison) {
+            case COMPARISON_LESS_THAN -> count < this.quantity;
+            case COMPARISON_GREATER_THAN -> count > this.quantity;
+            default -> count == this.quantity;
+        };
     }
 
     @Deprecated

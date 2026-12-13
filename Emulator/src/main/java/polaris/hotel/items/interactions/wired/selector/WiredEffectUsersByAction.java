@@ -244,27 +244,19 @@ public class WiredEffectUsersByAction extends InteractionWiredEffect implements 
     }
 
     private boolean matchesCurrentState(RoomUnit roomUnit) {
-        switch (this.selectedAction) {
-            case WiredUserActionType.SIT:
-                return roomUnit.hasStatus(RoomUnitStatus.SIT);
-            case WiredUserActionType.LAY:
-                return roomUnit.hasStatus(RoomUnitStatus.LAY);
-            case WiredUserActionType.RELAX:
-                return roomUnit.isIdle();
+        return switch (this.selectedAction) {
+            case WiredUserActionType.SIT -> roomUnit.hasStatus(RoomUnitStatus.SIT);
+            case WiredUserActionType.LAY -> roomUnit.hasStatus(RoomUnitStatus.LAY);
+            case WiredUserActionType.RELAX -> roomUnit.isIdle();
             // The states the official selector also reads off the avatar.
-            case WiredUserActionType.STAND:
-                return !roomUnit.hasStatus(RoomUnitStatus.SIT) && !roomUnit.hasStatus(RoomUnitStatus.LAY);
-            case WiredUserActionType.AWAKE:
-                return !roomUnit.isIdle();
-            case WiredUserActionType.WAVE:
-                return roomUnit.hasStatus(RoomUnitStatus.WAVE);
-            case WiredUserActionType.SIGN:
-                return this.matchesSignState(roomUnit);
-            case WiredUserActionType.DANCE:
-                return this.matchesDanceState(roomUnit);
-            default:
-                return false;
-        }
+            case WiredUserActionType.STAND ->
+                !roomUnit.hasStatus(RoomUnitStatus.SIT) && !roomUnit.hasStatus(RoomUnitStatus.LAY);
+            case WiredUserActionType.AWAKE -> !roomUnit.isIdle();
+            case WiredUserActionType.WAVE -> roomUnit.hasStatus(RoomUnitStatus.WAVE);
+            case WiredUserActionType.SIGN -> this.matchesSignState(roomUnit);
+            case WiredUserActionType.DANCE -> this.matchesDanceState(roomUnit);
+            default -> false;
+        };
     }
 
     /** AIR remembers an action 5 s (respect 2.5 s); blow kiss, laugh and dance are never remembered. */

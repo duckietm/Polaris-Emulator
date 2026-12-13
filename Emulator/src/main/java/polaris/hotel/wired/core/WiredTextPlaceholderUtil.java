@@ -616,8 +616,7 @@ public final class WiredTextPlaceholderUtil {
         WiredVariableDefinitionInfo info = room.getUserVariableManager().getDefinitionInfo(extra.getVariableItemId());
         if (info != null && !info.hasValue()) return NO_VALUE;
 
-        Integer value = room.getUserVariableManager().getCurrentValue(holder, extra.getVariableItemId());
-        if (value == null) return NO_VALUE;
+        int value = room.getUserVariableManager().getCurrentValue(holder, extra.getVariableItemId());
         if (extra.getDisplayType(room) == WiredExtraTextOutputVariable.DISPLAY_TEXTUAL) {
             return WiredVariableTextConnectorSupport.toText(room, extra.getVariableItemId(), value);
         }
@@ -643,8 +642,7 @@ public final class WiredTextPlaceholderUtil {
         WiredVariableDefinitionInfo info = room.getFurniVariableManager().getDefinitionInfo(extra.getVariableItemId());
         if (info != null && !info.hasValue()) return NO_VALUE;
 
-        Integer value = room.getFurniVariableManager().getCurrentValue(item.getId(), extra.getVariableItemId());
-        if (value == null) return NO_VALUE;
+        int value = room.getFurniVariableManager().getCurrentValue(item.getId(), extra.getVariableItemId());
         if (extra.getDisplayType(room) == WiredExtraTextOutputVariable.DISPLAY_TEXTUAL) {
             return WiredVariableTextConnectorSupport.toText(room, extra.getVariableItemId(), value);
         }

@@ -77,7 +77,7 @@ public class GuildForumListEvent extends MessageHandler {
             return activeForumsCache;
         }
 
-        Set<Guild> guilds = new HashSet<Guild>();
+        Set<Guild> guilds = new HashSet<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
@@ -117,7 +117,7 @@ public class GuildForumListEvent extends MessageHandler {
             if (data != null) return data;
         }
 
-        Set<Guild> guilds = new HashSet<Guild>();
+        Set<Guild> guilds = new HashSet<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement("SELECT `guilds`.`id` FROM `guilds_members` "

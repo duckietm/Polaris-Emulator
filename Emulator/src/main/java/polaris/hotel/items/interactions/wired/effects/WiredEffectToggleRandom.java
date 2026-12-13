@@ -93,7 +93,7 @@ public class WiredEffectToggleRandom extends InteractionWiredEffect {
             "wf_button_red",
             "wf_button_x");
 
-    private static final List<Class<? extends UserItem>> FORBIDDEN_TYPES = new ArrayList<Class<? extends UserItem>>() {
+    private static final List<Class<? extends UserItem>> FORBIDDEN_TYPES = new ArrayList<>() {
         {
             this.add(InteractionWired.class);
             this.add(InteractionTeleport.class);

@@ -1151,8 +1151,9 @@ public final class WiredMoveCarryHelper {
                                     : room.getRoomUnitsAt(tile).size();
                         },
                         (x, y) -> {
+                            RoomTile tile = (layout == null) ? null : layout.getTile((short) x, (short) y);
                             int count = 0;
-                            for (UserItem item : room.getItemsAt(x, y)) {
+                            for (UserItem item : room.getItemsAt(tile)) {
                                 if (item != null && item.getId() != itemId) count++;
                             }
                             return count;

@@ -59,7 +59,7 @@ class TeleportActionFive implements Runnable {
         RoomTile tile = this.room.getLayout().getTileInFront(currentLocation, this.currentTeleport.getRotation());
 
         if (tile != null) {
-            List<Runnable> onSuccess = new ArrayList<Runnable>();
+            List<Runnable> onSuccess = new ArrayList<>();
             onSuccess.add(() -> {
                 unit.setCanLeaveRoomByDoor(true);
                 WiredFreezeUtil.restoreWalkState(unit);

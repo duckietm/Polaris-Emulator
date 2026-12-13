@@ -92,7 +92,7 @@ public class WiredEffectFurniNeighborhood extends InteractionWiredEffect impleme
                 int tx = src[0] + (offset[0] - this.targetOffsetX);
                 int ty = src[1] + (offset[1] - this.targetOffsetY);
 
-                for (UserItem item : room.getItemsAt(tx, ty)) {
+                for (UserItem item : room.getItemsAt(room.getLayout().getTile((short) tx, (short) ty))) {
                     if (item != null && (includeWiredItems || !(item instanceof InteractionWired))) {
                         neighborhoodItems.add(item);
                     }
@@ -102,7 +102,7 @@ public class WiredEffectFurniNeighborhood extends InteractionWiredEffect impleme
             for (int[] offset : tileOffsets) {
                 int tx = src[0] + (offset[0] - this.targetOffsetX);
                 int ty = src[1] + (offset[1] - this.targetOffsetY);
-                for (UserItem item : room.getItemsAt(tx, ty)) {
+                for (UserItem item : room.getItemsAt(room.getLayout().getTile((short) tx, (short) ty))) {
                     if (item == null) continue;
                     totalRaw++;
                     if (!includeWiredItems && item instanceof InteractionWired) {

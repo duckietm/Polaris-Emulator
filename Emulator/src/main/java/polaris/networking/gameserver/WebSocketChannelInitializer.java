@@ -88,7 +88,11 @@ public class WebSocketChannelInitializer extends ChannelInitializer<SocketChanne
                 .build();
     }
 
+    // Netty 4.2 deprecates binding a handler to an EventExecutorGroup in favour of handlers that
+    // hand their own work off. The packet and blocking HTTP handlers rely on that binding for
+    // their admission and backpressure, so it stays until the dispatch path is reworked.
     @Override
+    @SuppressWarnings("deprecation")
     protected void initChannel(SocketChannel ch) {
         ch.pipeline().addLast("logger", new LoggingHandler());
         ch.pipeline()

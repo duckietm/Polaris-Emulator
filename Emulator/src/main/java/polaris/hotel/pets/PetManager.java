@@ -86,7 +86,7 @@ public class PetManager {
         51900
     };
     static int[] skins = new int[] {0, 1, 6, 7};
-    public final Map<Integer, PetAction> petActions = new HashMap<Integer, PetAction>() {
+    public final Map<Integer, PetAction> petActions = new HashMap<>() {
         {
             this.put(0, new ActionFree());
             this.put(1, new ActionSit());

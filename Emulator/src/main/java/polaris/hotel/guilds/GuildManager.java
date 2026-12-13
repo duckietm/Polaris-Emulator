@@ -276,7 +276,7 @@ public class GuildManager {
     }
 
     public void clearInactiveGuilds() {
-        List<Integer> toRemove = new ArrayList<Integer>();
+        List<Integer> toRemove = new ArrayList<>();
         synchronized (this.guilds) {
             for (Guild guild : this.guilds.values()) {
                 if (guild.lastRequested < Emulator.getIntUnixTimestamp() - 300) {
@@ -586,7 +586,7 @@ public class GuildManager {
     }
 
     public ArrayList<GuildMember> getGuildMembers(Guild guild, int page, int levelId, String query) {
-        ArrayList<GuildMember> guildMembers = new ArrayList<GuildMember>();
+        ArrayList<GuildMember> guildMembers = new ArrayList<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
@@ -692,7 +692,7 @@ public class GuildManager {
     }
 
     public List<Guild> getGuilds(int userId) {
-        List<Guild> guilds = new ArrayList<Guild>();
+        List<Guild> guilds = new ArrayList<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
@@ -715,7 +715,7 @@ public class GuildManager {
     }
 
     public List<Guild> getOwnedGuilds(int userId) {
-        List<Guild> guilds = new ArrayList<Guild>();
+        List<Guild> guilds = new ArrayList<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement("SELECT id FROM guilds WHERE user_id = ?")) {
@@ -737,7 +737,7 @@ public class GuildManager {
     }
 
     public List<Guild> getAllGuilds() {
-        List<Guild> guilds = new ArrayList<Guild>();
+        List<Guild> guilds = new ArrayList<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement =

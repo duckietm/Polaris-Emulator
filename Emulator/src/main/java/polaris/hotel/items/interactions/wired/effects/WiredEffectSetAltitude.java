@@ -76,7 +76,7 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
 
             double nextAltitude = this.computeAltitude(item.getZ());
             // AIR's range runs to 80.00, above the room's build ceiling, for this box's own moves.
-            try (RoomFurniHeightLimit.Scope ignored = RoomFurniHeightLimit.beginWiredAltitude()) {
+            try (RoomFurniHeightLimit.Scope _ = RoomFurniHeightLimit.beginWiredAltitude()) {
                 WiredMoveCarryHelper.moveFurni(
                         room, this, item, tile, item.getRotation(), nextAltitude, null, true, ctx);
             }

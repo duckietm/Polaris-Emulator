@@ -74,8 +74,7 @@ public final class WiredCreatorToolsArrayInspection {
             if (arrayEntry != null) {
                 for (WiredArrayFieldDefinition field :
                         variable.getArrayDefinition().getFields()) {
-                    Long fieldValue = arrayEntry.getValue(field.getId());
-                    if (fieldValue == null) continue;
+                    long fieldValue = arrayEntry.getValue(field.getId());
                     String key = Integer.toString(field.getId());
                     entry.values.put(key, Long.toString(fieldValue));
                     if (WiredVariableTextConnectorSupport.getConnector(room, variable.getId(), field.getId()) != null) {

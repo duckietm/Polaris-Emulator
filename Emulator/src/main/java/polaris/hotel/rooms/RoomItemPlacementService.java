@@ -44,7 +44,7 @@ final class RoomItemPlacementService {
     }
 
     boolean hasObjectTypeAt(Class<?> type, int x, int y) {
-        for (UserItem item : this.facade.getItemsAt(x, y)) {
+        for (UserItem item : this.facade.getItemsAt(this.room.getLayout().getTile((short) x, (short) y))) {
             if (item.getClass() == type) {
                 return true;
             }

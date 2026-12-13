@@ -13,7 +13,7 @@ import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 
 public class InteractionTileEffectProvider extends InteractionCustomValues {
-    public static Map<String, String> defaultValues = new HashMap<String, String>() {
+    public static Map<String, String> defaultValues = new HashMap<>() {
         {
             this.put("effectId", "0");
         }

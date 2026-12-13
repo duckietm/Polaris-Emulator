@@ -58,8 +58,8 @@ public class FriendsComposer extends MessageComposer {
     }
 
     public static ArrayList<ServerMessage> getMessagesForBuddyList(Collection<MessengerBuddy> buddies) {
-        ArrayList<ServerMessage> messages = new ArrayList<ServerMessage>();
-        Set<MessengerBuddy> friends = new HashSet<MessengerBuddy>();
+        ArrayList<ServerMessage> messages = new ArrayList<>();
+        Set<MessengerBuddy> friends = new HashSet<>();
 
         int totalPages = (int) Math.ceil(buddies.size() / 750.0);
         int page = 0;

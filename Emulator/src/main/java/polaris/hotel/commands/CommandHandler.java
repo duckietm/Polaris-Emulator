@@ -56,7 +56,7 @@ public class CommandHandler {
             RoomBundleCommand.class,
             WordQuizCommand.class);
 
-    private static final Comparator<Command> ALPHABETICAL_ORDER = new Comparator<Command>() {
+    private static final Comparator<Command> ALPHABETICAL_ORDER = new Comparator<>() {
         public int compare(Command c1, Command c2) {
             int res = String.CASE_INSENSITIVE_ORDER.compare(c1.permission, c2.permission);
             return (res != 0) ? res : c1.permission.compareTo(c2.permission);

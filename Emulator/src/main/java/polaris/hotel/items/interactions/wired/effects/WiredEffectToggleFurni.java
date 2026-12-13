@@ -96,7 +96,7 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
             "wf_tile1",
             "wf_tile2");
 
-    private static final List<Class<? extends UserItem>> FORBIDDEN_TYPES = new ArrayList<Class<? extends UserItem>>() {
+    private static final List<Class<? extends UserItem>> FORBIDDEN_TYPES = new ArrayList<>() {
         {
             this.add(InteractionWired.class);
             this.add(InteractionTeleport.class);

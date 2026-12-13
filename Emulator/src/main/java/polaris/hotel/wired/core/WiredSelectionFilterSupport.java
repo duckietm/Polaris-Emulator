@@ -120,7 +120,7 @@ final class WiredSelectionFilterSupport {
 
         variableFilters.sort((left, right) -> Integer.compare(left.getId(), right.getId()));
 
-        try (FilterScope ignored = enterScope()) {
+        try (FilterScope _ = enterScope()) {
             Iterable<UserItem> filteredItems = items;
 
             for (WiredExtraFilterFurniByVariable extra : variableFilters) {
@@ -172,7 +172,7 @@ final class WiredSelectionFilterSupport {
 
         variableFilters.sort((left, right) -> Integer.compare(left.getId(), right.getId()));
 
-        try (FilterScope ignored = enterScope()) {
+        try (FilterScope _ = enterScope()) {
             Iterable<RoomUnit> filteredUsers = users;
 
             for (WiredExtraFilterUsersByVariable extra : variableFilters) {

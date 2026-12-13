@@ -186,10 +186,10 @@ public final class HabBundle {
     }
 
     private static byte[] inflate(byte[] bytes, int offset, int length, int maxBytes, boolean raw) throws IOException {
-        Inflater inflater = new Inflater(raw);
-        inflater.setInput(bytes, offset, length);
         byte[] buffer = new byte[8192];
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(16, Math.min(length * 4, maxBytes)))) {
+        try (Inflater inflater = new Inflater(raw);
+                ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(16, Math.min(length * 4, maxBytes)))) {
+            inflater.setInput(bytes, offset, length);
             long total = 0;
             while (!inflater.finished()) {
                 int count;
@@ -211,8 +211,6 @@ public final class HabBundle {
                 out.write(buffer, 0, count);
             }
             return out.toByteArray();
-        } finally {
-            inflater.end();
         }
     }
 

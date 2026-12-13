@@ -9,7 +9,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 
 public class InteractionRoomAds extends InteractionCustomValues {
-    public static final Map<String, String> defaultValues = new HashMap<String, String>() {
+    public static final Map<String, String> defaultValues = new HashMap<>() {
         {
             this.put("imageUrl", "");
         }

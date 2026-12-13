@@ -29,7 +29,7 @@ public class InteractionEffectVendingMachineNoSides extends InteractionVendingMa
     @Override
     public Set<RoomTile> getActivatorTiles(Room room) {
 
-        Set<RoomTile> tiles = new HashSet<RoomTile>();
+        Set<RoomTile> tiles = new HashSet<>();
         for (int x = -1; x <= 1; x++) {
             for (int y = -1; y <= 1; y++) {
                 RoomTile tile = room.getLayout().getTile((short) (this.getX() + x), (short) (this.getY() + y));

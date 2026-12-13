@@ -227,20 +227,16 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
     }
 
     private double computeAltitude(double currentAltitude) {
-        double nextAltitude;
-
-        switch (this.operator) {
-            case OPERATOR_INCREASE:
-                nextAltitude = currentAltitude + this.altitude;
-                break;
-            case OPERATOR_DECREASE:
-                nextAltitude = currentAltitude - this.altitude;
-                break;
-            case OPERATOR_SET:
-            default:
-                nextAltitude = this.altitude;
-                break;
-        }
+        double nextAltitude =
+                switch (this.operator) {
+                    case OPERATOR_INCREASE:
+                        yield currentAltitude + this.altitude;
+                    case OPERATOR_DECREASE:
+                        yield currentAltitude - this.altitude;
+                    case OPERATOR_SET:
+                    default:
+                        yield this.altitude;
+                };
 
         return this.normalizeAltitude(nextAltitude);
     }

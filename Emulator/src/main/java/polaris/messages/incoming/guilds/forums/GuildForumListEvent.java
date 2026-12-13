@@ -50,20 +50,15 @@ public class GuildForumListEvent extends MessageHandler {
         int offset = this.packet.readInt();
         this.packet.readInt();
 
-        Set<Guild> guilds = null;
-        switch (mode) {
-            case 0: // most active
-                guilds = getActiveForums();
-                break;
+        Set<Guild> guilds =
+                switch (mode) {
+                    case 0 -> getActiveForums();
 
-            case 1: // most viewed
-                guilds = Emulator.getGameEnvironment().getGuildManager().getMostViewed();
-                break;
+                    case 1 -> Emulator.getGameEnvironment().getGuildManager().getMostViewed();
 
-            case 2: // my groups
-                guilds = getMyForums(this.client.getUser().getUserInfo().getId());
-                break;
-        }
+                    case 2 -> getMyForums(this.client.getUser().getUserInfo().getId());
+                    default -> null;
+                };
 
         if (guilds != null) {
             this.client.sendResponse(new GuildForumListComposer(guilds, this.client.getUser(), mode, offset));

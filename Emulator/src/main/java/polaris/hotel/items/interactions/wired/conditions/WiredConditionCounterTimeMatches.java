@@ -288,14 +288,11 @@ public class WiredConditionCounterTimeMatches extends InteractionWiredCondition 
     private boolean matchesCounter(InteractionGameUpCounter counter, int targetTimeInMs) {
         long currentTimeInMs = counter.getCurrentTimeMs();
 
-        switch (this.comparison) {
-            case COMPARISON_LESS:
-                return currentTimeInMs < targetTimeInMs;
-            case COMPARISON_GREATER:
-                return currentTimeInMs > targetTimeInMs;
-            default:
-                return currentTimeInMs == targetTimeInMs;
-        }
+        return switch (this.comparison) {
+            case COMPARISON_LESS -> currentTimeInMs < targetTimeInMs;
+            case COMPARISON_GREATER -> currentTimeInMs > targetTimeInMs;
+            default -> currentTimeInMs == targetTimeInMs;
+        };
     }
 
     int normalizeComparison(int value) {

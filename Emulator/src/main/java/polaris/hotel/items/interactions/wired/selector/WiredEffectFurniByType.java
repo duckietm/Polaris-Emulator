@@ -86,22 +86,16 @@ public class WiredEffectFurniByType extends InteractionWiredEffect implements Wi
     }
 
     private List<UserItem> resolveSourceFurni(WiredContext ctx, Room room) {
-        switch (sourceType) {
-            case SOURCE_FURNI_PICKED: {
-                return pickedFurniIds.stream()
+        return switch (sourceType) {
+            case SOURCE_FURNI_PICKED ->
+                pickedFurniIds.stream()
                         .map(room::getUserItem)
                         .filter(Objects::nonNull)
                         .collect(Collectors.toList());
-            }
-            case SOURCE_FURNI_SIGNAL: {
-                return WiredSourceUtil.resolveItemsRaw(ctx, WiredSourceUtil.SOURCE_SIGNAL, null);
-            }
-            case SOURCE_FURNI_TRIGGER: {
-                return WiredSourceUtil.resolveItemsRaw(ctx, WiredSourceUtil.SOURCE_TRIGGER, null);
-            }
-            default:
-                return Collections.emptyList();
-        }
+            case SOURCE_FURNI_SIGNAL -> WiredSourceUtil.resolveItemsRaw(ctx, WiredSourceUtil.SOURCE_SIGNAL, null);
+            case SOURCE_FURNI_TRIGGER -> WiredSourceUtil.resolveItemsRaw(ctx, WiredSourceUtil.SOURCE_TRIGGER, null);
+            default -> Collections.emptyList();
+        };
     }
 
     @Override

@@ -152,8 +152,8 @@ public class RoomUnit {
             User rider = null;
             if (this.getRoomUnitType() == RoomUnitType.PET) {
                 Pet pet = room.getPet(this);
-                if (pet instanceof RideablePet) {
-                    rider = ((RideablePet) pet).getRider();
+                if (pet instanceof RideablePet rideablePet) {
+                    rider = rideablePet.getRider();
                 }
             }
 
@@ -342,7 +342,7 @@ public class RoomUnit {
         if (item != userItem || !itemOccupiesTile(item, this.getX(), this.getY())) {
             if (item.canWalkOn(this, room, null)) {
                 item.onWalkOn(this, room, new Object[] {this.getCurrentLocation(), next});
-            } else if (item instanceof ConditionalGate) {
+            } else if (item instanceof ConditionalGate gate) {
                 this.steppingTo = null;
                 this.setRotation(oldRotation);
                 this.tilesWalked--;
@@ -351,7 +351,7 @@ public class RoomUnit {
                 room.sendComposer(new RoomUserStatusComposer(this).compose());
 
                 if (user != null) {
-                    ((ConditionalGate) item).onRejected(this, this.getRoom(), new Object[] {});
+                    gate.onRejected(this, this.getRoom(), new Object[] {});
                 }
                 return false;
             }

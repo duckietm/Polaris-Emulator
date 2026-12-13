@@ -315,8 +315,8 @@ public class CommandHandler {
 
                                 for (PetCommand command : pet.getPetData().getPetCommands()) {
                                     if (command.key.equalsIgnoreCase(s.toString())) {
-                                        if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) {
-                                            if (((RideablePet) pet)
+                                        if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) {
+                                            if (rideablePet
                                                             .getRider()
                                                             .getUserInfo()
                                                             .getId()
@@ -324,7 +324,7 @@ public class CommandHandler {
                                                             .getUser()
                                                             .getUserInfo()
                                                             .getId()) {
-                                                ((RideablePet) pet)
+                                                rideablePet
                                                         .getRider()
                                                         .getUserInfo()
                                                         .dismountPet();

@@ -844,8 +844,8 @@ public class RoomUnitManager {
             pet.setRoom(null);
             pet.needsUpdate = true;
 
-            if (pet instanceof RideablePet) {
-                ((RideablePet) pet).setRider(null);
+            if (pet instanceof RideablePet rideablePet) {
+                rideablePet.setRider(null);
             }
 
             pet.run(); // Run synchronously to ensure DB is updated before returning pet to inventory
@@ -876,8 +876,8 @@ public class RoomUnitManager {
             pet.setRoom(null);
             pet.needsUpdate = true;
 
-            if (pet instanceof RideablePet) {
-                ((RideablePet) pet).setRider(null);
+            if (pet instanceof RideablePet rideablePet) {
+                rideablePet.setRider(null);
             }
 
             pet.run(); // Run synchronously to ensure DB is updated before room reload
@@ -1129,8 +1129,8 @@ public class RoomUnitManager {
                 return;
             }
             for (Bot bot : this.currentBots.values()) {
-                if (bot instanceof VisitorBot) {
-                    ((VisitorBot) bot).onUserEnter(user);
+                if (bot instanceof VisitorBot visitorBot) {
+                    visitorBot.onUserEnter(user);
                     break;
                 }
             }

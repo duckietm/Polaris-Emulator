@@ -47,19 +47,17 @@ public class RoomPetComposer extends MessageComposer {
         this.response.appendInt(0);
         this.response.appendInt(0);
         this.response.appendInt(0);
-        if (pet instanceof IPetLook) {
-            this.response.appendString(((IPetLook) pet).getLook());
+        if (pet instanceof IPetLook look) {
+            this.response.appendString(look.getLook());
         } else {
             this.response.appendString(pet.getPetData().getType() + " " + pet.getRace() + " " + pet.getColor() + " "
-                    + ((pet instanceof HorsePet
-                            ? (((HorsePet) pet).hasSaddle() ? "3" : "2") + " 2 " + ((HorsePet) pet).getHairStyle() + " "
-                                    + ((HorsePet) pet).getHairColor() + " 3 " + ((HorsePet) pet).getHairStyle() + " "
-                                    + ((HorsePet) pet).getHairColor()
-                                    + (((HorsePet) pet).hasSaddle() ? saddlePart((HorsePet) pet) : "")
-                            : pet instanceof MonsterplantPet
-                                    ? (((MonsterplantPet) pet).look.isEmpty()
-                                            ? "2 1 8 6 0 -1 -1"
-                                            : ((MonsterplantPet) pet).look)
+                    + ((pet instanceof HorsePet horsePet
+                            ? (horsePet.hasSaddle() ? "3" : "2") + " 2 " + horsePet.getHairStyle() + " "
+                                    + horsePet.getHairColor() + " 3 " + horsePet.getHairStyle() + " "
+                                    + horsePet.getHairColor()
+                                    + (horsePet.hasSaddle() ? saddlePart(horsePet) : "")
+                            : pet instanceof MonsterplantPet plant
+                                    ? (plant.look.isEmpty() ? "2 1 8 6 0 -1 -1" : plant.look)
                                     : "2 2 -1 0 3 -1 0")));
         }
         this.response.appendInt(pet.getRoomUnit().getId());
@@ -71,18 +69,15 @@ public class RoomPetComposer extends MessageComposer {
         this.response.appendInt(pet.getPetData().getType());
         this.response.appendInt(pet.getUserId());
         this.response.appendString(pet.getRoom().getFurniOwnerNames().get(pet.getUserId()));
-        this.response.appendInt(pet instanceof MonsterplantPet ? ((MonsterplantPet) pet).getRarity() : 1);
-        this.response.appendBoolean(pet instanceof RideablePet && ((RideablePet) pet).hasSaddle());
+        this.response.appendInt(pet instanceof MonsterplantPet plant ? plant.getRarity() : 1);
+        this.response.appendBoolean(pet instanceof RideablePet rideable && rideable.hasSaddle());
         this.response.appendBoolean(false);
-        this.response.appendBoolean(
-                (pet instanceof MonsterplantPet && ((MonsterplantPet) pet).canBreed())); // Has breeasasd//
-        this.response.appendBoolean(
-                !(pet instanceof MonsterplantPet && ((MonsterplantPet) pet).isFullyGrown())); // unknown 1
-        this.response.appendBoolean(pet instanceof MonsterplantPet && ((MonsterplantPet) pet).isDead()); // Can revive
-        this.response.appendBoolean(pet instanceof MonsterplantPet
-                && ((MonsterplantPet) pet).isPubliclyBreedable()); // Breedable checkbox //Toggle breeding permission
-        this.response.appendInt(
-                pet instanceof MonsterplantPet ? ((MonsterplantPet) pet).getGrowthStage() : pet.getLevel());
+        this.response.appendBoolean((pet instanceof MonsterplantPet plant && plant.canBreed())); // Has breeasasd//
+        this.response.appendBoolean(!(pet instanceof MonsterplantPet plant && plant.isFullyGrown())); // unknown 1
+        this.response.appendBoolean(pet instanceof MonsterplantPet plant && plant.isDead()); // Can revive
+        this.response.appendBoolean(pet instanceof MonsterplantPet plant
+                && plant.isPubliclyBreedable()); // Breedable checkbox //Toggle breeding permission
+        this.response.appendInt(pet instanceof MonsterplantPet plant ? plant.getGrowthStage() : pet.getLevel());
         this.response.appendString("");
         this.response.appendString("unknown");
         this.response.appendInt(0);

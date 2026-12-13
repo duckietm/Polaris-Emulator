@@ -79,10 +79,10 @@ public class PetUseItemEvent extends MessageHandler {
             return;
         }
 
-        if (pet instanceof HorsePet) {
-            this.useOnHorse(room, item, (HorsePet) pet);
-        } else if (pet instanceof MonsterplantPet) {
-            this.useOnMonsterplant(room, item, (MonsterplantPet) pet);
+        if (pet instanceof HorsePet horsePet) {
+            this.useOnHorse(room, item, horsePet);
+        } else if (pet instanceof MonsterplantPet monsterplantPet) {
+            this.useOnMonsterplant(room, item, monsterplantPet);
         }
     }
 

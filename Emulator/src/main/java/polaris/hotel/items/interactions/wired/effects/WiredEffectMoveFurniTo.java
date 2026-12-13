@@ -122,7 +122,7 @@ public class WiredEffectMoveFurniTo extends InteractionWiredEffect {
         Object[] stuff = triggeringFurni(ctx);
         if (stuff.length > 0) {
             for (Object object : stuff) {
-                if (object instanceof UserItem) {
+                if (object instanceof UserItem movingItem) {
                     UserItem targetItem =
                             effectiveItems.get(Emulator.getRandom().nextInt(effectiveItems.size()));
 
@@ -146,8 +146,6 @@ public class WiredEffectMoveFurniTo extends InteractionWiredEffect {
                             if (tile == null) {
                                 continue;
                             }
-
-                            UserItem movingItem = (UserItem) object;
                             RoomTile oldLocation = room.getLayout().getTile(movingItem.getX(), movingItem.getY());
                             if (oldLocation == null) {
                                 continue;
@@ -201,8 +199,7 @@ public class WiredEffectMoveFurniTo extends InteractionWiredEffect {
 
         List<UserItem> effectiveItems = WiredSourceUtil.resolveItems(ctx, this.furniSource, this.items);
         for (Object object : stuff) {
-            if (object instanceof UserItem) {
-                UserItem item = (UserItem) object;
+            if (object instanceof UserItem item) {
 
                 if (effectiveItems.isEmpty()) continue;
                 UserItem targetItem = effectiveItems.get(0);

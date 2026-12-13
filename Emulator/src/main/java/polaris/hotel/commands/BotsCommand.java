@@ -29,16 +29,16 @@ public class BotsCommand extends Command {
                 .getCurrentRoom()
                 .getCurrentBots()
                 .values()) {
-            if (bot instanceof Bot) {
+            if (bot instanceof Bot roomBot) {
                 data.append("\r");
                 data.append("<b>")
                         .append(Emulator.getTexts().getValue("generic.bot.name"))
                         .append("</b>: ")
-                        .append(((Bot) bot).getName())
+                        .append(roomBot.getName())
                         .append(" <b>")
                         .append(Emulator.getTexts().getValue("generic.bot.id"))
                         .append("</b>: ")
-                        .append(((Bot) bot).getId());
+                        .append(roomBot.getId());
             }
         }
 

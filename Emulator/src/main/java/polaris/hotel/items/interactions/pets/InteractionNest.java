@@ -57,7 +57,7 @@ public class InteractionNest extends UserItem {
 
         if (pet == null) return;
 
-        if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) return;
+        if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) return;
 
         if (!pet.getPetData().haveNest(this)) return;
 

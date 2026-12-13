@@ -558,8 +558,7 @@ public final class WiredEngine {
                         WiredExecutionScope.execute(effect, ctx);
 
                         // Activate box animation after execution
-                        if (effect instanceof InteractionWiredEffect) {
-                            InteractionWiredEffect wiredEffect = (InteractionWiredEffect) effect;
+                        if (effect instanceof InteractionWiredEffect wiredEffect) {
                             wiredEffect.activateBox(ctx.room(), ctx.actor().orElse(null), currentTime);
                         }
                     } catch (Exception e) {
@@ -619,8 +618,7 @@ public final class WiredEngine {
             ctx.state().step();
             try {
                 WiredExecutionScope.execute(effect, ctx);
-                if (effect instanceof InteractionWiredEffect) {
-                    InteractionWiredEffect wiredEffect = (InteractionWiredEffect) effect;
+                if (effect instanceof InteractionWiredEffect wiredEffect) {
                     executedSelectors.add(wiredEffect);
                 }
             } catch (Exception e) {
@@ -957,7 +955,7 @@ public final class WiredEngine {
     private WiredExtraRandom getRandomExtra(Room room, WiredStack stack) {
         InteractionWiredExtra extra = getStackExtra(room, stack, WiredExtraRandom.class);
 
-        return (extra instanceof WiredExtraRandom) ? (WiredExtraRandom) extra : null;
+        return (extra instanceof WiredExtraRandom wer) ? wer : null;
     }
 
     static int selectRandomIndex(int bound) {
@@ -967,13 +965,13 @@ public final class WiredEngine {
     private WiredExtraUnseen getUnseenExtra(Room room, WiredStack stack) {
         InteractionWiredExtra extra = getStackExtra(room, stack, WiredExtraUnseen.class);
 
-        return (extra instanceof WiredExtraUnseen) ? (WiredExtraUnseen) extra : null;
+        return (extra instanceof WiredExtraUnseen weu) ? weu : null;
     }
 
     private WiredExtraExecutionLimit getExecutionLimitExtra(Room room, WiredStack stack) {
         InteractionWiredExtra extra = getStackExtra(room, stack, WiredExtraExecutionLimit.class);
 
-        return (extra instanceof WiredExtraExecutionLimit) ? (WiredExtraExecutionLimit) extra : null;
+        return (extra instanceof WiredExtraExecutionLimit weel) ? weel : null;
     }
 
     private <T extends InteractionWiredExtra> InteractionWiredExtra getStackExtra(

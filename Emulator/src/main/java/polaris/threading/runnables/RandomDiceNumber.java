@@ -32,8 +32,8 @@ public class RandomDiceNumber implements Runnable {
         // A dice picked up or moved to another room while it rolled is left alone: the result used to be written
         // to it and broadcast to a room it was no longer in.
         if (this.room == null || this.room.getUserItem(this.item.getId()) != this.item) {
-            if (this.item instanceof InteractionColorWheel) {
-                ((InteractionColorWheel) this.item).clearRunnable();
+            if (this.item instanceof InteractionColorWheel wheel) {
+                wheel.clearRunnable();
             }
             return;
         }
@@ -53,8 +53,8 @@ public class RandomDiceNumber implements Runnable {
             WiredManager.triggerDiceRolled(this.room, this.item);
         }
 
-        if (this.item instanceof InteractionColorWheel) {
-            ((InteractionColorWheel) this.item).clearRunnable();
+        if (this.item instanceof InteractionColorWheel colorWheel) {
+            colorWheel.clearRunnable();
         }
     }
 }

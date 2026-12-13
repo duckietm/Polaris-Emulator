@@ -86,9 +86,8 @@ public class InventoryItemsComposer extends MessageComposer {
             else if (userItem instanceof InteractionWiredChest) this.response.appendInt(24);
             else
                 this.response.appendInt(
-                        userItem instanceof InteractionGift
-                                ? ((((InteractionGift) userItem).getColorId() * 1000)
-                                        + ((InteractionGift) userItem).getRibbonId())
+                        userItem instanceof InteractionGift gift
+                                ? ((gift.getColorId() * 1000) + gift.getRibbonId())
                                 : 1);
 
             userItem.serializeExtradata(this.response);
@@ -111,10 +110,7 @@ public class InventoryItemsComposer extends MessageComposer {
                 return;
             }
             this.response.appendInt(
-                    userItem instanceof InteractionGift
-                            ? ((((InteractionGift) userItem).getColorId() * 1000)
-                                    + ((InteractionGift) userItem).getRibbonId())
-                            : 1);
+                    userItem instanceof InteractionGift gift ? ((gift.getColorId() * 1000) + gift.getRibbonId()) : 1);
         }
     }
 

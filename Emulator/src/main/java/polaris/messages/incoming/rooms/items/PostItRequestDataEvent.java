@@ -17,8 +17,8 @@ public class PostItRequestDataEvent extends MessageHandler {
         if (room != null) {
             UserItem item = room.getUserItem(itemId);
 
-            if (item instanceof InteractionPostIt) {
-                this.client.sendResponse(new PostItDataComposer((InteractionPostIt) item));
+            if (item instanceof InteractionPostIt postIt) {
+                this.client.sendResponse(new PostItDataComposer(postIt));
             }
         }
     }

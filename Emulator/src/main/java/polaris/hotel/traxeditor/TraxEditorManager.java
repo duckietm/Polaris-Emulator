@@ -212,8 +212,8 @@ public class TraxEditorManager {
         List<UserItem> discs = new ArrayList<>();
 
         for (UserItem item : user.getInventory().getItemsComponent().getItemsAsValueCollection()) {
-            if (item instanceof InteractionMusicDisc
-                    && ((InteractionMusicDisc) item).getSongId() == soundTrackId
+            if (item instanceof InteractionMusicDisc disc
+                    && disc.getSongId() == soundTrackId
                     && item.getRoomId() == 0) {
                 discs.add(item);
             }

@@ -257,9 +257,9 @@ public final class RoomWiredStackIndex implements WiredStackIndex {
                     executeInOrder = true;
                 }
 
-                if (extra instanceof WiredExtraOrEval) {
-                    conditionEvaluationMode = ((WiredExtraOrEval) extra).getEvaluationMode();
-                    conditionEvaluationValue = ((WiredExtraOrEval) extra).getCompareValue();
+                if (extra instanceof WiredExtraOrEval eval) {
+                    conditionEvaluationMode = eval.getEvaluationMode();
+                    conditionEvaluationValue = eval.getCompareValue();
                 }
             }
         }

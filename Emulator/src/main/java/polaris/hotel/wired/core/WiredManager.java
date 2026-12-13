@@ -1393,8 +1393,8 @@ public final class WiredManager {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraExecutionLimit) {
-                return (WiredExtraExecutionLimit) extra;
+            if (extra instanceof WiredExtraExecutionLimit limit) {
+                return limit;
             }
         }
 
@@ -1443,8 +1443,7 @@ public final class WiredManager {
 
                 long millis = room.getCycleTimestamp();
                 for (final UserItem item : items) {
-                    if (item instanceof InteractionWiredEffect && !(item instanceof WiredEffectTriggerStacks)) {
-                        InteractionWiredEffect effect = (InteractionWiredEffect) item;
+                    if (item instanceof InteractionWiredEffect effect && !(item instanceof WiredEffectTriggerStacks)) {
                         WiredEvent event = WiredEvent.builder(WiredEvent.Type.CUSTOM, room)
                                 .actor(roomUnit)
                                 .callStackDepth(callStackDepth)

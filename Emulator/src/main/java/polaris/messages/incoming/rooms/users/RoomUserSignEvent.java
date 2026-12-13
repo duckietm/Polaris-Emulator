@@ -37,8 +37,8 @@ public class RoomUserSignEvent extends MessageHandler {
 
             int userId = this.client.getUser().getUserInfo().getId();
             for (UserItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionVoteCounter.class)) {
-                if (item instanceof InteractionVoteCounter) {
-                    ((InteractionVoteCounter) item).vote(room, userId, signId);
+                if (item instanceof InteractionVoteCounter counter) {
+                    counter.vote(room, userId, signId);
                 }
             }
         }

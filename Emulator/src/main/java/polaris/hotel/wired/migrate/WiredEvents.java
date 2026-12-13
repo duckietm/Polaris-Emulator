@@ -601,12 +601,12 @@ public final class WiredEvents {
         // Try to extract common data from stuff array
         if (stuff != null) {
             for (Object obj : stuff) {
-                if (obj instanceof UserItem) {
-                    builder.sourceItem((UserItem) obj);
-                } else if (obj instanceof RoomTile) {
-                    builder.tile((RoomTile) obj);
-                } else if (obj instanceof String) {
-                    builder.text((String) obj);
+                if (obj instanceof UserItem item) {
+                    builder.sourceItem(item);
+                } else if (obj instanceof RoomTile tile) {
+                    builder.tile(tile);
+                } else if (obj instanceof String textArgument) {
+                    builder.text(textArgument);
                 }
             }
         }

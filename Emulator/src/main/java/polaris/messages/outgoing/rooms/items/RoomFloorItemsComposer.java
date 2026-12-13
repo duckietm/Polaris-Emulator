@@ -39,10 +39,10 @@ public class RoomFloorItemsComposer extends MessageComposer {
         for (UserItem item : this.items) {
             item.serializeFloorData(this.response);
             this.response.appendInt(
-                    item instanceof InteractionGift
-                            ? ((((InteractionGift) item).getColorId() * 1000) + ((InteractionGift) item).getRibbonId())
-                            : (item instanceof InteractionMusicDisc
-                                    ? ((InteractionMusicDisc) item).getSongId()
+                    item instanceof InteractionGift gift
+                            ? ((gift.getColorId() * 1000) + gift.getRibbonId())
+                            : (item instanceof InteractionMusicDisc imd
+                                    ? imd.getSongId()
                                     : (item instanceof InteractionStackWalkHelper
                                             ? 2147483001
                                             : (item instanceof InteractionTileWalkMagic

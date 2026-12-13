@@ -31,8 +31,8 @@ public class PetRideSettingsEvent extends MessageHandler {
             rideablePet.getRider().getUserInfo().dismountPet();
         }
 
-        if (pet instanceof HorsePet) {
-            this.client.sendResponse(new RoomPetHorseFigureComposer((HorsePet) pet));
+        if (pet instanceof HorsePet horsePet) {
+            this.client.sendResponse(new RoomPetHorseFigureComposer(horsePet));
         }
     }
 }

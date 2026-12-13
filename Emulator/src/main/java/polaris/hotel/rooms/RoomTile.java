@@ -94,7 +94,7 @@ public class RoomTile {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof RoomTile && ((RoomTile) o).x == this.x && ((RoomTile) o).y == this.y;
+        return o instanceof RoomTile other && other.x == this.x && other.y == this.y;
     }
 
     @Override

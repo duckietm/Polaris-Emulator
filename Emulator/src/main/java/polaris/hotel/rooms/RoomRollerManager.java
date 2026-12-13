@@ -74,9 +74,9 @@ public class RoomRollerManager {
         // Process pyramids
         int currentTime = (int) (cycleTimestamp / 1000);
         for (UserItem pyramid : this.room.getRoomSpecialTypes().getItemsOfType(InteractionPyramid.class)) {
-            if (pyramid instanceof InteractionPyramid) {
-                if (((InteractionPyramid) pyramid).getNextChange() < currentTime) {
-                    ((InteractionPyramid) pyramid).change(this.room);
+            if (pyramid instanceof InteractionPyramid interactionPyramid) {
+                if (interactionPyramid.getNextChange() < currentTime) {
+                    interactionPyramid.change(this.room);
                 }
             }
         }
@@ -482,7 +482,7 @@ public class RoomRollerManager {
         for (RoomUnit unit : rollerTile.getUnits()) {
             if (unit.getRoomUnitType() == RoomUnitType.PET) {
                 Pet pet = this.room.getPet(unit);
-                if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) {
+                if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) {
                     unitsOnTile.remove(unit);
                 }
             }

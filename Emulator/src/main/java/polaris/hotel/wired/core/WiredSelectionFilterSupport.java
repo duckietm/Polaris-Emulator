@@ -101,16 +101,16 @@ final class WiredSelectionFilterSupport {
         List<WiredExtraFilterFurniByVariable> variableFilters = new ArrayList<>();
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraFilterFurni) {
+            if (extra instanceof WiredExtraFilterFurni furni) {
                 // A filter that was never configured carries 0, which means "no limit" rather than
                 // "nothing": applying it would silently empty every selection the stack makes.
-                int amount = ((WiredExtraFilterFurni) extra).resolveAmount(ctx);
+                int amount = furni.resolveAmount(ctx);
                 if (amount > 0) {
                     furniLimit = Math.min(furniLimit, amount);
-                    furniRandom |= ((WiredExtraFilterFurni) extra).isRandomPick();
+                    furniRandom |= furni.isRandomPick();
                 }
-            } else if (extra instanceof WiredExtraFilterFurniByVariable) {
-                variableFilters.add((WiredExtraFilterFurniByVariable) extra);
+            } else if (extra instanceof WiredExtraFilterFurniByVariable variable) {
+                variableFilters.add(variable);
             }
         }
 
@@ -153,16 +153,16 @@ final class WiredSelectionFilterSupport {
         List<WiredExtraFilterUsersByVariable> variableFilters = new ArrayList<>();
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraFilterUser) {
+            if (extra instanceof WiredExtraFilterUser user) {
                 // Same as the furni filter: 0 is the unconfigured state and must not limit anything.
-                int amount = ((WiredExtraFilterUser) extra).resolveAmount(ctx);
+                int amount = user.resolveAmount(ctx);
                 if (amount > 0) {
                     userLimit = Math.min(userLimit, amount);
                     // The official user filter always keeps a random N.
                     userRandom = true;
                 }
-            } else if (extra instanceof WiredExtraFilterUsersByVariable) {
-                variableFilters.add((WiredExtraFilterUsersByVariable) extra);
+            } else if (extra instanceof WiredExtraFilterUsersByVariable variable) {
+                variableFilters.add(variable);
             }
         }
 

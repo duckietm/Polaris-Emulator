@@ -160,8 +160,6 @@ public class RoomManager {
     private final Map<Integer, RoomCategory> roomCategories;
     private final RoomModelRepository roomModelRepository;
     private final RoomRepository roomRepository;
-    private final List<String> mapNames;
-    private final ConcurrentHashMap<String, RoomLayoutData> layoutCache;
     private final RoomDirectory roomDirectory;
     private final RoomSearchService roomSearchService;
     private final RoomModerationService roomModerationService;
@@ -169,7 +167,6 @@ public class RoomManager {
     private final RoomEntryService roomEntryService;
     private final RoomOwnerBlocks roomOwnerBlocks = RoomOwnerBlocks.live();
     private final ConcurrentHashMap<Integer, Room> activeRooms;
-    private final ConcurrentHashMap<Integer, Set<Integer>> roomsByOwner;
     private final ArrayList<Class<? extends Game>> gameTypes;
     private final Executor persistenceExecutor;
 
@@ -191,11 +188,8 @@ public class RoomManager {
         this.roomCategories = new HashMap<>();
         this.roomRepository = new RoomRepository(this::openConnection);
         this.roomModelRepository = new RoomModelRepository(this::openConnection);
-        this.mapNames = this.roomModelRepository.modelNames();
-        this.layoutCache = this.roomModelRepository.layouts();
         this.roomDirectory = new RoomDirectory();
         this.activeRooms = this.roomDirectory.activeRooms();
-        this.roomsByOwner = this.roomDirectory.roomsByOwner();
         this.roomSearchService = new RoomSearchService(this.activeRooms::values, Duration.ofSeconds(1));
         this.roomLifecycleService = new RoomLifecycleService(
                 this.roomDirectory,

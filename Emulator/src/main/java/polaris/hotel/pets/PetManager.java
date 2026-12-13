@@ -1,7 +1,5 @@
 package polaris.hotel.pets;
 
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.sql.Connection;
@@ -139,7 +137,6 @@ public class PetManager {
     // Built whole by reloadPetData and swapped in: a reload used to empty them while packets were reading.
     private volatile Map<Integer, Set<PetRace>> petRaces;
     private volatile Map<Integer, PetData> petData;
-    private volatile Int2IntMap breedingPetType;
     private volatile Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingReward;
 
     public PetManager() {
@@ -147,7 +144,6 @@ public class PetManager {
 
         this.petRaces = new HashMap<>();
         this.petData = new ConcurrentHashMap<>();
-        this.breedingPetType = new Int2IntOpenHashMap();
         this.breedingReward = new HashMap<>();
 
         reloadPetData();
@@ -236,14 +232,13 @@ public class PetManager {
     public void reloadPetData() {
         Map<Integer, Set<PetRace>> races = new HashMap<>();
         Map<Integer, PetData> data = new ConcurrentHashMap<>();
-        Int2IntMap breedingTypes = new Int2IntOpenHashMap();
         Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingRewards = new HashMap<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             loadRaces(connection, races);
             this.loadPetData(connection, data);
             this.loadPetCommands(connection, data);
-            loadPetBreeding(connection, breedingTypes, breedingRewards);
+            loadPetBreeding(connection, breedingRewards);
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
             LOGGER.error("Pet Manager -> Failed to load!");
@@ -252,7 +247,6 @@ public class PetManager {
 
         this.petRaces = races;
         this.petData = data;
-        this.breedingPetType = breedingTypes;
         this.breedingReward = breedingRewards;
     }
 
@@ -385,19 +379,9 @@ public class PetManager {
         }
     }
 
+    // The offspring type comes from pet_actions.offspring_type (PetData); pet_breeding is not read.
     private static void loadPetBreeding(
-            Connection connection,
-            Int2IntMap breedingPetType,
-            Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingReward) {
-        try (Statement statement = connection.createStatement();
-                ResultSet set = statement.executeQuery("SELECT * FROM pet_breeding")) {
-            while (set.next()) {
-                breedingPetType.put(set.getInt("pet_id"), set.getInt("offspring_id"));
-            }
-        } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
-        }
-
+            Connection connection, Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingReward) {
         try (Statement statement = connection.createStatement();
                 ResultSet set = statement.executeQuery("SELECT * FROM pet_breeding_races")) {
             while (set.next()) {

@@ -66,20 +66,4 @@ public class PurchasePrefixEvent extends MessageHandler {
         this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, message));
         this.client.sendResponse(new CustomPrefixPurchaseFailedComposer(message));
     }
-
-    private boolean containsControlChars(String text) {
-        return UserCustomizationPurchaseService.containsControlChars(text);
-    }
-
-    private boolean isAllowedFont(String font) {
-        return UserCustomizationPurchaseService.isAllowedFont(font);
-    }
-
-    private boolean isAllowedEffect(String effect) {
-        return UserCustomizationPurchaseService.isAllowedEffect(effect);
-    }
-
-    private boolean isValidIcon(String icon) {
-        return UserCustomizationPurchaseService.isValidIcon(icon);
-    }
 }

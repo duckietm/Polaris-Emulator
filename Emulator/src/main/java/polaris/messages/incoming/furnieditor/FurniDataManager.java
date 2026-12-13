@@ -362,7 +362,6 @@ public class FurniDataManager {
         return found != null ? found : "{}";
     }
 
-    @SuppressWarnings("unchecked")
     private static List<String> readTiersManifest(Path baseDir) {
         Path manifest = firstExisting(baseDir, MANIFEST_NAMES);
         if (manifest == null) return DEFAULT_TIERS;

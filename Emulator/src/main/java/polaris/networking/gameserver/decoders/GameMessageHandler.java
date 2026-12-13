@@ -25,9 +25,9 @@ public class GameMessageHandler extends ChannelInboundHandlerAdapter {
     private static final Logger LOGGER = LoggerFactory.getLogger(GameMessageHandler.class);
 
     /**
-     * Attaches the game client on the event loop when the channel registers. This handler runs on
-     * the packet executor, where registration is queued behind other work under load; a client that
-     * sends its handshake right after connecting then had its first packets dropped (no client yet).
+     * Attaches the game client on the event loop when the channel registers, before any packet can
+     * reach the packet workers; a client that sends its handshake right after connecting must not
+     * have its first packets dropped (no client yet).
      */
     @ChannelHandler.Sharable
     public static final class ClientRegistrar extends ChannelInboundHandlerAdapter {
@@ -78,12 +78,12 @@ public class GameMessageHandler extends ChannelInboundHandlerAdapter {
         ClientMessage message = (ClientMessage) msg;
 
         try {
-            // This handler is registered on a dedicated EventExecutorGroup
-            // (see WebSocketChannelInitializer), so channelRead already runs OFF
-            // the Netty I/O event loop, serialized per channel. Running the
-            // handler inline here keeps that per-channel ordering — submitting to
-            // the shared game pool instead would break ordering, so we no longer
-            // branch on MULTI_THREADED_PACKET_HANDLING.
+            // The packet admission handler calls channelRead on the packet workers
+            // (see ExecutionAdmissionHandler), so it already runs OFF the Netty I/O
+            // event loop, serialized per channel. Running the handler inline here
+            // keeps that per-channel ordering — submitting to the shared game pool
+            // instead would break ordering, so we no longer branch on
+            // MULTI_THREADED_PACKET_HANDLING.
             new ChannelReadHandler(ctx, message).run();
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);

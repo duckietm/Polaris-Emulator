@@ -1,6 +1,5 @@
 package polaris.networking.gameserver;
 
-import io.netty.util.concurrent.EventExecutorGroup;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,8 +13,8 @@ final class GamePacketExecutionGroup {
 
     private GamePacketExecutionGroup() {}
 
-    static EventExecutorGroup get() {
-        return GROUP.state().executor;
+    static ChannelWorkers workers() {
+        return GROUP.state().workers;
     }
 
     static ExecutionAdmissionHandler admissionHandler(String targetHandlerName) {
@@ -23,6 +22,7 @@ final class GamePacketExecutionGroup {
         ExecutionBackpressureSettings settings = state.settings;
         return ExecutionAdmissionHandler.forGamePackets(
                 targetHandlerName,
+                state.workers,
                 state.controller,
                 state.metrics,
                 settings.perConnectionCapacity(),
@@ -66,7 +66,7 @@ final class GamePacketExecutionGroup {
     }
 
     private record State(
-            EventExecutorGroup executor,
+            ChannelWorkers workers,
             ExecutionCapacityController controller,
             ExecutionBackpressureMetrics metrics,
             ExecutionBackpressureSettings settings) {}
@@ -75,14 +75,13 @@ final class GamePacketExecutionGroup {
         private State state;
 
         private synchronized State state() {
-            if (this.state == null || this.state.executor.isShuttingDown() || this.state.executor.isShutdown()) {
+            if (this.state == null || this.state.workers.isShutdown()) {
                 ExecutionBackpressureSettings settings = settings();
                 ExecutionCapacityController controller = new ExecutionCapacityController(
                         settings.packetCapacity(), settings.packetLowWatermark(), settings.mode());
                 ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
-                EventExecutorGroup executor = BoundedEventExecutorGroups.create(
-                        configuredThreads(), settings.packetCapacity(), "GamePacketHandler", settings.mode());
-                this.state = new State(executor, controller, metrics, settings);
+                ChannelWorkers workers = new ChannelWorkers("GamePacketHandler", configuredThreads());
+                this.state = new State(workers, controller, metrics, settings);
             }
             return this.state;
         }
@@ -92,10 +91,7 @@ final class GamePacketExecutionGroup {
                 return;
             }
             try {
-                this.state
-                        .executor
-                        .shutdownGracefully(100, 3000, TimeUnit.MILLISECONDS)
-                        .syncUninterruptibly();
+                this.state.workers.shutdown(3000, TimeUnit.MILLISECONDS);
             } catch (Exception e) {
                 LOGGER.warn("Packet handler group shutdown interrupted", e);
             } finally {

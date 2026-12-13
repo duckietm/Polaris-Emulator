@@ -4,9 +4,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +26,9 @@ import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
 
 public class UserProfileComposer extends MessageComposer {
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(ZoneId.systemDefault());
+
     private static final Logger LOGGER = LoggerFactory.getLogger(UserProfileComposer.class);
 
     private final UserInfo userInfo;
@@ -52,8 +56,7 @@ public class UserProfileComposer extends MessageComposer {
         this.response.appendString(this.userInfo.getUsername());
         this.response.appendString(this.userInfo.getLook());
         this.response.appendString(this.userInfo.getMotto());
-        this.response.appendString(
-                new SimpleDateFormat("dd-MM-yyyy").format(new Date(this.userInfo.getAccountCreated() * 1000L)));
+        this.response.appendString(DATE.format(Instant.ofEpochSecond(this.userInfo.getAccountCreated())));
 
         int achievementScore = 0;
         boolean profileHidden = false;

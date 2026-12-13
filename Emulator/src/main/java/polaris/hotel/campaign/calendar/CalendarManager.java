@@ -8,10 +8,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -187,8 +187,8 @@ public class CalendarManager {
                         day + 1);
                 return;
             }
-            int daysBetween = (int) DAYS.between(
-                    new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), new Date().toInstant());
+            int daysBetween =
+                    (int) DAYS.between(new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), Instant.now());
             if (daysBetween >= 0 && daysBetween <= campaign.getTotalDays()) {
                 int diff = (daysBetween - day);
                 if ((((diff <= 2 || !campaign.getLockExpired()) && diff >= 0)

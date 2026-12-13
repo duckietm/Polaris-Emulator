@@ -4,7 +4,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +36,12 @@ import polaris.messages.outgoing.users.UserPermissionsComposer;
  * @author Beny
  */
 public class SubscriptionClub extends Subscription {
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(ZoneId.systemDefault());
+
+    private static final DateTimeFormatter DATE_TIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SubscriptionClub.class);
 
     public static volatile boolean HC_PAYDAY_ENABLED = false;
@@ -278,9 +286,7 @@ public class SubscriptionClub extends Subscription {
 
         return new ClubCenterDataComposer(
                 currentHcStreak,
-                (firstEverSub != null
-                        ? new SimpleDateFormat("dd-MM-yyyy").format(new Date(firstEverSub.getTimestampStart() * 1000L))
-                        : ""),
+                (firstEverSub != null ? DATE.format(Instant.ofEpochSecond(firstEverSub.getTimestampStart())) : ""),
                 HC_PAYDAY_KICKBACK_PERCENTAGE,
                 0,
                 0,
@@ -356,8 +362,7 @@ public class SubscriptionClub extends Subscription {
 
             try (PreparedStatement stm2 =
                     connection.prepareStatement("UPDATE `emulator_settings` SET `value` = ? WHERE `key` = ?")) {
-                SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-                stm2.setString(1, sdf.format(date));
+                stm2.setString(1, DATE_TIME.format(date.toInstant()));
                 stm2.setString(2, "subscriptions.hc.payday.next_date");
                 stm2.execute();
             }

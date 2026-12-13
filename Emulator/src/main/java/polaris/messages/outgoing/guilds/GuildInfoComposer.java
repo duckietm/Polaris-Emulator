@@ -1,7 +1,8 @@
 package polaris.messages.outgoing.guilds;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.Guild;
@@ -14,6 +15,9 @@ import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
 
 public class GuildInfoComposer extends MessageComposer {
+    private static final DateTimeFormatter DATE =
+            DateTimeFormatter.ofPattern("dd-MM-yyyy").withZone(ZoneId.systemDefault());
+
     private final Guild guild;
     private final GameClient client;
     private final boolean newWindow;
@@ -49,8 +53,7 @@ public class GuildInfoComposer extends MessageComposer {
                         .getStatus());
         this.response.appendInt(this.guild.getMemberCount());
         this.response.appendBoolean(this.client.getUser().getUserStats().guild == this.guild.getId()); // favorite group
-        this.response.appendString(
-                new SimpleDateFormat("dd-MM-yyyy").format(new Date(this.guild.getDateCreated() * 1000L)));
+        this.response.appendString(DATE.format(Instant.ofEpochSecond(this.guild.getDateCreated())));
         this.response.appendBoolean(adminPermissions
                 || (this.guild.getOwnerId()
                         == this.client.getUser().getUserInfo().getId()));

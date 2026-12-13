@@ -3,7 +3,7 @@ package polaris.hotel.commands;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 import java.sql.Timestamp;
-import java.util.Date;
+import java.time.Instant;
 import polaris.Emulator;
 import polaris.hotel.campaign.calendar.CalendarCampaign;
 import polaris.hotel.gameclients.GameClient;
@@ -36,8 +36,8 @@ public class CalendarCommand extends Command {
                                 RoomChatMessageBubbles.ALERT);
                 return true;
             }
-            int daysBetween = (int) DAYS.between(
-                    new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), new Date().toInstant());
+            int daysBetween =
+                    (int) DAYS.between(new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), Instant.now());
             if (daysBetween >= 0) {
                 gameClient.sendResponse(new AdventCalendarDataComposer(
                         campaign.getName(),

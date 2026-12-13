@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -262,8 +261,7 @@ public class ModToolSanctions {
         int muteDurationSeconds = 0;
 
         if (muteDuration > 0) {
-            Date muteDurationDate = new Date((long) muteDuration * 1000);
-            long diff = muteDurationDate.getTime() - Emulator.getDate().getTime();
+            long diff = (long) muteDuration * 1000L - System.currentTimeMillis();
             muteDurationSeconds = Math.toIntExact(diff / 1000);
         }
 

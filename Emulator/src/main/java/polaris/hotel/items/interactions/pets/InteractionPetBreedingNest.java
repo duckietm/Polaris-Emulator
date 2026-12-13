@@ -45,7 +45,7 @@ public class InteractionPetBreedingNest extends UserItem {
         Pet pet = room.getPet(roomUnit);
         if (pet == null) return false;
         // Don't let ridden pets enter breeding nest
-        if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) return false;
+        if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) return false;
         return !this.boxFull();
     }
 

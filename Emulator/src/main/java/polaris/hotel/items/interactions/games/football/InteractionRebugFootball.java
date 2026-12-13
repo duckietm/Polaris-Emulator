@@ -61,10 +61,8 @@ public class InteractionRebugFootball extends InteractionDefault {
 
         if (objects != null
                 && objects.length >= 2
-                && objects[1] instanceof RoomTile
-                && objects[0] instanceof RoomTile) {
-            RoomTile fromTile = (RoomTile) objects[0];
-            RoomTile nextTile = (RoomTile) objects[1];
+                && objects[1] instanceof RoomTile nextTile
+                && objects[0] instanceof RoomTile fromTile) {
 
             int dx = nextTile.x - fromTile.x;
             int dy = nextTile.y - fromTile.y;

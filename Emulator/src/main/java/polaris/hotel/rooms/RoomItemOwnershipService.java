@@ -359,7 +359,7 @@ final class RoomItemOwnershipService {
 
     private static boolean isDestroyedOnPickup(UserItem item) {
         // A temporary furni (wired "place furni") has nobody to go back to: picking it up removes it.
-        return item.isTemporary() || (item instanceof InteractionPlant && ((InteractionPlant) item).isDead());
+        return item.isTemporary() || (item instanceof InteractionPlant plant && plant.isDead());
     }
 
     private void addOwnerName(UserItem item, boolean trackedBuildersClub, boolean lookUp) {

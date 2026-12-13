@@ -65,8 +65,8 @@ public class WiredEffectControlClock extends InteractionWiredEffect {
                 continue;
             }
 
-            if (item instanceof InteractionGameUpCounter) {
-                this.controlUpCounter((InteractionGameUpCounter) item, room, ctx);
+            if (item instanceof InteractionGameUpCounter counter) {
+                this.controlUpCounter(counter, room, ctx);
                 continue;
             }
 

@@ -79,12 +79,12 @@ class FreezeHandleSnowballExplosion implements Runnable {
                                     .distance(roomTile));
                         }
 
-                        if (freezeTile instanceof InteractionFreezeTile) {
+                        if (freezeTile instanceof InteractionFreezeTile tile) {
                             freezeTile.setExtradata("11"
                                     + String.format(
                                             "%03d", distance * 100)); // TODO Investigate this further. Probably height
                             // dependent or something.
-                            freezeTiles.add((InteractionFreezeTile) freezeTile);
+                            freezeTiles.add(tile);
                             this.thrownData.room.updateItem(freezeTile);
 
                             Set<User> users = new HashSet<>();
@@ -115,12 +115,12 @@ class FreezeHandleSnowballExplosion implements Runnable {
                                     }
                                 }
                             }
-                        } else if (freezeTile instanceof InteractionFreezeBlock) {
+                        } else if (freezeTile instanceof InteractionFreezeBlock block) {
                             // Only process ONE block per tile to prevent stacking exploit
                             // Stacking many blocks and exploding them causes massive lag
                             if (!blockProcessedAtTile
                                     && freezeTile.getExtradata().equalsIgnoreCase("0")) {
-                                game.explodeBox((InteractionFreezeBlock) freezeTile, distance * 100);
+                                game.explodeBox(block, distance * 100);
                                 player.addScore(FreezeGame.DESTROY_BLOCK_POINTS);
                                 blockProcessedAtTile = true;
                             }

@@ -231,8 +231,8 @@ public class InteractionGameTimer extends UserItem {
 
             InteractionGameTimerAction state = InteractionGameTimerAction.START_STOP;
 
-            if (objects.length >= 1 && objects[0] instanceof Integer) {
-                state = InteractionGameTimerAction.getByAction((int) objects[0]);
+            if (objects.length >= 1 && objects[0] instanceof Integer actionId) {
+                state = InteractionGameTimerAction.getByAction(actionId);
             }
 
             switch (state) {

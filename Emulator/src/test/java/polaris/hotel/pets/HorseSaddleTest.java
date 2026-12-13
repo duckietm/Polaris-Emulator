@@ -60,7 +60,7 @@ class HorseSaddleTest {
         assertTrue(figure.contains("this.response.appendInt(this.pet.saddle().partId());"));
 
         assertTrue(source("polaris/messages/outgoing/rooms/pets/RoomPetComposer.java")
-                .contains("saddlePart((HorsePet) pet)"));
+                .contains("saddlePart(horsePet)"));
         assertTrue(source("polaris/threading/runnables/RoomUnitRidePet.java")
                 .contains("giveEffect(user, pet.saddle().effectId(), -1);"));
         assertTrue(source("polaris/hotel/rooms/RoomUnitManager.java")

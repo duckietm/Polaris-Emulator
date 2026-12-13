@@ -24,8 +24,8 @@ public class JukeBoxAddSoundTrackEvent extends MessageHandler {
         if (user != null) {
             UserItem item = user.getInventory().getItemsComponent().getUserItem(itemId);
 
-            if (item instanceof InteractionMusicDisc && item.getRoomId() == 0) {
-                room.getTraxManager().addSong((InteractionMusicDisc) item, user);
+            if (item instanceof InteractionMusicDisc disc && item.getRoomId() == 0) {
+                room.getTraxManager().addSong(disc, user);
             }
         }
     }

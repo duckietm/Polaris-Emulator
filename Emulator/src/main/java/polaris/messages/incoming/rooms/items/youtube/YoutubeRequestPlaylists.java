@@ -25,8 +25,7 @@ public class YoutubeRequestPlaylists extends MessageHandler {
         if (this.client.getUser().getUserInfo().getCurrentRoom() != null) {
             UserItem item = this.client.getUser().getUserInfo().getCurrentRoom().getUserItem(itemId);
 
-            if (item instanceof InteractionYoutubeTV) {
-                InteractionYoutubeTV tv = (InteractionYoutubeTV) item;
+            if (item instanceof InteractionYoutubeTV youtubeTv) {
 
                 int furniItemId = item.getId();
                 ArrayList<YoutubeManager.YoutubePlaylist> playlists = Emulator.getGameEnvironment()
@@ -43,7 +42,7 @@ public class YoutubeRequestPlaylists extends MessageHandler {
                     return;
                 }
 
-                this.client.sendResponse(new YoutubeDisplayListComposer(itemId, playlists, tv.currentPlaylist));
+                this.client.sendResponse(new YoutubeDisplayListComposer(itemId, playlists, youtubeTv.currentPlaylist));
             }
         }
     }

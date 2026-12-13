@@ -42,8 +42,7 @@ public class AdvertisingSaveEvent extends MessageHandler {
         }
         if (item instanceof InteractionStepLink && !InteractionStepLink.mayEdit(this.client.getUser())) return;
 
-        if (item instanceof InteractionCustomValues) {
-            InteractionCustomValues customValues = (InteractionCustomValues) item;
+        if (item instanceof InteractionCustomValues customValues) {
             Map<String, String> oldValues = new HashMap<>(customValues.values);
             int count = this.packet.readInt();
             if (!RoomItemInputGuard.isValidCustomValueCount(count)) return;

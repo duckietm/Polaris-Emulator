@@ -97,7 +97,7 @@ public class InteractionPetDrink extends InteractionDefault {
         Pet pet = room.getPet(roomUnit);
 
         if (pet != null
-                && !(pet instanceof RideablePet && ((RideablePet) pet).getRider() != null)
+                && !(pet instanceof RideablePet rideablePet && rideablePet.getRider() != null)
                 && pet.getPetData().haveDrinkItem(this)
                 && pet.levelThirst >= 35) {
             pet.clearPosture();

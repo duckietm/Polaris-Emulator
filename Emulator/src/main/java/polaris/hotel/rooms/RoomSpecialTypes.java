@@ -374,8 +374,7 @@ public class RoomSpecialTypes {
         int count = 0;
         for (InteractionWiredEffect effect : senders) {
             if (excludeSender != null && effect.getId() == excludeSender.getId()) continue;
-            if (effect instanceof WiredEffectSendSignal) {
-                WiredEffectSendSignal sender = (WiredEffectSendSignal) effect;
+            if (effect instanceof WiredEffectSendSignal sender) {
                 if (sender.hasPickedItem(receiverItemId)) {
                     count++;
                 }

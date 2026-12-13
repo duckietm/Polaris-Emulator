@@ -319,8 +319,7 @@ public class InteractionWater extends InteractionDefault {
 
     private boolean isValidForMask(Room room, int x, int y, double z, boolean corner) {
         for (UserItem item : room.getItemsAt(x, y, z)) {
-            if (item instanceof InteractionWater) {
-                InteractionWater water = (InteractionWater) item;
+            if (item instanceof InteractionWater water) {
 
                 // Take out picked up water from the recalculation.
                 if (!water.isInRoom) {

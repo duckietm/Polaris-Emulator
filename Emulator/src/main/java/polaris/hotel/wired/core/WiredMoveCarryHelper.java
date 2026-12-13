@@ -2041,8 +2041,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraMoveCarryUsers) {
-                return (WiredExtraMoveCarryUsers) extra;
+            if (extra instanceof WiredExtraMoveCarryUsers users) {
+                return users;
             }
         }
 
@@ -2056,8 +2056,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraMoveNoAnimation) {
-                return (WiredExtraMoveNoAnimation) extra;
+            if (extra instanceof WiredExtraMoveNoAnimation animation) {
+                return animation;
             }
         }
 
@@ -2071,8 +2071,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraAnimationTime) {
-                return (WiredExtraAnimationTime) extra;
+            if (extra instanceof WiredExtraAnimationTime time) {
+                return time;
             }
         }
 
@@ -2181,8 +2181,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraMovePhysics) {
-                return (WiredExtraMovePhysics) extra;
+            if (extra instanceof WiredExtraMovePhysics physics) {
+                return physics;
             }
         }
 

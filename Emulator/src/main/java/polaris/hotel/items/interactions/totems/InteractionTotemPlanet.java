@@ -41,7 +41,7 @@ public class InteractionTotemPlanet extends InteractionDefault {
         Set<UserItem> items = room.getItemsAt(room.getLayout().getTile(this.getX(), this.getY()));
 
         for (UserItem item : items) {
-            if (item instanceof InteractionTotemLegs && item.getZ() < this.getZ()) legs = (InteractionTotemLegs) item;
+            if (item instanceof InteractionTotemLegs totemLegs && item.getZ() < this.getZ()) legs = totemLegs;
         }
 
         if (legs == null) {
@@ -50,7 +50,7 @@ public class InteractionTotemPlanet extends InteractionDefault {
         }
 
         for (UserItem item : items) {
-            if (item instanceof InteractionTotemHead && item.getZ() > legs.getZ()) head = (InteractionTotemHead) item;
+            if (item instanceof InteractionTotemHead totemHead && item.getZ() > legs.getZ()) head = totemHead;
         }
 
         if (head == null) {

@@ -218,11 +218,12 @@ public class AchievementManager {
         user.getUserStats().setProgress(achievement, newProgress);
         for (int index = 0; index < rewards.size(); index++) {
             LedgerWalletMutation.applyCommitted(
-                    user,
-                    rewards.get(index).currencyType(),
-                    result.balances().get(index).balanceAfter());
+                    user, rewards.get(index).currencyType(), result.balances().get(index));
         }
-        for (EconomyOperation reward : rewards) {
+        for (int index = 0; index < rewards.size(); index++) {
+            // A replayed reward was paid when it first ran; announcing its amount again would be wrong.
+            if (!result.balances().get(index).applied()) continue;
+            EconomyOperation reward = rewards.get(index);
             if (reward.currencyType() == EconomyLedger.CREDITS)
                 user.getClient().sendResponse(new UserCreditsComposer(user));
             else if (reward.currencyType() == 0) user.getClient().sendResponse(new UserCurrencyComposer(user));

@@ -1003,24 +1003,6 @@ public final class WiredMoveCarryHelper {
         return targetZ;
     }
 
-    private static Integer resolveRemainingMoveDuration(RoomUnit roomUnit, UserItem stackItem, Room room) {
-        if (roomUnit == null || stackItem == null || room == null) {
-            return null;
-        }
-
-        long moveStatusTimestamp = roomUnit.getMoveStatusTimestamp();
-        if (moveStatusTimestamp <= 0L) {
-            return null;
-        }
-
-        int configuredDuration = getAnimationDuration(room, stackItem, WiredMovementsComposer.DEFAULT_DURATION);
-        int remainingStepDuration = (int) Math.max(
-                50L,
-                WiredMovementsComposer.DEFAULT_DURATION
-                        - Math.max(0L, System.currentTimeMillis() - moveStatusTimestamp));
-        return Math.min(configuredDuration, remainingStepDuration);
-    }
-
     private static boolean shouldSettleFollowersForNewStep(
             ConcurrentHashMap<Integer, UserFollowEntry> followers, long moveStatusTimestamp) {
         if (followers == null || followers.isEmpty() || moveStatusTimestamp <= 0L) {

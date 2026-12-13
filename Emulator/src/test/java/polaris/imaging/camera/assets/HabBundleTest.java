@@ -125,8 +125,9 @@ class HabBundleTest {
 
         HabBundle parsed = HabBundle.read(hab, 1024);
         assertEquals("raw", parsed.name());
-        assertEquals("{\"name\":\"raw\"}", new String(parsed.entries().get(0).bytes(), StandardCharsets.UTF_8));
-        assertFalse(parsed.entries().get(0).isImage());
+        assertEquals(
+                "{\"name\":\"raw\"}", new String(parsed.entries().getFirst().bytes(), StandardCharsets.UTF_8));
+        assertFalse(parsed.entries().getFirst().isImage());
     }
 
     @Test

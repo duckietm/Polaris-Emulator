@@ -185,7 +185,7 @@ final class WiredApiAuth {
 
     /** The limiter key: the room and a hash prefix of the first key sent (write header, read header, legacy). */
     private static String keyId(int roomId, List<Presented> keys) {
-        return roomId + ":" + HexFormat.of().formatHex(keys.get(0).hash(), 0, 16);
+        return roomId + ":" + HexFormat.of().formatHex(keys.getFirst().hash(), 0, 16);
     }
 
     private WiredApiException failed(WiredApiRequest request, WiredApiSettings settings) {

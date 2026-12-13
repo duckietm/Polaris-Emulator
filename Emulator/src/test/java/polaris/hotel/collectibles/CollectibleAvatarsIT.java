@@ -84,10 +84,10 @@ class CollectibleAvatarsIT {
 
         List<WardrobeOutfit> wardrobe = avatars.wardrobe(ALICE);
         assertEquals(1, wardrobe.size());
-        assertEquals(punk.assetId(), wardrobe.get(0).token().assetId());
-        assertEquals(PUNK, wardrobe.get(0).outfit().figure());
-        assertEquals("M", wardrobe.get(0).outfit().gender());
-        assertEquals("F", avatars.wardrobe(BOB).get(0).outfit().gender());
+        assertEquals(punk.assetId(), wardrobe.getFirst().token().assetId());
+        assertEquals(PUNK, wardrobe.getFirst().outfit().figure());
+        assertEquals("M", wardrobe.getFirst().outfit().gender());
+        assertEquals("F", avatars.wardrobe(BOB).getFirst().outfit().gender());
     }
 
     @Test

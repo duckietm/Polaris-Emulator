@@ -50,7 +50,7 @@ class RoomUserVariableRepositoryIT {
                     List.of(920101, 920102, 920103),
                     byValue.stream().map(row -> row.userId()).toList());
             assertNull(byValue.get(2).value());
-            assertEquals("absent_one", byValue.get(0).username());
+            assertEquals("absent_one", byValue.getFirst().username());
 
             List<RoomUserVariableRepository.SavedUser> excluded = repository.pageUsers(
                     ROOM, VARIABLE, RoomUserVariableStore.Order.ID, false, null, Set.of(920101, 920103), 0, 10);

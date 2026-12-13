@@ -109,7 +109,7 @@ class WiredEffectPlaceTemporaryFurniTest {
 
         List<WiredMatchFurniSetting> settings = new ArrayList<>(box.getMatchFurniSettings());
         assertEquals(2, settings.size());
-        WiredMatchFurniSetting first = settings.get(0);
+        WiredMatchFurniSetting first = settings.getFirst();
         assertEquals(11, first.item_id);
         assertEquals("1", first.state);
         assertEquals(3, first.x);

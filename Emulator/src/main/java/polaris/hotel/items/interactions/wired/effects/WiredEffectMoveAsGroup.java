@@ -105,8 +105,8 @@ public class WiredEffectMoveAsGroup extends InteractionWiredEffect implements Wi
         int[] target = this.targetTile(ctx);
         if (target == null) return;
 
-        int dx = target[0] + this.offsetX - group.get(0).getX();
-        int dy = target[1] + this.offsetY - group.get(0).getY();
+        int dx = target[0] + this.offsetX - group.getFirst().getX();
+        int dy = target[1] + this.offsetY - group.getFirst().getY();
         if (dx == 0 && dy == 0) return;
 
         // As a group: when any of them would leave the room, none of them moves.
@@ -135,12 +135,12 @@ public class WiredEffectMoveAsGroup extends InteractionWiredEffect implements Wi
             List<RoomUnit> users = WiredSourceUtil.resolveUsers(ctx, this.userSource);
             return users.isEmpty()
                     ? null
-                    : new int[] {users.get(0).getX(), users.get(0).getY()};
+                    : new int[] {users.getFirst().getX(), users.getFirst().getY()};
         }
         List<UserItem> targets = WiredSourceUtil.resolveItems(ctx, this.targetFurniSource, Collections.emptyList());
         return targets.isEmpty()
                 ? null
-                : new int[] {targets.get(0).getX(), targets.get(0).getY()};
+                : new int[] {targets.getFirst().getX(), targets.getFirst().getY()};
     }
 
     @Override

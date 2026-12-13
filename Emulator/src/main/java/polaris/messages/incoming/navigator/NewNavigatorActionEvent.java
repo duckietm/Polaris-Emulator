@@ -18,7 +18,8 @@ public class NewNavigatorActionEvent extends MessageHandler {
                     Emulator.getGameEnvironment().getRoomManager().getActiveRooms();
             if (!rooms.isEmpty()) {
                 Collections.shuffle(rooms);
-                this.client.sendResponse(new ForwardToRoomComposer(rooms.get(0).getId()));
+                this.client.sendResponse(
+                        new ForwardToRoomComposer(rooms.getFirst().getId()));
             }
         } else if (data.equalsIgnoreCase("predefined_noob_lobby")) {
             this.client.sendResponse(

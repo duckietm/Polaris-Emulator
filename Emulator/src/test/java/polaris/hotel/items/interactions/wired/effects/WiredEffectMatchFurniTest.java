@@ -107,7 +107,7 @@ class WiredEffectMatchFurniTest {
         // Every spot is dealt once before any is dealt again.
         assertEquals(3, new java.util.HashSet<>(dealt.subList(0, 3)).size());
         assertEquals(dealt.subList(0, 3), dealt.subList(3, 6));
-        assertEquals(dealt.get(0), dealt.get(6));
+        assertEquals(dealt.getFirst(), dealt.get(6));
     }
 
     @Test

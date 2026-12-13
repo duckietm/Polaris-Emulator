@@ -49,8 +49,8 @@ class RoomPersistenceBehaviorTest {
         assertEquals(1, dataSource.calls().size());
         assertEquals(
                 "SELECT inspect_mask, modify_mask, timezone FROM room_wired_settings " + "WHERE room_id = ? LIMIT 1",
-                dataSource.calls().get(0).sql());
-        assertEquals(Map.of(1, 41), dataSource.calls().get(0).parameters());
+                dataSource.calls().getFirst().sql());
+        assertEquals(Map.of(1, 41), dataSource.calls().getFirst().parameters());
     }
 
     @Test

@@ -23,8 +23,8 @@ class WiredHighscoreAddScoreTest {
 
             List<WiredHighscoreDataEntry> board = manager.getEntriesForItemId(101);
             assertEquals(2, board.size(), "the same team, listed in another order, is one row");
-            assertEquals(25, board.get(0).getScore());
-            assertEquals(1_001, board.get(0).getTimestamp());
+            assertEquals(25, board.getFirst().getScore());
+            assertEquals(1_001, board.getFirst().getTimestamp());
             assertEquals(4, board.get(1).getScore());
         } finally {
             manager.dispose();
@@ -47,7 +47,7 @@ class WiredHighscoreAddScoreTest {
                 thread.join(10_000);
             }
 
-            assertEquals(4_000, manager.getEntriesForItemId(202).get(0).getScore());
+            assertEquals(4_000, manager.getEntriesForItemId(202).getFirst().getScore());
         } finally {
             manager.dispose();
         }

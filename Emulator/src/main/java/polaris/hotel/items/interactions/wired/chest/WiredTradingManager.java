@@ -492,14 +492,14 @@ public class WiredTradingManager {
     private static boolean acceptable(Negotiation negotiation, UserItem item) {
         boolean credit = ChestAirWire.creditValue(item) > 0;
         if (negotiation.depositOnly()) {
-            InteractionWiredChest chest = negotiation.chests().get(0);
+            InteractionWiredChest chest = negotiation.chests().getFirst();
             if (chest.chestKind() == ChestStorage.KIND_CURRENCY) return credit && InteractionWiredChest.canStore(item);
         }
         return InteractionWiredChest.canStore(item);
     }
 
     private static boolean exceedsDepositRoom(Negotiation negotiation, int count, UserItem next) {
-        InteractionWiredChest chest = negotiation.chests().get(0);
+        InteractionWiredChest chest = negotiation.chests().getFirst();
         ChestStorage storage = chest.getContents();
         if (chest.chestKind() == ChestStorage.KIND_FURNI) {
             return storage.furniItemCount() + count > storage.getCapacity();
@@ -858,7 +858,7 @@ public class WiredTradingManager {
      * into a coin chest as coins. What a full chest refuses goes back to the player.
      */
     private boolean settleDeposit(User user, Negotiation negotiation) {
-        InteractionWiredChest chest = negotiation.chests().get(0);
+        InteractionWiredChest chest = negotiation.chests().getFirst();
         if (!this.isInRoom(chest)) {
             cancelWithReason(user, ChestTransactionFailures.CHEST_NOT_IN_ROOM);
             return false;

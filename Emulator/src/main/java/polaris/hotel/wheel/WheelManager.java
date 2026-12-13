@@ -325,7 +325,7 @@ public class WheelManager {
         WheelRecentWin win = new WheelRecentWin(
                 user.getUserInfo().getUsername(), user.getUserInfo().getLook(), prize.label);
 
-        this.recentWinsCache.add(0, win);
+        this.recentWinsCache.addFirst(win);
         while (this.recentWinsCache.size() > RECENT_KEEP) {
             this.recentWinsCache.remove(this.recentWinsCache.size() - 1);
         }

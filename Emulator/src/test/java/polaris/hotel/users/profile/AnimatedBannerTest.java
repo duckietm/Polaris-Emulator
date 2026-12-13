@@ -38,12 +38,12 @@ class AnimatedBannerTest {
 
         List<AnimatedBanner.Frame> frames = AnimatedBanner.decode(banner);
         assertEquals(2, frames.size());
-        assertEquals(AnimatedBanner.WIDTH, frames.get(0).image().getWidth());
-        assertEquals(AnimatedBanner.HEIGHT, frames.get(0).image().getHeight());
-        assertEquals(20, frames.get(0).delayCentiseconds());
+        assertEquals(AnimatedBanner.WIDTH, frames.getFirst().image().getWidth());
+        assertEquals(AnimatedBanner.HEIGHT, frames.getFirst().image().getHeight());
+        assertEquals(20, frames.getFirst().delayCentiseconds());
         assertEquals(30, frames.get(1).delayCentiseconds());
 
-        int first = frames.get(0).image().getRGB(320, 55);
+        int first = frames.getFirst().image().getRGB(320, 55);
         int second = frames.get(1).image().getRGB(320, 55);
         assertTrue(((first >> 16) & 0xFF) > 200, "the first frame is red");
         assertTrue((second & 0xFF) > 200, "the second frame is blue");

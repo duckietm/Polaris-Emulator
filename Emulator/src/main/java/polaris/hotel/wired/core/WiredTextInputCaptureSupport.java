@@ -280,7 +280,7 @@ public final class WiredTextInputCaptureSupport {
 
         // Each value but the last ends at the first following separator, inside an atomic group,
         // so a line full of separators cannot make the matcher try every split (that took seconds).
-        StringBuilder regex = new StringBuilder(Pattern.quote(literals.get(0)));
+        StringBuilder regex = new StringBuilder(Pattern.quote(literals.getFirst()));
         int last = placeholderNames.size() - 1;
         for (int index = 0; index < last; index++) {
             regex.append("(?>(.+?)")

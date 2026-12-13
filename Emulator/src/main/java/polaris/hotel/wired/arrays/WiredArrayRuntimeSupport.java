@@ -415,7 +415,7 @@ public final class WiredArrayRuntimeSupport {
         }
         List<RoomUnit> units = WiredSourceUtil.resolveUsers(ctx, normalizeSource(WiredArrayVariableType.USER, source));
         if (units.isEmpty()) return null;
-        int holder = UserVariableHolders.of(ctx.room(), units.get(0));
+        int holder = UserVariableHolders.of(ctx.room(), units.getFirst());
         return holder == 0
                 ? null
                 : (long) ctx.room().getUserVariableManager().getCurrentValue(holder, definitionItemId);
@@ -432,7 +432,7 @@ public final class WiredArrayRuntimeSupport {
                 ? null
                 : (long) ctx.room()
                         .getFurniVariableManager()
-                        .getCurrentValue(items.get(0).getId(), definitionItemId);
+                        .getCurrentValue(items.getFirst().getId(), definitionItemId);
     }
 
     private static void addOwner(Map<String, Owner> owners, Owner owner) {
@@ -447,7 +447,7 @@ public final class WiredArrayRuntimeSupport {
                 if (owner.type() == destinationOwner.type() && owner.id() == destinationOwner.id()) return owner;
             }
         }
-        return owners.get(0);
+        return owners.getFirst();
     }
 
     public static int tokenItemId(String token, int fallback) {

@@ -65,10 +65,10 @@ class WiredEffectInitTransactionContractCountTest {
 
     private void assertFailedWith21() {
         assertEquals(1, this.events.size());
-        assertEquals(WiredEvent.Type.TRANSACTION_FAIL, this.events.get(0).getType());
+        assertEquals(WiredEvent.Type.TRANSACTION_FAIL, this.events.getFirst().getType());
         assertEquals(
                 ChestTransactionFailures.MISCONFIG_TOO_MANY_OR_NO_CONTRACTS,
-                this.events.get(0).getTransactionFailureReason());
+                this.events.getFirst().getTransactionFailureReason());
 
         ArgumentCaptor<MessageComposer> sent = ArgumentCaptor.forClass(MessageComposer.class);
         verify(this.user.getClient()).sendResponse(sent.capture());
@@ -97,9 +97,10 @@ class WiredEffectInitTransactionContractCountTest {
         this.run(this.box("[7]"));
 
         assertEquals(1, this.events.size());
-        assertEquals(WiredEvent.Type.TRANSACTION_FAIL, this.events.get(0).getType());
+        assertEquals(WiredEvent.Type.TRANSACTION_FAIL, this.events.getFirst().getType());
         assertEquals(
-                ChestTransactionFailures.NO_OR_LOCKED_CHESTS, this.events.get(0).getTransactionFailureReason());
+                ChestTransactionFailures.NO_OR_LOCKED_CHESTS,
+                this.events.getFirst().getTransactionFailureReason());
 
         ArgumentCaptor<MessageComposer> sent = ArgumentCaptor.forClass(MessageComposer.class);
         verify(this.user.getClient()).sendResponse(sent.capture());

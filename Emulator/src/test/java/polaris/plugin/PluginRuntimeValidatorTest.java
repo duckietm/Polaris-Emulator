@@ -27,7 +27,7 @@ class PluginRuntimeValidatorTest {
                 "missing.jar", configuration, getClass().getClassLoader());
 
         assertTrue(report.hasErrors());
-        assertTrue(report.errors().get(0).message().contains("DoesNotExist"));
+        assertTrue(report.errors().getFirst().message().contains("DoesNotExist"));
     }
 
     @Test
@@ -38,7 +38,7 @@ class PluginRuntimeValidatorTest {
                 "wrong.jar", configuration, getClass().getClassLoader());
 
         assertTrue(report.hasErrors());
-        assertTrue(report.errors().get(0).message().contains("PolarisPlugin"));
+        assertTrue(report.errors().getFirst().message().contains("PolarisPlugin"));
     }
 
     @Test
@@ -49,7 +49,7 @@ class PluginRuntimeValidatorTest {
                 "ctor.jar", configuration, getClass().getClassLoader());
 
         assertTrue(report.hasErrors());
-        assertTrue(report.errors().get(0).message().contains("public no-argument constructor"));
+        assertTrue(report.errors().getFirst().message().contains("public no-argument constructor"));
     }
 
     @Test

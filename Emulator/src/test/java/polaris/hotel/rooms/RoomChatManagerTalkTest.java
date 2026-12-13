@@ -549,7 +549,7 @@ class RoomChatManagerTalkTest {
         this.constructions.add(mockConstruction(type, (composer, context) -> {
             String detail = context.arguments().isEmpty()
                     ? ""
-                    : describeComposerArgument(context.arguments().get(0));
+                    : describeComposerArgument(context.arguments().getFirst());
             ServerMessage message = message(name + "(" + detail + ")");
             when(composer.compose()).thenReturn(message);
         }));

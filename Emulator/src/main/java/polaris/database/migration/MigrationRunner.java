@@ -384,7 +384,7 @@ public final class MigrationRunner {
                 LOGGER.warn(
                         "[migrate] The schema already carries the tables and columns of migrations V{} through V{}; "
                                 + "they are recorded as applied and will not run again: {}",
-                        assessment.evidentlyApplied().get(0),
+                        assessment.evidentlyApplied().getFirst(),
                         baselineVersion,
                         assessment.evidentlyApplied());
             }

@@ -92,7 +92,7 @@ class RoomRightsBehaviorTest {
         }
 
         assertEquals(2, dataSource.calls().size());
-        assertEquals(41, dataSource.calls().get(0).parameters().get(1));
+        assertEquals(41, dataSource.calls().getFirst().parameters().get(1));
         assertEquals(41, dataSource.calls().get(1).parameters().get(1));
     }
 

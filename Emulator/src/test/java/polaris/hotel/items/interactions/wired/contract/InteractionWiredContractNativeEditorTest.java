@@ -106,9 +106,9 @@ class InteractionWiredContractNativeEditorTest {
         assertEquals(List.of(Node.furni(1, true, 4001, "9")), shown.get());
 
         assertTrue(contract.applyNative(shown, CATALOG));
-        Term chair = contract.getGiveRules().get(0).get(0);
+        Term chair = contract.getGiveRules().getFirst().getFirst();
         assertEquals(11, chair.baseItemId, "the twin the owner picked is kept");
-        assertEquals("9", contract.getGetRule().get(0).posterId());
+        assertEquals("9", contract.getGetRule().getFirst().posterId());
     }
 
     @Test
@@ -147,9 +147,9 @@ class InteractionWiredContractNativeEditorTest {
         assertEquals(13, reloaded.getRewardCategory());
         assertTrue(reloaded.isShowDialog());
         assertEquals("Well done", reloaded.getRewardText());
-        assertEquals(9, reloaded.getGetRule().get(0).amount);
+        assertEquals(9, reloaded.getGetRule().getFirst().amount);
         assertEquals(
-                InteractionWiredContract.CURRENCY_CREDITS, reloaded.getGetRule().get(0).currencyType);
+                InteractionWiredContract.CURRENCY_CREDITS, reloaded.getGetRule().getFirst().currencyType);
     }
 
     @Test
@@ -219,7 +219,7 @@ class InteractionWiredContractNativeEditorTest {
         assertTrue(contract.applyNative(
                 nativePayment(WiredNativeContract.PAYMENT_MODE_SPECIFIC, List.of(List.of(Node.coins(8)))), CATALOG));
         assertEquals(List.of(42), contract.getChestIds());
-        assertEquals(8, contract.getGiveRules().get(0).get(0).amount);
+        assertEquals(8, contract.getGiveRules().getFirst().getFirst().amount);
     }
 
     @Test
@@ -241,9 +241,9 @@ class InteractionWiredContractNativeEditorTest {
         assertEquals(List.of(List.of(Node.coins(11), Node.furni(4, false, 1389, ""))), shown.give());
         assertTrue(contract.opensNativeEditor(CATALOG));
         assertTrue(contract.applyNative(shown, CATALOG));
-        assertEquals(2, contract.getGiveRules().get(0).size(), "the save keeps the merged rule");
-        assertEquals(11, contract.getGiveRules().get(0).get(0).amount);
-        assertEquals(4, contract.getGiveRules().get(0).get(1).amount);
+        assertEquals(2, contract.getGiveRules().getFirst().size(), "the save keeps the merged rule");
+        assertEquals(11, contract.getGiveRules().getFirst().getFirst().amount);
+        assertEquals(4, contract.getGiveRules().getFirst().get(1).amount);
     }
 
     @Test
@@ -296,7 +296,7 @@ class InteractionWiredContractNativeEditorTest {
                 Term.furni(0, true, 20, "a", 2)));
 
         assertEquals(4, merged.size());
-        assertEquals(5, merged.get(0).amount);
+        assertEquals(5, merged.getFirst().amount);
         assertEquals(4, merged.get(1).amount);
         assertEquals(3, merged.get(2).amount);
         assertEquals("b", merged.get(3).posterId());

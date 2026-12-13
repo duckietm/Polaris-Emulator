@@ -219,10 +219,10 @@ public class WiredEffectMoveFurniTowards extends InteractionWiredEffect {
                     } else {
                         RoomUserRotation oppositeLast = lastDirection.getOpposite();
 
-                        if (availableDirections.get(0) == oppositeLast) {
+                        if (availableDirections.getFirst() == oppositeLast) {
                             moveDirection = availableDirections.get(1);
                         } else {
-                            moveDirection = availableDirections.get(0);
+                            moveDirection = availableDirections.getFirst();
                         }
                     }
                 } else {

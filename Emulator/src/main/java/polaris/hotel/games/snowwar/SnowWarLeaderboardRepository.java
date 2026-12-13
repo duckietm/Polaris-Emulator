@@ -135,7 +135,7 @@ public final class SnowWarLeaderboardRepository {
         if (!friendsOnly && entries.stream().noneMatch(entry -> entry.userId() == viewerUserId)) {
             List<Entry> own = this.loadEntries(viewerUserId, weekly, false, selectedWeek, 1, 1, viewerUserId);
             if (!own.isEmpty()) {
-                entries.add(own.get(0));
+                entries.add(own.getFirst());
             }
         }
 

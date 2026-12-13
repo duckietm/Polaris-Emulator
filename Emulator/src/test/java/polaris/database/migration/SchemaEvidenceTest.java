@@ -78,10 +78,10 @@ class SchemaEvidenceTest {
                 SchemaEvidence.parse("3", "third", "CREATE TABLE old_name (id INT);"),
                 SchemaEvidence.parse("4", "fourth", "RENAME TABLE old_name TO new_name;")));
 
-        assertEquals(Set.of("keep"), stable.get(0).tables());
+        assertEquals(Set.of("keep"), stable.getFirst().tables());
         assertEquals(
                 Set.of(new SchemaEvidence.Column("keep", "stays")),
-                stable.get(0).columns());
+                stable.getFirst().columns());
         assertFalse(stable.get(2).hasEvidence(), "a table renamed later cannot prove the migration that created it");
     }
 
@@ -142,7 +142,7 @@ class SchemaEvidenceTest {
                 withEvidence >= 40,
                 "expected most schema migrations to leave checkable objects, found " + withEvidence);
 
-        SchemaEvidence.Migration baseline = stable.get(0);
+        SchemaEvidence.Migration baseline = stable.getFirst();
         assertEquals(MigrationRunner.BASELINE_VERSION, baseline.version());
         assertTrue(baseline.tables().contains("users"));
         assertTrue(baseline.tables().contains("catalog_pages"));

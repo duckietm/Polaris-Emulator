@@ -751,7 +751,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (this.sameHolder && snapshot.targetType == destinationTarget) return null;
         if (destinationIndex >= 0 && destinationIndex < snapshot.values.size())
             return new ArrayList<>(snapshot.values.values()).get(destinationIndex);
-        return new ArrayList<>(snapshot.values.values()).get(0);
+        return new ArrayList<>(snapshot.values.values()).getFirst();
     }
 
     /** The user source the reference is read on: the targets' own with "same holder". */

@@ -58,9 +58,9 @@ class NftMarketplaceSaleTransactionTest {
         }
 
         assertEquals(2, operations.size());
-        assertEquals(7, operations.get(0).userId());
-        assertEquals(-100, operations.get(0).delta());
-        assertEquals(1001, operations.get(0).currencyType());
+        assertEquals(7, operations.getFirst().userId());
+        assertEquals(-100, operations.getFirst().delta());
+        assertEquals(1001, operations.getFirst().currencyType());
         assertEquals(8, operations.get(1).userId());
         assertEquals(95, operations.get(1).delta());
         verify(this.connection).commit();

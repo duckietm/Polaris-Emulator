@@ -122,7 +122,7 @@ class RoomConfigurationFurniTest {
         RoomConfigurationFurniSupport.onControllerRemoved(room, hider);
 
         assertEquals(List.of(Outgoing.AreaHideComposer), room.messageHeaders());
-        ByteBuf buffer = room.messages.get(0).get();
+        ByteBuf buffer = room.messages.getFirst().get();
         buffer.readerIndex(6);
         assertEquals(1004, buffer.readInt());
         assertFalse(buffer.readBoolean(), "the area goes off");

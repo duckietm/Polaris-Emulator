@@ -16,7 +16,7 @@ class PermissionExplanationTest {
     }
 
     private static String result(List<String> lines) {
-        return lines.get(lines.size() - 1);
+        return lines.getLast();
     }
 
     @Test

@@ -156,13 +156,13 @@ class CraftingEventsBehaviourTest {
         this.constructions.add(mockConstruction(
                 QueryDeleteUserItem.class,
                 (query, context) -> this.labels.put(
-                        query, "DeleteItem(" + context.arguments().get(0) + ")")));
+                        query, "DeleteItem(" + context.arguments().getFirst() + ")")));
         this.constructions.add(mockConstruction(
                 QueryDeleteUserItems.class,
                 (query, context) -> this.labels.put(
                         query,
                         "DeleteItems("
-                                + ((Collection<?>) context.arguments().get(0))
+                                + ((Collection<?>) context.arguments().getFirst())
                                         .stream().map(this::label).sorted().collect(Collectors.joining(", "))
                                 + ")")));
         this.composer(AlertLimitedSoldOutComposer.class, "AlertLimitedSoldOut");

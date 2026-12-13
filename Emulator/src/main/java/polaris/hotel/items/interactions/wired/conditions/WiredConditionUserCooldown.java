@@ -92,8 +92,8 @@ public class WiredConditionUserCooldown extends InteractionWiredCondition {
         Room room = ctx == null ? null : ctx.room();
         if (room == null) return null;
         List<RoomUnit> units = WiredSourceUtil.resolveUsers(ctx, WiredSourceUtil.SOURCE_TRIGGER);
-        if (units.isEmpty() || units.get(0) == null) return null;
-        User user = room.getUser(units.get(0));
+        if (units.isEmpty() || units.getFirst() == null) return null;
+        User user = room.getUser(units.getFirst());
         return (user == null || user.getUserInfo() == null)
                 ? null
                 : user.getUserInfo().getId();

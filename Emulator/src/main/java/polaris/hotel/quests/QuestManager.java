@@ -351,9 +351,7 @@ public class QuestManager {
                 entries.add(this.toWire(current, state));
             } else if (current == null && !chain.isEmpty() && isSeasonalCampaign(chain)) {
                 entries.add(completedCampaignWire(
-                        campaign.getKey(),
-                        chain.size(),
-                        chain.get(chain.size() - 1).getSortOrder()));
+                        campaign.getKey(), chain.size(), chain.getLast().getSortOrder()));
             }
         }
         return entries;

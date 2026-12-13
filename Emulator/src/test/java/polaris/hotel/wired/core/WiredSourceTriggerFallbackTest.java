@@ -39,7 +39,7 @@ class WiredSourceTriggerFallbackTest {
                 WiredSourceUtil.resolveItemsRaw(contextWith(walkedOn, wiredBox), WiredSourceUtil.SOURCE_TRIGGER, null);
 
         assertEquals(1, resolved.size());
-        assertSame(walkedOn, resolved.get(0), "the walked-on furni, not the wired box");
+        assertSame(walkedOn, resolved.getFirst(), "the walked-on furni, not the wired box");
     }
 
     @Test
@@ -51,7 +51,7 @@ class WiredSourceTriggerFallbackTest {
                 WiredSourceUtil.resolveItemsRaw(contextWith(null, wiredBox), WiredSourceUtil.SOURCE_TRIGGER, null);
 
         assertEquals(1, resolved.size());
-        assertSame(wiredBox, resolved.get(0));
+        assertSame(wiredBox, resolved.getFirst());
     }
 
     @Test
@@ -84,6 +84,6 @@ class WiredSourceTriggerFallbackTest {
                 contextWith(null, wiredBox), WiredSourceUtil.SOURCE_SELECTED, List.of(picked));
 
         assertEquals(1, resolved.size());
-        assertSame(picked, resolved.get(0));
+        assertSame(picked, resolved.getFirst());
     }
 }

@@ -206,7 +206,7 @@ public final class WiredLeaderboardService implements WiredTickable {
             }
             String defaultVariableId = choices.isEmpty()
                     ? WiredLeaderboardCodec.NULL_VARIABLE_ID
-                    : choices.get(0).variableId();
+                    : choices.getFirst().variableId();
             int revision = this.revisionOf(overlayId, box.getId(), semanticKey(config, choices));
             next.add(new Panel(
                     config,

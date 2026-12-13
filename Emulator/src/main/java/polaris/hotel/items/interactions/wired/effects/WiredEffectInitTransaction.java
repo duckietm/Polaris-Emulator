@@ -229,7 +229,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
                             actor,
                             rules,
                             runs,
-                            contracts.get(0).contractType(),
+                            contracts.getFirst().contractType(),
                             tradeText(contracts),
                             layoutType(contracts),
                             timeout,
@@ -271,7 +271,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         }
         this.dispatch(this.event(ctx, room, WiredEvent.Type.TRANSACTION_COMPLETE)
                 .transactionTotals(WiredTransactionVariables.totals(
-                        rewardRuns(runs), 0, 0, paid.isEmpty() ? List.of() : paid.get(0)))
+                        rewardRuns(runs), 0, 0, paid.isEmpty() ? List.of() : paid.getFirst()))
                 .build());
     }
 
@@ -282,7 +282,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
     /** Everything the reward takes out of the chests is one "contract reward" line in the transaction log. */
     private int loggedAsReward(
             List<? extends InteractionWiredContract> contracts, int times, java.util.function.IntSupplier payout) {
-        int contractId = contracts.isEmpty() ? 0 : contracts.get(0).getId();
+        int contractId = contracts.isEmpty() ? 0 : contracts.getFirst().getId();
         try (ChestTransactionLog.Scope _ = ChestTransactionLog.begin(
                 ChestTransactionLog.METHOD_CONTRACT_REWARD, ChestTransactionLog.contractInfo(contractId, times))) {
             return payout.getAsInt();

@@ -151,7 +151,7 @@ class RoomUnitCycleTest {
         this.emulator.when(Emulator::getThreading).thenReturn(threading);
 
         this.composers = mockConstruction(RoomUserStatusComposer.class, (composer, context) -> {
-            Object unit = context.arguments().get(0);
+            Object unit = context.arguments().getFirst();
             this.record("compose RoomUserStatusComposer(" + this.unitName(unit) + ")");
         });
     }

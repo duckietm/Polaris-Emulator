@@ -42,7 +42,7 @@ class RoomSaveBehaviorTest {
             room.save();
 
             assertEquals(2, dataSource.calls().size());
-            assertEquals("update", dataSource.calls().get(0).operation());
+            assertEquals("update", dataSource.calls().getFirst().operation());
             assertEquals("update", dataSource.calls().get(1).operation());
         }
     }

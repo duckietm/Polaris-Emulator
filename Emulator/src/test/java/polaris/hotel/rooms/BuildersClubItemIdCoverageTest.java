@@ -513,7 +513,7 @@ class BuildersClubItemIdCoverageTest {
     private static boolean isBareFurniId(String name, Node use) {
         if (!name.equals("id")) return false;
         List<String> types = enclosingTypes(use);
-        return !types.isEmpty() && FURNI_CLASS.matcher(types.get(0)).matches();
+        return !types.isEmpty() && FURNI_CLASS.matcher(types.getFirst()).matches();
     }
 
     private record Source(String path, CompilationUnit unit) {}

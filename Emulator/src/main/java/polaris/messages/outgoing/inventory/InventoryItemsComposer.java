@@ -106,7 +106,7 @@ public class InventoryItemsComposer extends MessageComposer {
             if (userItem.getBaseItem().getName().equals("song_disk")) {
                 List<String> extraDataAsList =
                         Arrays.asList(userItem.getExtradata().split("\n"));
-                this.response.appendInt(Integer.valueOf(extraDataAsList.get(extraDataAsList.size() - 1)));
+                this.response.appendInt(Integer.valueOf(extraDataAsList.getLast()));
                 return;
             }
             this.response.appendInt(

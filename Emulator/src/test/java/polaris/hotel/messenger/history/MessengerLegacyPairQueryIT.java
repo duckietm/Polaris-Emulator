@@ -165,7 +165,7 @@ class MessengerLegacyPairQueryIT {
 
         int limit = JdbcMessengerHistoryRepository.LEGACY_ADOPT_LIMIT;
         assertEquals(limit + 1, adopted.size(), "the newest lines up to the limit, then the new message");
-        assertEquals("pair " + (PAIR_LINES - limit), adopted.get(0), "oldest adopted line first");
+        assertEquals("pair " + (PAIR_LINES - limit), adopted.getFirst(), "oldest adopted line first");
         assertEquals("pair " + (PAIR_LINES - 1), adopted.get(limit - 1), "newest adopted line last");
         assertEquals("hello", adopted.get(limit));
         assertTrue(adopted.stream().noneMatch(line -> line.startsWith("carol")), "no line of another pair");

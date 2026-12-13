@@ -61,6 +61,6 @@ class WiredHighscoreTeamRowsTest {
                 WiredHighscoreManager.rows(entries, WiredHighscoreScoreType.CLASSIC, id -> "u" + id);
 
         assertEquals(List.of(6, 4), values(rows));
-        assertEquals(List.of("u1"), rows.get(0).getUsers());
+        assertEquals(List.of("u1"), rows.getFirst().getUsers());
     }
 }

@@ -371,7 +371,7 @@ public class WiredHighscoreManager {
 
         if (scoreType == WiredHighscoreScoreType.MOSTWIN) {
             return teams.stream()
-                    .map(team -> row(team.get(0), team.size(), username))
+                    .map(team -> row(team.getFirst(), team.size(), username))
                     .sorted(WiredHighscoreRow::compareTo)
                     .collect(Collectors.toList());
         }

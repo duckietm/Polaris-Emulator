@@ -125,7 +125,7 @@ class OpenRecycleBoxEventBehaviourTest {
                 RoomChatMessage.class,
                 (message, context) -> this.labels.put(
                         message,
-                        "RoomChatMessage(" + this.label(context.arguments().get(0)) + ")")));
+                        "RoomChatMessage(" + this.label(context.arguments().getFirst()) + ")")));
         this.composer(AddUserItemComposer.class, "AddUserItem");
         this.composer(InventoryRefreshComposer.class, "InventoryRefresh");
         this.composer(PresentItemOpenedComposer.class, "PresentItemOpened");

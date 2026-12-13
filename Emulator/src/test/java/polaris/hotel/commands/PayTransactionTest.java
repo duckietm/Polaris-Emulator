@@ -94,7 +94,7 @@ class PayTransactionTest {
         assertEquals(45, result.receiverBalance());
         assertEquals(Map.of(SENDER, 60, RECEIVER, 45), ledger.committed);
 
-        EconomyOperation debit = ledger.applied.get(0);
+        EconomyOperation debit = ledger.applied.getFirst();
         EconomyOperation credit = ledger.applied.get(1);
         assertEquals(-40, debit.delta());
         assertEquals(SENDER, debit.userId());

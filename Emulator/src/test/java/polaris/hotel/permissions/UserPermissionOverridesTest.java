@@ -129,6 +129,6 @@ class UserPermissionOverridesTest {
                 row("cmd_kiss", PermissionSetting.DISALLOWED, 0));
 
         assertTrue(lines.get(1).startsWith("User override: 0 (denied), permanent, set by Admin"), lines.get(1));
-        assertEquals("Result: DENIED (user override)", lines.get(lines.size() - 1));
+        assertEquals("Result: DENIED (user override)", lines.getLast());
     }
 }

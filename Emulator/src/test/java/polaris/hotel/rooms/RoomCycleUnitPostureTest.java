@@ -101,7 +101,7 @@ class RoomCycleUnitPostureTest {
         this.emulator.when(Emulator::getPluginManager).thenReturn(plugins);
 
         this.composers = mockConstruction(RoomUserStatusComposer.class, (composer, context) -> {
-            String unit = this.unitName(context.arguments().get(0));
+            String unit = this.unitName(context.arguments().getFirst());
             when(composer.compose())
                     .thenReturn(mock(
                             polaris.messages.ServerMessage.class, withSettings().name("Status(" + unit + ")")));

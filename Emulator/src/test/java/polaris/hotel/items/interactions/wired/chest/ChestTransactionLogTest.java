@@ -47,8 +47,8 @@ class ChestTransactionLogTest {
 
         List<ChestTransactionLog.DetailItem> items = ChestTransactionLog.decodeDetails(encoded);
         assertEquals(2, items.size());
-        assertEquals(-4001, items.get(0).spriteId(), "a wall item reads back negated");
-        assertEquals(2, items.get(0).quantity());
+        assertEquals(-4001, items.getFirst().spriteId(), "a wall item reads back negated");
+        assertEquals(2, items.getFirst().quantity());
         assertEquals(4001, items.get(1).spriteId());
     }
 
@@ -63,8 +63,8 @@ class ChestTransactionLogTest {
         List<ChestTransactionLog.DetailItem> items = ChestTransactionLog.decodeDetails("9500:2,88:1");
 
         assertEquals(2, items.size());
-        assertEquals(9500, items.get(0).spriteId());
-        assertEquals(2, items.get(0).quantity());
+        assertEquals(9500, items.getFirst().spriteId());
+        assertEquals(2, items.getFirst().quantity());
         assertEquals(88, items.get(1).spriteId());
         assertEquals(1, items.get(1).quantity());
     }
@@ -74,7 +74,7 @@ class ChestTransactionLogTest {
         List<ChestTransactionLog.DetailItem> items = ChestTransactionLog.decodeDetails("9500:2,broken,:5,7:,0:3,88:1");
 
         assertEquals(2, items.size());
-        assertEquals(9500, items.get(0).spriteId());
+        assertEquals(9500, items.getFirst().spriteId());
         assertEquals(88, items.get(1).spriteId());
     }
 

@@ -100,7 +100,7 @@ class WiredMoveCarrySeatedTest {
         List<WiredMoveCarryHelper.LiftedUnit> lifted = WiredMoveCarryHelper.liftedUnits(fixture.room, fixture.seat);
 
         assertEquals(List.of(leaving), lifted(fixture));
-        assertFalse(lifted.get(0).stepping());
+        assertFalse(lifted.getFirst().stepping());
     }
 
     @Test
@@ -113,7 +113,7 @@ class WiredMoveCarrySeatedTest {
         List<WiredMoveCarryHelper.LiftedUnit> lifted = WiredMoveCarryHelper.liftedUnits(fixture.room, fixture.seat);
 
         assertEquals(1, lifted.size());
-        assertTrue(lifted.get(0).stepping());
+        assertTrue(lifted.getFirst().stepping());
     }
 
     @Test
@@ -126,10 +126,10 @@ class WiredMoveCarrySeatedTest {
         List<WiredMoveCarryHelper.LiftedUnit> lifted = WiredMoveCarryHelper.liftedUnits(fixture.room, fixture.seat);
 
         assertEquals(List.of(rider, horse), lifted(fixture));
-        assertTrue(lifted.get(0).riding());
+        assertTrue(lifted.getFirst().riding());
         // The horse ends on its rider's tile.
         assertEquals(rider, lifted.get(1).anchor());
-        assertEquals(rider, lifted.get(0).anchor());
+        assertEquals(rider, lifted.getFirst().anchor());
     }
 
     @Test

@@ -173,7 +173,7 @@ public class WiredEffectSendSignal extends InteractionWiredEffect
         } else if (signalPerFurni) {
             furniToSend = forwardedFurni;
         } else {
-            furniToSend = Collections.singletonList(forwardedFurni.get(0));
+            furniToSend = Collections.singletonList(forwardedFurni.getFirst());
         }
 
         // A hop adds no call depth (AIR has no signal depth limit; the loop limit stops loops).
@@ -402,7 +402,7 @@ public class WiredEffectSendSignal extends InteractionWiredEffect
         // "Use the triggering furni" is a deliberate choice; picking antennas alongside it used to
         // silently turn it into the first picked antenna.
         if (!newItems.isEmpty() && requestedAntennaSource != ANTENNA_TRIGGER) {
-            this.antennaSource = newItems.get(0).getId();
+            this.antennaSource = newItems.getFirst().getId();
         }
 
         List<UserItem> newForwardItems = new ArrayList<>();

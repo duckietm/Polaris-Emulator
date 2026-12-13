@@ -112,7 +112,7 @@ public class BanCommand extends Command {
             return true;
         }
 
-        ModToolBan ban = bans.get(0);
+        ModToolBan ban = bans.getFirst();
         gameClient
                 .getUser()
                 .whisper(

@@ -145,8 +145,8 @@ class RoomUserVariableStoreTest {
         assertEquals(2, this.store.count(REFERENCE), "this room's own rows of its variable are not the shared ones");
         List<Holder> page = this.store.page(REFERENCE, Order.VALUE, true, 0, 10);
         assertEquals(List.of(8, 7), page.stream().map(Holder::userId).toList());
-        assertEquals("erin", page.get(0).name());
-        assertEquals(9, page.get(0).value());
+        assertEquals("erin", page.getFirst().name());
+        assertEquals(9, page.getFirst().value());
     }
 
     @Test

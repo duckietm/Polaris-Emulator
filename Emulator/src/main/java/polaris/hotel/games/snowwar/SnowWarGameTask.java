@@ -268,7 +268,7 @@ public class SnowWarGameTask implements Runnable {
 
         SnowWarGameEvent pending;
         while ((pending = this.pendingEvents.poll()) != null) {
-            this.turnEventsList.get(0).add(pending);
+            this.turnEventsList.getFirst().add(pending);
         }
 
         List<SnowWarGamePlayer> activePlayers = this.game.getActivePlayers();

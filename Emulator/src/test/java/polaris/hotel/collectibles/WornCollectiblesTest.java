@@ -48,7 +48,7 @@ class WornCollectiblesTest {
                 id -> null);
 
         assertEquals(2, worn.size());
-        assertEquals(new Worn(LOOK, 2, 50, true), worn.get(0));
+        assertEquals(new Worn(LOOK, 2, 50, true), worn.getFirst());
         assertEquals(new Worn(HAT, 4, 100, false), worn.get(1));
     }
 

@@ -48,9 +48,9 @@ class InteractionWiredContractRulesTest {
         TestContract contract = loadedFrom(legacy);
 
         assertEquals(1, contract.getGiveRules().size());
-        assertEquals(2, contract.getGiveRules().get(0).size());
+        assertEquals(2, contract.getGiveRules().getFirst().size());
         assertEquals(1, contract.getGetRule().size());
-        assertEquals(9, contract.getGetRule().get(0).amount);
+        assertEquals(9, contract.getGetRule().getFirst().amount);
         assertEquals(List.of(42), contract.getChestIds());
     }
 
@@ -58,8 +58,8 @@ class InteractionWiredContractRulesTest {
     void aLegacyTermWithoutAKindReadsAsCurrency() {
         TestContract contract = loadedFrom("{\"terms\":[{\"direction\":0,\"currencyType\":-1,\"amount\":5}]}");
 
-        assertTrue(contract.getGiveRules().get(0).get(0).isCurrency());
-        assertFalse(contract.getGiveRules().get(0).get(0).isFurni());
+        assertTrue(contract.getGiveRules().getFirst().getFirst().isCurrency());
+        assertFalse(contract.getGiveRules().getFirst().getFirst().isFurni());
     }
 
     @Test
@@ -73,10 +73,10 @@ class InteractionWiredContractRulesTest {
         TestContract reloaded = loadedFrom(original.getWiredData());
 
         assertEquals(2, reloaded.getGiveRules().size());
-        assertEquals(2, reloaded.getGiveRules().get(0).size());
-        assertEquals(4242, reloaded.getGiveRules().get(1).get(0).baseItemId);
-        assertTrue(reloaded.getGiveRules().get(1).get(0).isFurni());
-        assertEquals(9, reloaded.getGetRule().get(0).amount);
+        assertEquals(2, reloaded.getGiveRules().getFirst().size());
+        assertEquals(4242, reloaded.getGiveRules().get(1).getFirst().baseItemId);
+        assertTrue(reloaded.getGiveRules().get(1).getFirst().isFurni());
+        assertEquals(9, reloaded.getGetRule().getFirst().amount);
     }
 
     @Test
@@ -116,8 +116,8 @@ class InteractionWiredContractRulesTest {
         TestContract contract = loadedFrom("{\"giveRules\":[[{\"direction\":0,\"currencyType\":-1,\"amount\":0},"
                 + "{\"direction\":0,\"currencyType\":-1,\"amount\":4}]]}");
 
-        assertEquals(1, contract.getGiveRules().get(0).size());
-        assertEquals(4, contract.getGiveRules().get(0).get(0).amount);
+        assertEquals(1, contract.getGiveRules().getFirst().size());
+        assertEquals(4, contract.getGiveRules().getFirst().getFirst().amount);
     }
 
     @Test
@@ -157,13 +157,13 @@ class InteractionWiredContractRulesTest {
         contract.readRules(fromDialog);
 
         assertEquals(2, contract.getGiveRules().size());
-        assertEquals(2, contract.getGiveRules().get(0).size());
-        assertEquals(1389, contract.getGiveRules().get(0).get(0).baseItemId);
-        assertEquals(2, contract.getGiveRules().get(0).get(0).amount);
-        assertEquals(5, contract.getGiveRules().get(0).get(1).amount);
-        assertEquals(4242, contract.getGiveRules().get(1).get(0).baseItemId);
+        assertEquals(2, contract.getGiveRules().getFirst().size());
+        assertEquals(1389, contract.getGiveRules().getFirst().getFirst().baseItemId);
+        assertEquals(2, contract.getGiveRules().getFirst().getFirst().amount);
+        assertEquals(5, contract.getGiveRules().getFirst().get(1).amount);
+        assertEquals(4242, contract.getGiveRules().get(1).getFirst().baseItemId);
         assertEquals(1, contract.getGetRule().size());
-        assertEquals(9, contract.getGetRule().get(0).amount);
+        assertEquals(9, contract.getGetRule().getFirst().amount);
     }
 
     @Test
@@ -238,8 +238,8 @@ class InteractionWiredContractRulesTest {
         TestContract contract = new TestContract();
         contract.saveData(new WiredSettings(fromDialog, "0=abc,2=xyz", new int[0], 0), null);
 
-        assertEquals("abc", contract.getGiveRules().get(0).get(0).posterId());
-        assertEquals("xyz", contract.getGiveRules().get(1).get(0).posterId());
+        assertEquals("abc", contract.getGiveRules().getFirst().getFirst().posterId());
+        assertEquals("xyz", contract.getGiveRules().get(1).getFirst().posterId());
         assertEquals("0=abc,2=xyz", contract.posterIdParam());
     }
 

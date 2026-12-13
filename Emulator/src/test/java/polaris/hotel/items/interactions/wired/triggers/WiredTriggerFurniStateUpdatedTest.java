@@ -100,8 +100,8 @@ class WiredTriggerFurniStateUpdatedTest {
         List<WiredMatchFurniSetting> settings = new ArrayList<>(box.getMatchFurniSettings());
 
         assertEquals(1, settings.size());
-        assertEquals(500, settings.get(0).item_id);
-        assertEquals("0", settings.get(0).state);
+        assertEquals(500, settings.getFirst().item_id);
+        assertEquals("0", settings.getFirst().state);
         assertTrue(box.shouldMatchState());
         assertFalse(box.shouldMatchPosition() || box.shouldMatchRotation() || box.shouldMatchAltitude());
     }

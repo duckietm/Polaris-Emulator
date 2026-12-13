@@ -26,7 +26,7 @@ class WiredGravityPlannerTest {
         assertEquals(
                 List.of(1, 2),
                 plan.falls().stream().map(fall -> fall.item().id()).toList());
-        assertEquals(0.0, plan.falls().get(0).targetZ());
+        assertEquals(0.0, plan.falls().getFirst().targetZ());
         assertEquals(2.0, plan.falls().get(1).targetZ());
     }
 
@@ -41,7 +41,7 @@ class WiredGravityPlannerTest {
         assertEquals(
                 List.of(10),
                 firstLayer.falls().stream().map(fall -> fall.item().id()).toList());
-        assertEquals(0.0, firstLayer.falls().get(0).targetZ());
+        assertEquals(0.0, firstLayer.falls().getFirst().targetZ());
     }
 
     @Test
@@ -90,7 +90,7 @@ class WiredGravityPlannerTest {
         assertTrue(plan.bounded());
         assertEquals(1100, plan.candidateCount());
         assertEquals(1000, plan.falls().size());
-        assertEquals(1, plan.falls().get(0).item().id());
+        assertEquals(1, plan.falls().getFirst().item().id());
         assertEquals(1000, plan.falls().get(999).item().id());
     }
 

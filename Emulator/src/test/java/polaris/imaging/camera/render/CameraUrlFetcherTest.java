@@ -115,7 +115,7 @@ class CameraUrlFetcherTest {
             serving.get(5, TimeUnit.SECONDS);
             assertArrayEquals(png, body);
             assertEquals(1, resolver.calls.get(), "the name is resolved exactly once");
-            String head = requestHeads.get(0);
+            String head = requestHeads.getFirst();
             assertTrue(head.startsWith("GET /badges/a.png?x=1 HTTP/1.1\r\n"), head);
             assertTrue(head.contains("\r\nHost: img.test:" + server.getLocalPort() + "\r\n"), head);
         }

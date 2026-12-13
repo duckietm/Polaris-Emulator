@@ -58,9 +58,9 @@ class WiredVariableFxViewerTest {
         WiredVariableFxViewer.Batch batch = viewer.diff(wanted(status(HP, 49)));
 
         assertEquals(1, batch.updates().size());
-        assertEquals(49, batch.updates().get(0).value());
+        assertEquals(49, batch.updates().getFirst().value());
         // The client animates a change; only a status it never had is drawn straight away.
-        assertFalse(batch.updates().get(0).initialize());
+        assertFalse(batch.updates().getFirst().initialize());
         assertEquals(List.of(XP), batch.removed());
         assertEquals(1, viewer.sentCount());
     }
@@ -74,7 +74,7 @@ class WiredVariableFxViewerTest {
         WiredVariableFxViewer.Batch batch = viewer.diff(wanted(status(HP, 50)));
 
         assertEquals(1, batch.updates().size());
-        assertTrue(batch.updates().get(0).initialize());
+        assertTrue(batch.updates().getFirst().initialize());
         assertFalse(batch.initializeAll());
     }
 
@@ -101,7 +101,7 @@ class WiredVariableFxViewerTest {
         WiredVariableFxViewer.Batch batch = viewer.diff(wanted(status(HP, 50), status(XP, 3)));
 
         assertEquals(1, batch.updates().size());
-        assertFalse(batch.updates().get(0).initialize());
+        assertFalse(batch.updates().getFirst().initialize());
         assertFalse(batch.initializeAll());
     }
 
@@ -117,6 +117,6 @@ class WiredVariableFxViewerTest {
         assertEquals(
                 List.of(HP),
                 batch.updates().stream().map(WiredVariableFxStatus::key).toList());
-        assertTrue(batch.updates().get(0).initialize());
+        assertTrue(batch.updates().getFirst().initialize());
     }
 }

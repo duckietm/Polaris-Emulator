@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
 import polaris.hotel.items.FurnidataEntry;
 import polaris.hotel.items.FurnidataEntryBuilder;
 import polaris.hotel.items.FurnidataLock;
@@ -192,14 +193,15 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
         boolean created = false;
         boolean structureWritten = false;
 
+        ConfigurationManager config = Emulator.getConfig();
         FurnidataLock.LOCK.lock();
         try {
-            FurnidataWriter writer = FurniEditorWriters.forProvider(provider, Emulator.getConfig());
+            FurnidataWriter writer = FurniEditorWriters.forProvider(provider, config);
             written = request.textEdit() && writer.write(classname, request.name(), request.description());
             if (request.textEdit() && !written) {
                 // Upsert: no furnidata entry for this classname yet → create a
                 // complete one seeded from items_base (id = sprite id).
-                Boolean createdNow = this.createEntry(writer, classname, request, safeName, safeDesc);
+                Boolean createdNow = this.createEntry(writer, config, classname, request, safeName, safeDesc);
                 if (createdNow == null) return null;
                 created = createdNow;
             }
@@ -213,7 +215,7 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
                 }
             }
 
-            broadcastReload(provider.reindexFromSource(), structureWritten);
+            broadcastReload(config, provider.reindexFromSource(), structureWritten);
         } catch (FurnidataWriter.MassRemovalException e) {
             LOGGER.error(
                     "FurniEditorUpdateFurnidataEvent: refused furnidata write for '{}': {}", classname, e.getMessage());
@@ -231,14 +233,19 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
 
     /** Creates the missing entry; true when created, false when it was there after all, null when refused. */
     private Boolean createEntry(
-            FurnidataWriter writer, String classname, EditRequest request, String safeName, String safeDesc)
+            FurnidataWriter writer,
+            ConfigurationManager config,
+            String classname,
+            EditRequest request,
+            String safeName,
+            String safeDesc)
             throws IOException {
         Item item = Emulator.getGameEnvironment().getItemManager().getItem(request.itemId());
         if (item == null) {
             this.client.sendResponse(new FurniEditorResultComposer(false, "Item not found"));
             return null;
         }
-        String createTier = Emulator.getConfig().getValue("items.furnidata.create_tier", "custom");
+        String createTier = config.getValue("items.furnidata.create_tier", "custom");
         String entry = FurnidataEntryBuilder.build(
                 item, FurnitureTextProvider.sanitize(safeName), FurnitureTextProvider.sanitize(safeDesc));
         FurnidataWriter.CreateResult cr =
@@ -264,11 +271,12 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
      * Names travel as a delta. Structural fields do not: clients only pick them up by reloading the furnidata, so
      * hint that instead; a delta over the configured cap is a reload hint too.
      */
-    private static void broadcastReload(List<FurnidataEntry> delta, boolean structureWritten) {
+    private static void broadcastReload(
+            ConfigurationManager config, List<FurnidataEntry> delta, boolean structureWritten) {
         if (structureWritten) {
             broadcastToAll(new FurnitureDataReloadComposer(FurnitureDataReloadComposer.MODE_RELOAD_HINT, List.of()));
         } else if (!delta.isEmpty()) {
-            int deltaCap = Integer.parseInt(Emulator.getConfig().getValue("items.furnidata.delta.cap", "500"));
+            int deltaCap = Integer.parseInt(config.getValue("items.furnidata.delta.cap", "500"));
             FurnitureDataReloadComposer composer = (delta.size() > deltaCap)
                     ? new FurnitureDataReloadComposer(FurnitureDataReloadComposer.MODE_RELOAD_HINT, List.of())
                     : new FurnitureDataReloadComposer(FurnitureDataReloadComposer.MODE_DELTA, delta);

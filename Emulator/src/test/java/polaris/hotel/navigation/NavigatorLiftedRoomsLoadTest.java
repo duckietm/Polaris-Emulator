@@ -22,10 +22,10 @@ class NavigatorLiftedRoomsLoadTest {
         List<NavigatorLiftedRoom> rooms = NavigatorManager.readLiftedRooms(set);
 
         assertEquals(2, rooms.size());
-        assertEquals(7, rooms.get(0).getRoomId());
-        assertEquals(2, rooms.get(0).getAreaId());
-        assertEquals("officialrooms_hq/a.png", rooms.get(0).getImage());
-        assertEquals("Lobby", rooms.get(0).getCaption());
+        assertEquals(7, rooms.getFirst().getRoomId());
+        assertEquals(2, rooms.getFirst().getAreaId());
+        assertEquals("officialrooms_hq/a.png", rooms.getFirst().getImage());
+        assertEquals("Lobby", rooms.getFirst().getCaption());
         assertEquals(9, rooms.get(1).getRoomId());
         assertEquals("", rooms.get(1).getImage());
         assertEquals("Pool room", rooms.get(1).getCaption());

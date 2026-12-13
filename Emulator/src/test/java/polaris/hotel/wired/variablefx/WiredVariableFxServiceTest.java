@@ -161,7 +161,7 @@ class WiredVariableFxServiceTest {
 
         for (Player player : List.of(holder, watcher)) {
             assertEquals(2, player.sent.size(), "user " + player.userId);
-            assertInstanceOf(WiredVariableFxConfigsComposer.class, player.sent.get(0));
+            assertInstanceOf(WiredVariableFxConfigsComposer.class, player.sent.getFirst());
             assertInstanceOf(WiredVariableFxStatusComposer.class, player.sent.get(1));
         }
     }

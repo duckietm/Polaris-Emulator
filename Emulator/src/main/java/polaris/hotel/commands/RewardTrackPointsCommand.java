@@ -55,7 +55,7 @@ public class RewardTrackPointsCommand extends Command {
         } else {
             List<RewardTrack> active = manager.activeTracks();
             if (!active.isEmpty()) {
-                track = active.get(0);
+                track = active.getFirst();
             }
         }
         if (track == null) {

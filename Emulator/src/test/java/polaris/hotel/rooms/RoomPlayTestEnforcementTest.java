@@ -776,7 +776,7 @@ class RoomPlayTestEnforcementTest {
                 .map(composer -> ((RoomRightsComposer) composer).getType())
                 .toList();
         assertEquals(1, levels.size(), "one rights update");
-        return levels.get(0);
+        return levels.getFirst();
     }
 
     // --- the switch ---

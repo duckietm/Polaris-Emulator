@@ -68,7 +68,7 @@ class SnowWarPveLayoutTest {
         // Farthest first, and only the far half of the arena.
         assertEquals(
                 new SnowWarPoint(19, 0).getDistanceSquared(snowman),
-                tiles.get(0).getDistanceSquared(snowman));
+                tiles.getFirst().getDistanceSquared(snowman));
         assertEquals((20 * 20 - 2) / 2, tiles.size());
         for (SnowWarPoint tile : tiles) {
             assertTrue(tile.getDistanceSquared(snowman) > 25, tile + " is outside the ring bots throw from");

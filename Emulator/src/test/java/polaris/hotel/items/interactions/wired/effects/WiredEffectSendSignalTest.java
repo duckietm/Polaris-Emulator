@@ -159,11 +159,11 @@ class WiredEffectSendSignalTest {
         // A stack that is not a signal starts a chain; the signal still names its antenna in its path.
         box.execute(signalContext(room, antenna, Set.of()));
         assertEquals(1, sent.size());
-        assertEquals(Set.of(401), sent.get(0).getSignalPath());
+        assertEquals(Set.of(401), sent.getFirst().getSignalPath());
 
         // AIR: the receiving stack signalling its own antenna again goes through (the loop limit stops loops),
         // and the new signal carries the same chain count.
-        WiredEvent first = sent.get(0);
+        WiredEvent first = sent.getFirst();
         box.execute(new WiredContext(first, null, mock(WiredServices.class), new WiredState(20)));
         assertEquals(2, sent.size());
         assertSame(first.getSignalChain(), sent.get(1).getSignalChain());

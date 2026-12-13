@@ -58,7 +58,7 @@ class EffectsComponentPersistTest {
     void aTimedCopyDoesNotDowngradeAPermanentEffect() throws Exception {
         EffectsComponent.persistEffect(this.connection(), 7, 42, 86400);
 
-        String upsertSql = this.statements.get(0);
+        String upsertSql = this.statements.getFirst();
         assertTrue(
                 upsertSql.contains("duration = IF(duration = 0, 0, VALUES(duration))"),
                 "a permanent duration must survive a timed purchase: " + upsertSql);

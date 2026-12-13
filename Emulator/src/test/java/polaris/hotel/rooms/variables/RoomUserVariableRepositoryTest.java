@@ -109,8 +109,8 @@ class RoomUserVariableRepositoryTest {
         assertEquals(
                 "UPDATE room_user_wired_variables SET value = ?, updated_at = ? "
                         + "WHERE room_id = ? AND user_id = ? AND variable_item_id = ?",
-                calls.get(0).sql());
-        assertEquals(Map.of(1, 12, 2, 300, 3, 44, 4, 7, 5, 91), calls.get(0).parameters());
+                calls.getFirst().sql());
+        assertEquals(Map.of(1, 12, 2, 300, 3, 44, 4, 7, 5, 91), calls.getFirst().parameters());
         assertEquals(
                 "SELECT 1 FROM room_user_wired_variables WHERE room_id = ? AND user_id = ? LIMIT 1",
                 calls.get(1).sql());

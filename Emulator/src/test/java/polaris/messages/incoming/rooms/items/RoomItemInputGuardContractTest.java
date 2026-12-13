@@ -159,12 +159,12 @@ class RoomItemInputGuardContractTest {
 
         int playlistTrim = playlistChange.indexOf("RoomItemInputGuard.trimToMax");
         int emptyVideos = playlistChange.indexOf("playlist.get().getVideos().isEmpty()");
-        int getFirst = playlistChange.indexOf("playlist.get().getVideos().get(0)");
+        int getFirst = playlistChange.indexOf("playlist.get().getVideos().getFirst()");
 
         assertTrue(playlistTrim > -1, "youtube playlist ids should be capped before lookup");
         assertTrue(
                 emptyVideos > playlistTrim && emptyVideos < getFirst,
-                "youtube playlist changes should reject empty playlists before get(0)");
+                "youtube playlist changes should reject empty playlists before getFirst()");
         assertTrue(
                 jukeboxRemove.contains("index < 0 || index >= room.getTraxManager().getSongs().size()"),
                 "jukebox remove should bound client-provided indexes before list access");

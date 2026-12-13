@@ -30,7 +30,7 @@ class EconomyLedgerIT {
                                 operation("commit:points", 5, -20)));
                 connection.commit();
 
-                assertEquals(900, results.get(0).balanceAfter());
+                assertEquals(900, results.getFirst().balanceAfter());
                 assertEquals(180, results.get(1).balanceAfter());
             }
             assertEquals(900, value(dataSource, "SELECT credits FROM users WHERE id = 910001"));

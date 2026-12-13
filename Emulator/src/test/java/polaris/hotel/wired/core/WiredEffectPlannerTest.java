@@ -75,9 +75,10 @@ class WiredEffectPlannerTest {
 
         List<WiredEffectPlanner.DelayBatch> withoutActor = planner.orderedDelayBatches(effects, false);
         assertEquals(2, withoutActor.size());
-        assertEquals(2, withoutActor.get(0).delay());
+        assertEquals(2, withoutActor.getFirst().delay());
         assertEquals(
-                List.of(delayedTwoFirst, delayedTwoSecond), withoutActor.get(0).effects());
+                List.of(delayedTwoFirst, delayedTwoSecond),
+                withoutActor.getFirst().effects());
         assertEquals(0, withoutActor.get(1).delay());
         assertEquals(List.of(immediate), withoutActor.get(1).effects());
 
@@ -88,7 +89,7 @@ class WiredEffectPlannerTest {
         assertEquals(List.of(actorOnly), withActor.get(2).effects());
         assertThrows(
                 UnsupportedOperationException.class,
-                () -> withActor.get(0).effects().add(actorOnly));
+                () -> withActor.getFirst().effects().add(actorOnly));
     }
 
     private static InteractionWiredEffect interactionEffect(WiredEffectType type) {

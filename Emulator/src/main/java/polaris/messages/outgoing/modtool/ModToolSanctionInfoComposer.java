@@ -36,7 +36,7 @@ public class ModToolSanctionInfoComposer extends MessageComposer {
                     modToolSanctionItemsHashMap.get(user.getUserInfo().getId());
 
             if (modToolSanctionItems != null && modToolSanctionItems.size() > 0) {
-                ModToolSanctionItem item = modToolSanctionItems.get(modToolSanctionItems.size() - 1);
+                ModToolSanctionItem item = modToolSanctionItems.getLast();
 
                 ModToolSanctionItem prevItem = null;
                 if (modToolSanctionItems.size() > 1

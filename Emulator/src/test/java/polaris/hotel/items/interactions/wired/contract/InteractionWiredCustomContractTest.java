@@ -110,13 +110,13 @@ class InteractionWiredCustomContractTest {
         List<Term> get = contract.getRuleFor(context(room), room);
 
         assertEquals(1, give.size());
-        Term paid = give.get(0).get(0);
+        Term paid = give.getFirst().getFirst();
         assertTrue(paid.isFurni());
         assertEquals(900, paid.baseItemId);
         assertEquals(3, paid.amount);
         assertEquals(1, get.size());
-        assertEquals(InteractionWiredContract.CURRENCY_CREDITS, get.get(0).currencyType);
-        assertEquals(100_000, get.get(0).amount, "held to the official 100000");
+        assertEquals(InteractionWiredContract.CURRENCY_CREDITS, get.getFirst().currencyType);
+        assertEquals(100_000, get.getFirst().amount, "held to the official 100000");
     }
 
     @Test
@@ -143,7 +143,7 @@ class InteractionWiredCustomContractTest {
         assertArrayEquals(new int[] {1, 0, 0, 5, -10, 1, 0, 0, 5, -10}, contract.officialParams());
         assertArrayEquals(new int[] {100, 101}, contract.officialFurniSources());
         assertEquals(reloaded, contract.getWiredData());
-        assertEquals(5, contract.giveRulesFor(null, null).get(0).get(0).amount);
+        assertEquals(5, contract.giveRulesFor(null, null).getFirst().getFirst().amount);
         assertEquals(
                 5,
                 contract.getRuleFor(null, null).stream()
@@ -193,6 +193,6 @@ class InteractionWiredCustomContractTest {
 
         assertFalse(contract.isOfficialForm());
         assertEquals(2, contract.getGiveRules().size());
-        assertEquals(9, contract.getGiveRules().get(1).get(0).amount);
+        assertEquals(9, contract.getGiveRules().get(1).getFirst().amount);
     }
 }

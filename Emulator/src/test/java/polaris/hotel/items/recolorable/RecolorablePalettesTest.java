@@ -17,7 +17,7 @@ class RecolorablePalettesTest {
 
         assertEquals(69, palettes.colorsFor("bc_quartercircle_recolorable").size());
         assertEquals(
-                0xFFFFFF, palettes.colorsFor("bc_quartercircle_recolorable").get(0));
+                0xFFFFFF, palettes.colorsFor("bc_quartercircle_recolorable").getFirst());
         assertEquals(
                 List.of(0x636568, 0x667660, 0x5A5045, 0x7F603B, 0x714A23, 0x7D3822),
                 palettes.colorsFor("bc_wood_recolorable"));

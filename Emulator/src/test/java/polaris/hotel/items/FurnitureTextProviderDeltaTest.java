@@ -15,7 +15,7 @@ class FurnitureTextProviderDeltaTest {
         List<FurnidataEntry> delta =
                 p.reindex(List.of(new FurnidataEntry(1, "chair", FurnitureType.FLOOR, "Chair", "Sit")));
         assertEquals(1, delta.size());
-        assertEquals("Chair", delta.get(0).name());
+        assertEquals("Chair", delta.getFirst().name());
     }
 
     @Test
@@ -34,8 +34,8 @@ class FurnitureTextProviderDeltaTest {
         List<FurnidataEntry> delta =
                 p.reindex(List.of(new FurnidataEntry(1, "chair", FurnitureType.FLOOR, "New %x%", "Sit")));
         assertEquals(1, delta.size());
-        assertFalse(delta.get(0).name().contains("%"), "delta carries the sanitized name");
-        assertEquals(1, delta.get(0).id());
-        assertEquals(FurnitureType.FLOOR, delta.get(0).type());
+        assertFalse(delta.getFirst().name().contains("%"), "delta carries the sanitized name");
+        assertEquals(1, delta.getFirst().id());
+        assertEquals(FurnitureType.FLOOR, delta.getFirst().type());
     }
 }

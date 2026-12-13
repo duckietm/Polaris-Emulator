@@ -34,7 +34,7 @@ public class SnowWarMap {
         this.spawnClusters = spawnClusters;
 
         this.sizeY = heightmapRows.size();
-        this.sizeX = heightmapRows.isEmpty() ? 0 : heightmapRows.get(0).length();
+        this.sizeX = heightmapRows.isEmpty() ? 0 : heightmapRows.getFirst().length();
         this.tiles = new SnowWarTile[this.sizeX][this.sizeY];
 
         for (int y = 0; y < this.sizeY; y++) {

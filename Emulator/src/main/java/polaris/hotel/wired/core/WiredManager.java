@@ -1958,7 +1958,7 @@ public final class WiredManager {
             if (rewardToGive == null) {
                 if (wiredBox.isUniqueRewards()) {
                     if (!wiredBox.getRewardItems().isEmpty()) {
-                        rewardToGive = wiredBox.getRewardItems().get(0);
+                        rewardToGive = wiredBox.getRewardItems().getFirst();
                     } else {
                         failureCode = WiredRewardAlertComposer.REWARD_ALL_COLLECTED;
                     }

@@ -453,7 +453,7 @@ class WiredDelayedSchedulerTest {
             WiredDisablerPauses.onRoomTick(roomId, false);
 
             clock.set(5_000L);
-            tasks.get(0).run();
+            tasks.getFirst().run();
             assertEquals(0, executions.get(), "not at 5.0 s");
             assertEquals(2_500L, delays.get(1));
 

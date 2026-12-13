@@ -90,7 +90,7 @@ class GuildForumPostThreadEventTest {
         List<MessageComposer> sent = this.post();
 
         assertEquals(1, sent.size());
-        assertEquals(ConnectionErrorComposer.class, sent.get(0).getClass());
+        assertEquals(ConnectionErrorComposer.class, sent.getFirst().getClass());
         this.threads.verify(() -> ForumThread.create(any(), any(), anyString(), anyString()), never());
     }
 

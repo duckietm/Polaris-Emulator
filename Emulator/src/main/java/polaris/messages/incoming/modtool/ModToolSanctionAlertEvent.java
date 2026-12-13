@@ -52,7 +52,7 @@ public class ModToolSanctionAlertEvent extends MessageHandler {
                             modToolSanctionItemsHashMap.get(user.getUserInfo().getId());
 
                     if (modToolSanctionItems != null && !modToolSanctionItems.isEmpty()) {
-                        ModToolSanctionItem item = modToolSanctionItems.get(modToolSanctionItems.size() - 1);
+                        ModToolSanctionItem item = modToolSanctionItems.getLast();
 
                         // Both probation branches ran the same level; a missing item counts as no earlier sanction.
                         lastLevel = item == null ? 0 : item.sanctionLevel;

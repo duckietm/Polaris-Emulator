@@ -202,7 +202,7 @@ public class WiredEffectMoveFurniTo extends InteractionWiredEffect {
             if (object instanceof UserItem item) {
 
                 if (effectiveItems.isEmpty()) continue;
-                UserItem targetItem = effectiveItems.get(0);
+                UserItem targetItem = effectiveItems.getFirst();
                 if (targetItem == null) continue;
 
                 WiredSimulation.SimulatedPosition targetPos = simulation.getItemPosition(targetItem);

@@ -55,7 +55,7 @@ class WiredItemNameFallbackSqlIT {
             List<WiredGlobalPlaceholderSupport.SharedPlaceholder> shared =
                     WiredGlobalPlaceholderSupport.loadShared(dataSource, OWNER, OTHER_ROOM);
             assertEquals(1, shared.size());
-            assertEquals("score", shared.get(0).name());
+            assertEquals("score", shared.getFirst().name());
 
             try (Connection connection = dataSource.getConnection();
                     Statement statement = connection.createStatement()) {

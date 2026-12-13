@@ -428,8 +428,8 @@ final class RoomItemOwnershipService {
     private static void deliver(User owner, List<UserItem> items, User picker) {
         // One furni keeps the single-item event plugins listen to; a batch fires the batch event once.
         if (items.size() == 1) {
-            owner.getInventory().getItemsComponent().addItem(items.get(0));
-            owner.getClient().sendResponse(new AddUserItemComposer(items.get(0)));
+            owner.getInventory().getItemsComponent().addItem(items.getFirst());
+            owner.getClient().sendResponse(new AddUserItemComposer(items.getFirst()));
         } else {
             owner.getInventory().getItemsComponent().addItems(items);
             owner.getClient().sendResponse(new AddUserItemComposer(items));

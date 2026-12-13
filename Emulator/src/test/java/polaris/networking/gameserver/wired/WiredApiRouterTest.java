@@ -280,7 +280,9 @@ class WiredApiRouterTest {
                 "wired.variables.invalid_value");
         assertEquals(
                 Integer.MAX_VALUE,
-                this.room.entry(this.room.variables.get(0), TargetKind.USERS, 1).value());
+                this.room
+                        .entry(this.room.variables.getFirst(), TargetKind.USERS, 1)
+                        .value());
     }
 
     @Test

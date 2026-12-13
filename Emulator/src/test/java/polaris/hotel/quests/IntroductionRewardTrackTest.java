@@ -138,8 +138,8 @@ class IntroductionRewardTrackTest {
         manager.saveTaskProgress(1, state, "swim");
         assertEquals(2, queued.size(), "one queued write per task, however often it moves");
 
-        queued.remove(0).run();
-        assertEquals(5, written.get(0)[0], "the write carries the newest progress");
+        queued.removeFirst().run();
+        assertEquals(5, written.getFirst()[0], "the write carries the newest progress");
 
         state.setProgress("chat", 6);
         manager.saveTaskProgress(1, state, "chat");
@@ -176,7 +176,7 @@ class IntroductionRewardTrackTest {
 
         Collections.reverse(queued); // the older save runs last
         queued.forEach(Runnable::run);
-        int[] last = written.get(written.size() - 1);
+        int[] last = written.getLast();
         assertEquals(35, last[0], "the final row holds the newest points");
         assertEquals(1, last[1], "and keeps premium");
 
@@ -188,7 +188,7 @@ class IntroductionRewardTrackTest {
         manager.saveTaskProgress(1, state, "swim");
         Collections.reverse(queued);
         queued.forEach(Runnable::run);
-        assertEquals(2, written.get(written.size() - 1)[0]);
+        assertEquals(2, written.getLast()[0]);
     }
 
     private static User user(int userId) {

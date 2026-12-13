@@ -39,7 +39,7 @@ class PacketManagerHandlerInstanceTest {
         }
 
         assertEquals(2, RecordingHandler.invocations.size());
-        RecordingHandler firstHandler = RecordingHandler.invocations.get(0);
+        RecordingHandler firstHandler = RecordingHandler.invocations.getFirst();
         RecordingHandler secondHandler = RecordingHandler.invocations.get(1);
         assertNotSame(firstHandler, secondHandler);
         assertSame(client, firstHandler.client);

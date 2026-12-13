@@ -67,7 +67,7 @@ public class ModToolSanctionBanEvent extends MessageHandler {
                 ArrayList<ModToolSanctionItem> modToolSanctionItems = modToolSanctionItemsHashMap.get(userId);
 
                 if (modToolSanctionItems != null && !modToolSanctionItemsHashMap.isEmpty()) {
-                    ModToolSanctionItem item = modToolSanctionItems.get(modToolSanctionItems.size() - 1);
+                    ModToolSanctionItem item = modToolSanctionItems.getLast();
 
                     if (item.probationTimestamp > 0 && item.probationTimestamp >= Emulator.getIntUnixTimestamp()) {
                         modToolSanctions.run(

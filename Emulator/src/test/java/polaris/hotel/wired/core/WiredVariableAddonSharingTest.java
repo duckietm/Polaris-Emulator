@@ -282,7 +282,7 @@ class WiredVariableAddonSharingTest {
 
         List<WiredVariableAddonSharing.ImportedFx> imported = WiredVariableAddonSharing.importedFx(room, 25);
         assertEquals(1, imported.size());
-        WiredVariableAddonSharing.ImportedFx shown = imported.get(0);
+        WiredVariableAddonSharing.ImportedFx shown = imported.getFirst();
         assertSame(fx, shown.box());
         assertSame(reference, shown.reference());
         assertEquals(905, shown.localId(600));

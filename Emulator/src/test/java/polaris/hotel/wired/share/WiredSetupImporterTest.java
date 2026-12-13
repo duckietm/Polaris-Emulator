@@ -135,8 +135,8 @@ class WiredSetupImporterTest {
                 .run(WiredSetupShare.ANCHOR_ORIGINAL, false, false);
 
         assertEquals(WiredSetupShare.STATUS_OK, report.status);
-        assertEquals(WiredSetupImporter.ENTRY_CONFIGURE, report.entries.get(0).status);
-        assertEquals(100, report.entries.get(0).itemId);
+        assertEquals(WiredSetupImporter.ENTRY_CONFIGURE, report.entries.getFirst().status);
+        assertEquals(100, report.entries.getFirst().itemId);
         assertEquals(WiredSetupImporter.ENTRY_CONFIGURE, report.entries.get(1).status);
         // Another user's box on the target tile is never touched.
         assertEquals(WiredSetupImporter.ENTRY_MISSING, report.entries.get(2).status);
@@ -182,7 +182,7 @@ class WiredSetupImporterTest {
         assertEquals(20, report.anchorX);
         assertEquals(21, report.entries.get(1).x);
         assertEquals(3, report.entries.get(1).y);
-        assertEquals(WiredSetupImporter.ENTRY_MISSING, report.entries.get(0).status);
+        assertEquals(WiredSetupImporter.ENTRY_MISSING, report.entries.getFirst().status);
     }
 
     @Test

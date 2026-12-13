@@ -64,7 +64,7 @@ class WiredTradeSettlementTest {
 
         assertNotNull(plan);
         assertEquals(1, plan.currencyToTake().size());
-        assertEquals(10, plan.currencyToTake().get(0).amount);
+        assertEquals(10, plan.currencyToTake().getFirst().amount);
     }
 
     @Test

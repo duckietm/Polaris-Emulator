@@ -966,7 +966,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
             return snapshot.pairing().next();
         if (destinationIndex >= 0 && destinationIndex < snapshot.values.size())
             return new ArrayList<>(snapshot.values.values()).get(destinationIndex);
-        return new ArrayList<>(snapshot.values.values()).get(0);
+        return new ArrayList<>(snapshot.values.values()).getFirst();
     }
 
     private static final String HAND_ITEM_KEY = "@handitem_id";

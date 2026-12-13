@@ -322,7 +322,7 @@ public final class WiredExtraArrayCaptureVariable extends InteractionWiredExtra 
             }
         }
         if (matches.isEmpty()) return null;
-        if (this.findDirection == DIRECTION_LAST) return matches.get(matches.size() - 1);
+        if (this.findDirection == DIRECTION_LAST) return matches.getLast();
         return matches.get(ThreadLocalRandom.current().nextInt(matches.size()));
     }
 

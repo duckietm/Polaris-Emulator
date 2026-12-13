@@ -179,7 +179,7 @@ class ReportEventBehaviourTest {
         this.statics.add(offline);
 
         this.constructions.add(mockConstruction(InsertModToolIssue.class, (insert, context) -> {
-            ModToolIssue issue = (ModToolIssue) context.arguments().get(0);
+            ModToolIssue issue = (ModToolIssue) context.arguments().getFirst();
             doAnswer(i -> this.record("InsertModToolIssue(" + this.label(issue) + ").run()"))
                     .when(insert)
                     .run();

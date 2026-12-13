@@ -111,7 +111,7 @@ public class InteractionRecolorable extends InteractionDefault implements Variab
 
         java.util.List<Integer> palette = RecolorablePalettes.shipped().colorsFor(baseItem.getName());
         int rgb = RecolorablePalettes.parseRgb(colour);
-        if (!palette.contains(rgb)) rgb = palette.isEmpty() ? NO_COLOR : palette.get(0);
+        if (!palette.contains(rgb)) rgb = palette.isEmpty() ? NO_COLOR : palette.getFirst();
         if (rgb == NO_COLOR) return state;
         return "0".equals(state)
                 ? RecolorablePalettes.formatRgb(rgb)

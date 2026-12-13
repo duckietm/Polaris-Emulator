@@ -203,10 +203,10 @@ class WiredInternalVariableChangedTest {
         }
 
         assertEquals(2, events.size());
-        assertEquals(1, events.get(0).getVariableTargetType());
-        assertEquals(item, events.get(0).getSourceItem().orElseThrow());
-        assertEquals(2L, events.get(0).getOldVariableValue());
-        assertEquals(5L, events.get(0).getNewVariableValue());
+        assertEquals(1, events.getFirst().getVariableTargetType());
+        assertEquals(item, events.getFirst().getSourceItem().orElseThrow());
+        assertEquals(2L, events.getFirst().getOldVariableValue());
+        assertEquals(5L, events.getFirst().getNewVariableValue());
         assertEquals(3, events.get(1).getVariableTargetType());
         assertEquals("@team_red_score", events.get(1).getInternalVariableKey());
         assertEquals(3L, events.get(1).getOldVariableValue());

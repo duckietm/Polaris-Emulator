@@ -125,8 +125,8 @@ class WiredPersistenceCompatibilityTest {
             }
             lines.add("");
         }
-        if (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) {
-            lines.remove(lines.size() - 1);
+        if (!lines.isEmpty() && lines.getLast().isEmpty()) {
+            lines.removeLast();
         }
         return lines;
     }

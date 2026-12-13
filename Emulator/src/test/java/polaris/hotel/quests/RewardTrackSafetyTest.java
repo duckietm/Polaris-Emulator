@@ -129,9 +129,9 @@ class RewardTrackSafetyTest {
         assertEquals(1, manager.payments.size(), "credits and diamonds are one ledger transaction");
         List<EconomyOperation> batch = manager.payments.getFirst();
         assertEquals(2, batch.size());
-        assertEquals("reward_track_premium:7:season_1:credits", batch.get(0).operationId());
-        assertEquals(EconomyLedger.CREDITS, batch.get(0).currencyType());
-        assertEquals(-10, batch.get(0).delta());
+        assertEquals("reward_track_premium:7:season_1:credits", batch.getFirst().operationId());
+        assertEquals(EconomyLedger.CREDITS, batch.getFirst().currencyType());
+        assertEquals(-10, batch.getFirst().delta());
         assertEquals("reward_track_premium:7:season_1:diamonds", batch.get(1).operationId());
         assertEquals(QuestRewards.DIAMONDS_POINT_TYPE, batch.get(1).currencyType());
         assertEquals(-25, batch.get(1).delta());

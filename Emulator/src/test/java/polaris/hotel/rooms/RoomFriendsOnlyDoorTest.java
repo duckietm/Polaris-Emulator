@@ -102,7 +102,7 @@ class RoomFriendsOnlyDoorTest {
         ArgumentCaptor<MessageComposer> sent = ArgumentCaptor.forClass(MessageComposer.class);
         verify(stranger.getClient(), org.mockito.Mockito.times(2)).sendResponse(sent.capture());
         RoomEnterErrorComposer error =
-                (RoomEnterErrorComposer) sent.getAllValues().get(0);
+                (RoomEnterErrorComposer) sent.getAllValues().getFirst();
         assertEquals(RoomEnterErrorComposer.ROOM_ERROR_CANT_ENTER, error.getErrorCode());
         assertEquals("friends_only", error.getQueError());
         assertTrue(sent.getAllValues().get(1) instanceof HotelViewComposer);

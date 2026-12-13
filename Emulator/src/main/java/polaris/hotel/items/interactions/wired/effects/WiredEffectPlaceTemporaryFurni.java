@@ -224,8 +224,8 @@ public class WiredEffectPlaceTemporaryFurni extends InteractionWiredEffect
         int dx = this.offsetX;
         int dy = this.offsetY;
         if (this.location == LOCATION_CUSTOM) {
-            dx += (int) target[0] - this.snapshot.get(0).x;
-            dy += (int) target[1] - this.snapshot.get(0).y;
+            dx += (int) target[0] - this.snapshot.getFirst().x;
+            dy += (int) target[1] - this.snapshot.getFirst().y;
         }
 
         double altitudeOffset = this.offsetAltitude / 100.0;
@@ -364,12 +364,12 @@ public class WiredEffectPlaceTemporaryFurni extends InteractionWiredEffect
         if (this.targetIsUser) {
             List<RoomUnit> users = WiredSourceUtil.resolveUsers(ctx, this.targetUserSource);
             if (users.isEmpty()) return null;
-            RoomUnit unit = users.get(0);
+            RoomUnit unit = users.getFirst();
             return new double[] {unit.getX(), unit.getY(), unit.getZ()};
         }
         List<UserItem> items = WiredSourceUtil.resolveItems(ctx, this.targetFurniSource, Collections.emptyList());
         if (items.isEmpty()) return null;
-        UserItem item = items.get(0);
+        UserItem item = items.getFirst();
         return new double[] {item.getX(), item.getY(), item.getZ()};
     }
 

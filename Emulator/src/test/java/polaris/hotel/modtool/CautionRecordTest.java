@@ -41,10 +41,10 @@ class CautionRecordTest {
         }
 
         assertEquals(2, sql.size());
-        assertTrue(sql.get(0)
+        assertTrue(sql.getFirst()
                 .startsWith("INSERT INTO user_cautions (user_id, staff_id, type, reason, length_hours, created_at)"));
-        assertTrue(sql.get(0).contains("UNIX_TIMESTAMP()"));
-        assertEquals(List.of(7, 3, "MUTE", "x".repeat(255), 2), List.of(parameters.get(0)));
+        assertTrue(sql.getFirst().contains("UNIX_TIMESTAMP()"));
+        assertEquals(List.of(7, 3, "MUTE", "x".repeat(255), 2), List.of(parameters.getFirst()));
         assertEquals(List.of(7, 3, "", "", 0), List.of(parameters.get(1)));
     }
 

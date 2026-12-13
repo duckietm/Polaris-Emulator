@@ -61,11 +61,11 @@ class WiredSetupShareTest {
         WiredSetupDocument read = WiredSetupDocument.decode(code);
         assertEquals(4, read.anchorX);
         assertEquals(7, read.anchorY);
-        assertEquals("wf_act_give_score", read.boxes.get(0).type);
-        assertArrayEquals(new int[] {1, 2}, read.boxes.get(0).ints);
-        assertEquals(List.of("b0", "f0"), read.boxes.get(0).picks);
-        assertEquals("chair", read.furni.get(0).type);
-        assertEquals(2, read.furni.get(0).n);
+        assertEquals("wf_act_give_score", read.boxes.getFirst().type);
+        assertArrayEquals(new int[] {1, 2}, read.boxes.getFirst().ints);
+        assertEquals(List.of("b0", "f0"), read.boxes.getFirst().picks);
+        assertEquals("chair", read.furni.getFirst().type);
+        assertEquals(2, read.furni.getFirst().n);
     }
 
     @Test

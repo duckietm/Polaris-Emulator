@@ -135,7 +135,7 @@ class RoomArrayVariableRepositoryTest {
 
         assertEquals(5L, nextVersion);
         assertEquals(4, dataSource.calls().size());
-        assertTrue(dataSource.calls().get(0).sql().startsWith("INSERT INTO room_wired_array_values"));
+        assertTrue(dataSource.calls().getFirst().sql().startsWith("INSERT INTO room_wired_array_values"));
         assertTrue(dataSource.calls().get(1).sql().contains("FOR UPDATE"));
         assertTrue(dataSource.calls().get(2).sql().startsWith("UPDATE room_wired_array_values"));
         assertEquals("batch", dataSource.calls().get(3).operation());

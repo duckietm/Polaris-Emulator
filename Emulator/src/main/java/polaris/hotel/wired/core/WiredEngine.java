@@ -483,7 +483,7 @@ public final class WiredEngine {
                     toExecute = unseenExtra.selectWiredEffects(effects);
 
                     if (!toExecute.isEmpty()) {
-                        int selectedIndex = effects.indexOf(toExecute.get(0));
+                        int selectedIndex = effects.indexOf(toExecute.getFirst());
                         debug(ctx.room(), "Unseen mode: selected effect {}/{}", selectedIndex + 1, effects.size());
                     } else {
                         debug(ctx.room(), "Unseen mode: no eligible effect found");

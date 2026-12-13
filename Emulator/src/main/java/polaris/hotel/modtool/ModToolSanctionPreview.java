@@ -69,7 +69,7 @@ public final class ModToolSanctionPreview {
         int level = 1;
 
         if (items != null && !items.isEmpty()) {
-            level = items.get(items.size() - 1).sanctionLevel + 1;
+            level = items.getLast().sanctionLevel + 1;
         }
 
         return sanctions.getSanctionLevelItem(level);

@@ -80,7 +80,8 @@ class CatalogReadIndexConcurrencyTest {
 
         Thread swapper = new Thread(() -> runSwapper(manager, root, pages, stopSignal), "catalog-swapper");
         Thread reparenter = new Thread(
-                () -> runReparenter(manager, pages.get(0), pages.get(1), stopSignal, failures), "catalog-reparenter");
+                () -> runReparenter(manager, pages.getFirst(), pages.get(1), stopSignal, failures),
+                "catalog-reparenter");
 
         for (Thread reader : readers) {
             reader.start();

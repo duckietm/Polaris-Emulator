@@ -24,7 +24,7 @@ class WiredRoomLogsPageEventTest {
                 entries.stream()
                         .map(WiredRoomLogPageComposer.Entry::getLogMessage)
                         .toList());
-        assertEquals(1L, entries.get(0).getId());
+        assertEquals(1L, entries.getFirst().getId());
     }
 
     @Test
@@ -38,9 +38,9 @@ class WiredRoomLogsPageEventTest {
                 WiredRoomLogsPageEvent.collect(diagnostics.snapshot(0, 10, 0L, 1_003L), -1, -1, "");
 
         assertEquals(3, entries.size());
-        assertEquals("warn", entries.get(0).getLogMessage());
-        assertEquals(WiredRoomLogsPageEvent.LOG_SOURCE_WIRED, entries.get(0).getLogSource());
-        assertEquals(1, entries.get(0).getLogLevel());
+        assertEquals("warn", entries.getFirst().getLogMessage());
+        assertEquals(WiredRoomLogsPageEvent.LOG_SOURCE_WIRED, entries.getFirst().getLogSource());
+        assertEquals(1, entries.getFirst().getLogLevel());
         assertEquals(WiredRoomLogsPageEvent.LOG_SOURCE_WIRED, entries.get(1).getLogSource());
         assertEquals(3, entries.get(1).getLogLevel());
         assertEquals(WiredRoomLogsPageEvent.LOG_SOURCE_SYSTEM, entries.get(2).getLogSource());

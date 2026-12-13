@@ -393,7 +393,7 @@ public final class WiredTextPlaceholderUtil {
             return String.join(extra.getDelimiter(), usernames);
         }
 
-        return usernames.get(0);
+        return usernames.getFirst();
     }
 
     private static String buildFurniNameReplacement(WiredContext ctx, WiredExtraTextOutputFurniName extra) {
@@ -436,7 +436,7 @@ public final class WiredTextPlaceholderUtil {
             return String.join(extra.getDelimiter(), furniNames);
         }
 
-        return furniNames.get(0);
+        return furniNames.getFirst();
     }
 
     private static String buildVariableReplacement(WiredContext ctx, WiredExtraTextOutputVariable extra) {
@@ -461,7 +461,7 @@ public final class WiredTextPlaceholderUtil {
             return String.join(extra.getDelimiter(), values);
         }
 
-        return values.get(0);
+        return values.getFirst();
     }
 
     /**
@@ -501,7 +501,7 @@ public final class WiredTextPlaceholderUtil {
         if (values.isEmpty()) return "";
         return extra.getPlaceholderType() == WiredExtraTextOutputVariable.TYPE_MULTIPLE
                 ? String.join(extra.getDelimiter(), values)
-                : values.get(0);
+                : values.getFirst();
     }
 
     private static List<String> collectUserVariableValues(WiredContext ctx, WiredExtraTextOutputVariable extra) {

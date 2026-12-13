@@ -29,7 +29,7 @@ class AvailableCommandsComposerTest {
                 AvailableCommandsComposer.distinctByPrimaryKey(Arrays.asList(furnidata, furnidataClash, about));
 
         assertEquals(2, result.size());
-        assertSame(furnidata, result.get(0), "first command with a primary key wins");
+        assertSame(furnidata, result.getFirst(), "first command with a primary key wins");
         assertSame(about, result.get(1));
     }
 
@@ -42,7 +42,7 @@ class AvailableCommandsComposerTest {
         List<Command> result = AvailableCommandsComposer.distinctByPrimaryKey(Arrays.asList(noKeys, blankKey, ok));
 
         assertEquals(1, result.size());
-        assertSame(ok, result.get(0));
+        assertSame(ok, result.getFirst());
     }
 
     @Test

@@ -85,8 +85,8 @@ class FurnidataWriterRevertSafetyTest {
         List<String> baks = backupNames(dir);
         assertEquals(1, baks.size());
         assertTrue(
-                baks.get(0).matches("FurnitureData\\.json\\.bak\\.\\d{8}-\\d{6}-\\d{3}(-\\d+)?"),
-                "unexpected backup name " + baks.get(0));
+                baks.getFirst().matches("FurnitureData\\.json\\.bak\\.\\d{8}-\\d{6}-\\d{3}(-\\d+)?"),
+                "unexpected backup name " + baks.getFirst());
     }
 
     @Test
@@ -369,7 +369,7 @@ class FurnidataWriterRevertSafetyTest {
 
         writer.revertEntry("chair_a");
 
-        Path newest = FurnidataWriter.backupsNewestFirst(file).get(0);
+        Path newest = FurnidataWriter.backupsNewestFirst(file).getFirst();
         assertEquals(beforeRevert, Files.readString(newest));
     }
 

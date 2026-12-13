@@ -101,11 +101,11 @@ class QuestEngineTest {
         List<QuestsComposer.Quest> entries = manager.campaignEntries(user);
 
         assertEquals(2, entries.size());
-        assertEquals("chat", entries.get(0).getCampaignCode());
-        assertEquals(1, entries.get(0).getId());
-        assertEquals(0, entries.get(0).getCompletedQuestsInCampaign());
-        assertEquals(2, entries.get(0).getQuestCountInCampaign());
-        assertEquals("TALK_IN_ROOM", entries.get(0).getType());
+        assertEquals("chat", entries.getFirst().getCampaignCode());
+        assertEquals(1, entries.getFirst().getId());
+        assertEquals(0, entries.getFirst().getCompletedQuestsInCampaign());
+        assertEquals(2, entries.getFirst().getQuestCountInCampaign());
+        assertEquals("TALK_IN_ROOM", entries.getFirst().getType());
         assertEquals("explore", entries.get(1).getCampaignCode());
     }
 
@@ -119,7 +119,7 @@ class QuestEngineTest {
         assertTrue(manager.accept(user, 3));
 
         List<MessageComposer> packets = sent(user);
-        assertTrue(packets.get(0) instanceof QuestComposer);
+        assertTrue(packets.getFirst() instanceof QuestComposer);
         assertTrue(packets.get(1) instanceof QuestExpiredComposer, "the previous quest is cancelled");
         assertFalse(((QuestExpiredComposer) packets.get(1)).isExpired());
         assertEquals(1, ((QuestExpiredComposer) packets.get(1)).getQuest().getId());
@@ -149,7 +149,7 @@ class QuestEngineTest {
         // HC members earn double duckets
         verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(40), anyString());
         assertNull(manager.stateFor(user).accepted());
-        assertEquals(2, manager.campaignEntries(user).get(0).getId(), "the campaign moved to its second quest");
+        assertEquals(2, manager.campaignEntries(user).getFirst().getId(), "the campaign moved to its second quest");
     }
 
     @Test
@@ -238,9 +238,9 @@ class QuestEngineTest {
 
         List<QuestsComposer.Quest> seasonal = manager.seasonalEntries(user);
         assertEquals(2, seasonal.size());
-        assertEquals("xmas_1", seasonal.get(0).getCampaignCode());
-        assertEquals(0, seasonal.get(0).getId(), "the finished day is a completed entry");
-        assertEquals(1, seasonal.get(0).getSortOrder(), "and keeps its day");
+        assertEquals("xmas_1", seasonal.getFirst().getCampaignCode());
+        assertEquals(0, seasonal.getFirst().getId(), "the finished day is a completed entry");
+        assertEquals(1, seasonal.getFirst().getSortOrder(), "and keeps its day");
         assertEquals(21, seasonal.get(1).getId());
         assertTrue(
                 manager.campaignEntries(user).stream()
@@ -302,7 +302,7 @@ class QuestEngineTest {
         assertEquals(0, manager.claimableCount(user));
         assertEquals(
                 UserDailyTaskState.STATUS_CLAIMED,
-                manager.activeTasks(user).get(0).status());
+                manager.activeTasks(user).getFirst().status());
         assertTrue(manager.activeTasks(user).get(1).bonus());
     }
 
@@ -440,16 +440,16 @@ class QuestEngineTest {
         verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(50), anyString(), eq("reward_track:7:season_1:p1"), eq(7));
 
         RewardTracksComposer.Track wire = manager.toWire(track, manager.stateFor(user, track));
-        assertEquals(2, wire.tasks().get(0).progressCount());
-        assertTrue(wire.prizes().get(0).claimed());
+        assertEquals(2, wire.tasks().getFirst().progressCount());
+        assertTrue(wire.prizes().getFirst().claimed());
         assertFalse(wire.prizes().get(1).available(), "premium prizes stay locked without the pass");
         assertFalse(wire.complete());
 
         assertEquals(RewardTrackManager.RESULT_OK, manager.purchasePremium(user, "season_1"));
         assertEquals(RewardTrackManager.PREMIUM_ALREADY_OWNED, manager.purchasePremium(user, "season_1"));
         assertEquals(1, payments.size(), "the diamonds are paid through the ledger once");
-        assertEquals(QuestRewards.DIAMONDS_POINT_TYPE, payments.get(0).currencyType());
-        assertEquals(-25, payments.get(0).delta());
+        assertEquals(QuestRewards.DIAMONDS_POINT_TYPE, payments.getFirst().currencyType());
+        assertEquals(-25, payments.getFirst().delta());
         assertEquals(60, manager.stateFor(user, track).getPoints(), "the instant points are added");
         assertEquals(RewardTrackManager.RESULT_OK, manager.claim(user, "season_1", "p1_premium"));
         assertEquals(RewardTrackManager.RESULT_OK, manager.claim(user, "season_1", "p2"));

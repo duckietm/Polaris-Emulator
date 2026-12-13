@@ -105,12 +105,12 @@ public class WiredExtraUnseen extends InteractionWiredExtra {
 
             InteractionWiredEffect effect = null;
             if (!unseenEffects.isEmpty()) {
-                effect = unseenEffects.get(0);
+                effect = unseenEffects.getFirst();
             } else {
                 this.seenList.clear();
 
                 if (!effects.isEmpty()) {
-                    effect = effects.get(0);
+                    effect = effects.getFirst();
                 }
             }
 
@@ -140,12 +140,12 @@ public class WiredExtraUnseen extends InteractionWiredExtra {
 
             IWiredEffect effect = null;
             if (!unseenEffects.isEmpty()) {
-                effect = unseenEffects.get(0);
+                effect = unseenEffects.getFirst();
             } else {
                 this.seenList.clear();
 
                 if (!effects.isEmpty()) {
-                    effect = effects.get(0);
+                    effect = effects.getFirst();
                 }
             }
 

@@ -60,7 +60,7 @@ class RoomUserVariablePointerTest {
         assertNotNull(info);
         assertTrue(info.requiresExecutionContext());
         assertEquals(1, manager.getAllDefinitionInfos().size());
-        assertEquals("ptr", manager.createSnapshot().getDefinitions().get(0).getName());
+        assertEquals("ptr", manager.createSnapshot().getDefinitions().getFirst().getName());
     }
 
     @Test

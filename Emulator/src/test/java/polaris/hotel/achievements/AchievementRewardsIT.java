@@ -211,7 +211,7 @@ class AchievementRewardsIT {
                     }
                 }));
             }
-            assertNotEquals(attempts.get(0).get(), attempts.get(1).get());
+            assertNotEquals(attempts.getFirst().get(), attempts.get(1).get());
         }
         assertEquals(51, value("SELECT achievement_score FROM users_settings WHERE user_id = 910020"));
         assertEquals(7, value("SELECT amount FROM users_currency WHERE user_id = 910020 AND type = 0"));

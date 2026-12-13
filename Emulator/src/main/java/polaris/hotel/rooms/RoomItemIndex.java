@@ -162,7 +162,7 @@ final class RoomItemIndex {
                 result = new HashSet<>(0);
             } else if (returnOnFirst) {
                 result = new HashSet<>(1);
-                result.add(onTile.get(0));
+                result.add(onTile.getFirst());
                 return result;
             } else {
                 result = new HashSet<>(onTile);

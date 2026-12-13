@@ -54,7 +54,7 @@ public class ModToolSanctionMuteEvent extends MessageHandler {
                             modToolSanctionItemsHashMap.get(user.getUserInfo().getId());
 
                     if (modToolSanctionItems != null && !modToolSanctionItemsHashMap.isEmpty()) {
-                        ModToolSanctionItem item = modToolSanctionItems.get(modToolSanctionItems.size() - 1);
+                        ModToolSanctionItem item = modToolSanctionItems.getLast();
                         ModToolSanctionLevelItem modToolSanctionLevelItem =
                                 modToolSanctions.getSanctionLevelItem(item.sanctionLevel);
 

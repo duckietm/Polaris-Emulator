@@ -550,7 +550,7 @@ public class SecureLoginEvent extends MessageHandler {
                 modToolSanctions.getSanctions(userId).get(userId);
         if (modToolSanctionItems == null || modToolSanctionItems.isEmpty()) return;
 
-        ModToolSanctionItem item = modToolSanctionItems.get(modToolSanctionItems.size() - 1);
+        ModToolSanctionItem item = modToolSanctionItems.getLast();
         int now = Emulator.getIntUnixTimestamp();
 
         if (item.sanctionLevel > 0 && item.probationTimestamp != 0 && item.probationTimestamp > now) {

@@ -182,7 +182,7 @@ class WiredLeaderboardCodecTest {
 
         assertTrue(decoded.valid());
         assertEquals(2, decoded.config().columns().size());
-        assertEquals("Username", decoded.config().columns().get(0).label());
+        assertEquals("Username", decoded.config().columns().getFirst().label());
         assertEquals(3, decoded.config().tileX());
         assertEquals(10, decoded.config().entriesPerPage());
     }

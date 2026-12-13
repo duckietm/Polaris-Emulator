@@ -42,10 +42,10 @@ class PersistenceOperationMonitorTest {
         assertEquals(3L, snapshot.submittedCount());
         assertEquals(3L, snapshot.failedCount());
         assertEquals(2, snapshot.recentFailures().size());
-        assertEquals("third", snapshot.recentFailures().get(0).operationType());
+        assertEquals("third", snapshot.recentFailures().getFirst().operationType());
         assertEquals(
                 "UnsupportedOperationException",
-                snapshot.recentFailures().get(0).errorType());
+                snapshot.recentFailures().getFirst().errorType());
         assertEquals("second", snapshot.recentFailures().get(1).operationType());
     }
 
@@ -66,7 +66,7 @@ class PersistenceOperationMonitorTest {
         assertEquals(2L, rejected.operationId());
         assertEquals(1L, snapshot.rejectedCount());
         assertEquals(0L, snapshot.activeCount());
-        assertEquals("REJECTED", snapshot.recentFailures().get(0).outcome());
+        assertEquals("REJECTED", snapshot.recentFailures().getFirst().outcome());
     }
 
     private static void fail(

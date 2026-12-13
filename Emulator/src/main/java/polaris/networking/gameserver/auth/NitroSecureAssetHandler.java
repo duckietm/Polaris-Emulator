@@ -404,7 +404,7 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
 
     private static String queryParam(QueryStringDecoder query, String key) {
         if (!query.parameters().containsKey(key) || query.parameters().get(key).isEmpty()) return "";
-        return query.parameters().get(key).get(0);
+        return query.parameters().get(key).getFirst();
     }
 
     private static void sendText(

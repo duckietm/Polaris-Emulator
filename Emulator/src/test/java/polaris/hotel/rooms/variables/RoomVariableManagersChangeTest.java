@@ -372,7 +372,7 @@ class RoomVariableManagersChangeTest {
                 .skip(statements)
                 .forEach(statement -> this.trace.add("sql " + statement.sql().replaceAll("\s+", " ")));
         while (!this.pending.isEmpty()) {
-            Runnable task = this.pending.remove(0);
+            Runnable task = this.pending.removeFirst();
             this.trace.add("-- the scheduled task runs");
             try {
                 task.run();
@@ -465,7 +465,7 @@ class RoomVariableManagersChangeTest {
     }
 
     private String describeSnapshots(List<?> arguments) {
-        RoomUserVariableManager.Snapshot users = (RoomUserVariableManager.Snapshot) arguments.get(0);
+        RoomUserVariableManager.Snapshot users = (RoomUserVariableManager.Snapshot) arguments.getFirst();
         RoomFurniVariableManager.Snapshot furnis = (RoomFurniVariableManager.Snapshot) arguments.get(1);
         RoomVariableManager.Snapshot rooms = (RoomVariableManager.Snapshot) arguments.get(2);
         return "WiredUserVariablesDataComposer(users " + users.getDefinitions().size() + " definitions / "

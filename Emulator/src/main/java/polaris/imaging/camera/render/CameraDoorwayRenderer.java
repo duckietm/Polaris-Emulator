@@ -170,7 +170,7 @@ final class CameraDoorwayRenderer {
 
     private AvatarSpriteCluster findBestPendingAvatarCluster(
             List<AvatarSpriteCluster> clusters, CameraSprite sprite, Rectangle spriteBounds) {
-        AvatarSpriteCluster bestCluster = clusters.get(0);
+        AvatarSpriteCluster bestCluster = clusters.getFirst();
         double bestScore = Double.POSITIVE_INFINITY;
 
         for (AvatarSpriteCluster cluster : clusters) {

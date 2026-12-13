@@ -45,7 +45,7 @@ class CalendarRewardNotificationsTest {
         assertTrue(bubbles.stream().allMatch(b -> "BUBBLE".equals(b.keys().get("display"))));
         assertEquals(
                 Map.of("display", "BUBBLE", "amount", "50", "currency", "-1"),
-                bubbles.get(0).keys());
+                bubbles.getFirst().keys());
         // The duckets actually given, after the HC modifier.
         assertEquals("200", bubbles.get(1).keys().get("amount"));
         assertEquals("0", bubbles.get(1).keys().get("currency"));

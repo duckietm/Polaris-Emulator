@@ -113,7 +113,7 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
         }
 
         List<String> kinds = new QueryStringDecoder(req.uri()).parameters().get("kind");
-        Kind kind = kinds == null || kinds.isEmpty() ? null : Kind.fromKey(kinds.get(0));
+        Kind kind = kinds == null || kinds.isEmpty() ? null : Kind.fromKey(kinds.getFirst());
         if (kind == null) {
             sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, result(false, "invalid"));
             return;
@@ -314,7 +314,7 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
 
     private static String first(Map<String, List<String>> parameters, String key) {
         List<String> values = parameters.get(key);
-        return values == null || values.isEmpty() ? null : values.get(0);
+        return values == null || values.isEmpty() ? null : values.getFirst();
     }
 
     /**

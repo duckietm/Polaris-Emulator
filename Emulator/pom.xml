@@ -25,7 +25,7 @@
         <netty.version>4.2.22.Final</netty.version>
         <gson.version>2.15.0</gson.version>
         <asm.version>9.11.1</asm.version>
-        <mariadb.version>3.5.11</mariadb.version>
+        <mariadb.version>4.0.0</mariadb.version>
         <hikaricp.version>7.1.0</hikaricp.version>
         <dropwizard-metrics.version>4.2.40</dropwizard-metrics.version>
         <caffeine.version>3.3.1</caffeine.version>

@@ -33,11 +33,14 @@ class MariaDbMigrationBackupIntegrationTest {
         String dumpExecutable = value("MIGRATION_TEST_DUMP_EXECUTABLE", "mariadb-dump");
         String clientExecutable = value("MIGRATION_TEST_CLIENT_EXECUTABLE", "mariadb");
         String database = "polaris_backup_it_" + UUID.randomUUID().toString().replace("-", "");
-        String serverUrl = "jdbc:mariadb://" + host + ':' + port + '/';
+        // Connector/J 4 requires a verified certificate by default; the test server has none.
+        String hostUrl = "jdbc:mariadb://" + host + ':' + port + '/';
+        String noTls = "?sslMode=disable";
+        String serverUrl = hostUrl + noTls;
 
         try {
             execute(serverUrl, username, password, "CREATE DATABASE `" + database + "`");
-            String databaseUrl = serverUrl + database;
+            String databaseUrl = hostUrl + database + noTls;
             execute(
                     databaseUrl,
                     username,
@@ -68,8 +71,8 @@ class MariaDbMigrationBackupIntegrationTest {
             execute(serverUrl, username, password, "DROP DATABASE `" + database + "`");
             restore(clientExecutable, host, port, username, password, archive);
 
-            assertEquals(2, count(serverUrl + database, username, password, "transactional_data"));
-            assertEquals(1, count(serverUrl + database, username, password, "legacy_data"));
+            assertEquals(2, count(hostUrl + database + noTls, username, password, "transactional_data"));
+            assertEquals(1, count(hostUrl + database + noTls, username, password, "legacy_data"));
         } finally {
             try {
                 execute(serverUrl, username, password, "DROP DATABASE IF EXISTS `" + database + "`");

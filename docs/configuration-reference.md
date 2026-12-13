@@ -35,6 +35,7 @@ Unknown keys remain allowed for plugins. Database-backed hotel settings are docu
 | `db.slow_query.enabled` | boolean | `false` | — | yes | no | Sanitized slow-query diagnostic setting. |
 | `db.slow_query.max_sql_length` | integer | `0` | — | yes | no | Sanitized slow-query diagnostic setting. |
 | `db.slow_query.threshold_ms` | integer | `0` | — | yes | no | Sanitized slow-query diagnostic setting. |
+| `db.ssl.mode` | string | `auto` | — | yes | no | Database startup setting. |
 | `db.username` | string | `` | `DB_USERNAME` | yes | no | Database startup setting. |
 | `e2e.enabled` | boolean | `false` | — | yes | no | Polaris startup setting. |
 | `enc.d` | string | `` | — | yes | no | Legacy transport encryption setting. |

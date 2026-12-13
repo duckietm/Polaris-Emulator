@@ -37,7 +37,7 @@ public class InteractionSwitchRemoteControl extends InteractionDefault {
 
                 try {
                     currentState = Integer.parseInt(this.getExtradata());
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     LOGGER.error(
                             "Incorrect extradata ({}) for item ID ({}) of type ({})",
                             this.getExtradata(),

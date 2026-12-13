@@ -214,7 +214,7 @@ final class CameraDoorwayRenderer {
         }
 
         Rectangle footprintBounds = cluster.doorwayFootprintBounds();
-        return clusterMaskOverlap(cluster, doorwayMask, sprite -> true, footprintBounds) > 0;
+        return clusterMaskOverlap(cluster, doorwayMask, _ -> true, footprintBounds) > 0;
     }
 
     private int clusterMaskOverlap(

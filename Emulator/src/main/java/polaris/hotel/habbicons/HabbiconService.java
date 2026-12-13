@@ -390,7 +390,7 @@ public final class HabbiconService {
                             null,
                             operationId));
             balances.put(currency, result.balanceAfter());
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             throw new Rejected(currency == EconomyLedger.CREDITS ? 2 : 3);
         }
     }

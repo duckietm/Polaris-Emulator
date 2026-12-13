@@ -531,7 +531,7 @@ public class WiredTriggerVariableChanged extends InteractionWiredTrigger impleme
         try {
             ArrayData data = WiredManager.getGson().fromJson(value, ArrayData.class);
             return data == null ? new ArrayData() : data;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return new ArrayData();
         }
     }
@@ -582,7 +582,7 @@ public class WiredTriggerVariableChanged extends InteractionWiredTrigger impleme
         try {
             int itemId = Integer.parseInt(normalized);
             return (itemId > 0) ? (CUSTOM_TOKEN_PREFIX + itemId) : "";
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return "";
         }
     }
@@ -594,7 +594,7 @@ public class WiredTriggerVariableChanged extends InteractionWiredTrigger impleme
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

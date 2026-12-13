@@ -66,7 +66,7 @@ final class RoomDirectory {
      */
     Room registerUnlessLoaded(Room room) {
         Room[] replaced = new Room[1];
-        Room active = this.activeRooms.compute(room.getId(), (id, existing) -> {
+        Room active = this.activeRooms.compute(room.getId(), (_, existing) -> {
             if (existing != null && existing.isLoadedOrLoading()) {
                 return existing;
             }
@@ -87,7 +87,7 @@ final class RoomDirectory {
 
     void track(Room room) {
         if (this.roomsByOwner
-                .computeIfAbsent(room.getOwnerId(), ignored -> ConcurrentHashMap.newKeySet())
+                .computeIfAbsent(room.getOwnerId(), _ -> ConcurrentHashMap.newKeySet())
                 .add(room.getId())) {
             this.indexedRoomCount.incrementAndGet();
         }

@@ -41,7 +41,7 @@ public class RconGrantGuard {
         try {
             int value = Integer.parseInt(rawValue);
             return value > 0 ? value : DEFAULT_MAX_AMOUNT;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return DEFAULT_MAX_AMOUNT;
         }
     }

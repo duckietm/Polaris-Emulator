@@ -51,7 +51,7 @@ public class WiredHighscoreDataEntry {
             }
             try {
                 ids.add(Integer.valueOf(trimmed));
-            } catch (NumberFormatException malformed) {
+            } catch (NumberFormatException _) {
                 // Skip the malformed id rather than poisoning the whole load, but
                 // count it so the row is not discarded in complete silence.
                 skipped++;

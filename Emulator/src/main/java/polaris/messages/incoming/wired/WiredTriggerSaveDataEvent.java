@@ -32,7 +32,7 @@ public class WiredTriggerSaveDataEvent extends MessageHandler {
                                 BuildersClubItemIds.fromWire(InteractionWired.readSettings(this.packet, false), room);
                         // As for effects and conditions: without the room a trigger skips the checks that need it.
                         settings.setRoom(room);
-                    } catch (IllegalArgumentException e) {
+                    } catch (IllegalArgumentException _) {
                         this.client.sendResponse(new UpdateFailedComposer("Invalid wired trigger settings"));
                         return;
                     }

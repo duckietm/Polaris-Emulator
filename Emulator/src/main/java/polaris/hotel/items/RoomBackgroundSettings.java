@@ -90,7 +90,7 @@ public final class RoomBackgroundSettings {
             return scheme != null
                     && (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
                     && uri.getHost() != null;
-        } catch (Exception exception) {
+        } catch (Exception _) {
             return false;
         }
     }
@@ -113,7 +113,7 @@ public final class RoomBackgroundSettings {
         String host;
         try {
             host = new URI(value).getHost().toLowerCase(Locale.ROOT);
-        } catch (Exception exception) {
+        } catch (Exception _) {
             return false;
         }
 
@@ -133,7 +133,7 @@ public final class RoomBackgroundSettings {
 
         try {
             return Math.max(min, Math.min(max, Integer.parseInt(value)));
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

@@ -35,7 +35,7 @@ class WiredExecutionSemanticsCompatibilityTest {
         UserItem triggerItem = triggerItem(7001);
         IWiredTrigger trigger = trigger(calls, true);
         IWiredEffect selector = selector(calls);
-        IWiredCondition condition = context -> {
+        IWiredCondition condition = _ -> {
             calls.add("condition");
             return true;
         };
@@ -79,8 +79,8 @@ class WiredExecutionSemanticsCompatibilityTest {
     void thresholdConditionModesRetainTheirCurrentMeaning() {
         Room room = room(43);
         AtomicInteger executions = new AtomicInteger();
-        List<IWiredCondition> conditions = List.of(context -> true, context -> false, context -> true);
-        IWiredEffect effect = context -> executions.incrementAndGet();
+        List<IWiredCondition> conditions = List.of(_ -> true, _ -> false, _ -> true);
+        IWiredEffect effect = _ -> executions.incrementAndGet();
 
         WiredStack exactlyTwo = new WiredStack(
                 triggerItem(7003),
@@ -135,7 +135,7 @@ class WiredExecutionSemanticsCompatibilityTest {
     void effectFailureIsIsolatedFromFollowingImmediateEffects() {
         List<String> calls = new ArrayList<>();
         Room room = room(45);
-        IWiredEffect failing = context -> {
+        IWiredEffect failing = _ -> {
             calls.add("failing");
             throw new IllegalStateException("fixture");
         };
@@ -159,7 +159,7 @@ class WiredExecutionSemanticsCompatibilityTest {
         WiredStack replacement = new WiredStack(
                 source, trigger(new ArrayList<>(), true), List.of(), List.of(effect(calls, "replacement")));
         AtomicReference<List<WiredStack>> indexed = new AtomicReference<>(List.of(original));
-        WiredEngine engine = new WiredEngine(mock(WiredServices.class), (ignored, type) -> indexed.get(), 100);
+        WiredEngine engine = new WiredEngine(mock(WiredServices.class), (_, _) -> indexed.get(), 100);
 
         assertTrue(engine.handleEventForSourceItem(event(room), source.getId()));
         indexed.set(List.of(replacement));
@@ -180,7 +180,7 @@ class WiredExecutionSemanticsCompatibilityTest {
                 // Every worker runs the trigger at once: the list it writes to must take concurrent adds.
                 trigger(new CopyOnWriteArrayList<>(), true),
                 List.of(),
-                List.of(context -> executions.incrementAndGet()));
+                List.of(_ -> executions.incrementAndGet()));
         WiredEngine engine = engine(room, stack);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(workers);
@@ -206,7 +206,7 @@ class WiredExecutionSemanticsCompatibilityTest {
 
     private static WiredEngine engine(Room room, WiredStack stack) {
         return new WiredEngine(
-                mock(WiredServices.class), (candidate, type) -> candidate == room ? List.of(stack) : List.of(), 100);
+                mock(WiredServices.class), (candidate, _) -> candidate == room ? List.of(stack) : List.of(), 100);
     }
 
     private static Room room(int id) {
@@ -258,6 +258,6 @@ class WiredExecutionSemanticsCompatibilityTest {
     }
 
     private static IWiredEffect effect(List<String> calls, String name) {
-        return context -> calls.add(name);
+        return _ -> calls.add(name);
     }
 }

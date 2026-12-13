@@ -333,7 +333,7 @@ public class RoomUserVariableManager {
         }
 
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments =
-                this.activeAssignmentsByUserId.computeIfAbsent(userId, key -> new ConcurrentHashMap<>());
+                this.activeAssignmentsByUserId.computeIfAbsent(userId, _ -> new ConcurrentHashMap<>());
         RoomVariableAssignment existingAssignment = assignments.get(definitionItemId);
 
         if (existingAssignment != null && !overrideExisting) {

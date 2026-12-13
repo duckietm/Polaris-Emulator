@@ -450,7 +450,7 @@ public class RoomTrade {
 
         try {
             return Integer.parseInt(item.getBaseItem().getName().split("_")[1]);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return 0;
         }
     }

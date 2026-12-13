@@ -38,7 +38,7 @@ public class BanCommand extends Command {
         int banTime;
         try {
             banTime = Integer.parseInt(params[2]);
-        } catch (Exception e) {
+        } catch (Exception _) {
             gameClient
                     .getUser()
                     .whisper(

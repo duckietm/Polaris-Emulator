@@ -52,12 +52,12 @@ class RecycleBoxOpeningTest {
         when(this.connection.getAutoCommit()).thenReturn(true);
         when(this.connection.prepareStatement(anyString())).thenAnswer(i -> this.statement(i.getArgument(0)));
         when(this.connection.prepareStatement(anyString(), anyInt())).thenAnswer(i -> this.statement(i.getArgument(0)));
-        doAnswer(i -> this.calls.add("commit")).when(this.connection).commit();
-        doAnswer(i -> this.calls.add("rollback")).when(this.connection).rollback();
+        doAnswer(_ -> this.calls.add("commit")).when(this.connection).commit();
+        doAnswer(_ -> this.calls.add("rollback")).when(this.connection).rollback();
 
         this.reward = mock(UserItem.class);
         this.items = mock(ItemManager.class);
-        when(this.items.loadUserItem(any(ResultSet.class))).thenAnswer(i -> this.rewardKnown ? this.reward : null);
+        when(this.items.loadUserItem(any(ResultSet.class))).thenAnswer(_ -> this.rewardKnown ? this.reward : null);
 
         this.box = mock(UserItem.class);
         when(this.box.getId()).thenReturn(BOX_ID);
@@ -137,17 +137,17 @@ class RecycleBoxOpeningTest {
                 .setInt(anyInt(), anyInt());
 
         if (sql.startsWith("SELECT base_item_reward")) {
-            when(statement.executeQuery()).thenAnswer(i -> {
+            when(statement.executeQuery()).thenAnswer(_ -> {
                 this.calls.add("select prize " + params[1]);
                 return this.rows(this.prize > 0, "base_item_reward", this.prize);
             });
         } else if (sql.startsWith("DELETE FROM items_presents")) {
-            when(statement.executeUpdate()).thenAnswer(i -> {
+            when(statement.executeUpdate()).thenAnswer(_ -> {
                 this.calls.add("delete prize " + params[1]);
                 return this.prizeRowsDeleted;
             });
         } else if (sql.startsWith("INSERT INTO items")) {
-            when(statement.execute()).thenAnswer(i -> {
+            when(statement.execute()).thenAnswer(_ -> {
                 this.calls.add("insert reward " + params[2] + " for " + params[1]);
                 if (this.insertFails) throw new SQLException("insert failed");
                 return false;
@@ -156,12 +156,12 @@ class RecycleBoxOpeningTest {
             when(keys.getInt(1)).thenReturn(REWARD_ID);
             when(statement.getGeneratedKeys()).thenReturn(keys);
         } else if (sql.startsWith("SELECT * FROM items")) {
-            when(statement.executeQuery()).thenAnswer(i -> {
+            when(statement.executeQuery()).thenAnswer(_ -> {
                 this.calls.add("select reward " + params[1]);
                 return this.rows(true, null, 0);
             });
         } else if (sql.startsWith("DELETE FROM items WHERE")) {
-            when(statement.executeUpdate()).thenAnswer(i -> {
+            when(statement.executeUpdate()).thenAnswer(_ -> {
                 this.calls.add("delete box " + params[1] + " of " + params[2]);
                 return this.boxRowsDeleted;
             });

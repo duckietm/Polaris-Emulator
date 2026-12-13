@@ -205,7 +205,7 @@ final class CatalogAdminOfferPayload {
                     int quantity = Integer.parseInt(itemAndQuantity[1]);
                     if (!isInRange(quantity, 1, MAX_AMOUNT)) return null;
                 }
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
 

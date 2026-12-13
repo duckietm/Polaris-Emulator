@@ -122,7 +122,7 @@ class WiredEffectChangeVariableValueFoldTest {
         WiredVariableDefinitionInfo info = mock(WiredVariableDefinitionInfo.class);
         when(info.hasValue()).thenReturn(true);
         when(roomVariables.getDefinitionInfo(50)).thenReturn(info);
-        when(roomVariables.getCurrentValue(50)).thenAnswer(invocation -> stored.get());
+        when(roomVariables.getCurrentValue(50)).thenAnswer(_ -> stored.get());
         when(roomVariables.updateVariableValue(anyInt(), anyInt())).thenAnswer(invocation -> {
             stored.set(invocation.getArgument(1));
             return true;

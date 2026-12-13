@@ -106,12 +106,12 @@ public final class FurnitureDirectionCatalog {
         }
         try {
             return read.get(this.waitMillis, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
+        } catch (TimeoutException _) {
             return NONE;
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             return NONE;
-        } catch (ExecutionException e) {
+        } catch (ExecutionException _) {
             return NONE;
         }
     }
@@ -153,7 +153,7 @@ public final class FurnitureDirectionCatalog {
                     created.complete(directions);
                 }
             });
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             // Queue full or shut down: answer "unknown" now and try again on a later lookup.
             this.loading.remove(key, created);
             created.complete(NONE);

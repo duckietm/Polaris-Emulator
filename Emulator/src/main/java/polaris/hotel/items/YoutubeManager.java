@@ -299,7 +299,7 @@ public class YoutubeManager {
 
     private static void addPlaylistTo(
             ConcurrentHashMap<Integer, ArrayList<YoutubePlaylist>> playlists, int itemId, YoutubePlaylist playlist) {
-        ArrayList<YoutubePlaylist> itemPlaylists = playlists.computeIfAbsent(itemId, k -> new ArrayList<>());
+        ArrayList<YoutubePlaylist> itemPlaylists = playlists.computeIfAbsent(itemId, _ -> new ArrayList<>());
         synchronized (itemPlaylists) {
             itemPlaylists.add(playlist);
         }

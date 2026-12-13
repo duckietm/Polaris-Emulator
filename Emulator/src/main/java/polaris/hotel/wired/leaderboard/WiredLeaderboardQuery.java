@@ -106,7 +106,7 @@ public final class WiredLeaderboardQuery {
         if (config.operandKind() == WiredLeaderboardCodec.OPERAND_LITERAL) {
             try {
                 return Long.parseLong(config.comparisonLiteral());
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }

@@ -294,7 +294,7 @@ public class WiredConditionMatchStatePosition extends InteractionWiredCondition
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }
@@ -363,7 +363,7 @@ public class WiredConditionMatchStatePosition extends InteractionWiredCondition
                     Integer.parseInt(parts[4]),
                     z,
                     room);
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }
@@ -426,7 +426,7 @@ public class WiredConditionMatchStatePosition extends InteractionWiredCondition
             double z = values.length >= 6 ? Double.parseDouble(values[5]) : 0.0D;
 
             return this.normalizeSetting(new WiredMatchFurniSetting(itemId, state, rotation, x, y, z));
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             return null;
         }
     }

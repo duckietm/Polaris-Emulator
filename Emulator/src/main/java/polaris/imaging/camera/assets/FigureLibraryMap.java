@@ -140,7 +140,7 @@ public final class FigureLibraryMap {
     }
 
     private static void add(Map<String, List<String>> map, String key, String library) {
-        List<String> libraries = map.computeIfAbsent(key, ignored -> new ArrayList<>(1));
+        List<String> libraries = map.computeIfAbsent(key, _ -> new ArrayList<>(1));
         if (!libraries.contains(library)) {
             libraries.add(library);
         }

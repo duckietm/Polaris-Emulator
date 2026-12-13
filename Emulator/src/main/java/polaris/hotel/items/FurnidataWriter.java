@@ -115,7 +115,7 @@ public class FurnidataWriter {
         if (cn.isEmpty() || entryJson == null || entryJson.isBlank()) return CreateResult.NO_TARGET;
         try {
             FurnidataJson.parseObject(entryJson);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return CreateResult.NO_TARGET;
         }
 
@@ -142,7 +142,7 @@ public class FurnidataWriter {
             String edited = raw.substring(0, open) + "\n" + entryJson + "," + raw.substring(open);
             commit(target, raw, edited);
             return CreateResult.CREATED;
-        } catch (IOException e) {
+        } catch (IOException _) {
             return CreateResult.IO_ERROR;
         }
     }
@@ -395,7 +395,7 @@ public class FurnidataWriter {
         try {
             Path resolved = base.resolve(entry).toAbsolutePath().normalize();
             return resolved.startsWith(base) ? resolved : null;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -416,7 +416,7 @@ public class FurnidataWriter {
                     for (com.google.gson.JsonElement el : obj.getAsJsonArray(key)) list.add(el.getAsString());
                     if (!list.isEmpty()) return list;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception _) {
                 // bad manifest → fall through to next candidate / fallback
             }
         }
@@ -512,7 +512,7 @@ public class FurnidataWriter {
                     long millis = Instant.from(BACKUP_STAMP.parse(m.group(1))).toEpochMilli();
                     long seq = m.group(2) == null ? 0 : Long.parseLong(m.group(2));
                     return new BackupInfo(path, true, m.group(3) != null, millis, seq);
-                } catch (Exception ignored) {
+                } catch (Exception _) {
                     return null;
                 }
             }
@@ -520,7 +520,7 @@ public class FurnidataWriter {
             long mtime;
             try {
                 mtime = Files.getLastModifiedTime(path).toMillis();
-            } catch (IOException e) {
+            } catch (IOException _) {
                 mtime = Long.MIN_VALUE;
             }
             return new BackupInfo(path, false, false, mtime, 0);
@@ -600,7 +600,7 @@ public class FurnidataWriter {
                 }
             }
             return ids;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -657,7 +657,7 @@ public class FurnidataWriter {
     private static void moveIntoPlace(Path tmp, Path target) throws IOException {
         try {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
+        } catch (AtomicMoveNotSupportedException _) {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
@@ -742,7 +742,7 @@ public class FurnidataWriter {
             try {
                 if (Files.size(bak.path()) > maxBytes) continue;
                 braw = Files.readString(bak.path(), StandardCharsets.UTF_8);
-            } catch (IOException e) {
+            } catch (IOException _) {
                 continue;
             }
             if (classnameIds(braw) == null) continue; // unreadable backup: never act on it
@@ -812,7 +812,7 @@ public class FurnidataWriter {
     private static String maskComments(String raw) {
         try {
             return FurnidataJson.maskComments(raw);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return raw;
         }
     }

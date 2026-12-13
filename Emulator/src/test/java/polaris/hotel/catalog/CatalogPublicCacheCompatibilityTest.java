@@ -195,9 +195,9 @@ class CatalogPublicCacheCompatibilityTest {
                             giftWrapping.wrappers().keySet(),
                             giftWrapping.furniture().keySet());
                     manager.getRecyclerPrizesSnapshot().values().forEach(Set::size);
-                    manager.getTargetOffersSnapshot().values().forEach(value -> {});
-                    manager.getClothingSnapshot().values().forEach(value -> {});
-                    manager.getCatalogFeaturedPagesSnapshot().forEach(value -> {});
+                    manager.getTargetOffersSnapshot().values().forEach(_ -> {});
+                    manager.getClothingSnapshot().values().forEach(_ -> {});
+                    manager.getCatalogFeaturedPagesSnapshot().forEach(_ -> {});
                 }
                 return null;
             });

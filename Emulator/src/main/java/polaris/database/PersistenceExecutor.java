@@ -126,7 +126,7 @@ public final class PersistenceExecutor {
             }
             try {
                 TimeUnit.NANOSECONDS.sleep(Math.min(remainingNanos, TimeUnit.MILLISECONDS.toNanos(10)));
-            } catch (InterruptedException exception) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 return false;
             }
@@ -162,7 +162,7 @@ public final class PersistenceExecutor {
         boolean terminated = false;
         try {
             terminated = this.executor.awaitTermination(Math.max(0L, timeout), unit);
-        } catch (InterruptedException exception) {
+        } catch (InterruptedException _) {
             interrupted = true;
         }
 
@@ -171,7 +171,7 @@ public final class PersistenceExecutor {
             if (!interrupted) {
                 try {
                     terminated = this.executor.awaitTermination(Math.max(0L, timeout), unit);
-                } catch (InterruptedException exception) {
+                } catch (InterruptedException _) {
                     interrupted = true;
                 }
             }

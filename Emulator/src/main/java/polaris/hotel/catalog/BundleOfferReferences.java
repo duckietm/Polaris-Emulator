@@ -90,7 +90,7 @@ public final class BundleOfferReferences {
             try {
                 id = Integer.parseInt(parts[0].trim());
                 count = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : (!offer && single ? offerAmount : 1);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 continue;
             }
             if (id <= 0 || count <= 0 || parts.length > 2) continue;

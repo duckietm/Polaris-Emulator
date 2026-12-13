@@ -23,7 +23,7 @@ public final class TestDatabase {
     public static boolean dockerAvailable() {
         try {
             return org.testcontainers.DockerClientFactory.instance().isDockerAvailable();
-        } catch (Throwable t) {
+        } catch (Throwable _) {
             return false;
         }
     }

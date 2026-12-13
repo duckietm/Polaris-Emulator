@@ -52,12 +52,12 @@ class RoomFriendsOnlyDoorTest {
 
     private void enter(User user) {
         new RoomEntryService(
-                        id -> this.room,
-                        ignored -> {},
-                        ignored -> this.opened.add("content"),
-                        ignored -> this.room,
-                        (u, ignored) -> true,
-                        (u, target, door, reconnect) -> this.opened.add("open"))
+                        _ -> this.room,
+                        _ -> {},
+                        _ -> this.opened.add("content"),
+                        _ -> this.room,
+                        (_, _) -> true,
+                        (_, _, _, _) -> this.opened.add("open"))
                 .enter(user, 41, "", false, null, false);
     }
 

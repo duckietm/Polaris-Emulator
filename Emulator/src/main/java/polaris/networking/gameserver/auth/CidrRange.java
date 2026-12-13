@@ -29,7 +29,7 @@ public final class CidrRange {
         int bits;
         try {
             bits = Integer.parseInt(cidr.substring(slash + 1));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
         if (bits < 0 || bits > address.length * 8) return null;
@@ -50,7 +50,7 @@ public final class CidrRange {
         if (ip.indexOf(':') >= 0) {
             try {
                 return InetAddress.getByName(ip).getAddress();
-            } catch (UnknownHostException | SecurityException e) {
+            } catch (UnknownHostException | SecurityException _) {
                 return null;
             }
         }

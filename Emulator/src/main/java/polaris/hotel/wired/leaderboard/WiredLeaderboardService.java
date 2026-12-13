@@ -166,7 +166,7 @@ public final class WiredLeaderboardService implements WiredTickable {
         }
 
         Subscription subscription = new Subscription(revision, variableId, requestedId, chunkIndices.clone());
-        this.subscriptions.computeIfAbsent(userId, id -> new HashMap<>()).put(overlayId, subscription);
+        this.subscriptions.computeIfAbsent(userId, _ -> new HashMap<>()).put(overlayId, subscription);
 
         for (int chunkIndex : subscription.chunks()) {
             WiredLeaderboardChunk chunk = WiredLeaderboardQuery.chunk(room, panel.config(), variableId, chunkIndex);
@@ -299,7 +299,7 @@ public final class WiredLeaderboardService implements WiredTickable {
                 for (int chunkIndex : subscription.chunks()) {
                     WiredLeaderboardChunk chunk = read.computeIfAbsent(
                             overlay.getKey() + "|" + subscription.variableId() + "|" + chunkIndex,
-                            key -> WiredLeaderboardQuery.chunk(
+                            _ -> WiredLeaderboardQuery.chunk(
                                     room, panel.config(), subscription.variableId(), chunkIndex));
                     String signature = chunk.toString();
                     if (signature.equals(subscription.sent().get(chunkIndex))) continue;

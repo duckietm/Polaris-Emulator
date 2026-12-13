@@ -26,7 +26,7 @@ public class GuildForumThreadsComposer extends MessageComposer {
 
         try {
             threads = new ArrayList<>(ForumThread.getByGuildId(guild.getId()));
-        } catch (Exception e) {
+        } catch (Exception _) {
             return new ConnectionErrorComposer(500).compose();
         }
 

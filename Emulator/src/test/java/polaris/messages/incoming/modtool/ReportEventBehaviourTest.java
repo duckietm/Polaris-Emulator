@@ -108,13 +108,13 @@ class ReportEventBehaviourTest {
 
         ModToolManager modTools = mock(ModToolManager.class);
         when(modTools.getCfhTopic(anyInt())).thenAnswer(i -> topics.get(i.<Integer>getArgument(0)));
-        when(modTools.openTicketsForUser(any())).thenAnswer(i -> {
+        when(modTools.openTicketsForUser(any())).thenAnswer(_ -> {
             List<ModToolIssue> open = new ArrayList<>();
             if (this.pendingTicket)
                 open.add(mock(ModToolIssue.class, withSettings().name("pending ticket")));
             return open;
         });
-        when(modTools.getRoomChatlog(anyInt())).thenAnswer(i -> {
+        when(modTools.getRoomChatlog(anyInt())).thenAnswer(_ -> {
             ArrayList<ModToolChatLog> log = new ArrayList<>();
             if (this.roomChat) log.add(mock(ModToolChatLog.class));
             return log;
@@ -130,9 +130,9 @@ class ReportEventBehaviourTest {
                 .closeTicketAsHandled(any(), any());
 
         GuideManager guides = mock(GuideManager.class);
-        when(guides.activeGuardians()).thenAnswer(i -> this.guardiansActive);
+        when(guides.activeGuardians()).thenAnswer(_ -> this.guardiansActive);
         when(guides.getOpenReportedUserTicket(any()))
-                .thenAnswer(i -> this.alreadyReported ? mock(GuardianTicket.class) : null);
+                .thenAnswer(_ -> this.alreadyReported ? mock(GuardianTicket.class) : null);
         doAnswer(i -> this.record("guides.addGuardianTicket(" + this.label(i.getArgument(0)) + ")"))
                 .when(guides)
                 .addGuardianTicket(any());
@@ -180,7 +180,7 @@ class ReportEventBehaviourTest {
 
         this.constructions.add(mockConstruction(InsertModToolIssue.class, (insert, context) -> {
             ModToolIssue issue = (ModToolIssue) context.arguments().getFirst();
-            doAnswer(i -> this.record("InsertModToolIssue(" + this.label(issue) + ").run()"))
+            doAnswer(_ -> this.record("InsertModToolIssue(" + this.label(issue) + ").run()"))
                     .when(insert)
                     .run();
         }));
@@ -354,7 +354,7 @@ class ReportEventBehaviourTest {
         this.reporterLeftBeforeTimer = false;
 
         UserStats stats = mock(UserStats.class);
-        when(stats.allowTalk()).thenAnswer(i -> this.allowTalk);
+        when(stats.allowTalk()).thenAnswer(_ -> this.allowTalk);
         when(stats.ignoreUser(any(), anyInt())).thenAnswer(i -> {
             this.record("ann.ignoreUser(" + i.getArgument(1) + ")");
             return true;
@@ -374,7 +374,7 @@ class ReportEventBehaviourTest {
 
         this.client = mock(GameClient.class);
         User[] attached = {this.reporter};
-        when(this.client.getUser()).thenAnswer(i -> attached[0]);
+        when(this.client.getUser()).thenAnswer(_ -> attached[0]);
         doAnswer(i -> this.record("ann <- " + this.label(i.getArgument(0))))
                 .when(this.client)
                 .sendResponse(any(MessageComposer.class));

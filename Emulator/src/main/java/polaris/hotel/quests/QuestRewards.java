@@ -114,7 +114,7 @@ public final class QuestRewards {
     public static int habbiconIdOf(String extra) {
         try {
             return extra == null ? 0 : Math.max(0, Integer.parseInt(extra.trim()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

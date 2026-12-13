@@ -279,9 +279,7 @@ final class RoomItemOwnershipService {
                 : Emulator.getGameServer().getGameClientManager().getUser(item.getUserId());
         if (owner != null) {
             if (batch != null) {
-                batch.deliveries
-                        .computeIfAbsent(owner, ignored -> new ArrayList<>())
-                        .add(item);
+                batch.deliveries.computeIfAbsent(owner, _ -> new ArrayList<>()).add(item);
             } else {
                 deliver(owner, List.of(item), picker);
             }
@@ -347,7 +345,7 @@ final class RoomItemOwnershipService {
                     continue;
                 }
                 itemsByOwner
-                        .computeIfAbsent(item.getUserId(), ignored -> new HashSet<>())
+                        .computeIfAbsent(item.getUserId(), _ -> new HashSet<>())
                         .add(item);
             }
         }

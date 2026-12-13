@@ -82,9 +82,7 @@ class WiredAreaSelectorStackTest {
                             .forEach(item -> toggled.add(item.getId()));
             WiredStack stack = new WiredStack(mock(UserItem.class), says, List.of(), List.of(area, toggle));
             WiredEngine engine = new WiredEngine(
-                    mock(WiredServices.class),
-                    (candidate, type) -> candidate == room ? List.of(stack) : List.of(),
-                    100);
+                    mock(WiredServices.class), (candidate, _) -> candidate == room ? List.of(stack) : List.of(), 100);
 
             engine.handleEvent(WiredEvent.builder(WiredEvent.Type.CUSTOM, room)
                     .createdAtMs(System.currentTimeMillis())

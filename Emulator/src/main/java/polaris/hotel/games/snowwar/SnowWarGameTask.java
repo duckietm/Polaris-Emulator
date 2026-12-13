@@ -117,7 +117,7 @@ public class SnowWarGameTask implements Runnable {
                             SnowWarConstants.SERVER_TICK_MS,
                             SnowWarConstants.SERVER_TICK_MS,
                             TimeUnit.MILLISECONDS);
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             LOGGER.warn("SnowWar game {}: tick loop rejected (shutting down).", this.game.getId());
         }
     }

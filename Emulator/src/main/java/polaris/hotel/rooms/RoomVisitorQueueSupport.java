@@ -50,7 +50,7 @@ public final class RoomVisitorQueueSupport {
             return 0;
         }
 
-        Map<Integer, Integer> queue = QUEUES.computeIfAbsent(room.getId(), ignored -> new LinkedHashMap<>());
+        Map<Integer, Integer> queue = QUEUES.computeIfAbsent(room.getId(), _ -> new LinkedHashMap<>());
         int userId = user.getUserInfo().getId();
 
         synchronized (queue) {
@@ -232,7 +232,7 @@ public final class RoomVisitorQueueSupport {
         }
 
         HELD_PLACES
-                .computeIfAbsent(room.getId(), ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(room.getId(), _ -> new ConcurrentHashMap<>())
                 .put(userId, nowMs + HELD_PLACE_MS);
     }
 

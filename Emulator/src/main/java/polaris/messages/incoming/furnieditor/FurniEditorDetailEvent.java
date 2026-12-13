@@ -48,7 +48,7 @@ public class FurniEditorDetailEvent extends MessageHandler {
                     FurniDataManager.getItemLookup(itemId, classname != null ? classname.toString() : null);
             furniDataJson = lookup.itemJson();
             furniDataDiagnosticJson = lookup.diagnosticJson();
-        } catch (Exception e) {
+        } catch (Exception _) {
             furniDataJson = "{}";
             furniDataDiagnosticJson = "{}";
         }

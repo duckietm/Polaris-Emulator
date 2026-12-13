@@ -286,7 +286,7 @@ public class InteractionFootball extends InteractionPushable {
                         .getDeclaredConstructor(new Class[] {Room.class})
                         .newInstance(room);
                 room.addGame(game);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 return;
             }
         }

@@ -278,7 +278,7 @@ public class WiredTradingManager {
             // Coins are paid with credit furni, so the "wallet" a contract is judged against is the
             // value of the credit furni on the table.
             session = new WiredTradingSession(
-                    rules, multiplier, vault, type -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
+                    rules, multiplier, vault, _ -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
             // A deposit or a donation takes anything; a contract's table no more than the contract asks.
             if (depositOnly || donation) session.openTable();
             this.sessions.put(
@@ -830,7 +830,7 @@ public class WiredTradingManager {
             for (UserItem item : accepted) {
                 negotiation.vault().release(item.getId());
                 consumed.add(item.getId());
-                furniByChest.computeIfAbsent(chest, key -> new ArrayList<>()).add(item.getId());
+                furniByChest.computeIfAbsent(chest, _ -> new ArrayList<>()).add(item.getId());
             }
             remaining.removeAll(accepted);
             if (!accepted.isEmpty()) this.afterDeposit(chest, user, accepted.size(), 0, accepted);

@@ -44,8 +44,8 @@ class HousekeepingSharedCoreTest {
                                 3,
                                 2,
                                 HousekeepingSetUserRankEvent.MAX_TEMPORARY_SECONDS + 1,
-                                rank -> true,
-                                rank -> true)
+                                _ -> true,
+                                _ -> true)
                         .message());
         assertEquals(
                 INVALID,
@@ -57,25 +57,22 @@ class HousekeepingSharedCoreTest {
                         .message());
         assertEquals(
                 INVALID,
-                HousekeepingRoomStateEvent.setState(SYSTEM, 0, true, room -> true)
+                HousekeepingRoomStateEvent.setState(SYSTEM, 0, true, _ -> true).message());
+        assertEquals(
+                INVALID,
+                HousekeepingMuteRoomEvent.mute(SYSTEM, 4, -1, _ -> true).message());
+        assertEquals(
+                INVALID,
+                HousekeepingKickAllFromRoomEvent.kickAll(SYSTEM, 0, _ -> true).message());
+        assertEquals(
+                INVALID,
+                HousekeepingTransferRoomOwnershipEvent.transfer(SYSTEM, 4, 0, _ -> true)
                         .message());
         assertEquals(
                 INVALID,
-                HousekeepingMuteRoomEvent.mute(SYSTEM, 4, -1, room -> true).message());
+                HousekeepingDeleteRoomEvent.delete(SYSTEM, 0, _ -> true).message());
         assertEquals(
-                INVALID,
-                HousekeepingKickAllFromRoomEvent.kickAll(SYSTEM, 0, room -> true)
-                        .message());
-        assertEquals(
-                INVALID,
-                HousekeepingTransferRoomOwnershipEvent.transfer(SYSTEM, 4, 0, room -> true)
-                        .message());
-        assertEquals(
-                INVALID,
-                HousekeepingDeleteRoomEvent.delete(SYSTEM, 0, room -> true).message());
-        assertEquals(
-                INVALID,
-                HousekeepingRevokeBanEvent.revoke(SYSTEM, 0, owner -> true).message());
+                INVALID, HousekeepingRevokeBanEvent.revoke(SYSTEM, 0, _ -> true).message());
     }
 
     @Test
@@ -83,25 +80,25 @@ class HousekeepingSharedCoreTest {
         assertEquals(
                 INVALID,
                 HousekeepingSaveRoomSettingsEvent.save(
-                                SYSTEM, 4, "x".repeat(51), null, null, null, null, null, room -> true)
+                                SYSTEM, 4, "x".repeat(51), null, null, null, null, null, _ -> true)
                         .message());
         assertEquals(
                 INVALID,
-                HousekeepingSaveRoomSettingsEvent.save(SYSTEM, 4, null, null, 0, null, null, null, room -> true)
+                HousekeepingSaveRoomSettingsEvent.save(SYSTEM, 4, null, null, 0, null, null, null, _ -> true)
                         .message());
         assertEquals(
                 INVALID,
-                HousekeepingSaveRoomSettingsEvent.save(SYSTEM, 4, null, null, null, null, 3, null, room -> true)
-                        .message());
-        assertEquals(
-                INVALID,
-                HousekeepingSaveRoomSettingsEvent.save(
-                                SYSTEM, 4, null, null, null, null, null, List.of("a", "b", "c"), room -> true)
+                HousekeepingSaveRoomSettingsEvent.save(SYSTEM, 4, null, null, null, null, 3, null, _ -> true)
                         .message());
         assertEquals(
                 INVALID,
                 HousekeepingSaveRoomSettingsEvent.save(
-                                SYSTEM, 4, null, null, null, null, null, List.of("a;b"), room -> true)
+                                SYSTEM, 4, null, null, null, null, null, List.of("a", "b", "c"), _ -> true)
+                        .message());
+        assertEquals(
+                INVALID,
+                HousekeepingSaveRoomSettingsEvent.save(
+                                SYSTEM, 4, null, null, null, null, null, List.of("a;b"), _ -> true)
                         .message());
     }
 

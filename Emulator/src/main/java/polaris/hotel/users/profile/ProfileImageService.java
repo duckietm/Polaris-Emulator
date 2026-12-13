@@ -260,7 +260,7 @@ public class ProfileImageService {
         } else {
             try {
                 encoded = encodeJpeg(decode(kind, bytes));
-            } catch (IOException e) {
+            } catch (IOException _) {
                 throw new ProfileImageException("failed", "The picture could not be encoded.");
             }
             extension = "jpg";
@@ -296,7 +296,7 @@ public class ProfileImageService {
      */
     boolean reserveUpload(int userId, long now, long cooldownMillis) {
         boolean[] reserved = {false};
-        this.lastUpload.compute(userId, (id, last) -> {
+        this.lastUpload.compute(userId, (_, last) -> {
             if (last != null && now - last < cooldownMillis) return last;
             reserved[0] = true;
             return now;
@@ -546,7 +546,7 @@ public class ProfileImageService {
             } finally {
                 reader.dispose();
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             throw new ProfileImageException("invalid", "The picture cannot be read.");
         }
     }

@@ -141,7 +141,7 @@ public class WiredConditionMatchTime extends InteractionWiredCondition {
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.reset();
                 return;
             }
@@ -179,7 +179,7 @@ public class WiredConditionMatchTime extends InteractionWiredCondition {
             this.secondMode = this.normalizeMode(Integer.parseInt(data[6]));
             this.secondFrom = this.normalizeMinuteOrSecond(Integer.parseInt(data[7]));
             this.secondTo = this.normalizeMinuteOrSecond(Integer.parseInt(data[8]));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.reset();
         }
     }

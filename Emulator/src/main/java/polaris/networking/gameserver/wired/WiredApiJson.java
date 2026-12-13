@@ -46,7 +46,7 @@ final class WiredApiJson {
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(body))
                     .toString();
-        } catch (CharacterCodingException e) {
+        } catch (CharacterCodingException _) {
             throw WiredApiException.badRequest("The body is not valid UTF-8.");
         }
         try (JsonReader reader = new JsonReader(new StringReader(text))) {
@@ -61,7 +61,7 @@ final class WiredApiJson {
             @SuppressWarnings("unchecked")
             Map<String, Object> object = (Map<String, Object>) value;
             return object;
-        } catch (IOException | IllegalStateException | NumberFormatException e) {
+        } catch (IOException | IllegalStateException | NumberFormatException _) {
             throw WiredApiException.badRequest("Malformed JSON.");
         }
     }

@@ -55,13 +55,7 @@ class NftMarketplaceTest {
         this.previousMarketplace = MarketPlace.MARKETPLACE_ENABLED;
         MarketPlace.MARKETPLACE_ENABLED = true;
         NftMarketplaceRuntime.install(new NftMarketplaceRuntime(
-                this.dataSource,
-                () -> this.settings,
-                this.items,
-                id -> null,
-                this.plugins,
-                this.async::add,
-                () -> NOW));
+                this.dataSource, () -> this.settings, this.items, _ -> null, this.plugins, this.async::add, () -> NOW));
 
         when(this.dataSource.getConnection()).thenReturn(this.connection);
         when(this.connection.prepareStatement(anyString())).thenReturn(this.statement);

@@ -21,7 +21,7 @@ class SessionResumeManagerSingletonTest {
             threads.add(Thread.ofPlatform().start(() -> {
                 try {
                     start.await();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 seen.add(SessionResumeManager.getInstance());

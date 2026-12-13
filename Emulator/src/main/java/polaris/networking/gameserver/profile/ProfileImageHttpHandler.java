@@ -165,7 +165,7 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
     private static int idOf(Map<String, List<String>> parameters) {
         try {
             return Integer.parseInt(first(parameters, "id"));
-        } catch (NumberFormatException | NullPointerException e) {
+        } catch (NumberFormatException | NullPointerException _) {
             return 0;
         }
     }
@@ -307,7 +307,7 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
         try {
             double value = Double.parseDouble(first(parameters, key));
             return Double.isFinite(value) ? value : Double.NaN;
-        } catch (NumberFormatException | NullPointerException e) {
+        } catch (NumberFormatException | NullPointerException _) {
             return Double.NaN;
         }
     }

@@ -48,7 +48,7 @@ public class WiredEffectSaveDataEvent extends MessageHandler {
                         settings = BuildersClubItemIds.fromWire(
                                 InteractionWired.readSettings(this.packet, this.saveKind(), maximumStringLength), room);
                         settings.setRoom(room);
-                    } catch (IllegalArgumentException e) {
+                    } catch (IllegalArgumentException _) {
                         this.client.sendResponse(new UpdateFailedComposer("Invalid wired effect settings"));
                         return;
                     }

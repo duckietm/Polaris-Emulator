@@ -34,7 +34,7 @@ class WiredStackRepositoryTest {
         stacksByRoom.put(42, List.of(firstMatch, other, secondMatch));
         stacksByRoom.put(420, List.of(other));
 
-        WiredStackRepository repository = new WiredStackRepository((room, type) -> {
+        WiredStackRepository repository = new WiredStackRepository((room, _) -> {
             indexCalls.incrementAndGet();
             return stacksByRoom.getOrDefault(room.getId(), List.of());
         });
@@ -67,7 +67,7 @@ class WiredStackRepositoryTest {
         Room room = room(17);
         WiredStack stack = stack(3);
         AtomicInteger calls = new AtomicInteger();
-        WiredStackRepository repository = new WiredStackRepository((ignoredRoom, ignoredType) -> {
+        WiredStackRepository repository = new WiredStackRepository((_, _) -> {
             calls.incrementAndGet();
             return List.of(stack);
         });
@@ -85,7 +85,7 @@ class WiredStackRepositoryTest {
         WiredStack oldStack = stack(4);
         WiredStack newStack = stack(4);
         AtomicReference<List<WiredStack>> current = new AtomicReference<>(List.of(oldStack));
-        WiredStackRepository repository = new WiredStackRepository((ignoredRoom, ignoredType) -> current.get());
+        WiredStackRepository repository = new WiredStackRepository((_, _) -> current.get());
 
         assertSame(
                 oldStack,
@@ -116,7 +116,7 @@ class WiredStackRepositoryTest {
         CountDownLatch buildStarted = new CountDownLatch(1);
         CountDownLatch releaseBuild = new CountDownLatch(1);
         AtomicInteger calls = new AtomicInteger();
-        WiredStackRepository repository = new WiredStackRepository((ignoredRoom, ignoredType) -> {
+        WiredStackRepository repository = new WiredStackRepository((_, _) -> {
             List<WiredStack> captured = current.get();
             if (calls.getAndIncrement() == 0) {
                 buildStarted.countDown();
@@ -162,8 +162,8 @@ class WiredStackRepositoryTest {
 
     private static Room room(int id, AtomicLong lifecycleGeneration, AtomicLong cacheGeneration) {
         Room room = room(id);
-        when(room.getLifecycleGeneration()).thenAnswer(ignored -> lifecycleGeneration.get());
-        when(room.getWiredCacheGeneration()).thenAnswer(ignored -> cacheGeneration.get());
+        when(room.getLifecycleGeneration()).thenAnswer(_ -> lifecycleGeneration.get());
+        when(room.getWiredCacheGeneration()).thenAnswer(_ -> cacheGeneration.get());
         return room;
     }
 

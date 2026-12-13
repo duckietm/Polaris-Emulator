@@ -164,7 +164,7 @@ public class InteractionAreaHideControl extends InteractionCustomValues {
     private static int nonNegative(String value) {
         try {
             return Math.max(0, Integer.parseInt(value));
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return 0;
         }
     }

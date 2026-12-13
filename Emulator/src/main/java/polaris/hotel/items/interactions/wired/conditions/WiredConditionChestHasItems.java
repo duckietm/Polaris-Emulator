@@ -192,7 +192,7 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

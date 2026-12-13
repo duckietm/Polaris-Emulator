@@ -23,7 +23,7 @@ public class InteractionTotemLegs extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         return TotemType.fromInt((int) Math.ceil((extraData + 1) / 4.0f));
@@ -33,7 +33,7 @@ public class InteractionTotemLegs extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         return TotemColor.fromInt(extraData - (4 * (getTotemType().type - 1)));

@@ -61,7 +61,7 @@ final class JavaPacketRegistry {
                             + declaration.getKey() + "=" + declaration.getValue());
                 }
                 symbolsByHeader
-                        .computeIfAbsent(declaration.getValue(), ignored -> new ArrayList<>())
+                        .computeIfAbsent(declaration.getValue(), _ -> new ArrayList<>())
                         .add(declaration.getKey());
             }
             for (Map.Entry<Integer, List<String>> entry : symbolsByHeader.entrySet()) {
@@ -311,7 +311,7 @@ final class JavaPacketRegistry {
             for (Path path :
                     files.filter(file -> file.toString().endsWith(".java")).toList()) {
                 String fileName = path.getFileName().toString();
-                result.computeIfAbsent(fileName.substring(0, fileName.length() - 5), ignored -> new ArrayList<>())
+                result.computeIfAbsent(fileName.substring(0, fileName.length() - 5), _ -> new ArrayList<>())
                         .add(path);
             }
         }

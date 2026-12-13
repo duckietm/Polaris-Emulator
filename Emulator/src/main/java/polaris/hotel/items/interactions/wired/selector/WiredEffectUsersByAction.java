@@ -293,7 +293,7 @@ public class WiredEffectUsersByAction extends InteractionWiredEffect implements 
 
         try {
             return Integer.parseInt(signStatus) == this.signId;
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }

@@ -98,7 +98,7 @@ class FrozenArchitectureBaselineTest {
         for (MethodCallExpr call : unit.findAll(MethodCallExpr.class)) {
             call.getScope()
                     .filter(FrozenArchitectureBaselineTest::isEmulatorScope)
-                    .ifPresent(ignored -> increment(usage, source + "|CALL|" + call.getNameAsString()));
+                    .ifPresent(_ -> increment(usage, source + "|CALL|" + call.getNameAsString()));
         }
         for (FieldAccessExpr access : unit.findAll(FieldAccessExpr.class)) {
             if (isEmulatorScope(access.getScope())) {

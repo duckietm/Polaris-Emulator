@@ -85,7 +85,7 @@ public class InteractionPetDrink extends InteractionDefault {
         int currentState = 0;
         try {
             currentState = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             currentState = 0;
         }
 

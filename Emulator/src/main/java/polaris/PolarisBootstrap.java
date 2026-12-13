@@ -225,7 +225,7 @@ final class PolarisBootstrap {
         CatalogStudioRuntime.install(
                 runtime.database().getDataSource(),
                 runtime.gameEnvironment().getItemManager(),
-                (published, nextDraftId) -> catalogReloadExecutor.submit(() -> {
+                (_, _) -> catalogReloadExecutor.submit(() -> {
                     try {
                         runtime.gameEnvironment().getCatalogManager().initialize();
                         gameServer.getGameClientManager().sendBroadcastResponse(new CatalogUpdatedComposer());

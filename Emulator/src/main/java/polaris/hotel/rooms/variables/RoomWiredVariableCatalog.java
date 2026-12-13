@@ -740,7 +740,7 @@ public final class RoomWiredVariableCatalog {
 
         try {
             return Integer.parseInt(variableId.substring(separator + 1));
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

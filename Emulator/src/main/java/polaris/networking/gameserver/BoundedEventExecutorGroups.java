@@ -26,7 +26,7 @@ final class BoundedEventExecutorGroups {
         }
 
         int pendingTasks = Math.max(MINIMUM_PENDING_TASKS, withControlTaskReserve(applicationCapacity));
-        return new DefaultEventExecutorGroup(threads, threadFactory, pendingTasks, (task, executor) -> {
+        return new DefaultEventExecutorGroup(threads, threadFactory, pendingTasks, (_, _) -> {
             throw new RejectedExecutionException(threadPrefix + " execution queue is full");
         });
     }

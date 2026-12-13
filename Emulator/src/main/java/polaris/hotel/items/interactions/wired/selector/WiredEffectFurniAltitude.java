@@ -223,7 +223,7 @@ public class WiredEffectFurniAltitude extends InteractionWiredEffect implements 
 
         try {
             return this.normalizeAltitude(new BigDecimal(value.trim()).doubleValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0.0D;
         }
     }

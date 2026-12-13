@@ -16,7 +16,7 @@ public class RequestTalentTrackEvent extends MessageHandler {
 
         try {
             return TalentTrackType.valueOf(name.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException unknown) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }

@@ -98,7 +98,7 @@ class WiredDelayedExecutionSnapshotTest {
         context.targets().setItems(List.of(source));
         context.setIncludeWiredSelectorItems(true);
         context.contextVariables().assignValue(802, 7, true);
-        IWiredEffect programmaticEffect = ignored -> {};
+        IWiredEffect programmaticEffect = _ -> {};
 
         WiredDelayedExecutionSnapshot snapshot =
                 WiredDelayedExecutionSnapshot.capture(List.of(programmaticEffect), context, 120_000L);
@@ -166,8 +166,8 @@ class WiredDelayedExecutionSnapshotTest {
         UserItem replacement = item(711);
         var liveItem = new java.util.concurrent.atomic.AtomicReference<>(selected);
         var incarnation = new java.util.concurrent.atomic.AtomicLong(21L);
-        when(room.getUserItem(711)).thenAnswer(ignored -> liveItem.get());
-        when(room.getItemIncarnation(711)).thenAnswer(ignored -> incarnation.get());
+        when(room.getUserItem(711)).thenAnswer(_ -> liveItem.get());
+        when(room.getItemIncarnation(711)).thenAnswer(_ -> incarnation.get());
 
         WiredContext context = new WiredContext(
                 WiredEvent.builder(WiredEvent.Type.CUSTOM, room).build(),
@@ -176,7 +176,7 @@ class WiredDelayedExecutionSnapshotTest {
                 new WiredState(10));
         context.targets().setItems(List.of(selected));
         WiredDelayedExecutionSnapshot snapshot =
-                WiredDelayedExecutionSnapshot.capture(List.of((IWiredEffect) ignored -> {}), context, 1_000L);
+                WiredDelayedExecutionSnapshot.capture(List.of((IWiredEffect) _ -> {}), context, 1_000L);
 
         liveItem.set(replacement);
         incarnation.incrementAndGet();

@@ -153,7 +153,7 @@ public final class WiredArrayRuntimeSupport {
         if (reference.mode == WiredArrayReference.CONSTANT) {
             try {
                 return Long.parseLong(reference.value == null ? "" : reference.value.trim());
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }
@@ -455,7 +455,7 @@ public final class WiredArrayRuntimeSupport {
         if (!token.startsWith("custom:")) return 0;
         try {
             return Integer.parseInt(token.substring(7));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

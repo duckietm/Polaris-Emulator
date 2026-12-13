@@ -33,7 +33,7 @@ class WiredEffectGiveScoreRunningGameTest {
         when(game.getState()).thenReturn(GameState.IDLE);
         when(room.getUser(unit)).thenReturn(user);
         when(user.getUserInfo()).thenReturn(info);
-        when(info.getCurrentGame()).thenAnswer(invocation -> WiredGame.class);
+        when(info.getCurrentGame()).thenAnswer(_ -> WiredGame.class);
         when(info.getGamePlayer()).thenReturn(player);
         when(room.getGame(WiredGame.class)).thenReturn(game);
 

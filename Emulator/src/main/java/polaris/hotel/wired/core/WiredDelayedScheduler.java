@@ -69,8 +69,7 @@ final class WiredDelayedScheduler {
             String sourceLabel,
             int sourceId,
             Runnable work) {
-        scheduleEffect(
-                effect, context, delay, triggerTime, roomDiagnostics, sourceLabel, sourceId, ignored -> work.run());
+        scheduleEffect(effect, context, delay, triggerTime, roomDiagnostics, sourceLabel, sourceId, _ -> work.run());
     }
 
     void scheduleEffect(
@@ -110,7 +109,7 @@ final class WiredDelayedScheduler {
             int sourceId,
             Runnable work) {
         scheduleOrderedBatch(
-                batch, context, delay, triggerTime, roomDiagnostics, sourceLabel, sourceId, ignored -> work.run());
+                batch, context, delay, triggerTime, roomDiagnostics, sourceLabel, sourceId, _ -> work.run());
     }
 
     void scheduleOrderedBatch(
@@ -333,7 +332,7 @@ final class WiredDelayedScheduler {
                 }
                 this.attach(next);
                 return true;
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.state.set(TASK_RUNNING);
                 return false;
             }

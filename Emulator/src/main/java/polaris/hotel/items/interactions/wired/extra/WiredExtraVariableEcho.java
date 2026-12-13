@@ -675,7 +675,7 @@ public class WiredExtraVariableEcho extends InteractionWiredExtra implements Wir
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -707,7 +707,7 @@ public class WiredExtraVariableEcho extends InteractionWiredExtra implements Wir
 
         try {
             return createCustomVariableToken(Integer.parseInt(normalizedToken));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return "";
         }
     }

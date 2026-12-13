@@ -66,7 +66,7 @@ public class HousekeepingReloadEvent extends HousekeepingHandler {
 
         try {
             command.handle(this.client, new String[] {command.keys.length > 0 ? command.keys[0] : target});
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.client.sendResponse(
                     new HousekeepingActionResultComposer(actionKey, false, 0, "housekeeping.error.reload_failed"));
             return;

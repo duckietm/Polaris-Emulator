@@ -43,7 +43,7 @@ public final class CatalogPaymentService {
                 applyCommittedBalances(user, pointsType, result);
                 return result;
             });
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             return false;
         } catch (SQLException exception) {
             LOGGER.error(

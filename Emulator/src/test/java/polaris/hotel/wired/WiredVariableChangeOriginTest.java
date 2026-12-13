@@ -50,7 +50,7 @@ class WiredVariableChangeOriginTest {
             WiredVariableChangeOrigin.run(WiredVariableChangeOrigin.WEB_API, () -> {
                 throw new IllegalStateException("boom");
             });
-        } catch (IllegalStateException expected) {
+        } catch (IllegalStateException _) {
             // the scope must still have been closed
         }
 

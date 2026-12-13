@@ -68,7 +68,7 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
         this.message = truncateToMaximumLength(this.message);
         try {
             this.bubble = RoomChatMessageBubbles.getBubble(message.packet.readInt());
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.bubble = RoomChatMessageBubbles.NORMAL;
         }
 

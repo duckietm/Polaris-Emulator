@@ -23,7 +23,7 @@ public class SummonRankCommand extends Command {
         if (params.length >= 2) {
             try {
                 minRank = Integer.parseInt(params[1]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 gameClient
                         .getUser()
                         .whisper(

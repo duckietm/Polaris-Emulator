@@ -37,7 +37,7 @@ public class InteractionQueueSpeedControl extends InteractionRemoteSwitchControl
 
         try {
             state = Integer.parseInt(extradata);
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         if (state >= 9) {

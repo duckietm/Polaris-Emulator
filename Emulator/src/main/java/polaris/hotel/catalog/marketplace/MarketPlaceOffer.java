@@ -214,7 +214,7 @@ public class MarketPlaceOffer implements Runnable {
     private static boolean readNft(ResultSet set) {
         try {
             return set.getInt("nft") == 1;
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             // A plugin's own query without the column: an offer from before the collectibles marketplace.
             return false;
         }

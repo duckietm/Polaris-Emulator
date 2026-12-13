@@ -31,7 +31,7 @@ public class AddYoutubePlaylistCommand extends Command {
 
         try {
             itemId = Integer.parseInt(params[1]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             gameClient
                     .getUser()
                     .whisper(Emulator.getTexts().getValue("commands.error.cmd_add_youtube_playlist.no_base_item"));

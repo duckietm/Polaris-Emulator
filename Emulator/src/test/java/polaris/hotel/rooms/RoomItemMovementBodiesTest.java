@@ -138,7 +138,7 @@ class RoomItemMovementBodiesTest {
         this.emulator.when(Emulator::getThreading).thenReturn(threading);
 
         this.wired = mockStatic(WiredManager.class);
-        this.wired.when(() -> WiredManager.invalidateRoom(any())).thenAnswer(call -> {
+        this.wired.when(() -> WiredManager.invalidateRoom(any())).thenAnswer(_ -> {
             if (this.recording) this.trace.add("WiredManager.invalidateRoom(room)");
             return null;
         });

@@ -238,7 +238,7 @@ public class ConfigurationManager {
     public int getInt(String key, Integer defaultValue) {
         try {
             return Integer.parseInt(this.getValue(key, defaultValue.toString()));
-        } catch (Exception e) {
+        } catch (Exception _) {
             LOGGER.error("Failed to parse key {} with value '{}' to type integer.", key, this.getValue(key));
         }
         return defaultValue;
@@ -251,7 +251,7 @@ public class ConfigurationManager {
     public double getDouble(String key, Double defaultValue) {
         try {
             return Double.parseDouble(this.getValue(key, defaultValue.toString()));
-        } catch (Exception e) {
+        } catch (Exception _) {
             LOGGER.error("Failed to parse key {} with value '{}' to type double.", key, this.getValue(key));
         }
 

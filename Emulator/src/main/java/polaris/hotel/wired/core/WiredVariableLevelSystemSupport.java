@@ -848,7 +848,7 @@ public final class WiredVariableLevelSystemSupport {
     private static Integer parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? null : Integer.parseInt(value.trim());
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

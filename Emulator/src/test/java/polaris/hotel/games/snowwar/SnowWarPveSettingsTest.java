@@ -10,7 +10,7 @@ class SnowWarPveSettingsTest {
 
     @Test
     void usesTheDefaultsWhenTheHotelSetsNothing() {
-        SnowWarPveSettings settings = SnowWarPveSettings.read((key, fallback) -> fallback);
+        SnowWarPveSettings settings = SnowWarPveSettings.read((_, fallback) -> fallback);
 
         assertEquals(300, settings.gameLengthSeconds());
         assertEquals(5, settings.waves());
@@ -45,7 +45,7 @@ class SnowWarPveSettingsTest {
 
     @Test
     void wavesGrowWithTheWaveAndThePlayersUpToTheCap() {
-        SnowWarPveSettings settings = SnowWarPveSettings.read((key, fallback) -> fallback);
+        SnowWarPveSettings settings = SnowWarPveSettings.read((_, fallback) -> fallback);
 
         assertEquals(2, settings.enemiesForWave(1, 1));
         assertEquals(3, settings.enemiesForWave(2, 1));

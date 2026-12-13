@@ -32,7 +32,7 @@ class CatalogPageLayoutsSchemaTest {
                     .filter(file -> {
                         try {
                             return Files.readString(file).contains("`page_layout` ENUM");
-                        } catch (Exception e) {
+                        } catch (Exception _) {
                             return false;
                         }
                     })

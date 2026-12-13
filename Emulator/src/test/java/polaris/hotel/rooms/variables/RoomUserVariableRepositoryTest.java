@@ -19,7 +19,7 @@ class RoomUserVariableRepositoryTest {
         row.put("value", 303);
         row.put("created_at", 101);
         row.put("updated_at", 202);
-        dataSource.rows(ignored -> List.of(row));
+        dataSource.rows(_ -> List.of(row));
 
         RoomUserVariableRepository repository = new RoomUserVariableRepository(dataSource);
         RoomUserVariableRepository.StoredAssignment assignment =
@@ -55,7 +55,7 @@ class RoomUserVariableRepositoryTest {
         row.put("created_at", 101);
         row.put("updated_at", 202);
         row.put("username", "dave");
-        dataSource.rows(ignored -> List.of(row));
+        dataSource.rows(_ -> List.of(row));
         RoomUserVariableRepository repository = new RoomUserVariableRepository(dataSource);
 
         List<RoomUserVariableRepository.SavedUser> rows = repository.pageUsers(

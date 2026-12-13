@@ -84,7 +84,7 @@ public final class CmsApiSettings {
         String value = getValue(key, Integer.toString(defaultValue));
         try {
             return Integer.parseInt(value.trim());
-        } catch (Exception e) {
+        } catch (Exception _) {
             LOGGER.warn("[cms-api] setting {} has non-integer value '{}'; using {}", key, value, defaultValue);
             return defaultValue;
         }

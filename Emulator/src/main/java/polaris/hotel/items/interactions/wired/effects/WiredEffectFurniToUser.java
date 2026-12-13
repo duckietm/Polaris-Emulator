@@ -59,7 +59,7 @@ public class WiredEffectFurniToUser extends WiredEffectUserFurniBase {
         Map<User, List<UserItem>> dealt = new LinkedHashMap<>();
 
         for (int i = 0; i < items.size(); i++) {
-            dealt.computeIfAbsent(owners.get(i), user -> new ArrayList<>()).add(items.get(i));
+            dealt.computeIfAbsent(owners.get(i), _ -> new ArrayList<>()).add(items.get(i));
         }
 
         dealt.forEach((user, dealtItems) -> this.moveToUser(room, ctx, user, dealtItems));

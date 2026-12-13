@@ -125,7 +125,7 @@ public final class FurniConsistencyValidator {
             JsonObject entry = element.getAsJsonObject();
             if (!entry.has("id") || !entry.has("classname")) continue;
             String classname = entry.get("classname").getAsString();
-            target.computeIfAbsent(normalize(classname), ignored -> new ArrayList<>())
+            target.computeIfAbsent(normalize(classname), _ -> new ArrayList<>())
                     .add(new FurnitureEntry(entry.get("id").getAsInt(), classname, wall));
         }
     }
@@ -192,7 +192,7 @@ public final class FurniConsistencyValidator {
                 try {
                     int value = Integer.parseInt(matcher.group(1));
                     return value > 0 ? OptionalInt.of(value) : OptionalInt.empty();
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     return OptionalInt.empty();
                 }
             }

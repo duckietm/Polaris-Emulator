@@ -40,7 +40,7 @@ public class UserMention {
         try {
             set.findColumn("sender_figure");
             return true;
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return false;
         }
     }

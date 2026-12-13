@@ -24,7 +24,7 @@ public enum SettingsState {
                 case 3:
                     return OWNER;
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
         }
 
         return EVERYONE;

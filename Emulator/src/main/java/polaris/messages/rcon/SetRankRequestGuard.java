@@ -31,7 +31,7 @@ public class SetRankRequestGuard {
         try {
             int value = Integer.parseInt(rawValue);
             return value > 0 ? value : DEFAULT_MAX_RANK;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return DEFAULT_MAX_RANK;
         }
     }

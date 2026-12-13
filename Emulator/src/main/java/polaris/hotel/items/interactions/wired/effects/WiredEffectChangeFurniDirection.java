@@ -90,8 +90,7 @@ public class WiredEffectChangeFurniDirection extends InteractionWiredEffect {
                 if (item != null) {
                     WiredChangeDirectionSetting setting = this.runtimeItems.computeIfAbsent(
                             item.getId(),
-                            key -> new WiredChangeDirectionSetting(
-                                    item.getId(), item.getRotation(), this.startRotation));
+                            _ -> new WiredChangeDirectionSetting(item.getId(), item.getRotation(), this.startRotation));
                     if (setting == null) {
                         setting = new WiredChangeDirectionSetting(item.getId(), item.getRotation(), this.startRotation);
                     }

@@ -69,7 +69,7 @@ public class WsHandshakeHandler extends ChannelInboundHandlerAdapter {
 
         try {
             this.cryptoExecutor.execute(() -> createServerHello(ctx, handshakeEvent));
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             LOGGER.warn("[ws-crypto] handshake executor is full; " + "closing {}", clientAddress(ctx));
             ctx.close();
         }
@@ -220,7 +220,7 @@ public class WsHandshakeHandler extends ChannelInboundHandlerAdapter {
         boolean directionalChannel = this.directional;
         try {
             this.cryptoExecutor.execute(() -> deriveSessionKey(ctx, serverKeys, clientSpki, directionalChannel));
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             LOGGER.warn("[ws-crypto] handshake executor is full; " + "closing {}", clientAddress(ctx));
             ctx.close();
         }
@@ -311,7 +311,7 @@ public class WsHandshakeHandler extends ChannelInboundHandlerAdapter {
     private static void executeOnIoThread(ChannelHandlerContext ctx, Runnable task) {
         try {
             ctx.executor().execute(task);
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             ctx.close();
         }
     }

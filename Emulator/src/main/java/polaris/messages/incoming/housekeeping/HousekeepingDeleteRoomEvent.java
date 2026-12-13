@@ -71,7 +71,7 @@ public class HousekeepingDeleteRoomEvent extends HousekeepingHandler {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             // Pets are saved in place: this is a rare staff action, not a hot path.
             RoomDeleter.delete(room, environment, connection, Runnable::run);
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return HousekeepingResult.fail("housekeeping.error.db_failed");
         }
 

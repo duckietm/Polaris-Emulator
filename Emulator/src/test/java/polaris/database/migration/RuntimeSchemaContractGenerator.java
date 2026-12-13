@@ -57,7 +57,7 @@ final class RuntimeSchemaContractGenerator {
             Files.writeString(temporary, generated, StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ignored) {
+            } catch (AtomicMoveNotSupportedException _) {
                 Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {

@@ -19,7 +19,7 @@ public class HotelViewRequestSecondsUntilEvent extends MessageHandler {
             LocalDateTime dt = LocalDateTime.parse(date, formatter);
             int secondsUntil = Math.max(0, (int) HotelDateTimeUtil.toEpochSecond(dt) - Emulator.getIntUnixTimestamp());
             this.client.sendResponse(new HotelViewSecondsUntilComposer(date, secondsUntil));
-        } catch (DateTimeParseException ignored) {
+        } catch (DateTimeParseException _) {
         }
     }
 }

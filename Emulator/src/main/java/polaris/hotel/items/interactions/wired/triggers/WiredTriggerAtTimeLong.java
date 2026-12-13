@@ -81,7 +81,7 @@ public class WiredTriggerAtTimeLong extends InteractionWiredTrigger implements W
             } else if (wiredData != null && wiredData.length() >= 1) {
                 storedExecuteTime = Integer.parseInt(wiredData);
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             storedExecuteTime = null;
         }
 

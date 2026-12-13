@@ -73,7 +73,7 @@ public class HousekeepingResetUserPasswordEvent extends HousekeepingHandler {
 
         try {
             hash = PasswordHasher.hash(plain, BCRYPT_COST);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return HousekeepingResult.fail("housekeeping.error.hash_failed");
         }
 
@@ -89,7 +89,7 @@ public class HousekeepingResetUserPasswordEvent extends HousekeepingHandler {
                 return HousekeepingResult.fail("housekeeping.error.user_not_found");
             }
             RememberJwtService.revokeAllForUser(connection, userId);
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return HousekeepingResult.fail("housekeeping.error.db_failed");
         }
 

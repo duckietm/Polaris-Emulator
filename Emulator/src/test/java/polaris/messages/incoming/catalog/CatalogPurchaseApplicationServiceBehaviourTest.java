@@ -159,7 +159,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
         });
         this.statics.add(raffle);
         MockedStatic<RankLimits> limits = mockStatic(RankLimits.class);
-        limits.when(() -> RankLimits.rooms(any())).thenAnswer(i -> this.roomLimit);
+        limits.when(() -> RankLimits.rooms(any())).thenAnswer(_ -> this.roomLimit);
         this.statics.add(limits);
         MockedStatic<BadgesComponent> badgeRows = mockStatic(BadgesComponent.class, CALLS_REAL_METHODS);
         badgeRows
@@ -185,7 +185,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
         this.composer(AddUserBadgeComposer.class, "AddUserBadge");
         this.constructions.add(mockConstruction(
                 CatalogPurchasePageResolver.class,
-                (resolver, context) -> when(resolver.resolve(any(), any())).thenAnswer(i -> this.page)));
+                (resolver, _) -> when(resolver.resolve(any(), any())).thenAnswer(_ -> this.page)));
 
         this.catalog = mock(CatalogManager.class);
         setField(CatalogManager.class, this.catalog, "clubOffers", new LinkedHashMap<Integer, ClubOffer>());
@@ -195,7 +195,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
                 .thenAnswer(i -> this.recentPurchase != null && this.recentPurchase.getId() == i.<Integer>getArgument(0)
                         ? this.recentPurchase
                         : null);
-        when(this.catalog.getCatalogPage(anyInt())).thenAnswer(i -> this.recentOfferPage);
+        when(this.catalog.getCatalogPage(anyInt())).thenAnswer(_ -> this.recentOfferPage);
         doAnswer(i -> this.record("catalog.purchaseItem(" + this.label(i.getArgument(0)) + ", "
                         + this.label(i.getArgument(1)) + ", count " + i.getArgument(3) + ", \""
                         + String.valueOf((Object) i.getArgument(4)).replace("\n", "\\n") + "\", free "
@@ -203,7 +203,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
                 .when(this.catalog)
                 .purchaseItem(any(), any(), any(), anyInt(), any(), anyBoolean());
         this.rooms = mock(RoomManager.class);
-        when(this.rooms.getRoomsForUser(any(User.class))).thenAnswer(i -> {
+        when(this.rooms.getRoomsForUser(any(User.class))).thenAnswer(_ -> {
             List<Room> owned = new ArrayList<>();
             for (int n = 0; n < this.roomsOwned; n++) owned.add(mock(Room.class));
             return owned;
@@ -297,7 +297,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
         this.buy("room bundle / the room cannot be created", 7, 20, "", 1);
 
         this.page = this.roomBundlePage(bundle);
-        doAnswer(i -> {
+        doAnswer(_ -> {
                     this.record("page.tryBuyRoom(buyer) -> false");
                     return false;
                 })
@@ -510,7 +510,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
     private CatalogPage roomBundlePage(CatalogItem item) {
         RoomBundleLayout page = mock(RoomBundleLayout.class, withSettings().name("room bundle page"));
         this.fillPage(page, 0, item);
-        doAnswer(i -> {
+        doAnswer(_ -> {
                     this.record("page.tryBuyRoom(buyer) -> true");
                     return true;
                 })
@@ -558,9 +558,9 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
         when(rank.getId()).thenReturn(1);
         when(info.getId()).thenReturn(7);
         when(info.getRank()).thenReturn(rank);
-        when(info.getCredits()).thenAnswer(i -> this.credits);
-        when(info.getCurrencyAmount(anyInt())).thenAnswer(i -> this.points);
-        when(this.stats.getRecentPurchase(anyInt())).thenAnswer(i -> this.recentPurchase);
+        when(info.getCredits()).thenAnswer(_ -> this.credits);
+        when(info.getCurrencyAmount(anyInt())).thenAnswer(_ -> this.points);
+        when(this.stats.getRecentPurchase(anyInt())).thenAnswer(_ -> this.recentPurchase);
         when(this.stats.createSubscription(anyString(), anyInt())).thenAnswer(i -> {
             this.record("stats.createSubscription(" + i.getArgument(0) + ", " + i.getArgument(1) + "s) -> "
                     + (this.subscriptionCreated ? "created" : "null"));
@@ -569,29 +569,29 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
         doAnswer(i -> this.record("stats.addBuildersClubBonusFurni(" + i.getArgument(0) + ")"))
                 .when(this.stats)
                 .addBuildersClubBonusFurni(anyInt());
-        doAnswer(i -> this.record("stats.run()")).when(this.stats).run();
+        doAnswer(_ -> this.record("stats.run()")).when(this.stats).run();
 
         UserInventory inventory = mock(UserInventory.class);
         ItemsComponent items = mock(ItemsComponent.class);
-        when(items.itemCount()).thenAnswer(i -> this.inventoryItems);
+        when(items.itemCount()).thenAnswer(_ -> this.inventoryItems);
         BadgesComponent badges = mock(BadgesComponent.class);
         when(badges.hasBadge(anyString())).thenAnswer(i -> this.ownedBadges.contains(i.<String>getArgument(0)));
         doAnswer(i -> this.record("inventory.addBadge(" + this.label(i.getArgument(0)) + ")"))
                 .when(badges)
                 .addBadge(any());
         BotsComponent botsComponent = mock(BotsComponent.class);
-        when(botsComponent.getBots()).thenAnswer(i -> {
+        when(botsComponent.getBots()).thenAnswer(_ -> {
             Map<Integer, Bot> map = new HashMap<>();
             for (int n = 0; n < this.bots; n++) map.put(n, mock(Bot.class));
             return map;
         });
         PetsComponent petsComponent = mock(PetsComponent.class);
-        when(petsComponent.getPets()).thenAnswer(i -> {
+        when(petsComponent.getPets()).thenAnswer(_ -> {
             Int2ObjectOpenHashMap<Pet> map = new Int2ObjectOpenHashMap<>();
             for (int n = 0; n < this.pets; n++) map.put(n, mock(Pet.class));
             return map;
         });
-        when(inventory.getItemsComponent()).thenAnswer(i -> {
+        when(inventory.getItemsComponent()).thenAnswer(_ -> {
             if (this.inventoryThrows) throw new IllegalStateException("inventory not loaded");
             return items;
         });

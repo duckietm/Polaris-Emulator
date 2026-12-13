@@ -196,7 +196,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (targetArray != null && nextReferenceMode == REFERENCE_CONSTANT) {
             try {
                 Long.parseLong(nextArrayData.referenceConstant);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 return false;
             }
         }
@@ -311,7 +311,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.onPickUp();
             return;
         }
@@ -491,7 +491,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (this.referenceMode == REFERENCE_CONSTANT) {
             try {
                 return Long.parseLong(this.arrayReferenceConstant);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 return (long) this.referenceConstantValue;
             }
         }
@@ -885,7 +885,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (json == null || json.isBlank()) return new ArrayData();
         try {
             return normalizeArrayData(WiredManager.getGson().fromJson(json, ArrayData.class));
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return new ArrayData();
         }
     }
@@ -971,7 +971,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
     static int parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? 0 : Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

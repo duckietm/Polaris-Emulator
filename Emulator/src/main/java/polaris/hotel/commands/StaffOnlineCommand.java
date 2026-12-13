@@ -33,7 +33,7 @@ public class StaffOnlineCommand extends Command {
                 } else {
                     minRank = i;
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 gameClient
                         .getUser()
                         .whisper(

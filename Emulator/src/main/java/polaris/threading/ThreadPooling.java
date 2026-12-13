@@ -111,7 +111,7 @@ public class ThreadPooling {
 
         try {
             terminatedGracefully = this.scheduledPool.awaitTermination(Math.max(0L, timeout), unit);
-        } catch (InterruptedException exception) {
+        } catch (InterruptedException _) {
             interrupted = true;
         }
 
@@ -121,7 +121,7 @@ public class ThreadPooling {
             if (!interrupted) {
                 try {
                     terminated = this.scheduledPool.awaitTermination(Math.max(0L, timeout), unit);
-                } catch (InterruptedException exception) {
+                } catch (InterruptedException _) {
                     interrupted = true;
                 }
             }

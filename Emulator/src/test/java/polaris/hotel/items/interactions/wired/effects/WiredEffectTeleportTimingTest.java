@@ -126,7 +126,7 @@ class WiredEffectTeleportTimingTest {
             if (!(task instanceof RoomUnitTeleport) && !(task instanceof SendRoomUnitEffectComposer)) {
                 try {
                     task.run();
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException _) {
                     // the status composer needs a full room; only the walk-on matters here
                 }
             }

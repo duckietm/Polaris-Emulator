@@ -60,7 +60,7 @@ public class InteractionPetFood extends InteractionDefault {
     public static int portionState(String extradata) {
         try {
             return Math.max(0, Integer.parseInt(extradata));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

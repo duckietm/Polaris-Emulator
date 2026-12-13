@@ -116,7 +116,7 @@ final class WiredSetupDocument {
         byte[] compressed;
         try {
             compressed = Base64.getMimeDecoder().decode(trimmed.substring(CODE_PREFIX.length()));
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             throw new InvalidCodeException(WiredSetupShare.STATUS_INVALID_CODE, "not base64");
         }
 
@@ -124,7 +124,7 @@ final class WiredSetupDocument {
         WiredSetupDocument document;
         try {
             document = GSON.fromJson(new String(json, StandardCharsets.UTF_8), WiredSetupDocument.class);
-        } catch (JsonParseException | IllegalStateException | NumberFormatException e) {
+        } catch (JsonParseException | IllegalStateException | NumberFormatException _) {
             throw new InvalidCodeException(WiredSetupShare.STATUS_INVALID_CODE, "not json");
         }
         if (document == null || !FORMAT.equals(document.format)) {
@@ -153,7 +153,7 @@ final class WiredSetupDocument {
                 out.write(buffer, 0, read);
             }
             return out.toByteArray();
-        } catch (IOException e) {
+        } catch (IOException _) {
             throw new InvalidCodeException(WiredSetupShare.STATUS_INVALID_CODE, "not gzip");
         }
     }

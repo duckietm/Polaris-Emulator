@@ -52,8 +52,7 @@ class ContractMultiplierTest {
 
     private static WiredTradingSession session(ContractMultiplier multiplier, int chairs) {
         Vault vault = new Vault().chairs(chairs);
-        WiredTradingSession session =
-                new WiredTradingSession(twoChairsForATrophy(), multiplier, vault, type -> 0, 60, 0L);
+        WiredTradingSession session = new WiredTradingSession(twoChairsForATrophy(), multiplier, vault, _ -> 0, 60, 0L);
         session.offerItems(List.copyOf(vault.inventory.keySet()));
         return session;
     }
@@ -124,12 +123,12 @@ class ContractMultiplierTest {
     @Test
     void aNegotiationWithoutTimeoutNeverLapses() {
         WiredTradingSession session =
-                new WiredTradingSession(twoChairsForATrophy(), ContractMultiplier.NONE, new Vault(), type -> 0, 0, 0L);
+                new WiredTradingSession(twoChairsForATrophy(), ContractMultiplier.NONE, new Vault(), _ -> 0, 0, 0L);
 
         assertFalse(session.hasTimeout());
         assertFalse(session.hasExpired(Long.MAX_VALUE / 2));
 
-        WiredTradingSession timed = new WiredTradingSession(twoChairsForATrophy(), new Vault(), type -> 0, 0, 0L);
+        WiredTradingSession timed = new WiredTradingSession(twoChairsForATrophy(), new Vault(), _ -> 0, 0, 0L);
         assertTrue(timed.hasTimeout(), "the old constructor keeps its one second floor");
         assertTrue(timed.hasExpired(1_000L));
     }

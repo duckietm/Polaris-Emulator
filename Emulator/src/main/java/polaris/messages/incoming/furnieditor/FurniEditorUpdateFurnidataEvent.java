@@ -138,7 +138,7 @@ public class FurniEditorUpdateFurnidataEvent extends MessageHandler {
         JsonObject json;
         try {
             json = JsonParser.parseString(this.packet.readString()).getAsJsonObject();
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.client.sendResponse(new FurniEditorResultComposer(false, "Invalid JSON data"));
             return null;
         }

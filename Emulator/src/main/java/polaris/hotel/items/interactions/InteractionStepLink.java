@@ -67,7 +67,7 @@ public class InteractionStepLink extends InteractionCustomValues {
 
         try {
             return Integer.toString(Integer.parseInt(matcher.group(1)));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

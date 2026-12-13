@@ -220,7 +220,7 @@ final class WiredSetupExporter {
     static int parseId(String digits) {
         try {
             return Integer.parseInt(digits);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

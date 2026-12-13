@@ -64,17 +64,17 @@ public abstract class CatalogPage implements Comparable<CatalogPage>, ISerialize
         this.clubOnly = set.getBoolean("club_only");
         try {
             this.vipOnly = set.getBoolean("vip_only");
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
             this.vipOnly = false;
         }
         try {
             this.roomId = set.getInt("room_id");
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
             this.roomId = 0;
         }
         try {
             this.catalogPageType = CatalogPageType.fromString(set.getString("catalog_mode"));
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
             this.catalogPageType = CatalogPageType.NORMAL;
         }
         this.layout = set.getString("page_layout");

@@ -69,7 +69,7 @@ class RoomCycleServiceTest {
             when(room.getId()).thenReturn(7);
             CountDownLatch cycles = new CountDownLatch(2);
             AtomicReference<String> thread = new AtomicReference<>();
-            doAnswer(invocation -> {
+            doAnswer(_ -> {
                         thread.set(Thread.currentThread().getName());
                         cycles.countDown();
                         return null;

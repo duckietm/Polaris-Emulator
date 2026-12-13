@@ -293,7 +293,7 @@ public final class Emulator {
                 for (int i = 0; i < mdbytes.length; i++)
                     sb.append(Integer.toString((mdbytes[i] & 0xff) + 0x100, 16).substring(1));
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             build = "UNKNOWN";
             buildTimestamp = -1L;
             return;
@@ -328,7 +328,7 @@ public final class Emulator {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
         }
 
         if (buildFile != null && buildFile.exists()) {
@@ -555,7 +555,7 @@ public final class Emulator {
         ZoneId zoneId;
         try {
             zoneId = ZoneId.of(timezoneId);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             zoneId = ZoneId.systemDefault();
         }
 
@@ -817,7 +817,7 @@ public final class Emulator {
                 if (totalSeconds >= Integer.MAX_VALUE) {
                     return Integer.MAX_VALUE;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception _) {
             }
         }
 
@@ -835,7 +835,7 @@ public final class Emulator {
                 int amount = Integer.parseInt(m.group(2));
                 String what = m.group(3);
                 c.add(CALENDAR_FIELDS.get(what), amount);
-            } catch (Exception ignored) {
+            } catch (Exception _) {
             }
         }
 

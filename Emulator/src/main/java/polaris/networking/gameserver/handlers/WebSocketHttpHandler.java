@@ -70,7 +70,7 @@ public class WebSocketHttpHandler extends ChannelInboundHandlerAdapter {
             if (req.headers().contains(ORIGIN_HEADER)) {
                 origin = getDomainNameFromUrl(req.headers().get(ORIGIN_HEADER));
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
         }
 
         String whitelist = config.getValue("ws.whitelist", "localhost");
@@ -120,7 +120,7 @@ public class WebSocketHttpHandler extends ChannelInboundHandlerAdapter {
             ctx.channel().attr(GameServerAttributes.VISITOR).set(visitor);
             // With the limit off nothing was counted, so closing must not release another connection's count.
             if (GameConnectionLimits.isCounted(visitor, settings)) {
-                ctx.channel().closeFuture().addListener(future -> limits.close(visitor));
+                ctx.channel().closeFuture().addListener(_ -> limits.close(visitor));
             }
         }
         return true;

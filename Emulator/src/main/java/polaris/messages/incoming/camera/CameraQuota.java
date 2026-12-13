@@ -82,7 +82,7 @@ final class CameraQuota {
         DAILY.asMap()
                 .compute(
                         userId,
-                        (id, day) -> day == null || now - day.start() >= DAY_SECONDS
+                        (_, day) -> day == null || now - day.start() >= DAY_SECONDS
                                 ? new Day(now, 1)
                                 : new Day(day.start(), day.count() + 1));
     }

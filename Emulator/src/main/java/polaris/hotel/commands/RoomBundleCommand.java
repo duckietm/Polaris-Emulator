@@ -59,7 +59,7 @@ public class RoomBundleCommand extends Command {
             credits = Integer.parseInt(params[2]);
             points = Integer.parseInt(params[3]);
             pointsType = Integer.parseInt(params[4]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             parentId = -1;
             credits = -1;
             points = -1;

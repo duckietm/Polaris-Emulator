@@ -82,7 +82,7 @@ final class WiredSetupImporter {
             try {
                 Method typed = type.getMethod("saveData", WiredSettings.class);
                 return Modifier.isAbstract(typed.getModifiers());
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchMethodException _) {
                 return Boolean.TRUE;
             }
         }
@@ -474,7 +474,7 @@ final class WiredSetupImporter {
         int userId = this.user.getUserInfo().getId();
         for (InteractionWired box : WiredSetupExporter.exportableBoxes(this.room)) {
             if (box.getUserId() != userId) continue;
-            byTile.computeIfAbsent(tileKey(box.getX(), box.getY()), key -> new ArrayList<>())
+            byTile.computeIfAbsent(tileKey(box.getX(), box.getY()), _ -> new ArrayList<>())
                     .add(box);
         }
         return byTile;

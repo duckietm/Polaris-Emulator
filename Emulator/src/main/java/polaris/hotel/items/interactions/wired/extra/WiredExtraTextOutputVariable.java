@@ -405,7 +405,7 @@ public class WiredExtraTextOutputVariable extends InteractionWiredExtra
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -515,7 +515,7 @@ public class WiredExtraTextOutputVariable extends InteractionWiredExtra
         try {
             int parsedValue = Integer.parseInt(normalized);
             return parsedValue > 0 ? (CUSTOM_TOKEN_PREFIX + parsedValue) : "";
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return "";
         }
     }
@@ -611,7 +611,7 @@ public class WiredExtraTextOutputVariable extends InteractionWiredExtra
             if (data == null) return new ArrayData();
             if (data.address == null) data.address = new WiredArrayAddress();
             return data;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return new ArrayData();
         }
     }

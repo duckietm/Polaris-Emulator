@@ -272,7 +272,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         if (this.referenceMode == REF_CONSTANT) {
             try {
                 return Long.parseLong(this.arrayReferenceConstant);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 return (long) this.referenceConstantValue;
             }
         }
@@ -1149,7 +1149,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         if (json == null || json.isBlank()) return new ArrayData();
         try {
             return normalizeArrayData(WiredManager.getGson().fromJson(json, ArrayData.class));
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             throw new WiredSaveException("wiredfurni.params.variables.validation.invalid_array_address");
         }
     }
@@ -1183,7 +1183,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         if (nextReferenceMode == REF_CONSTANT) {
             try {
                 Long.parseLong(data.referenceConstant);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 throw new WiredSaveException("wiredfurni.params.variables.validation.invalid_value");
             }
             return;
@@ -1389,7 +1389,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
     private static int parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? 0 : Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

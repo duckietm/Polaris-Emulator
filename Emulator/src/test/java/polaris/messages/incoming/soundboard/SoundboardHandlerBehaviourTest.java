@@ -298,7 +298,7 @@ class SoundboardHandlerBehaviourTest {
             when(this.room.getOwnerId()).thenReturn(ownerId);
             when(this.room.getSoundboardMode()).thenReturn(mode);
             when(this.room.isSoundboardEnabled()).thenReturn(mode.enabled());
-            when(this.room.getUsers()).thenAnswer(invocation -> List.copyOf(this.inRoom));
+            when(this.room.getUsers()).thenAnswer(_ -> List.copyOf(this.inRoom));
             this.inRoom.add(this.user);
             this.activeRooms.add(this.room);
         }

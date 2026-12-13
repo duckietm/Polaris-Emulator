@@ -119,7 +119,7 @@ public class ModToolSanctions {
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
                     sanctions
-                            .computeIfAbsent(set.getInt("habbo_id"), id -> new ArrayList<>())
+                            .computeIfAbsent(set.getInt("habbo_id"), _ -> new ArrayList<>())
                             .add(new ModToolSanctionItem(
                                     set.getInt("id"),
                                     set.getInt("habbo_id"),

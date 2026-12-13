@@ -24,7 +24,7 @@ public final class MockRoomTiles {
             short x = call.getArgument(0);
             short y = call.getArgument(1);
             return tiles.computeIfAbsent(
-                    (x << 16) | (y & 0xFFFF), key -> new RoomTile(x, y, (short) 0, RoomTileState.OPEN, true));
+                    (x << 16) | (y & 0xFFFF), _ -> new RoomTile(x, y, (short) 0, RoomTileState.OPEN, true));
         });
         when(room.getLayout()).thenReturn(layout);
         return layout;

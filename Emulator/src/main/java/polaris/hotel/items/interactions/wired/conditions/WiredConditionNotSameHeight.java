@@ -94,7 +94,7 @@ public class WiredConditionNotSameHeight extends InteractionWiredCondition imple
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.onPickUp();
             return;
         }

@@ -35,7 +35,7 @@ class WiredExtraVariableReferenceValidTest {
                 MockedStatic<WiredVariableReferenceSupport> shared = mockStatic(WiredVariableReferenceSupport.class)) {
             emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
             names.when(() -> WiredVariableNameValidator.validateDefinitionName(any(), anyInt(), any()))
-                    .thenAnswer(invocation -> null);
+                    .thenAnswer(_ -> null);
             shared.when(() -> WiredVariableReferenceSupport.findSharedDefinition(any(), anyInt(), anyInt(), anyInt()))
                     .thenReturn(null);
 

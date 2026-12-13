@@ -47,7 +47,7 @@ public class WiredTriggerDiceRolled extends InteractionWiredTrigger {
 
         try {
             return Integer.parseInt(dice.getExtradata()) == this.requiredValue;
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }
@@ -122,7 +122,7 @@ public class WiredTriggerDiceRolled extends InteractionWiredTrigger {
     private static JsonData parsePayload(String wiredData) {
         try {
             return WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (Exception exception) {
+        } catch (Exception _) {
             return null;
         }
     }

@@ -58,7 +58,7 @@ public class WiredExtraFilterUser extends InteractionWiredExtra implements Wired
                 && !settings.getStringParam().isEmpty()) {
             try {
                 value = Integer.parseInt(settings.getStringParam());
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 value = 0;
             }
         }
@@ -139,7 +139,7 @@ public class WiredExtraFilterUser extends InteractionWiredExtra implements Wired
 
         try {
             this.amount = normalizeAmount(Integer.parseInt(wiredData));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.amount = 0;
         }
     }

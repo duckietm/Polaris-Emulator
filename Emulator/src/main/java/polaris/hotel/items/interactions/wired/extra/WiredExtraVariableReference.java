@@ -289,7 +289,7 @@ public class WiredExtraVariableReference extends InteractionWiredExtra
                 this.arrayDefinition =
                         polaris.hotel.wired.arrays.WiredArrayDefinitionSupport.parseArrayDefinition(data.definition);
                 if (this.arrayDefinition != null) this.hasValue = true;
-            } catch (IllegalArgumentException ignored) {
+            } catch (IllegalArgumentException _) {
                 this.arrayDefinition = null;
             }
         }

@@ -59,7 +59,7 @@ public class ReloadRoomCommand extends Command {
     /** Takes the room's reload slot, unless it was reloaded within the cooldown. */
     static boolean claimReload(int roomId, long now) {
         boolean[] claimed = {false};
-        LAST_RELOAD.compute(roomId, (id, last) -> {
+        LAST_RELOAD.compute(roomId, (_, last) -> {
             if (last != null && now - last < COOLDOWN_MILLIS) {
                 return last;
             }

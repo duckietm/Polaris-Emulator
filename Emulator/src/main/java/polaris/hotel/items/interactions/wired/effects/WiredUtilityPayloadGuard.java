@@ -27,7 +27,7 @@ final class WiredUtilityPayloadGuard {
 
         try {
             return Integer.parseInt(value.trim());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return fallback;
         }
     }
@@ -59,7 +59,7 @@ final class WiredUtilityPayloadGuard {
 
         try {
             return WiredManager.getGson().fromJson(wiredData, type);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
     }

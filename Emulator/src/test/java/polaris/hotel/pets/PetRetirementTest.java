@@ -57,7 +57,7 @@ class PetRetirementTest {
                     this.refunds.add(credits);
                     this.balance += credits;
                 },
-                pet -> this.deleteWorks);
+                _ -> this.deleteWorks);
     }
 
     @Test

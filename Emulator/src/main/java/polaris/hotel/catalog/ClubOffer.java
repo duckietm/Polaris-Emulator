@@ -77,7 +77,7 @@ public class ClubOffer implements ISerialize {
         boolean giftable = false;
         try {
             giftable = "1".equals(set.getString("giftable"));
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
         }
         this.giftable = giftable;
     }

@@ -18,7 +18,7 @@ final class ItemDataGuard {
         try {
             int parsed = Integer.parseInt(safeString(value).trim());
             return parsed > 0 ? parsed : 0;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -65,7 +65,7 @@ final class ItemDataGuard {
                 if (Double.isFinite(height)) {
                     parsed[count++] = height;
                 }
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 // Ignore malformed DB values and keep the remaining heights usable.
             }
         }

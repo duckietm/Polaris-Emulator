@@ -51,7 +51,7 @@ public class WardrobeComponent {
                         for (String x : set.getString("setid").split(Pattern.quote(","))) {
                             try {
                                 this.clothingSets.add(Integer.parseInt(x));
-                            } catch (Exception e) {
+                            } catch (Exception _) {
                             }
                         }
                     }

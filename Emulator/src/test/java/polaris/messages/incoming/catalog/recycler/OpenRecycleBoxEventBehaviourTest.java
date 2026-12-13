@@ -120,7 +120,7 @@ class OpenRecycleBoxEventBehaviourTest {
         emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
         this.statics.add(emulator);
 
-        this.constructions.add(mockConstruction(OpenGift.class, (gift, context) -> this.labels.put(gift, "OpenGift")));
+        this.constructions.add(mockConstruction(OpenGift.class, (gift, _) -> this.labels.put(gift, "OpenGift")));
         this.constructions.add(mockConstruction(
                 RoomChatMessage.class,
                 (message, context) -> this.labels.put(
@@ -243,13 +243,13 @@ class OpenRecycleBoxEventBehaviourTest {
         when(base.getName()).thenReturn(name);
         if (kind == Kind.GIFT) {
             InteractionGift gift = mock(InteractionGift.class, withSettings().name("gift"));
-            when(gift.tryStartOpening()).thenAnswer(i -> !this.alreadyOpening);
+            when(gift.tryStartOpening()).thenAnswer(_ -> !this.alreadyOpening);
             this.item = gift;
         } else {
             this.item = mock(UserItem.class, withSettings().name("box"));
         }
         when(this.item.getId()).thenReturn(ITEM_ID);
-        when(this.item.getUserId()).thenAnswer(i -> this.itemOwner);
+        when(this.item.getUserId()).thenAnswer(_ -> this.itemOwner);
         when(this.item.getRoomId()).thenReturn(3);
         when(this.item.getBaseItem()).thenReturn(base);
         when(this.item.getExtradata()).thenReturn(extradata);
@@ -270,11 +270,11 @@ class OpenRecycleBoxEventBehaviourTest {
         RoomTile tile = new RoomTile((short) 4, (short) 5, (short) 1, RoomTileState.OPEN, true);
         this.labels.put(tile, "tile 4,5");
         RoomLayout layout = mock(RoomLayout.class);
-        when(layout.getTile(anyShort(), anyShort())).thenAnswer(i -> this.tileThere ? tile : null);
+        when(layout.getTile(anyShort(), anyShort())).thenAnswer(_ -> this.tileThere ? tile : null);
 
         this.room = mock(Room.class, withSettings().name("room"));
-        when(this.room.getOwnerId()).thenAnswer(i -> this.roomOwner);
-        when(this.room.hasRights(any())).thenAnswer(i -> this.roomRights);
+        when(this.room.getOwnerId()).thenAnswer(_ -> this.roomOwner);
+        when(this.room.hasRights(any())).thenAnswer(_ -> this.roomRights);
         when(this.room.getLayout()).thenReturn(layout);
         when(this.room.getUserItem(anyInt()))
                 .thenAnswer(i -> this.itemThere && i.<Integer>getArgument(0) == ITEM_ID ? this.item : null);
@@ -302,10 +302,10 @@ class OpenRecycleBoxEventBehaviourTest {
         this.user = mock(User.class, withSettings().name("ann"));
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(OPENER_ID);
-        when(info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? this.room : null);
+        when(info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? this.room : null);
         when(this.user.getUserInfo()).thenReturn(info);
         when(this.user.getInventory()).thenReturn(inventory);
-        when(this.user.hasPermission(anyString())).thenAnswer(i -> this.anyRoomOwner);
+        when(this.user.hasPermission(anyString())).thenAnswer(_ -> this.anyRoomOwner);
         this.client = mock(GameClient.class);
         when(this.client.getUser()).thenReturn(this.user);
         doAnswer(i -> this.record("ann <- " + this.label(i.getArgument(0))))

@@ -33,7 +33,7 @@ public class PetPackageWithFigureComposer extends PetPackageComposer {
         try {
             return new PetPackageWithFigureComposer(
                     item, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), parts[2]);
-        } catch (NumberFormatException notAFigure) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

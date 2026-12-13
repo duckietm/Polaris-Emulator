@@ -77,7 +77,7 @@ class SoundboardFolderSyncTest {
         assertTrue(SoundboardFolderSync.TONES.contains(added.get("tone").getAsString()));
 
         SoundboardFolderSync.Report again =
-                SoundboardFolderSync.run(sounds, manifest, "", catalog::contains, (classname, name) -> {
+                SoundboardFolderSync.run(sounds, manifest, "", catalog::contains, (_, _) -> {
                     throw new AssertionError("nothing new to add");
                 });
         assertTrue(again.renamed().isEmpty());
@@ -92,8 +92,8 @@ class SoundboardFolderSyncTest {
         Files.writeString(this.folder.resolve("bong.ogg"), "x");
 
         List<String> pads = new ArrayList<>();
-        SoundboardFolderSync.Report report = SoundboardFolderSync.run(
-                this.folder, manifest, "", classname -> false, (classname, name) -> pads.add(classname));
+        SoundboardFolderSync.Report report =
+                SoundboardFolderSync.run(this.folder, manifest, "", _ -> false, (classname, _) -> pads.add(classname));
 
         assertEquals(List.of("bong"), pads);
         assertTrue(report.addedToManifest().isEmpty());
@@ -106,8 +106,8 @@ class SoundboardFolderSyncTest {
         Files.writeString(this.folder.resolve("Ciao.mp3"), "x");
         Files.writeString(this.folder.resolve("ciao!.ogg"), "x");
 
-        SoundboardFolderSync.Report report = SoundboardFolderSync.run(
-                this.folder, manifest, "effects", classname -> true, (classname, name) -> true);
+        SoundboardFolderSync.Report report =
+                SoundboardFolderSync.run(this.folder, manifest, "effects", _ -> true, (_, _) -> true);
 
         assertEquals(List.of("ciao", "ciao_2"), report.addedToManifest());
         assertTrue(Files.exists(this.folder.resolve("ciao.mp3")));
@@ -121,8 +121,8 @@ class SoundboardFolderSyncTest {
         Files.writeString(this.folder.resolve("b.mp3"), "x");
         List<String> tried = new ArrayList<>();
 
-        SoundboardFolderSync.Report report = SoundboardFolderSync.run(
-                this.folder, manifest, "", classname -> false, new SoundboardFolderSync.PadWriter() {
+        SoundboardFolderSync.Report report =
+                SoundboardFolderSync.run(this.folder, manifest, "", _ -> false, new SoundboardFolderSync.PadWriter() {
                     @Override
                     public boolean add(String classname, String name) {
                         throw new AssertionError("write decides");
@@ -150,7 +150,7 @@ class SoundboardFolderSyncTest {
         List<String> tried = new ArrayList<>();
 
         SoundboardFolderSync.Report report =
-                SoundboardFolderSync.run(this.folder, manifest, "", classname -> false, (classname, name) -> {
+                SoundboardFolderSync.run(this.folder, manifest, "", _ -> false, (classname, _) -> {
                     tried.add(classname);
                     return false;
                 });

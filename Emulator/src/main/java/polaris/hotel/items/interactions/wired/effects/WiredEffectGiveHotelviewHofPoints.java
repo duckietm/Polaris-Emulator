@@ -147,7 +147,7 @@ public class WiredEffectGiveHotelviewHofPoints extends InteractionWiredEffect {
                 try {
                     this.amount = Math.min(
                             Math.max(Integer.parseInt(legacy[1]), 0), WiredNumericInputGuard.maxRewardAmount());
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     this.amount = 0;
                 }
             }

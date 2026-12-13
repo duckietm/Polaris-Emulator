@@ -83,7 +83,7 @@ public final class AnimatedBanner {
             encoded = encode(
                     frames.stream().map(Frame::image).toList(),
                     frames.stream().map(Frame::delayCentiseconds).toList());
-        } catch (IOException e) {
+        } catch (IOException _) {
             throw new ProfileImageException("failed", "The animation could not be written.");
         } finally {
             RENDERING.release();
@@ -175,7 +175,7 @@ public final class AnimatedBanner {
             } finally {
                 reader.dispose();
             }
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException _) {
             throw new ProfileImageException("invalid", "The GIF cannot be read.");
         }
     }
@@ -316,7 +316,7 @@ public final class AnimatedBanner {
         if (value == null) return fallback;
         try {
             return Integer.parseInt(value.getNodeValue());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return fallback;
         }
     }

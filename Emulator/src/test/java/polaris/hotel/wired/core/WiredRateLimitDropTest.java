@@ -24,8 +24,8 @@ class WiredRateLimitDropTest {
         WiredExecutionGuard guard = new WiredExecutionGuard(
                 new WiredExecutionGuard.Limits(10, 3, 1_000L, 0L, 1_000, 100, 10, 50, 150, 70, 5, 2, 60),
                 clock::get,
-                (ignoredRoom, eventType, count, limits, banned) -> banDecisions.add(banned),
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                (_, _, _, _, banned) -> banDecisions.add(banned),
+                (_, _, _, _, _) -> {});
 
         for (int i = 0; i < 3; i++) {
             assertTrue(enterAndExit(guard, room));

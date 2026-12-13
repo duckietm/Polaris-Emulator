@@ -116,14 +116,12 @@ class RoomUnitCycleTest {
                         this.layTiles.contains(key(invocation.getArgument(0), invocation.getArgument(1))));
         when(this.room.getTallestChair(any(RoomTile.class)))
                 .thenAnswer(invocation -> this.walkable.get(key(invocation.getArgument(0))));
-        when(this.room.isLeaveOnDoorTileEnabled()).thenAnswer(invocation -> this.leaveOnDoor);
-        when(this.room.isPublicRoom()).thenAnswer(invocation -> this.publicRoom);
+        when(this.room.isLeaveOnDoorTileEnabled()).thenAnswer(_ -> this.leaveOnDoor);
+        when(this.room.isPublicRoom()).thenAnswer(_ -> this.publicRoom);
         doAnswer(invocation -> this.record("room.unIdle(" + name(invocation.getArgument(0)) + ")"))
                 .when(this.room)
                 .unIdle(any());
-        doAnswer(invocation -> this.record("room.sendComposer(..)"))
-                .when(this.room)
-                .sendComposer(any());
+        doAnswer(_ -> this.record("room.sendComposer(..)")).when(this.room).sendComposer(any());
 
         PluginManager plugins = mock(PluginManager.class);
         when(plugins.isRegistered(any(), anyBoolean()))
@@ -136,7 +134,7 @@ class RoomUnitCycleTest {
             return event;
         });
         ConfigurationManager config = mock(ConfigurationManager.class);
-        when(config.getBoolean(eq("hotel.room.public.doortile.kick"))).thenAnswer(invocation -> this.publicDoorKicks);
+        when(config.getBoolean(eq("hotel.room.public.doortile.kick"))).thenAnswer(_ -> this.publicDoorKicks);
         when(config.getBoolean(anyString(), anyBoolean())).thenAnswer(invocation -> invocation.getArgument(1));
         ThreadPooling threading = mock(ThreadPooling.class);
         when(threading.run(any(Runnable.class), anyLong())).thenAnswer(invocation -> {
@@ -150,7 +148,7 @@ class RoomUnitCycleTest {
         this.emulator.when(Emulator::getConfig).thenReturn(config);
         this.emulator.when(Emulator::getThreading).thenReturn(threading);
 
-        this.composers = mockConstruction(RoomUserStatusComposer.class, (composer, context) -> {
+        this.composers = mockConstruction(RoomUserStatusComposer.class, (_, context) -> {
             Object unit = context.arguments().getFirst();
             this.record("compose RoomUserStatusComposer(" + this.unitName(unit) + ")");
         });
@@ -383,7 +381,7 @@ class RoomUnitCycleTest {
         UserItem gate = mock(UserItem.class, withSettings().name("gate").extraInterfaces(ConditionalGate.class));
         this.describeItem(gate, "gate", 4, 3, 0.0, false, false);
         when(gate.canWalkOn(any(), any(), any())).thenReturn(false);
-        doAnswer(invocation -> this.record("gate.onRejected"))
+        doAnswer(_ -> this.record("gate.onRejected"))
                 .when((ConditionalGate) gate)
                 .onRejected(any(), any(), any());
         this.walkable.put(key(4, 3), gate);

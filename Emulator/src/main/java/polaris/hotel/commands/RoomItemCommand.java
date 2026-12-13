@@ -29,7 +29,7 @@ public class RoomItemCommand extends Command {
                                     RoomChatMessageBubbles.ALERT);
                     return true;
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 gameClient
                         .getUser()
                         .whisper(

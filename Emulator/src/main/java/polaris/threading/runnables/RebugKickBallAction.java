@@ -176,7 +176,7 @@ public class RebugKickBallAction implements Runnable {
             this.room.sendComposer(new FloorItemOnRollerComposer(
                             this.ball, null, oldTile, oldZ, nextTile, this.ball.getZ(), 0.0D, this.room)
                     .compose());
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.stopBall();
         }
     }

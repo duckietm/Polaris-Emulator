@@ -124,7 +124,7 @@ public class WiredEffectKickUser extends InteractionWiredEffect {
                         this.message = data[1];
                     }
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 this.message = "";
                 this.setDelay(0);
             }

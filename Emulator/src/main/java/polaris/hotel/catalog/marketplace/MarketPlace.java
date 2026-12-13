@@ -723,7 +723,7 @@ public class MarketPlace {
         }
         try {
             WalletBalanceMath.checkedBalance(currentBalance, (int) claimable);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             LOGGER.warn(
                     "Marketplace payout for user {} would overflow wallet: current={}, payout={}",
                     client.getUser().getUserInfo().getId(),

@@ -116,7 +116,7 @@ class EarningsCenterManagerTest {
         EarningsCenterManager manager = new EarningsCenterManager(
                 config,
                 claims,
-                (user, rewards) -> {
+                (_, rewards) -> {
                     partiallyGranted.add(rewards.getFirst());
                     throw new SQLException("grant failed");
                 },

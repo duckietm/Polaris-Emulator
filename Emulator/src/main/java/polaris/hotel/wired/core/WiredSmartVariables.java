@@ -322,7 +322,7 @@ final class WiredSmartVariables {
     private static Integer parse(String value) {
         try {
             return Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

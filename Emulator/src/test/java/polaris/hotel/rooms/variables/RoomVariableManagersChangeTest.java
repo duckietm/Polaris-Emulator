@@ -135,9 +135,7 @@ class RoomVariableManagersChangeTest {
         this.threadingAvailable = true;
 
         this.emulator = mockStatic(Emulator.class);
-        this.emulator
-                .when(Emulator::getThreading)
-                .thenAnswer(invocation -> this.threadingAvailable ? this.threading : null);
+        this.emulator.when(Emulator::getThreading).thenAnswer(_ -> this.threadingAvailable ? this.threading : null);
         this.emulator.when(Emulator::getIntUnixTimestamp).thenReturn(1000);
         polaris.database.Database db = mock(polaris.database.Database.class);
         when(db.getDataSource()).thenReturn(this.database);
@@ -148,7 +146,7 @@ class RoomVariableManagersChangeTest {
         this.levels =
                 mockStatic(WiredVariableLevelSystemSupport.class, withSettings().defaultAnswer(this::levelSupport));
 
-        this.composers = mockConstruction(WiredUserVariablesDataComposer.class, (composer, context) -> {
+        this.composers = mockConstruction(WiredUserVariablesDataComposer.class, (_, context) -> {
             if (this.recording) this.trace.add("compose " + this.describeSnapshots(context.arguments()));
         });
 

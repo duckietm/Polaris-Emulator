@@ -261,7 +261,7 @@ public class PetManager {
                 ResultSet set =
                         statement.executeQuery("SELECT * FROM pet_breeds ORDER BY race, color_one, color_two ASC")) {
             while (set.next()) {
-                petRaces.computeIfAbsent(set.getInt("race"), ignored -> new HashSet<>())
+                petRaces.computeIfAbsent(set.getInt("race"), _ -> new HashSet<>())
                         .add(new PetRace(set));
             }
         } catch (SQLException e) {
@@ -403,8 +403,8 @@ public class PetManager {
             while (set.next()) {
                 PetBreedingReward reward = new PetBreedingReward(set);
                 breedingReward
-                        .computeIfAbsent(reward.petType, ignored -> new Int2ObjectOpenHashMap<>())
-                        .computeIfAbsent(reward.rarityLevel, ignored -> new ArrayList<>())
+                        .computeIfAbsent(reward.petType, _ -> new Int2ObjectOpenHashMap<>())
+                        .computeIfAbsent(reward.rarityLevel, _ -> new ArrayList<>())
                         .add(reward);
             }
         } catch (SQLException e) {

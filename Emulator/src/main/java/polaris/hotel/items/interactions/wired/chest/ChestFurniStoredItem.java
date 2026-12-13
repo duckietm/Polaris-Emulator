@@ -64,7 +64,7 @@ public class ChestFurniStoredItem {
         } else {
             try {
                 stored.extra = Integer.parseInt(stored.extradata);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 stored.extra = 0;
             }
         }
@@ -79,7 +79,7 @@ public class ChestFurniStoredItem {
         try {
             if (parts.length > 0) result[0] = Integer.parseInt(parts[0].trim());
             if (parts.length > 1) result[1] = Integer.parseInt(parts[1].trim());
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return new int[] {0, 0};
         }
         return result;
@@ -106,7 +106,7 @@ public class ChestFurniStoredItem {
         } else {
             try {
                 stored.extra = Integer.parseInt(stored.extradata);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 stored.extra = 0;
             }
         }

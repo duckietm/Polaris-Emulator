@@ -56,7 +56,7 @@ final class CameraUrlFetcher {
         URI uri;
         try {
             uri = URI.create(requestUrl);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
@@ -159,7 +159,7 @@ final class CameraUrlFetcher {
         InetAddress[] addresses;
         try {
             addresses = this.resolver.resolve(host);
-        } catch (UnknownHostException | RuntimeException e) {
+        } catch (UnknownHostException | RuntimeException _) {
             return null;
         }
         if (addresses == null || addresses.length == 0 || addresses[0] == null) {
@@ -293,7 +293,7 @@ final class CameraUrlFetcher {
             if (name.equals("content-length")) {
                 try {
                     contentLength = Long.parseLong(value);
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     return null;
                 }
             } else if (name.equals("transfer-encoding")) {
@@ -343,7 +343,7 @@ final class CameraUrlFetcher {
             long size;
             try {
                 size = Long.parseLong(hex, 16);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
             if (size < 0 || body.size() + size > maxBytes) {

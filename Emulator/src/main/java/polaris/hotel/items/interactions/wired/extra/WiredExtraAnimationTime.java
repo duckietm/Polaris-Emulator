@@ -45,7 +45,7 @@ public class WiredExtraAnimationTime extends InteractionWiredExtra {
                 && !settings.getStringParam().isEmpty()) {
             try {
                 value = Integer.parseInt(settings.getStringParam());
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 value = this.durationMs;
             }
         }
@@ -93,7 +93,7 @@ public class WiredExtraAnimationTime extends InteractionWiredExtra {
 
         try {
             this.durationMs = normalizeDuration(Integer.parseInt(wiredData));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.durationMs = WiredMovementsComposer.DEFAULT_DURATION;
         }
     }

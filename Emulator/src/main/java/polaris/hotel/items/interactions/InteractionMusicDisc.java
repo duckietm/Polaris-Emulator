@@ -23,7 +23,7 @@ public class InteractionMusicDisc extends UserItem {
         if (stuff.length >= 7 && !stuff[6].isEmpty()) {
             try {
                 this.songId = Integer.parseInt(stuff[6]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 LOGGER.error("Warning: Item {} has an invalid song id set for its music disk!", this.getId());
             }
         }
@@ -37,7 +37,7 @@ public class InteractionMusicDisc extends UserItem {
         if (stuff.length >= 7 && !stuff[6].isEmpty()) {
             try {
                 this.songId = Integer.parseInt(stuff[6]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 LOGGER.error("Warning: Item {} has an invalid song id set for its music disk!", this.getId());
             }
         }

@@ -223,7 +223,7 @@ class SecureLoginEventBehaviourTest {
         Database database = mock(Database.class);
         HikariDataSource dataSource = mock(HikariDataSource.class);
         when(database.getDataSource()).thenReturn(dataSource);
-        when(dataSource.getConnection()).thenAnswer(i -> this.connection());
+        when(dataSource.getConnection()).thenAnswer(_ -> this.connection());
 
         UserManager users = mock(UserManager.class);
         when(users.loadUser(anyString())).thenAnswer(i -> {
@@ -291,7 +291,7 @@ class SecureLoginEventBehaviourTest {
         emulator.when(Emulator::getThreading).thenReturn(threading);
         emulator.when(Emulator::getPluginManager).thenReturn(plugins);
         emulator.when(Emulator::getIntUnixTimestamp).thenReturn(NOW);
-        emulator.when(Emulator::getDate).thenAnswer(i -> new Date(NOW * 1000L));
+        emulator.when(Emulator::getDate).thenAnswer(_ -> new Date(NOW * 1000L));
         this.statics.add(emulator);
 
         MockedStatic<RuntimeResilienceRuntime> resilience = mockStatic(RuntimeResilienceRuntime.class);
@@ -326,7 +326,7 @@ class SecureLoginEventBehaviourTest {
         this.statics.add(maintenance);
         MockedStatic<ClothingValidationManager> clothing = mockStatic(ClothingValidationManager.class);
         clothing.when(() -> ClothingValidationManager.validateLook(any(User.class)))
-                .thenAnswer(i -> this.validatedLook);
+                .thenAnswer(_ -> this.validatedLook);
         this.statics.add(clothing);
         MockedStatic<CollectibleWardrobe> wardrobe = mockStatic(CollectibleWardrobe.class);
         wardrobe.when(() -> CollectibleWardrobe.load(any()))
@@ -336,7 +336,7 @@ class SecureLoginEventBehaviourTest {
         builders.when(() -> BuildersClubRoomSupport.syncOwnedRooms(anyInt()))
                 .thenAnswer(i -> this.record("BuildersClub.syncOwnedRooms(" + i.getArgument(0) + ")"));
         builders.when(() -> BuildersClubRoomSupport.getMembershipSecondsLeft(anyInt()))
-                .thenAnswer(i -> this.buildersClubSecondsLeft);
+                .thenAnswer(_ -> this.buildersClubSecondsLeft);
         builders.when(() -> BuildersClubRoomSupport.hasTrackedItemsInOwnedRooms(anyInt()))
                 .thenReturn(true);
         builders.when(() -> BuildersClubRoomSupport.sendMembershipExpiringAlert(anyInt()))
@@ -844,8 +844,8 @@ class SecureLoginEventBehaviourTest {
                 .when(statement)
                 .setString(anyInt(), anyString());
         when(statement.executeQuery()).thenReturn(rows);
-        when(rows.next()).thenAnswer(i -> this.lookupUserId > 0);
-        when(rows.getInt("id")).thenAnswer(i -> this.lookupUserId);
+        when(rows.next()).thenAnswer(_ -> this.lookupUserId > 0);
+        when(rows.getInt("id")).thenAnswer(_ -> this.lookupUserId);
         return connection;
     }
 
@@ -855,13 +855,13 @@ class SecureLoginEventBehaviourTest {
         Channel channel = mock(Channel.class);
         DefaultAttributeMap attributes = new DefaultAttributeMap();
         when(channel.attr(any())).thenAnswer(i -> attributes.attr(i.getArgument(0)));
-        when(channel.isOpen()).thenAnswer(i -> this.channelOpen);
-        when(channel.close()).thenAnswer(i -> this.record(name + ".channel.close()"));
+        when(channel.isOpen()).thenAnswer(_ -> this.channelOpen);
+        when(channel.close()).thenAnswer(_ -> this.record(name + ".channel.close()"));
         when(client.getChannel()).thenReturn(channel);
-        when(client.isHandshakeFinished()).thenAnswer(i -> this.handshakeFinished);
-        when(client.getReleaseVersion()).thenAnswer(i -> this.release);
+        when(client.isHandshakeFinished()).thenAnswer(_ -> this.handshakeFinished);
+        when(client.getReleaseVersion()).thenAnswer(_ -> this.release);
         User[] attached = new User[1];
-        when(client.getUser()).thenAnswer(i -> attached[0]);
+        when(client.getUser()).thenAnswer(_ -> attached[0]);
         doAnswer(i -> {
                     attached[0] = i.getArgument(0);
                     return this.record(name + ".setUser(" + this.label(attached[0]) + ")");
@@ -939,7 +939,7 @@ class SecureLoginEventBehaviourTest {
         when(inventory.getEffectsComponent()).thenReturn(effects);
 
         HabbiconService habbicons = mock(HabbiconService.class);
-        when(habbicons.load(anyInt())).thenAnswer(i -> {
+        when(habbicons.load(anyInt())).thenAnswer(_ -> {
             if (this.habbiconsThrow) throw new SQLException("habbicons down");
             return new HabbiconService.Snapshot(List.of(), Map.of(), List.of(), this.unseenHabbicons);
         });
@@ -950,11 +950,11 @@ class SecureLoginEventBehaviourTest {
         when(user.getInventory()).thenReturn(inventory);
         when(user.getHabbiconService()).thenReturn(habbicons);
         when(user.hasPermission(anyString())).thenAnswer(i -> this.permissions.contains(i.<String>getArgument(0)));
-        when(user.connect()).thenAnswer(i -> {
+        when(user.connect()).thenAnswer(_ -> {
             this.record("ann.connect() -> " + this.connectAccepted);
             return this.connectAccepted;
         });
-        when(user.passesConnectionSecurityChecks()).thenAnswer(i -> {
+        when(user.passesConnectionSecurityChecks()).thenAnswer(_ -> {
             this.record("ann.passesConnectionSecurityChecks() -> " + this.securityChecksPass);
             return this.securityChecksPass;
         });
@@ -964,7 +964,7 @@ class SecureLoginEventBehaviourTest {
         doAnswer(i -> this.record("ann.mute(" + i.getArgument(0) + "s, flood " + i.getArgument(1) + ")"))
                 .when(user)
                 .mute(anyInt(), anyBoolean());
-        doAnswer(i -> this.record("ann.unMute()")).when(user).unMute();
+        doAnswer(_ -> this.record("ann.unMute()")).when(user).unMute();
         return user;
     }
 

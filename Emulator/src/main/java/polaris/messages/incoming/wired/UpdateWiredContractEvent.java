@@ -32,7 +32,7 @@ public class UpdateWiredContractEvent extends MessageHandler {
         WiredNativeContract contract;
         try {
             contract = WiredNativeContract.read(this.packet.getBuffer());
-        } catch (IllegalArgumentException malformed) {
+        } catch (IllegalArgumentException _) {
             return;
         }
 

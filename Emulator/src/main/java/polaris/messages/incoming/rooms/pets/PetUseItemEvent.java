@@ -295,7 +295,7 @@ public class PetUseItemEvent extends MessageHandler {
         if (parts.length < 3) return null;
         try {
             return Integer.parseInt(parts[2]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

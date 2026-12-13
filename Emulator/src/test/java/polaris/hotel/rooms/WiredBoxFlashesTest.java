@@ -26,7 +26,7 @@ class WiredBoxFlashesTest {
         AtomicReference<String> data = new AtomicReference<>(state);
         UserItem item = mock(UserItem.class);
 
-        when(item.getExtradata()).thenAnswer(invocation -> data.get());
+        when(item.getExtradata()).thenAnswer(_ -> data.get());
         doAnswer(invocation -> {
                     data.set(invocation.getArgument(0));
                     return null;

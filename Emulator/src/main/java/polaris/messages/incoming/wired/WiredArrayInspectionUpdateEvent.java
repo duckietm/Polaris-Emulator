@@ -29,7 +29,7 @@ public final class WiredArrayInspectionUpdateEvent extends MessageHandler {
         long value;
         try {
             value = Long.parseLong(rawValue == null ? "" : rawValue.trim());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return;
         }
 

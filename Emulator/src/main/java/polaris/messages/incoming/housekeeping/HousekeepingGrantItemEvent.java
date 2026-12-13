@@ -94,7 +94,7 @@ public class HousekeepingGrantItemEvent extends HousekeepingHandler {
                 statement.addBatch();
             }
             statement.executeBatch();
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return HousekeepingResult.fail("housekeeping.error.economy_failed");
         }
 

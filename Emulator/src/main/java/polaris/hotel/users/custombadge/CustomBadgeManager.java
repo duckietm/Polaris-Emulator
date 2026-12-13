@@ -187,7 +187,7 @@ public class CustomBadgeManager {
             throws CustomBadgeException {
         enforceRateLimit(userId);
 
-        Object userLock = this.userMutationLocks.computeIfAbsent(userId, ignored -> new Object());
+        Object userLock = this.userMutationLocks.computeIfAbsent(userId, _ -> new Object());
         synchronized (userLock) {
             return this.createForUser(userId, name, description, pngBytes);
         }
@@ -457,14 +457,14 @@ public class CustomBadgeManager {
             } finally {
                 reader.dispose();
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             throw new CustomBadgeException("invalid_image", "Badge image header could not be read.");
         }
 
         BufferedImage image;
         try {
             image = ImageIO.read(new ByteArrayInputStream(data));
-        } catch (IOException e) {
+        } catch (IOException _) {
             throw new CustomBadgeException("invalid_image", "Badge image could not be decoded.");
         }
         if (image == null || image.getWidth() != BADGE_WIDTH || image.getHeight() != BADGE_HEIGHT) {
@@ -475,7 +475,7 @@ public class CustomBadgeManager {
 
     private void enforceRateLimit(int userId) throws CustomBadgeException {
         long now = System.currentTimeMillis();
-        long[] bucket = this.rateBuckets.computeIfAbsent(userId, id -> new long[RATE_LIMIT_OPS]);
+        long[] bucket = this.rateBuckets.computeIfAbsent(userId, _ -> new long[RATE_LIMIT_OPS]);
         synchronized (bucket) {
             long oldest = Long.MAX_VALUE;
             int oldestIdx = 0;
@@ -545,7 +545,7 @@ public class CustomBadgeManager {
             int key = (alpha < 128) ? 0 : (p | 0xFF000000);
             if (key == 0) continue;
             if (indexByColor.size() >= 256) break;
-            indexByColor.computeIfAbsent(key, k -> indexByColor.size());
+            indexByColor.computeIfAbsent(key, _ -> indexByColor.size());
         }
 
         int n = indexByColor.size();

@@ -18,7 +18,7 @@ class RoomSettingsSaveEventTagErrorTest {
     @Test
     void isEmptyWhenNoSingleTagIsRejected() {
         assertEquals("", RoomSettingsSaveEvent.offendingTag(List.of("fun", "games"), tag -> tag.contains("staff")));
-        assertEquals("", RoomSettingsSaveEvent.offendingTag(List.of(), tag -> true));
+        assertEquals("", RoomSettingsSaveEvent.offendingTag(List.of(), _ -> true));
     }
 
     @Test

@@ -91,7 +91,7 @@ public class HousekeepingTradeLockUserEvent extends HousekeepingHandler {
             sanction.setInt(3, lockedUntil);
             sanction.setInt(4, userId);
             sanction.executeUpdate();
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return HousekeepingResult.fail("housekeeping.error.db_failed");
         }
 

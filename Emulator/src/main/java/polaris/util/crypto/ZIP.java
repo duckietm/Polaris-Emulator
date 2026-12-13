@@ -17,7 +17,7 @@ public class ZIP {
                 outputStream.write(buffer, 0, count);
             }
             return outputStream.toByteArray();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return new byte[0];
         }
     }

@@ -65,7 +65,7 @@ class SubscriptionRewardCoordinationTest {
         when(stats.getSubscription(Subscription.CLUB)).thenReturn(subscription);
         stats.subscriptions = Set.of(subscription);
         when(subscription.isActive()).thenReturn(true);
-        when(subscription.getRemaining()).thenAnswer(ignored -> remaining.get());
+        when(subscription.getRemaining()).thenAnswer(_ -> remaining.get());
         UserManager manager = mock(UserManager.class);
         when(manager.getUserInfo(42)).thenReturn(info);
         when(manager.getUser(42)).thenReturn(user);

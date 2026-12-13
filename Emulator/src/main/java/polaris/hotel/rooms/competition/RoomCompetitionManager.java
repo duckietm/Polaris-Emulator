@@ -278,7 +278,7 @@ public class RoomCompetitionManager {
                 statement.setInt(3, userId);
                 statement.setInt(4, Emulator.getIntUnixTimestamp());
                 statement.execute();
-            } catch (SQLException alreadyVoted) {
+            } catch (SQLException _) {
                 return false;
             }
 

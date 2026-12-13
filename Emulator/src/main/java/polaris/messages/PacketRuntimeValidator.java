@@ -43,7 +43,7 @@ public final class PacketRuntimeValidator {
                     report.addError("Duplicate " + direction + " packet id " + packetId + " for " + existingName
                             + " and " + field.getName());
                 }
-            } catch (IllegalAccessException e) {
+            } catch (IllegalAccessException _) {
                 report.addError("Unable to read " + direction + " packet id field " + packetClass.getName() + "."
                         + field.getName());
             }
@@ -72,7 +72,7 @@ public final class PacketRuntimeValidator {
 
             try {
                 handlerClass.getDeclaredConstructor();
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchMethodException _) {
                 report.addError("Incoming packet id " + packetId + " uses " + handlerClass.getName()
                         + " without a no-argument constructor");
             } catch (NoClassDefFoundError e) {

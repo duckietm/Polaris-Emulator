@@ -38,8 +38,7 @@ class CatalogLiveValidationGuardTest {
 
     private CatalogLiveValidationGuard guard() {
         return new CatalogLiveValidationGuard(
-                ignored ->
-                        new CatalogValidationReferenceData(Set.of(), Set.of(), Map.of(), Set.of("root", "default_3x3")),
+                _ -> new CatalogValidationReferenceData(Set.of(), Set.of(), Map.of(), Set.of("root", "default_3x3")),
                 gson);
     }
 

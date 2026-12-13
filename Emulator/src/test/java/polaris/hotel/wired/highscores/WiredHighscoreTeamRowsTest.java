@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class WiredHighscoreTeamRowsTest {
 
     /** Nobody is cached: every name resolves to the same text. */
-    private static final IntFunction<String> UNCACHED = id -> null;
+    private static final IntFunction<String> UNCACHED = _ -> null;
 
     private static WiredHighscoreDataEntry entry(int score, boolean win, Integer... userIds) {
         return new WiredHighscoreDataEntry(1, List.of(userIds), score, win, 0);

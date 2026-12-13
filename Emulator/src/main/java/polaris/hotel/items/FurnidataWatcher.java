@@ -64,7 +64,7 @@ public class FurnidataWatcher {
         if (local != null) {
             try {
                 local.close();
-            } catch (IOException ignored) {
+            } catch (IOException _) {
             }
         }
     }
@@ -93,9 +93,9 @@ public class FurnidataWatcher {
                     LOGGER.warn("FurnidataWatcher: onChange failed", e);
                 }
             }
-        } catch (InterruptedException ignored) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
-        } catch (ClosedWatchServiceException ignored) {
+        } catch (ClosedWatchServiceException _) {
             // stop() closed the service — normal shutdown
         } catch (Exception e) {
             LOGGER.warn("FurnidataWatcher stopped", e);

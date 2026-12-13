@@ -39,7 +39,7 @@ public final class WornCollectibles {
             if (fields.length < 2) continue;
             try {
                 ids.add(Integer.parseInt(fields[1]));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // A broken part names no set.
             }
         }

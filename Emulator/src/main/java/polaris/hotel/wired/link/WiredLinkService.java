@@ -375,7 +375,7 @@ public final class WiredLinkService {
     }
 
     private OwnerState state(int ownerId) {
-        OwnerState state = this.owners.computeIfAbsent(ownerId, id -> new OwnerState());
+        OwnerState state = this.owners.computeIfAbsent(ownerId, _ -> new OwnerState());
         synchronized (state) {
             if (!state.loaded) {
                 List<WiredLinkNetwork> networks = this.repository.networksOf(ownerId);

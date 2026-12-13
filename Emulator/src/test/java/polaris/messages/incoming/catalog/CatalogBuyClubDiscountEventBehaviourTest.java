@@ -221,28 +221,28 @@ class CatalogBuyClubDiscountEventBehaviourTest {
         this.offer(OTHER_ID, false, false, 31, 15, 0);
 
         Subscription subscription = mock(Subscription.class, withSettings().name("hc"));
-        when(subscription.getRemaining()).thenAnswer(i -> this.remaining);
+        when(subscription.getRemaining()).thenAnswer(_ -> this.remaining);
 
         UserStats stats = mock(UserStats.class);
         when(stats.getSubscription(SubscriptionClub.CLUB))
-                .thenAnswer(i -> this.remaining == null ? null : subscription);
+                .thenAnswer(_ -> this.remaining == null ? null : subscription);
         when(stats.createSubscription(anyString(), anyInt())).thenAnswer(i -> {
             this.record("stats.createSubscription(" + i.getArgument(0) + ", " + i.getArgument(1) + "s) -> "
                     + (this.subscriptionCreated ? "hc" : "null"));
             return this.subscriptionCreated ? subscription : null;
         });
-        doAnswer(i -> this.record("stats.run()")).when(stats).run();
+        doAnswer(_ -> this.record("stats.run()")).when(stats).run();
 
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(7);
-        when(info.getCredits()).thenAnswer(i -> this.credits);
-        when(info.getCurrencyAmount(anyInt())).thenAnswer(i -> this.points);
+        when(info.getCredits()).thenAnswer(_ -> this.credits);
+        when(info.getCurrencyAmount(anyInt())).thenAnswer(_ -> this.points);
 
         this.user = mock(User.class, withSettings().name("ann"));
         when(this.user.getUserInfo()).thenReturn(info);
         when(this.user.getUserStats()).thenReturn(stats);
-        when(this.user.hasPermission(eq(Permission.ACC_INFINITE_CREDITS))).thenAnswer(i -> this.infiniteCredits);
-        when(this.user.hasPermission(eq(Permission.ACC_INFINITE_POINTS))).thenAnswer(i -> this.infinitePoints);
+        when(this.user.hasPermission(eq(Permission.ACC_INFINITE_CREDITS))).thenAnswer(_ -> this.infiniteCredits);
+        when(this.user.hasPermission(eq(Permission.ACC_INFINITE_POINTS))).thenAnswer(_ -> this.infinitePoints);
         doAnswer(i -> this.record("ann.giveCredits(" + i.getArgument(0) + ")"))
                 .when(this.user)
                 .giveCredits(anyInt());

@@ -39,7 +39,6 @@ class ClothingGrantsTest {
 
     @Test
     void unlocksNothingWithoutClothing() {
-        assertEquals(
-                List.of(), ClothingGrants.pickUnlockable(List.of(mock(UserItem.class)), item -> null, id -> false));
+        assertEquals(List.of(), ClothingGrants.pickUnlockable(List.of(mock(UserItem.class)), _ -> null, _ -> false));
     }
 }

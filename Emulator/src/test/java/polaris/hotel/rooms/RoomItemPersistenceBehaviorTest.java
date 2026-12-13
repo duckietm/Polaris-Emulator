@@ -33,7 +33,7 @@ class RoomItemPersistenceBehaviorTest {
         items.put(first.getId(), first);
         items.put(second.getId(), second);
         AtomicBoolean registryHeldDuringJdbc = new AtomicBoolean();
-        dataSource.beforeExecution(ignored -> registryHeldDuringJdbc.compareAndSet(false, Thread.holdsLock(items)));
+        dataSource.beforeExecution(_ -> registryHeldDuringJdbc.compareAndSet(false, Thread.holdsLock(items)));
 
         try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
             manager.saveAllPendingItems();

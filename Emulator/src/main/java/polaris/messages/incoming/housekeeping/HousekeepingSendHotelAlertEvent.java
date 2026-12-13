@@ -169,7 +169,7 @@ public class HousekeepingSendHotelAlertEvent extends HousekeepingHandler {
     static int parseRoomId(String value) {
         try {
             return Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

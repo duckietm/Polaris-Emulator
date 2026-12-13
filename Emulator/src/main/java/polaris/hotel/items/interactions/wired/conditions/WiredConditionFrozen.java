@@ -102,7 +102,7 @@ public class WiredConditionFrozen extends InteractionWiredCondition implements W
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }
@@ -116,7 +116,7 @@ public class WiredConditionFrozen extends InteractionWiredCondition implements W
         } else {
             try {
                 this.effectId = WiredUserConditionInputGuard.normalizeEffectId(Integer.parseInt(wiredData));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 this.effectId = 0;
             }
             this.userSource = WiredSourceUtil.SOURCE_TRIGGER;

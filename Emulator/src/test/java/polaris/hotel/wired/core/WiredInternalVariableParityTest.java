@@ -90,7 +90,7 @@ class WiredInternalVariableParityTest {
         when(user.getUserInfo()).thenReturn(info);
         when(user.getRoomUnit()).thenReturn(unit);
         when(info.getGamePlayer()).thenReturn(player);
-        when(info.getCurrentGame()).thenAnswer(invocation -> WiredGame.class);
+        when(info.getCurrentGame()).thenAnswer(_ -> WiredGame.class);
         when(info.getCurrentRoom()).thenReturn(room);
         when(room.getGame(WiredGame.class)).thenReturn(game);
         when(game.getTeamForUser(user)).thenReturn(team);

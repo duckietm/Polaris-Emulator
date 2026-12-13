@@ -17,7 +17,7 @@ public class SetMaxCommand extends Command {
             int max;
             try {
                 max = Integer.parseInt(params[1]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 // Not a number: same answer as an out of range one instead of saying the line.
                 max = -1;
             }

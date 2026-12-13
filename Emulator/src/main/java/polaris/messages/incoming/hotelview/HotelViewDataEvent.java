@@ -65,7 +65,7 @@ public class HotelViewDataEvent extends MessageHandler {
                     best = at;
                     code = candidate;
                 }
-            } catch (DateTimeParseException ignored) {
+            } catch (DateTimeParseException _) {
                 LOGGER.debug("Ignoring malformed hotel view timing entry '{}'", entry);
             }
         }

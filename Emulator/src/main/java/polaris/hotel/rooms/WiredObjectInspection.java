@@ -181,7 +181,7 @@ public final class WiredObjectInspection {
                     return true;
                 }
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return false;
         }
         return false;

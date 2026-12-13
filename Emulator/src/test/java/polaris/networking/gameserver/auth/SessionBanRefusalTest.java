@@ -40,7 +40,7 @@ class SessionBanRefusalTest {
             util.when(() -> AuthHttpUtil.lookupAccountBan(any(), anyInt())).thenReturn(accountBan);
             util.when(() -> AuthHttpUtil.lookupIpBan(any(), anyString())).thenReturn(ipBan);
             util.when(() -> AuthHttpUtil.sendJson(any(), any(), any(HttpResponseStatus.class), any(JsonObject.class)))
-                    .thenAnswer(i -> null);
+                    .thenAnswer(_ -> null);
             util.when(() -> AuthHttpUtil.bannedPayload(any())).thenReturn(new JsonObject());
 
             boolean refused = SessionEndpoints.refuseBanned(

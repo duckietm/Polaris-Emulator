@@ -29,7 +29,7 @@ class GuildBadgeGeneratorTest {
         AtomicInteger drawn = new AtomicInteger();
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 this.folder::toFile,
-                code -> {
+                _ -> {
                     drawn.incrementAndGet();
                     return badge();
                 },
@@ -52,7 +52,7 @@ class GuildBadgeGeneratorTest {
 
     @Test
     void neverWritesOutsideTheFolderOrForANonCode() {
-        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, code -> badge(), 10);
+        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, _ -> badge(), 10);
 
         assertFalse(generator.submit("../b001034"));
         assertFalse(generator.submit("b001034.png"));
@@ -65,10 +65,10 @@ class GuildBadgeGeneratorTest {
         CountDownLatch release = new CountDownLatch(1);
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 this.folder::toFile,
-                code -> {
+                _ -> {
                     try {
                         release.await(5, TimeUnit.SECONDS);
-                    } catch (InterruptedException e) {
+                    } catch (InterruptedException _) {
                         Thread.currentThread().interrupt();
                     }
                     return badge();
@@ -90,7 +90,7 @@ class GuildBadgeGeneratorTest {
 
     @Test
     void writesNothingForABadgeThatCannotBeDrawn() throws Exception {
-        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, code -> null, 10);
+        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, _ -> null, 10);
 
         assertTrue(generator.submit("b001034"));
         assertTrue(generator.awaitIdle(5000));
@@ -106,7 +106,7 @@ class GuildBadgeGeneratorTest {
         File missing = this.folder.resolve("album1584").toFile();
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 () -> missing,
-                code -> {
+                _ -> {
                     drawn.incrementAndGet();
                     return badge();
                 },

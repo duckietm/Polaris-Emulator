@@ -29,7 +29,7 @@ public final class SoldClothingCheck {
             int setId;
             try {
                 setId = Integer.parseInt(fields[1]);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 continue;
             }
 

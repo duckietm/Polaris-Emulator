@@ -83,7 +83,7 @@ public final class RoomAreaHideSupport {
 
         try {
             return Math.max(0, Integer.parseInt(value));
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return fallback;
         }
     }

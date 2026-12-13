@@ -26,10 +26,8 @@ class WiredExecutionGuardPerformanceProfileTest {
         Room room = mock(Room.class);
         when(room.getId()).thenReturn(91_001);
         LegacyAdmission legacy = new LegacyAdmission();
-        WiredExecutionGuard extracted = new WiredExecutionGuard(
-                System::currentTimeMillis,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+        WiredExecutionGuard extracted =
+                new WiredExecutionGuard(System::currentTimeMillis, (_, _, _, _, _) -> {}, (_, _, _, _, _) -> {});
 
         int previousEventLimit = WiredEngine.MAX_EVENTS_PER_WINDOW;
         int previousRecursionLimit = WiredEngine.MAX_RECURSION_DEPTH;
@@ -133,13 +131,13 @@ class WiredExecutionGuardPerformanceProfileTest {
         }
 
         private void exit(int roomId) {
-            this.recursionDepth.compute(roomId, (ignored, depth) -> (depth == null || depth <= 1) ? null : depth - 1);
+            this.recursionDepth.compute(roomId, (_, depth) -> (depth == null || depth <= 1) ? null : depth - 1);
         }
 
         private boolean isRateLimited(int roomId, WiredEvent.Type eventType) {
             String key = roomId + ":" + eventType.name();
             long now = System.currentTimeMillis();
-            LegacyRateTracker tracker = this.rateLimiters.compute(key, (ignored, existing) -> {
+            LegacyRateTracker tracker = this.rateLimiters.compute(key, (_, existing) -> {
                 if (existing == null) {
                     return new LegacyRateTracker(now);
                 }

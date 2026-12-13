@@ -172,7 +172,7 @@ public class ClothingValidationManager {
                     parts.put(x.getKey(), new String[] {x.getKey()});
                 });
 
-        parts.forEach((key, data) -> {
+        parts.forEach((_, data) -> {
             try {
                 if (data.length >= 1) {
                     FiguredataSettype settype = FIGUREDATA.settypes.get(data[0]);

@@ -118,13 +118,13 @@ public class UserInfo implements Runnable {
             this.InfostandCardBg = set.getInt("background_card_id");
             try {
                 this.InfostandBorder = set.getInt("background_border_id");
-            } catch (SQLException ignored) {
+            } catch (SQLException _) {
                 this.InfostandBorder = 0;
             }
             try {
                 this.profileBanner = set.getInt("profile_banner_id");
                 this.profileAccent = set.getInt("profile_accent_id");
-            } catch (SQLException ignored) {
+            } catch (SQLException _) {
                 this.profileBanner = 0;
                 this.profileAccent = 0;
             }
@@ -133,7 +133,7 @@ public class UserInfo implements Runnable {
                         set.getInt("profile_avatar_direction"),
                         set.getInt("profile_avatar_offset_x"),
                         set.getInt("profile_avatar_offset_y"));
-            } catch (SQLException ignored) {
+            } catch (SQLException _) {
                 this.profileAvatarPose = ProfileAvatarPose.DEFAULT;
             }
             this.currentRoom = null;
@@ -351,7 +351,7 @@ public class UserInfo implements Runnable {
             int current = this.currencies.get(type);
             try {
                 this.currencies.put(type, WalletBalanceMath.checkedBalance(current, amount));
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
                 return false;
             }
         }
@@ -621,7 +621,7 @@ public class UserInfo implements Runnable {
         synchronized (this.currencyLock) {
             try {
                 this.credits = WalletBalanceMath.checkedBalance(this.credits, credits);
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
                 return false;
             }
         }

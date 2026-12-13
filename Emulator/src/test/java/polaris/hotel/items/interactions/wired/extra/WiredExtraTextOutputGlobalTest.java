@@ -213,14 +213,14 @@ class WiredExtraTextOutputGlobalTest {
         Iterator<Object[]> iterator = list.iterator();
         Object[][] current = new Object[1][];
         ResultSet set = mock(ResultSet.class);
-        when(set.next()).thenAnswer(invocation -> {
+        when(set.next()).thenAnswer(_ -> {
             if (!iterator.hasNext()) return false;
             current[0] = iterator.next();
             return true;
         });
-        when(set.getInt("room_id")).thenAnswer(invocation -> current[0][0]);
-        when(set.getString("room_name")).thenAnswer(invocation -> current[0][1]);
-        when(set.getString("wired_data")).thenAnswer(invocation -> current[0][2]);
+        when(set.getInt("room_id")).thenAnswer(_ -> current[0][0]);
+        when(set.getString("room_name")).thenAnswer(_ -> current[0][1]);
+        when(set.getString("wired_data")).thenAnswer(_ -> current[0][2]);
         return set;
     }
 }

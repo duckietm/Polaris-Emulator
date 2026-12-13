@@ -914,7 +914,7 @@ public final class WiredInternalVariableSupport {
 
         UserMoveBatchEntry entry = batch.entries.computeIfAbsent(
                 roomUnit.getId(),
-                ignored -> new UserMoveBatchEntry(
+                _ -> new UserMoveBatchEntry(
                         room, roomUnit, roomUnit.getX(), roomUnit.getY(), animationDuration, noAnimation));
 
         entry.animationDuration = animationDuration;
@@ -1111,7 +1111,7 @@ public final class WiredInternalVariableSupport {
     private static int parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? 0 : Integer.parseInt(value.trim());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

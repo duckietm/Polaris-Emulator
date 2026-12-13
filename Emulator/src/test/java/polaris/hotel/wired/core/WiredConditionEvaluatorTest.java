@@ -30,8 +30,7 @@ class WiredConditionEvaluatorTest {
 
         WiredState normalState = new WiredState(10);
         WiredContext normalContext = context(room, services, stack, normalState);
-        WiredConditionEvaluator evaluator =
-                new WiredConditionEvaluator((ignoredRoom, format, arguments) -> diagnostics.add(format));
+        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((_, format, _) -> diagnostics.add(format));
 
         assertTrue(evaluator.outcomeForExecution(stack, normalContext, false));
         assertEquals(List.of("and", "or-false", "or-true"), evaluationOrder);
@@ -51,7 +50,7 @@ class WiredConditionEvaluatorTest {
         WiredServices services = mock(WiredServices.class);
         WiredStack stack = stack(List.of());
         WiredState state = new WiredState(10);
-        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((ignoredRoom, format, arguments) -> {});
+        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((_, _, _) -> {});
 
         assertFalse(evaluator.outcomeForExecution(stack, context(room, services, stack, state), true));
         assertEquals(0, state.steps());
@@ -69,7 +68,7 @@ class WiredConditionEvaluatorTest {
                 .thenReturn(java.util.Set.of(orEval));
         polaris.hotel.users.UserItem trigger = mock(polaris.hotel.users.UserItem.class);
         WiredServices services = mock(WiredServices.class);
-        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((ignoredRoom, format, arguments) -> {});
+        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((_, _, _) -> {});
 
         // "At least one" over the picked 1 and 2; condition 3 is not picked and must pass on its own.
         WiredStack passing = new WiredStack(
@@ -129,7 +128,7 @@ class WiredConditionEvaluatorTest {
         List<String> order = new ArrayList<>();
         TestCondition passing = new TestCondition("pass", true, WiredConditionOperator.AND, order);
         TestCondition failing = new TestCondition("fail", false, WiredConditionOperator.AND, order);
-        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((ignoredRoom, format, arguments) -> {});
+        WiredConditionEvaluator evaluator = new WiredConditionEvaluator((_, _, _) -> {});
 
         WiredStack runs = stack(List.of(passing));
         WiredConditionEvaluator.Outcome ran =

@@ -169,7 +169,7 @@ public class WiredExtraPointerVariable extends InteractionWiredExtra implements 
         if (value.startsWith("custom:")) value = value.substring("custom:".length());
         try {
             return Math.max(0, Integer.parseInt(value));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

@@ -25,7 +25,7 @@ public class WiredCollissionRunnable implements Runnable {
         if (this.roomUnit == null || this.room == null || !this.room.isLoaded()) return;
         try {
             WiredManager.triggerBotCollision(room, roomUnit, collidingFurni);
-        } catch (Exception e) {
+        } catch (Exception _) {
             // Prevent task from crashing the thread pool
         }
     }

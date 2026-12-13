@@ -253,7 +253,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                         }
                         height = (short) Math.min(26, 10 + idx);
                     }
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     return null;
                 }
 

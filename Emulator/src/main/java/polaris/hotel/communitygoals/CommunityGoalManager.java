@@ -604,7 +604,7 @@ public class CommunityGoalManager {
         for (String part : value.split(",")) {
             try {
                 parsed.add(Integer.parseInt(part.trim()));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // A malformed entry is skipped; the rest of the row still works.
             }
         }

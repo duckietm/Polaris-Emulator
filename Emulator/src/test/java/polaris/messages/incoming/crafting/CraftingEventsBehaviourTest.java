@@ -124,7 +124,7 @@ class CraftingEventsBehaviourTest {
                 });
 
         this.craftingManager = mock(CraftingManager.class);
-        when(this.craftingManager.getAltar(any())).thenAnswer(i -> this.isAltar ? this.altar : null);
+        when(this.craftingManager.getAltar(any())).thenAnswer(_ -> this.isAltar ? this.altar : null);
 
         AchievementManager achievements = mock(AchievementManager.class);
         when(achievements.getAchievement(anyString())).thenAnswer(i -> {
@@ -382,7 +382,7 @@ class CraftingEventsBehaviourTest {
 
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(USER_ID);
-        when(info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? room : null);
+        when(info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? room : null);
 
         User user = mock(User.class, withSettings().name("ann"));
         when(user.getUserInfo()).thenReturn(info);

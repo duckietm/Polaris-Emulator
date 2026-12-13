@@ -31,18 +31,18 @@ class RoomEntryLoadOrderTest {
 
     private RoomEntryService service(Room room, boolean pluginAllows) {
         return new RoomEntryService(
-                roomId -> {
+                _ -> {
                     this.events.add("lookup");
                     return room;
                 },
-                ignored -> this.events.add("access"),
-                ignored -> this.events.add("content"),
-                ignored -> room,
-                (user, ignored) -> {
+                _ -> this.events.add("access"),
+                _ -> this.events.add("content"),
+                _ -> room,
+                (_, _) -> {
                     this.events.add("plugin");
                     return pluginAllows;
                 },
-                (user, opened, door, reconnect) -> this.events.add("open"));
+                (_, _, _, _) -> this.events.add("open"));
     }
 
     @Test
@@ -134,7 +134,7 @@ class RoomEntryLoadOrderTest {
         when(tile.isWalkable()).thenReturn(true);
         when(layout.getTile((short) 5, (short) 6)).thenReturn(tile);
         // A cold room has no layout until its contents are loaded.
-        when(room.getLayout()).thenAnswer(ignored -> this.events.contains("content") ? layout : null);
+        when(room.getLayout()).thenAnswer(_ -> this.events.contains("content") ? layout : null);
         SpawnRecorder opened = new SpawnRecorder();
 
         this.service(room, opened).enter(user(), 41, "", false, RoomEntryService.Spawn.reconnectAt(5, 6));
@@ -182,18 +182,18 @@ class RoomEntryLoadOrderTest {
 
     private RoomEntryService service(Room room, SpawnRecorder opened) {
         return new RoomEntryService(
-                roomId -> {
+                _ -> {
                     this.events.add("lookup");
                     return room;
                 },
-                ignored -> this.events.add("access"),
-                ignored -> this.events.add("content"),
-                ignored -> room,
-                (user, ignored) -> {
+                _ -> this.events.add("access"),
+                _ -> this.events.add("content"),
+                _ -> room,
+                (_, _) -> {
                     this.events.add("plugin");
                     return true;
                 },
-                (user, target, door, reconnect) -> {
+                (_, _, door, reconnect) -> {
                     this.events.add("open");
                     opened.door = door;
                     opened.reconnect = reconnect;

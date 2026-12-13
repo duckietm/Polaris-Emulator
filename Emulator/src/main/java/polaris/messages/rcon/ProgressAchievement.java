@@ -45,7 +45,7 @@ public class ProgressAchievement extends RCONMessage<ProgressAchievement.Progres
             if (parsed > 0) {
                 return parsed;
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         return DEFAULT_MAX_PROGRESS;

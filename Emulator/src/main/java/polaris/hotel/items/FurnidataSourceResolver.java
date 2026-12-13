@@ -62,7 +62,7 @@ public final class FurnidataSourceResolver {
             Path p;
             try {
                 p = Paths.get(legacyOverridePath);
-            } catch (InvalidPathException e) {
+            } catch (InvalidPathException _) {
                 return new Source(
                         null,
                         false,
@@ -176,7 +176,7 @@ public final class FurnidataSourceResolver {
         String urlPath;
         try {
             urlPath = URI.create(cleanUrl).getPath();
-        } catch (Exception e) {
+        } catch (Exception _) {
             int scheme = cleanUrl.indexOf("://");
             int pathStart = scheme >= 0 ? cleanUrl.indexOf('/', scheme + 3) : -1;
             urlPath = pathStart >= 0 ? cleanUrl.substring(pathStart) : cleanUrl;

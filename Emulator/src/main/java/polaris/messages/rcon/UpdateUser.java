@@ -162,7 +162,7 @@ public class UpdateUser extends RCONMessage<UpdateUser.JSON> {
             if (parsed >= 0) {
                 return parsed;
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         return DEFAULT_MAX_ACHIEVEMENT_SCORE_DELTA;

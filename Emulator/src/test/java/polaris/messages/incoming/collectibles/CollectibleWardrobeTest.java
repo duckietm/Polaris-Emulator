@@ -32,7 +32,7 @@ class CollectibleWardrobeTest {
                 new Owned(4, 7, "clothing_nftwinter", 5),
                 new Owned(5, 7, "unknown_product", 1));
 
-        assertEquals(Set.of(5125, 5988, 5992), CollectibleWardrobe.figureSetIds(owned, PRODUCTS, id -> null));
+        assertEquals(Set.of(5125, 5988, 5992), CollectibleWardrobe.figureSetIds(owned, PRODUCTS, _ -> null));
     }
 
     @Test

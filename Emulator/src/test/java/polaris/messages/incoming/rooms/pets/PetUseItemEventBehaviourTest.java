@@ -283,7 +283,7 @@ class PetUseItemEventBehaviourTest {
         this.itemOwner = OWNER_ID;
         this.petOwner = OWNER_ID;
         this.pet = target;
-        when(this.pet.getUserId()).thenAnswer(i -> this.petOwner);
+        when(this.pet.getUserId()).thenAnswer(_ -> this.petOwner);
 
         Item base = mock(Item.class);
         when(base.getName()).thenReturn(itemName);
@@ -292,7 +292,7 @@ class PetUseItemEventBehaviourTest {
         when(base.getLength()).thenReturn(1);
         this.item = this.traced(UserItem.class, "item");
         when(this.item.getId()).thenReturn(ITEM_ID);
-        when(this.item.getUserId()).thenAnswer(i -> this.itemOwner);
+        when(this.item.getUserId()).thenAnswer(_ -> this.itemOwner);
         when(this.item.getBaseItem()).thenReturn(base);
         when(this.item.getX()).thenReturn((short) 4);
         when(this.item.getY()).thenReturn((short) 5);
@@ -308,20 +308,20 @@ class PetUseItemEventBehaviourTest {
         when(this.room.getUserItem(anyInt()))
                 .thenAnswer(i -> this.itemThere && i.<Integer>getArgument(0) == ITEM_ID ? this.item : null);
         // A product is claimed out of the room before it is used; the claim wins while the item is there.
-        when(this.room.claimItem(any())).thenAnswer(i -> this.itemThere);
+        when(this.room.claimItem(any())).thenAnswer(_ -> this.itemThere);
         when(this.room.getPet(anyInt()))
                 .thenAnswer(i -> this.petThere && i.<Integer>getArgument(0) == PET_ID ? this.pet : null);
 
         User user = mock(User.class, withSettings().name("ann"));
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(OWNER_ID);
-        when(info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? this.room : null);
+        when(info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? this.room : null);
         when(user.getUserInfo()).thenReturn(info);
         // A product can also be used straight from the inventory.
         ItemsComponent inventoryItems = this.traced(ItemsComponent.class, "inventory");
         when(inventoryItems.getUserItem(anyInt()))
                 .thenAnswer(i -> this.inInventory && i.<Integer>getArgument(0) == ITEM_ID ? this.item : null);
-        when(inventoryItems.tryRemoveUserItem(any())).thenAnswer(i -> this.inInventory);
+        when(inventoryItems.tryRemoveUserItem(any())).thenAnswer(_ -> this.inInventory);
         UserInventory inventory = mock(UserInventory.class);
         when(inventory.getItemsComponent()).thenReturn(inventoryItems);
         when(user.getInventory()).thenReturn(inventory);

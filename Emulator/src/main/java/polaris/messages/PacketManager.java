@@ -729,7 +729,7 @@ public class PacketManager {
         for (String s : Emulator.getConfig().getValue("debug.show.headers").split(";")) {
             try {
                 logList.add(Integer.parseInt(s));
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
 
             }
         }
@@ -746,7 +746,7 @@ public class PacketManager {
 
     public void registerCallable(Integer header, ICallable callable) {
         this.callables
-                .computeIfAbsent(header, ignored -> new CopyOnWriteArrayList<>())
+                .computeIfAbsent(header, _ -> new CopyOnWriteArrayList<>())
                 .add(callable);
     }
 
@@ -875,7 +875,7 @@ public class PacketManager {
         }
 
         AtomicBoolean acquired = new AtomicBoolean(false);
-        deadlines.compute(group, (key, deadline) -> {
+        deadlines.compute(group, (_, deadline) -> {
             if (deadline != null && deadline > nowMs) {
                 return deadline;
             }

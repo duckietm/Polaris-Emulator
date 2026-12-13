@@ -85,7 +85,7 @@ public final class WiredUserActionType {
                 int dance = Integer.parseInt(parts[parts.length - 1]);
                 return (dance >= 1 && dance <= MAX_DANCE) ? dance : -1;
             }
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
         return -1;

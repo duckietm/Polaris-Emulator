@@ -49,7 +49,7 @@ public class GetSeasonalCalendarDailyOfferEvent extends MessageHandler {
 
         try {
             return Integer.parseInt(entry);
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

@@ -290,7 +290,7 @@ final class WiredExecutionGuard {
     }
 
     WiredRoomDiagnostics diagnostics(int roomId) {
-        return this.roomDiagnostics.computeIfAbsent(roomId, ignored -> {
+        return this.roomDiagnostics.computeIfAbsent(roomId, _ -> {
             WiredRoomDiagnostics diagnostics = newDiagnostics(currentLimits());
             diagnostics.onHeavyChange((heavy, now) -> HeavyWiredRooms.mark(roomId, heavy, now));
             return diagnostics;
@@ -335,7 +335,7 @@ final class WiredExecutionGuard {
             return cached.activeDepths();
         }
         ActiveRecursionDepths activeDepths =
-                this.activeRoomRecursionDepth.computeIfAbsent(roomId, ignored -> new ActiveRecursionDepths());
+                this.activeRoomRecursionDepth.computeIfAbsent(roomId, _ -> new ActiveRecursionDepths());
         this.recentActiveRoom = new ActiveRoomCache(roomId, activeDepths);
         return activeDepths;
     }
@@ -411,7 +411,7 @@ final class WiredExecutionGuard {
         }
 
         long[] window = this.playerEventWindows.computeIfAbsent(
-                new PlayerEventKey(roomId, roomUnitId, eventType), ignored -> new long[] {now, 0L});
+                new PlayerEventKey(roomId, roomUnitId, eventType), _ -> new long[] {now, 0L});
         synchronized (window) {
             if (now - window[0] >= 1_000L) {
                 window[0] = now;
@@ -427,7 +427,7 @@ final class WiredExecutionGuard {
     static final int EFFECT_EVENTS_PER_SECOND = 1_000;
 
     private boolean admitEffectEvent(int roomId, long now) {
-        long[] window = this.effectEventWindows.computeIfAbsent(roomId, ignored -> new long[] {now, 0L});
+        long[] window = this.effectEventWindows.computeIfAbsent(roomId, _ -> new long[] {now, 0L});
         boolean admitted;
         boolean firstDrop;
         synchronized (window) {
@@ -454,7 +454,7 @@ final class WiredExecutionGuard {
     static final int TIMER_EVENTS_PER_SECOND = 200;
 
     private boolean admitTimerEvent(int roomId, long now) {
-        long[] window = this.timerEventWindows.computeIfAbsent(roomId, ignored -> new long[] {now, 0L});
+        long[] window = this.timerEventWindows.computeIfAbsent(roomId, _ -> new long[] {now, 0L});
         boolean admitted;
         boolean firstDrop;
         synchronized (window) {
@@ -569,7 +569,7 @@ final class WiredExecutionGuard {
                 this.counts.incrementAndGet(depth);
                 return;
             }
-            this.overflow.computeIfAbsent(depth, ignored -> new AtomicInteger()).incrementAndGet();
+            this.overflow.computeIfAbsent(depth, _ -> new AtomicInteger()).incrementAndGet();
         }
 
         private void exit(int depth) {
@@ -577,7 +577,7 @@ final class WiredExecutionGuard {
                 this.counts.decrementAndGet(depth);
                 return;
             }
-            this.overflow.computeIfPresent(depth, (ignored, count) -> count.decrementAndGet() <= 0 ? null : count);
+            this.overflow.computeIfPresent(depth, (_, count) -> count.decrementAndGet() <= 0 ? null : count);
         }
 
         private int deepest() {

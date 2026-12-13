@@ -37,7 +37,7 @@ public class WordQuizCommand extends Command {
             try {
                 duration = Integer.parseInt(params[params.length - 1]);
                 params = Arrays.copyOf(params, params.length - 1);
-            } catch (Exception e) {
+            } catch (Exception _) {
             }
 
             for (int i = 1; i < params.length; i++) {

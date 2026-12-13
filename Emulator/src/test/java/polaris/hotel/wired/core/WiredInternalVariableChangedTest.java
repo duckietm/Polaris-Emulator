@@ -177,7 +177,7 @@ class WiredInternalVariableChangedTest {
         when(base.getStateCount()).thenReturn(6);
         when(item.getBaseItem()).thenReturn(base);
         AtomicReference<String> state = new AtomicReference<>("2");
-        when(item.getExtradata()).thenAnswer(call -> state.get());
+        when(item.getExtradata()).thenAnswer(_ -> state.get());
         doAnswer(call -> {
                     state.set(call.getArgument(0));
                     return null;
@@ -235,7 +235,7 @@ class WiredInternalVariableChangedTest {
                     });
             movement.when(() -> WiredUserMovementHelper.moveUser(
                             room, unit, target, 0.0, RoomUserRotation.NORTH, RoomUserRotation.NORTH, 0, true))
-                    .thenAnswer(call -> {
+                    .thenAnswer(_ -> {
                         unit.setCurrentLocation(target);
                         return true;
                     });

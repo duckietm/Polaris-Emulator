@@ -16,7 +16,7 @@ public final class GuildBadgeChangeLimiter {
             return true;
         }
         boolean[] allowed = {false};
-        this.lastChange.compute(guildId, (id, last) -> {
+        this.lastChange.compute(guildId, (_, last) -> {
             if (last == null || now - last >= cooldownMillis) {
                 allowed[0] = true;
                 return now;

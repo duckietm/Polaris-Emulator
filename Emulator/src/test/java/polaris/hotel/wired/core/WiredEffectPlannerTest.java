@@ -23,7 +23,7 @@ class WiredEffectPlannerTest {
         IWiredEffect selector = new TestEffect(0, false, true, false);
         InteractionWiredEffect negative = interactionEffect(WiredEffectType.NEG_SHOW_MESSAGE);
         InteractionWiredEffect positive = interactionEffect(WiredEffectType.SHOW_MESSAGE);
-        IWiredCondition condition = context -> true;
+        IWiredCondition condition = _ -> true;
         WiredStack withCondition =
                 new WiredStack(null, null, List.of(condition), List.of(selector, negative, regular, positive));
         WiredStack withoutCondition =
@@ -42,7 +42,7 @@ class WiredEffectPlannerTest {
         WiredEffectNegativeLog negativeLog = mock(WiredEffectNegativeLog.class);
         when(negativeLog.getType()).thenReturn(WiredEffectType.WRITE_TO_LOGS);
         InteractionWiredEffect positiveLog = interactionEffect(WiredEffectType.WRITE_TO_LOGS);
-        IWiredCondition condition = context -> true;
+        IWiredCondition condition = _ -> true;
         WiredStack stack = new WiredStack(null, null, List.of(condition), List.of(negativeLog, positiveLog));
 
         assertEquals(List.of(positiveLog), planner.executableEffects(stack, true));

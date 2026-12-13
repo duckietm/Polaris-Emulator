@@ -105,7 +105,7 @@ public class CatalogBuyClubDiscountEvent extends MessageHandler {
             int points = CatalogPurchaseMath.requireNonNegative(deal.getPoints(), "discount club points price");
             return new Price(
                     days, credits, points, deal.getPointsType(), CatalogPurchaseMath.checkedSubscriptionSeconds(days));
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }

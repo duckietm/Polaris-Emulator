@@ -144,7 +144,7 @@ public class ConfirmChangeNameEvent extends MessageHandler {
             statement.setInt(2, userId);
 
             return statement.executeUpdate() == 1;
-        } catch (SQLIntegrityConstraintViolationException e) {
+        } catch (SQLIntegrityConstraintViolationException _) {
             return false;
         } catch (SQLException e) {
             if ("23000".equals(e.getSQLState())) return false;

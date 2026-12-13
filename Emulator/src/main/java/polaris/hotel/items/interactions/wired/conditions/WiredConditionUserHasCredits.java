@@ -78,7 +78,7 @@ public class WiredConditionUserHasCredits extends WiredConditionTeamGameBase imp
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             this.resetSettings();
             return;
         }

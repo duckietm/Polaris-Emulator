@@ -60,7 +60,7 @@ final class HousekeepingLockoutGuard {
                                     int rankId = Integer.parseInt(column.substring("rank_".length()));
 
                                     if (set.getInt(i) > 0) ranks.add(rankId);
-                                } catch (NumberFormatException ignored) {
+                                } catch (NumberFormatException _) {
                                     // not a rank column
                                 }
                             }

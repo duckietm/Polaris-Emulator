@@ -56,7 +56,7 @@ public class PromoteTargetOfferCommand extends Command {
             int offerId = 0;
             try {
                 offerId = Integer.parseInt(offerKey);
-            } catch (Exception e) {
+            } catch (Exception _) {
             }
 
             if (offerId > 0) {

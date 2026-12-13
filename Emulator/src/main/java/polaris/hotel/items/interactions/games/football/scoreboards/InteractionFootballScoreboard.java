@@ -19,7 +19,7 @@ public class InteractionFootballScoreboard extends InteractionGameScoreboard {
 
         try {
             this.score = Integer.parseInt(this.getExtradata());
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.score = 0;
         }
     }
@@ -36,7 +36,7 @@ public class InteractionFootballScoreboard extends InteractionGameScoreboard {
 
         try {
             this.score = Integer.parseInt(extradata);
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.score = 0;
         }
     }

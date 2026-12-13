@@ -49,7 +49,7 @@ public class InteractionVoteCounter extends UserItem {
     static int parseVotes(String value) {
         try {
             return Math.max(0, Integer.parseInt(value.trim()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

@@ -87,7 +87,7 @@ public class HousekeepingGiveCurrencyEvent extends HousekeepingHandler {
                     amount,
                     null,
                     actionKey));
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.client.sendResponse(
                     new HousekeepingActionResultComposer(actionKey, false, 0, "housekeeping.error.db_failed"));
             return;

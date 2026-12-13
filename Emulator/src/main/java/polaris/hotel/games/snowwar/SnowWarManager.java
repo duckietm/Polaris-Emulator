@@ -326,7 +326,7 @@ public class SnowWarManager {
 
     public boolean allowPacket(int userId) {
         long now = System.currentTimeMillis();
-        long[] window = this.packetWindows.computeIfAbsent(userId, id -> new long[] {now, 0});
+        long[] window = this.packetWindows.computeIfAbsent(userId, _ -> new long[] {now, 0});
         synchronized (window) {
             if (now - window[0] > SnowWarConstants.PACKET_FLOOD_WINDOW_MS) {
                 window[0] = now;

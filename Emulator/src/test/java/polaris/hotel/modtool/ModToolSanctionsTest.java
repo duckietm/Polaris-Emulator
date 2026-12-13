@@ -30,7 +30,7 @@ class ModToolSanctionsTest {
             HikariDataSource dataSource = mock(HikariDataSource.class);
             emulator.when(Emulator::getDatabase).thenReturn(database);
             when(database.getDataSource()).thenReturn(dataSource);
-            when(dataSource.getConnection()).thenAnswer(i -> this.connection());
+            when(dataSource.getConnection()).thenAnswer(_ -> this.connection());
 
             ModToolSanctions sanctions = new ModToolSanctions();
             Map<Integer, ArrayList<ModToolSanctionItem>> first = sanctions.getSanctions(7);
@@ -56,9 +56,9 @@ class ModToolSanctionsTest {
                 .setInt(anyInt(), anyInt());
         when(statement.executeQuery()).thenReturn(rows);
         int[] left = {2};
-        when(rows.next()).thenAnswer(i -> left[0]-- > 0);
-        when(rows.getInt("habbo_id")).thenAnswer(i -> this.requestedUser);
-        when(rows.getInt("id")).thenAnswer(i -> left[0]);
+        when(rows.next()).thenAnswer(_ -> left[0]-- > 0);
+        when(rows.getInt("habbo_id")).thenAnswer(_ -> this.requestedUser);
+        when(rows.getInt("id")).thenAnswer(_ -> left[0]);
         when(rows.getString("reason")).thenReturn("reason");
         return connection;
     }

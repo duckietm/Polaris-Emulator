@@ -121,12 +121,12 @@ class RoomOwnerBlocksTest {
         User visitor = user(VISITOR);
 
         new RoomEntryService(
-                        id -> this.room,
-                        ignored -> {},
-                        ignored -> opened.add("content"),
-                        ignored -> this.room,
-                        (user, ignored) -> true,
-                        (user, target, door, reconnect) -> opened.add("open"),
+                        _ -> this.room,
+                        _ -> {},
+                        _ -> opened.add("content"),
+                        _ -> this.room,
+                        (_, _) -> true,
+                        (_, _, _, _) -> opened.add("open"),
                         blocks()::refusesEntry)
                 .enter(visitor, 41, "", false, null, false);
 
@@ -144,12 +144,12 @@ class RoomOwnerBlocksTest {
         ownerOnline(false);
 
         new RoomEntryService(
-                        id -> this.room,
-                        ignored -> {},
-                        ignored -> opened.add("content"),
-                        ignored -> this.room,
-                        (user, ignored) -> true,
-                        (user, target, door, reconnect) -> opened.add("open"),
+                        _ -> this.room,
+                        _ -> {},
+                        _ -> opened.add("content"),
+                        _ -> this.room,
+                        (_, _) -> true,
+                        (_, _, _, _) -> opened.add("open"),
                         blocks()::refusesEntry)
                 .enter(user(VISITOR), 41, "", false, null, false);
 

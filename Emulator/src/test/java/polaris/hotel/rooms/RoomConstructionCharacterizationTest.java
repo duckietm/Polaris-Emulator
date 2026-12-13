@@ -263,7 +263,7 @@ class RoomConstructionCharacterizationTest {
         values.put("idle_autokick_timeout_seconds", 0);
         values.put("moodlight_data", "2,1,1,#123456,200");
 
-        return proxy(ResultSet.class, (ignored, method, arguments) -> {
+        return proxy(ResultSet.class, (_, method, arguments) -> {
             if ("toString".equals(method.getName())) {
                 return "room result-set fixture";
             }
@@ -290,7 +290,7 @@ class RoomConstructionCharacterizationTest {
 
         @Override
         public Connection getConnection() {
-            return proxy(Connection.class, (ignored, method, arguments) -> switch (method.getName()) {
+            return proxy(Connection.class, (_, method, arguments) -> switch (method.getName()) {
                 case "prepareStatement" -> {
                     this.sql = (String) arguments[0];
                     yield statement();
@@ -303,21 +303,19 @@ class RoomConstructionCharacterizationTest {
         }
 
         private PreparedStatement statement() {
-            return proxy(PreparedStatement.class, (ignored, method, arguments) -> {
+            return proxy(PreparedStatement.class, (_, method, arguments) -> {
                 switch (method.getName()) {
                     case "setInt" -> {
                         this.parameters.put((Integer) arguments[0], (Integer) arguments[1]);
                         return null;
                     }
                     case "executeQuery" -> {
-                        return proxy(
-                                ResultSet.class,
-                                (result, resultMethod, resultArguments) -> switch (resultMethod.getName()) {
-                                    case "next" -> false;
-                                    case "close" -> null;
-                                    case "toString" -> "empty room-ban result set";
-                                    default -> defaultValue(resultMethod.getReturnType());
-                                });
+                        return proxy(ResultSet.class, (_, resultMethod, _) -> switch (resultMethod.getName()) {
+                            case "next" -> false;
+                            case "close" -> null;
+                            case "toString" -> "empty room-ban result set";
+                            default -> defaultValue(resultMethod.getReturnType());
+                        });
                     }
                     case "close" -> {
                         return null;

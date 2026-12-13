@@ -117,7 +117,7 @@ public class WiredConditionMottoContains extends InteractionWiredCondition imple
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }

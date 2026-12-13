@@ -112,7 +112,7 @@ public class ModifyUserSubscription extends RCONMessage<ModifyUserSubscription.J
             if (parsed > 0) {
                 return parsed;
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         return DEFAULT_MAX_DURATION_SECONDS;

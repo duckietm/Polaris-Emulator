@@ -120,7 +120,7 @@ public class Rank {
         try {
             set.findColumn(column);
             return Math.max(0, set.getInt(column));
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return 0;
         }
     }

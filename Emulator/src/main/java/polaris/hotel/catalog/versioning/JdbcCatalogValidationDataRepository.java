@@ -41,7 +41,7 @@ public final class JdbcCatalogValidationDataRepository implements CatalogValidat
                 if (value == null) continue;
                 try {
                     types.add(Integer.parseInt(value.trim()));
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                 }
             }
         }

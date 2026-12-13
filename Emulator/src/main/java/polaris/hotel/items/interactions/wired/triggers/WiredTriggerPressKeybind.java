@@ -118,7 +118,7 @@ public class WiredTriggerPressKeybind extends InteractionWiredTrigger {
     private static JsonData parsePayload(String wiredData) {
         try {
             return WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (Exception exception) {
+        } catch (Exception _) {
             return null;
         }
     }

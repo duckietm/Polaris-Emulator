@@ -138,7 +138,7 @@ public class WiredExtraTimeUtilities extends InteractionWiredExtra implements Wi
 
         try {
             this.timeUnit = normalizeUnit(Integer.parseInt(wiredData));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.timeUnit = UNIT_SECONDS;
         }
     }
@@ -317,7 +317,7 @@ public class WiredExtraTimeUtilities extends InteractionWiredExtra implements Wi
                     yield (moved != null) ? moved.toEpochSecond() : null;
                 }
             };
-        } catch (ArithmeticException | java.time.DateTimeException e) {
+        } catch (ArithmeticException | java.time.DateTimeException _) {
             return null;
         }
     }

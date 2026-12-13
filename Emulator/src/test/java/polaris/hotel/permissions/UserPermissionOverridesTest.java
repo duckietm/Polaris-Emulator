@@ -18,7 +18,7 @@ class UserPermissionOverridesTest {
     void anActiveValueIsFoundAndAnExpiredOneIsNot() {
         AtomicInteger now = new AtomicInteger(1000);
         UserPermissionOverrides overrides = new UserPermissionOverrides(
-                userId -> List.of(
+                _ -> List.of(
                         row("cmd_kiss", PermissionSetting.DISALLOWED, 2000),
                         row("cmd_ha", PermissionSetting.ALLOWED, 0)),
                 () -> 0L,
@@ -36,7 +36,7 @@ class UserPermissionOverridesTest {
 
     @Test
     void theCacheStaysWithinItsLimitEvenWhenEveryRowIsFresh() {
-        UserPermissionOverrides overrides = new UserPermissionOverrides(userId -> List.of(), () -> 0L, () -> 0, 3);
+        UserPermissionOverrides overrides = new UserPermissionOverrides(_ -> List.of(), () -> 0L, () -> 0, 3);
 
         for (int user = 1; user <= 10; user++) {
             overrides.find(user, "cmd_ha");
@@ -48,7 +48,7 @@ class UserPermissionOverridesTest {
     @Test
     void aFullCacheDropsTheOldRowsFirst() {
         AtomicLong millis = new AtomicLong(0);
-        UserPermissionOverrides overrides = new UserPermissionOverrides(userId -> List.of(), millis::get, () -> 0, 3);
+        UserPermissionOverrides overrides = new UserPermissionOverrides(_ -> List.of(), millis::get, () -> 0, 3);
 
         overrides.find(1, "cmd_ha");
         overrides.find(2, "cmd_ha");
@@ -63,7 +63,7 @@ class UserPermissionOverridesTest {
     void aFullCacheOfFreshRowsStillServesTheUsersItHolds() {
         AtomicInteger loads = new AtomicInteger();
         UserPermissionOverrides overrides = new UserPermissionOverrides(
-                userId -> {
+                _ -> {
                     loads.incrementAndGet();
                     return List.of();
                 },
@@ -84,7 +84,7 @@ class UserPermissionOverridesTest {
         AtomicInteger loads = new AtomicInteger();
         AtomicLong millis = new AtomicLong(0);
         UserPermissionOverrides overrides = new UserPermissionOverrides(
-                userId -> {
+                _ -> {
                     loads.incrementAndGet();
                     return List.of();
                 },

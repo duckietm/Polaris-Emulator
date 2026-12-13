@@ -29,8 +29,7 @@ public final class CatalogMutationScope {
         for (CatalogLiveMutationRequest request : requests) {
             Map<CatalogPageType, Set<Integer>> target =
                     request.entityType() == CatalogEntityType.PAGE ? scope.pageIds : scope.offerIds;
-            target.computeIfAbsent(request.catalogType(), ignored -> new HashSet<>())
-                    .add(request.entityId());
+            target.computeIfAbsent(request.catalogType(), _ -> new HashSet<>()).add(request.entityId());
         }
 
         return scope;

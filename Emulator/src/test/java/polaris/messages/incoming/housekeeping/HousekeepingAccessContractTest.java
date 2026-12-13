@@ -19,7 +19,7 @@ class HousekeepingAccessContractTest {
             handlers = files.filter(path -> {
                         try {
                             return Files.readString(path).contains("public void handle()");
-                        } catch (Exception e) {
+                        } catch (Exception _) {
                             return false;
                         }
                     })

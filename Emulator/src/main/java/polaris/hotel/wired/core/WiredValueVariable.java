@@ -103,7 +103,7 @@ public final class WiredValueVariable {
         if (text == null) return 0;
         try {
             return Math.max(0, Integer.parseInt(text.trim()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

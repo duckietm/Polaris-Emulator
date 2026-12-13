@@ -429,7 +429,7 @@ class HousekeepingRconTest {
         when(this.users.getUser(10)).thenReturn(reporter);
         this.tickets(ticket);
 
-        try (MockedStatic<HousekeepingAuditLog> audit = mockStatic(HousekeepingAuditLog.class)) {
+        try (MockedStatic<HousekeepingAuditLog> _ = mockStatic(HousekeepingAuditLog.class)) {
             Housekeeping command =
                     this.run("{\"action\":\"ticket.reply\",\"ticket_id\":6,\"message\":\"Sorted!\",\"close\":true}");
 
@@ -503,7 +503,7 @@ class HousekeepingRconTest {
         ticket.modName = "Mod";
         this.tickets(ticket);
 
-        try (MockedStatic<HousekeepingAuditLog> audit = mockStatic(HousekeepingAuditLog.class)) {
+        try (MockedStatic<HousekeepingAuditLog> _ = mockStatic(HousekeepingAuditLog.class)) {
             Housekeeping command = this.run("{\"action\":\"ticket.release\",\"ticket_id\":7}");
 
             assertEquals(RCONMessage.STATUS_OK, command.status);

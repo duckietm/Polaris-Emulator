@@ -504,7 +504,8 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
         when(page.getId()).thenReturn(5);
         when(page.getCaption()).thenReturn("Shop");
         when(page.getCatalogItems()).thenReturn(map);
-        when(page.getCatalogItem(anyInt())).thenAnswer(i -> map.get(i.<Integer>getArgument(0)));
+        when(page.getCatalogItem(anyInt()))
+                .thenAnswer(i -> map.get(i.<Integer>getArgument(0).intValue()));
     }
 
     private CatalogPage roomBundlePage(CatalogItem item) {

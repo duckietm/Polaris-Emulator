@@ -68,7 +68,7 @@ class FreezeBlastGameStateTest {
         when(room.getUsersAt(anyShort(), anyShort())).thenReturn(Set.of(victimUser));
 
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class);
-                MockedStatic<AchievementManager> achievements = mockStatic(AchievementManager.class)) {
+                MockedStatic<AchievementManager> _ = mockStatic(AchievementManager.class)) {
             emulator.when(Emulator::getThreading).thenReturn(mock(ThreadPooling.class));
             emulator.when(Emulator::getGameEnvironment).thenReturn(mock(GameEnvironment.class, RETURNS_DEEP_STUBS));
 

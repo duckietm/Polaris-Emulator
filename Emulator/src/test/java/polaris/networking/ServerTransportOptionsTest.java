@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 class ServerTransportOptionsTest {
 
+    // The server still sets this option.
+    @SuppressWarnings("deprecation")
     @Test
     void configuresBacklogAndAdaptiveChildReceiveBuffers() {
         ServerBootstrap bootstrap = new ServerBootstrap();

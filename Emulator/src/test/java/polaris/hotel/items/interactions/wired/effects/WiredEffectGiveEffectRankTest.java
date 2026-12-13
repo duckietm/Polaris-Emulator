@@ -51,7 +51,7 @@ class WiredEffectGiveEffectRankTest {
 
     @Test
     void aReservedEffectIsNotGivenToALowerRank() {
-        try (MockedStatic<WiredPlatform> ignored = platform()) {
+        try (MockedStatic<WiredPlatform> _ = platform()) {
             assertTrue(WiredEffectGiveEffect.blockedFor(STAFF_EFFECT, user(1)));
             assertFalse(WiredEffectGiveEffect.blockedFor(STAFF_EFFECT, user(7)));
             assertFalse(WiredEffectGiveEffect.blockedFor(4, user(1)), "an ordinary effect stays open");
@@ -61,7 +61,7 @@ class WiredEffectGiveEffectRankTest {
 
     @Test
     void aBoxCannotBeSavedWithAnEffectAboveItsEditor() {
-        try (MockedStatic<WiredPlatform> ignored = platform()) {
+        try (MockedStatic<WiredPlatform> _ = platform()) {
             GameClient owner = mock(GameClient.class);
             User ownerUser = user(1);
             when(owner.getUser()).thenReturn(ownerUser);

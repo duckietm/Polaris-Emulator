@@ -20,6 +20,8 @@ class RoomRightsBehaviorTest {
 
     @Test
     void roomRightsLoadPreservesOrderDuplicatesAndThePublicLiveList() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
         dataSource.rows(sql -> sql.contains("FROM room_rights")
                 ? List.of(row("user_id", 12), row("user_id", 20), row("user_id", 12))
@@ -46,6 +48,8 @@ class RoomRightsBehaviorTest {
         // Characterises the facade split: rights read from the database now populate the same
         // backing store that Room.hasRights() consults, so a rights holder is recognised as soon
         // as the room finishes loading — without waiting for a runtime giveRights() re-sync.
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
         dataSource.rows(sql -> sql.contains("FROM room_rights") ? List.of(row("user_id", 12)) : List.of());
         Room room = new Room(41, 7);
@@ -82,7 +86,7 @@ class RoomRightsBehaviorTest {
             return List.of();
         });
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource);
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource);
                 Connection connection = dataSource.getConnection()) {
             Room room = new Room(41, 7);
 

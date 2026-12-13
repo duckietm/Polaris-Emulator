@@ -14,6 +14,8 @@ class CatalogCustomPrefixLayoutRemovalTest {
     private static final Path MIGRATION =
             Path.of("src/main/resources/db/migration/V20260814210000__remove_catalog_custom_prefix_layout.sql");
 
+    // The deprecated layout is what this test pins.
+    @SuppressWarnings("deprecation")
     @Test
     void catalogLayoutKeepsItsPluginAbiWithoutBeingRuntimeSelectable() {
         assertEquals(CatalogPageLayouts.custom_prefix, CatalogPageLayouts.valueOf("custom_prefix"));

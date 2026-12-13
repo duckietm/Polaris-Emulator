@@ -1,5 +1,6 @@
 package polaris.messages.incoming.catalog;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -19,7 +20,7 @@ class RedeemAndNameGuardsTest {
 
     @Test
     void voucherAttemptsAreCountedPerUser() throws Exception {
-        assertTrue(RedeemVoucherEvent.MAX_ATTEMPTS == 10);
+        assertEquals(10, RedeemVoucherEvent.MAX_ATTEMPTS);
         assertTrue(
                 source("messages/incoming/catalog/RedeemVoucherEvent.java").contains("if (attempts > MAX_ATTEMPTS) {"));
     }

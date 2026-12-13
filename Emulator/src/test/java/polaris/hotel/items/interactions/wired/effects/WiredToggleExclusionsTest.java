@@ -149,6 +149,8 @@ class WiredToggleExclusionsTest {
     }
 
     private static final class Highest extends Random {
+        private static final long serialVersionUID = 1L;
+
         @Override
         public int nextInt(int bound) {
             return bound - 1;

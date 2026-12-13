@@ -239,7 +239,7 @@ class WiredInternalVariableChangedTest {
                         unit.setCurrentLocation(target);
                         return true;
                     });
-            try (var batch = WiredInternalVariableSupport.beginUserMoveBatch()) {
+            try (var _ = WiredInternalVariableSupport.beginUserMoveBatch()) {
                 assertTrue(WiredInternalVariableSupport.writeUserValue(room, unit, "@position_x", 3, 0, true));
                 assertTrue(WiredInternalVariableSupport.writeUserValue(room, unit, "@position_y", 4, 0, true));
                 assertTrue(events.isEmpty());
@@ -254,7 +254,7 @@ class WiredInternalVariableChangedTest {
                     List.of(3L, 4L),
                     events.stream().map(WiredEvent::getNewVariableValue).toList());
 
-            try (var batch = WiredInternalVariableSupport.beginUserMoveBatch()) {
+            try (var _ = WiredInternalVariableSupport.beginUserMoveBatch()) {
                 assertTrue(WiredInternalVariableSupport.writeUserValue(room, unit, "@position_x", 7, 0, true));
             }
             assertEquals(2, events.size());

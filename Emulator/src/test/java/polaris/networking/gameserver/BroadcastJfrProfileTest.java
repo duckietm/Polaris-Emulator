@@ -25,6 +25,8 @@ class BroadcastJfrProfileTest {
     private static final int RECIPIENTS = 50;
     private static final int WARMUP_BROADCASTS = 500;
     private static final int PROFILE_BROADCASTS = 5_000;
+    // Written so the profiled work cannot be optimised away.
+    @SuppressWarnings("unused")
     private static volatile long blackhole;
 
     @Test

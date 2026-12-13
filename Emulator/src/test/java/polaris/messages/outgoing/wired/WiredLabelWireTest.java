@@ -74,12 +74,6 @@ class WiredLabelWireTest {
             return value;
         }
 
-        long readLong() {
-            long high = this.readInt();
-            long low = this.readInt() & 0xffffffffL;
-            return (high << 32) | low;
-        }
-
         boolean readBoolean() {
             return this.bytes[this.position++] != 0;
         }

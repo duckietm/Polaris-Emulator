@@ -229,6 +229,8 @@ class RoomEntryLoadOrderTest {
 
     @Test
     void accessDataLoadReadsOnlyRightsAndLeavesTheRoomUnloaded() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
         dataSource.rows(sql -> sql.contains("FROM room_rights") ? List.of(row(12)) : List.of());
         Room room = new Room(41, 7, new RoomDependencies(dataSource::getConnection));
@@ -251,6 +253,8 @@ class RoomEntryLoadOrderTest {
 
     @Test
     void repeatedRightsLoadsReplaceInsteadOfDuplicating() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
         dataSource.rows(sql -> sql.contains("FROM room_rights") ? List.of(row(12)) : List.of());
         Room room = new Room(41, 7, new RoomDependencies(dataSource::getConnection));

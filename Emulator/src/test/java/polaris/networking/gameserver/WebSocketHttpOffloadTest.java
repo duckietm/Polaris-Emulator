@@ -40,6 +40,8 @@ class WebSocketHttpOffloadTest {
                         + "crypto.ws.enabled=false\n");
         configField.set(null, new ConfigurationManager(configFile.toString()));
 
+        // The event loop group is shut down in the finally block.
+        @SuppressWarnings("resource")
         EventLoopGroup eventLoops = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         NioSocketChannel channel = new NioSocketChannel();
         try {
@@ -96,6 +98,8 @@ class WebSocketHttpOffloadTest {
                         + "crypto.ws.enabled=false\n");
         configField.set(null, new ConfigurationManager(configFile.toString()));
 
+        // The event loop group is shut down in the finally block.
+        @SuppressWarnings("resource")
         EventLoopGroup eventLoops = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         NioSocketChannel channel = new NioSocketChannel();
         try {

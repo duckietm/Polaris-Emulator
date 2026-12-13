@@ -248,15 +248,15 @@ class FurnitureDirectionCatalogTest {
     }
 
     private static byte[] deflate(byte[] input) {
-        Deflater deflater = new Deflater();
-        deflater.setInput(input);
-        deflater.finish();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[1024];
-        while (!deflater.finished()) {
-            out.write(buffer, 0, deflater.deflate(buffer));
+        try (Deflater deflater = new Deflater()) {
+            deflater.setInput(input);
+            deflater.finish();
+            while (!deflater.finished()) {
+                out.write(buffer, 0, deflater.deflate(buffer));
+            }
         }
-        deflater.end();
         return out.toByteArray();
     }
 }

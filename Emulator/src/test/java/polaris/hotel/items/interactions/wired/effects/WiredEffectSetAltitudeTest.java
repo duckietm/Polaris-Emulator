@@ -36,9 +36,9 @@ class WiredEffectSetAltitudeTest {
     @Test
     void theWiredCeilingOnlyHoldsInsideItsScope() {
         assertEquals(Room.MAXIMUM_FURNI_HEIGHT, RoomFurniHeightLimit.current());
-        try (RoomFurniHeightLimit.Scope outer = RoomFurniHeightLimit.beginWiredAltitude()) {
+        try (RoomFurniHeightLimit.Scope _ = RoomFurniHeightLimit.beginWiredAltitude()) {
             assertEquals(RoomFurniHeightLimit.WIRED_ALTITUDE_MAX, RoomFurniHeightLimit.current());
-            try (RoomFurniHeightLimit.Scope inner = RoomFurniHeightLimit.beginWiredAltitude()) {
+            try (RoomFurniHeightLimit.Scope _ = RoomFurniHeightLimit.beginWiredAltitude()) {
                 assertEquals(RoomFurniHeightLimit.WIRED_ALTITUDE_MAX, RoomFurniHeightLimit.current());
             }
             assertEquals(RoomFurniHeightLimit.WIRED_ALTITUDE_MAX, RoomFurniHeightLimit.current(), "nested scopes");

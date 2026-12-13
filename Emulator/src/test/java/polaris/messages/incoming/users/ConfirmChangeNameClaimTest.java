@@ -41,7 +41,7 @@ class ConfirmChangeNameClaimTest {
         PreparedStatement statement = mock(PreparedStatement.class);
         when(statement.executeUpdate()).thenReturn(1);
 
-        try (MockedStatic<Emulator> ignored = database(statement)) {
+        try (MockedStatic<Emulator> _ = database(statement)) {
             assertTrue(ConfirmChangeNameEvent.claimUsername(7, "Bob"));
         }
     }
@@ -51,7 +51,7 @@ class ConfirmChangeNameClaimTest {
         PreparedStatement statement = mock(PreparedStatement.class);
         when(statement.executeUpdate()).thenThrow(new SQLIntegrityConstraintViolationException("Duplicate entry"));
 
-        try (MockedStatic<Emulator> ignored = database(statement)) {
+        try (MockedStatic<Emulator> _ = database(statement)) {
             assertFalse(ConfirmChangeNameEvent.claimUsername(7, "bob"));
         }
     }
@@ -61,7 +61,7 @@ class ConfirmChangeNameClaimTest {
         PreparedStatement statement = mock(PreparedStatement.class);
         when(statement.executeUpdate()).thenThrow(new SQLException("Duplicate entry", "23000"));
 
-        try (MockedStatic<Emulator> ignored = database(statement)) {
+        try (MockedStatic<Emulator> _ = database(statement)) {
             assertFalse(ConfirmChangeNameEvent.claimUsername(7, "bob"));
         }
     }

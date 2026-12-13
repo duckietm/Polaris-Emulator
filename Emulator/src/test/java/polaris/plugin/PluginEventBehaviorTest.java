@@ -176,6 +176,8 @@ class PluginEventBehaviorTest {
             calls.add("plugin");
         }
 
+        // Invoked by the event manager through reflection.
+        @SuppressWarnings("unused")
         public void onDirectEvent(TestEvent event) {
             calls.add("plugin");
         }

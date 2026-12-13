@@ -118,14 +118,12 @@ class RoomPlayTestEnforcementTest {
         final UserStats stats = mock(UserStats.class);
         final RoomUnit unit = mock(RoomUnit.class);
         final GameClient client = mock(GameClient.class);
-        final Room room;
 
         Actor(Mode mode, Room room) {
             this(mode.playTest, mode.freeMovements, room);
         }
 
         Actor(boolean playTest, boolean freeMovements, Room room) {
-            this.room = room;
             when(this.user.getUserInfo()).thenReturn(this.info);
             when(this.user.getUserStats()).thenReturn(this.stats);
             when(this.user.getRoomUnit()).thenReturn(this.unit);

@@ -218,6 +218,8 @@ class FurnidataWriterTest {
         assertEquals(CUSTOM_DATA, Files.readString(data));
     }
 
+    // The deprecated revert stays public for plugins and is covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void revertsJsoncBackup(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("FurnitureData.jsonc");

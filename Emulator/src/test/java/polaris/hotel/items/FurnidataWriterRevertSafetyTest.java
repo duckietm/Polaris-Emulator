@@ -437,6 +437,8 @@ class FurnidataWriterRevertSafetyTest {
         return doc(b.toString(), "");
     }
 
+    // The deprecated revert stays public for plugins and is covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void guardRefusesAWholeFileRestoreThatDropsMostEntries(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("FurnitureData.json");
@@ -449,6 +451,8 @@ class FurnidataWriterRevertSafetyTest {
         assertEquals(full, Files.readString(file), "a refused write must leave the file untouched");
     }
 
+    // The deprecated revert stays public for plugins and is covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void forcedGuardAllowsTheRestore(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("FurnitureData.json");

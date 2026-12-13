@@ -230,6 +230,8 @@ class ExecutionAdmissionHandlerTest {
         }
     }
 
+    // The pipeline under test still dispatches through an executor group.
+    @SuppressWarnings("deprecation")
     @Test
     void saturatedHttpLaneReturnsRetryableServiceUnavailable() throws Exception {
         ExecutionCapacityController controller =
@@ -262,6 +264,8 @@ class ExecutionAdmissionHandlerTest {
         }
     }
 
+    // The pipeline under test still dispatches through an executor group.
+    @SuppressWarnings("deprecation")
     private static EmbeddedChannel packetChannel(
             ExecutionCapacityController controller,
             ExecutionBackpressureMetrics metrics,

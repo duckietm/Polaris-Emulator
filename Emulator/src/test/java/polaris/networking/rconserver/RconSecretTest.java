@@ -91,7 +91,7 @@ class RconSecretTest {
     @Test
     void aRequestWithoutTheSecretNeverRunsItsCommand() throws Exception {
         RCONServer server = server();
-        try (MockedStatic<Emulator> ignored = emulator("a-long-random-rcon-secret-value", server)) {
+        try (MockedStatic<Emulator> _ = emulator("a-long-random-rcon-secret-value", server)) {
             String response = send("{\"key\":\"givecredits\",\"data\":{\"user_id\":1,\"credits\":5}}");
 
             assertTrue(response.contains("unauthorized"), response);
@@ -102,7 +102,7 @@ class RconSecretTest {
     @Test
     void aRequestWithAWrongSecretNeverRunsItsCommand() throws Exception {
         RCONServer server = server();
-        try (MockedStatic<Emulator> ignored = emulator("a-long-random-rcon-secret-value", server)) {
+        try (MockedStatic<Emulator> _ = emulator("a-long-random-rcon-secret-value", server)) {
             String response =
                     send("{\"key\":\"givecredits\",\"secret\":\"guess\",\"data\":{\"user_id\":1,\"credits\":5}}");
 
@@ -114,7 +114,7 @@ class RconSecretTest {
     @Test
     void aRequestWithTheSecretRuns() throws Exception {
         RCONServer server = server();
-        try (MockedStatic<Emulator> ignored = emulator("a-long-random-rcon-secret-value", server)) {
+        try (MockedStatic<Emulator> _ = emulator("a-long-random-rcon-secret-value", server)) {
             String response = send("{\"key\":\"givecredits\",\"secret\":\"a-long-random-rcon-secret-value\","
                     + "\"data\":{\"user_id\":1,\"credits\":5}}");
 

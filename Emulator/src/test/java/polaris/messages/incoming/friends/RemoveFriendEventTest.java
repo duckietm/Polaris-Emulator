@@ -43,7 +43,7 @@ class RemoveFriendEventTest {
         event.client = client;
         event.packet = new ClientMessage(0, buffer);
         try (MockedStatic<Messenger> messenger = mockStatic(Messenger.class);
-                MockedStatic<Emulator> emulator = mockStatic(Emulator.class, RETURNS_DEEP_STUBS)) {
+                MockedStatic<Emulator> _ = mockStatic(Emulator.class, RETURNS_DEEP_STUBS)) {
             event.handle();
             messenger.verify(
                     () -> Messenger.unfriend(anyInt(), anyInt()), times(ids.length == 1 && ids[0] == FRIEND ? 1 : 0));

@@ -39,7 +39,7 @@ class GuideTourAbuseTest {
 
     @Test
     void anEndedTourTakesNoMoreMessagesOrReports() throws Exception {
-        try (MockedStatic<Emulator> ignored = emulator()) {
+        try (MockedStatic<Emulator> _ = emulator()) {
             User noob = mock(User.class);
             User helper = mock(User.class);
             GuideTour tour = new GuideTour(noob, "help");
@@ -58,7 +58,7 @@ class GuideTourAbuseTest {
 
     @Test
     void messagesArePacedAndTheirNumberIsBounded() {
-        try (MockedStatic<Emulator> ignored = emulator()) {
+        try (MockedStatic<Emulator> _ = emulator()) {
             GuideTour tour = new GuideTour(mock(User.class), "help");
 
             assertTrue(tour.allowMessage(1, 1_000));

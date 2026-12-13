@@ -26,9 +26,9 @@ class WiredEffectRollDiceTest {
     void rollsTheSelectedDiceAndNothingElse() throws Exception {
         Room room = mock(Room.class);
         when(room.getId()).thenReturn(1);
-        UserItem dice = dice(room, 301);
-        UserItem otherDice = dice(room, 302);
-        UserItem lamp = furni(room, 303);
+        dice(room, 301);
+        dice(room, 302);
+        furni(room, 303);
         List<Integer> rolled = new ArrayList<>();
 
         WiredEffectRollDice box = new WiredEffectRollDice(1, 1, base(), "", 0, 0);

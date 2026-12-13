@@ -28,6 +28,8 @@ public final class TestDatabase {
         }
     }
 
+    // The container is shared by the whole test JVM and stopped by Testcontainers.
+    @SuppressWarnings("resource")
     public static synchronized HikariDataSource sharedDataSource() {
         if (dataSource != null) {
             return dataSource;

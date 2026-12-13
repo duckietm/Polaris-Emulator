@@ -20,7 +20,7 @@ class EmulatorStatsRoomSectionTest {
 
     @Test
     void noRoomsGiveAnEmptySection() {
-        try (MockedStatic<WiredManager> wired = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             EmulatorStatsService.RoomSection section = EmulatorStatsService.collectRoomSection(List.of(), null);
 
             assertTrue(section.activeRooms().isEmpty());
@@ -39,7 +39,7 @@ class EmulatorStatsRoomSectionTest {
         Room slow = room(2, "Slow", 6.0);
         Room idle = room(3, "Idle", -1.0);
 
-        try (MockedStatic<WiredManager> wired = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             EmulatorStatsService.RoomSection section =
                     EmulatorStatsService.collectRoomSection(List.of(fast, slow, idle), null);
 

@@ -70,7 +70,7 @@ class SpokenForChatTest {
         User target = user(2, "Target");
         WordFilter filter = mock(WordFilter.class);
 
-        try (MockedStatic<Emulator> ignored = emulator(filter, mock(DatabaseLogger.class))) {
+        try (MockedStatic<Emulator> _ = emulator(filter, mock(DatabaseLogger.class))) {
             RoomChatMessage chat = new RoomChatMessage("bad word", target, RoomChatMessageBubbles.NORMAL);
             chat.filterWrittenBy(moderator);
 
@@ -86,7 +86,7 @@ class SpokenForChatTest {
         when(moderator.hasPermission(Permission.ACC_CHAT_NO_FILTER)).thenReturn(true);
         WordFilter filter = mock(WordFilter.class);
 
-        try (MockedStatic<Emulator> ignored = emulator(filter, mock(DatabaseLogger.class))) {
+        try (MockedStatic<Emulator> _ = emulator(filter, mock(DatabaseLogger.class))) {
             new RoomChatMessage("anything", user(2, "Target"), RoomChatMessageBubbles.NORMAL)
                     .filterWrittenBy(moderator);
 

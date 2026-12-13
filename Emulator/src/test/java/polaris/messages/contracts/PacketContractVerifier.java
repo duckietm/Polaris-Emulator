@@ -96,10 +96,10 @@ final class PacketContractVerifier {
 
     private static String kind(WireSchema schema) {
         return switch (schema) {
-            case ScalarSchema ignored -> "scalar";
-            case ListSchema ignored -> "list";
-            case OptionalSchema ignored -> "optional";
-            case VariantSchema ignored -> "variant";
+            case ScalarSchema _ -> "scalar";
+            case ListSchema _ -> "list";
+            case OptionalSchema _ -> "optional";
+            case VariantSchema _ -> "variant";
         };
     }
 }

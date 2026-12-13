@@ -23,7 +23,7 @@ class InteractionGameUpCounterUpdateTest {
         Room room = mock(Room.class);
         InteractionGameUpCounter counter = new InteractionGameUpCounter(1, 1, mock(Item.class), "0", 0, 0);
 
-        try (MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             counter.adjustCounter(room, 2, 1, 0);
         }
 

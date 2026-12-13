@@ -199,7 +199,7 @@ class RoomRollerManagerBehaviourTest {
 
     @Test
     void aRollerCarriesTheFurniOnItToAnEmptyTile() {
-        InteractionRoller roller = this.roller("roller", 1, 1, 2, 0.5);
+        this.roller("roller", 1, 1, 2, 0.5);
         this.item("chair", 1, 1, 0.5, 1.0);
 
         assertCycle(this.cycle());

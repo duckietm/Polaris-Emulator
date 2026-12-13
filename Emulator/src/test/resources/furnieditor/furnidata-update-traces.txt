@@ -1,0 +1,160 @@
+== gate / a JSON array
+admin <- FurniEditorResult(false, Invalid JSON data)
+
+== gate / a bad structure value
+admin <- FurniEditorResult(false, Invalid structure value for xdim)
+
+== gate / a furnidata read from a URL
+admin <- FurniEditorResult(false, Furnidata is downloaded from a URL (items.furnidata.path): edit it on the web server)
+
+== gate / an unknown item
+admin <- FurniEditorResult(false, Item not found)
+
+== gate / no furnidata source
+admin <- FurniEditorResult(false, Furnidata source not configured)
+
+== gate / no item id
+admin <- FurniEditorResult(false, Invalid item ID)
+
+== gate / no permission
+admin <- FurniEditorResult(false, No permission)
+
+== gate / not JSON
+admin <- FurniEditorResult(false, Invalid JSON data)
+
+== gate / nothing to change
+admin <- FurniEditorResult(false, No name, description or structure provided)
+
+== gate / too soon after the last save
+writer.write(chair_gold, 'Gold chair', 'null') -> true
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> '')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== gate / too soon after the last save, second
+admin <- FurniEditorResult(false, Too many requests)
+
+== reload / a delta cap that is not a number
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> true
+provider.reindexFromSource() -> 1 changed
+handle threw NumberFormatException
+
+== reload / more changes than the delta cap
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> true
+provider.reindexFromSource() -> 2 changed
+admin <- FurnitureDataReload(1, 0 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== reload / no entry changed
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> true
+provider.reindexFromSource() -> 0 changed
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== structure / nothing changed
+writer.writeStructure(chair_gold, {xdim=2}) -> false
+admin <- FurniEditorResult(false, No furnidata entry carries those fields, or nothing changed)
+
+== structure / nothing changed with a text edit
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> true
+writer.writeStructure(chair_gold, {xdim=2}) -> false
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== structure / written
+writer.writeStructure(chair_gold, {xdim=2, canstandon=true}) -> true
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(1, 0 entries)
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== text / a name that is an object
+handle threw UnsupportedOperationException
+
+== text / a name that is null
+handle threw UnsupportedOperationException
+
+== text / name and description
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> true
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== text / only a description
+writer.write(chair_gold, 'null', 'Shiny') -> true
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+audit(chair_gold, edit, 'Old chair' -> 'Old chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== text / only a name
+writer.write(chair_gold, 'Gold chair', 'null') -> true
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> '')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== text / the public name cannot be mirrored
+writer.write(chair_gold, 'Gold chair', 'null') -> true
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> '')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== upsert / ALREADY_EXISTS
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> false
+writer.create(chair_gold, 4000, {entry Gold chair / Shiny}, tier custom) -> ALREADY_EXISTS
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> false
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, edit, 'Old chair' -> 'Gold chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== upsert / CREATED
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> false
+writer.create(chair_gold, 4000, {entry Gold chair / Shiny}, tier custom) -> CREATED
+provider.reindexFromSource() -> 1 changed
+admin <- FurnitureDataReload(0, 1 entries)
+repository.updatePublicName(300, 'Gold chair')
+items.loadItems()
+audit(chair_gold, create, 'Old chair' -> 'Gold chair', '' -> 'Shiny')
+admin <- FurniEditorResult(true, Furnidata updated, 300)
+
+== upsert / ID_COLLISION
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> false
+writer.create(chair_gold, 4000, {entry Gold chair / Shiny}, tier custom) -> ID_COLLISION
+admin <- FurniEditorResult(false, Sprite id already used by another classname)
+
+== upsert / IO_ERROR
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> false
+writer.create(chair_gold, 4000, {entry Gold chair / Shiny}, tier custom) -> IO_ERROR
+admin <- FurniEditorResult(false, Failed to create furnidata entry)
+
+== upsert / NO_TARGET
+writer.write(chair_gold, 'Gold chair', 'Shiny') -> false
+writer.create(chair_gold, 4000, {entry Gold chair / Shiny}, tier custom) -> NO_TARGET
+admin <- FurniEditorResult(false, Failed to create furnidata entry)
+
+== upsert / the item left the item manager
+writer.write(chair_gold, 'Gold chair', 'null') -> false
+admin <- FurniEditorResult(false, Item not found)
+

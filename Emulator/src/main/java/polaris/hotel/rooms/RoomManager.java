@@ -764,7 +764,18 @@ public class RoomManager {
     }
 
     void openRoom(User user, Room room, RoomTile doorLocation, boolean isReconnectSpawn) {
-        if (room == null || room.getLayout() == null) return;
+        if (room == null) return;
+        if (room.getLayout() == null) {
+            // The user is left without RoomOpen: say so instead of failing silently.
+            LOGGER.warn(
+                    "Room {} has no layout when user {} enters (loaded={}, loading={}, preloaded={})",
+                    room.getId(),
+                    user.getUserInfo().getId(),
+                    room.isLoaded(),
+                    room.isLoadingInProgress(),
+                    room.isPreLoaded());
+            return;
+        }
 
         // Somebody is on the way in: an empty room starts its idle count again, so its idle tick does not close
         // it between this entry and the user appearing in it.

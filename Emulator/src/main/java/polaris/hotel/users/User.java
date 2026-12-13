@@ -695,8 +695,10 @@ public class User implements Runnable {
         this.client.sendResponse(new InventoryRefreshComposer());
     }
 
+    /** Takes the item out of the inventory; the client is told only when it actually left (no plugin kept it). */
     public void removeFurniture(UserItem item) {
-        this.userInventory.getItemsComponent().removeUserItem(item);
+        if (!this.userInventory.getItemsComponent().tryRemoveUserItem(item)) return;
+
         this.client.sendResponse(new RemoveUserItemComposer(item.getId()));
     }
 

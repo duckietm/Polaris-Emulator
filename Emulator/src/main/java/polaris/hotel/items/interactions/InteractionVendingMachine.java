@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
@@ -26,8 +24,6 @@ import polaris.threading.runnables.RoomUnitWalkToLocation;
 import polaris.util.pathfinding.Rotation;
 
 public class InteractionVendingMachine extends UserItem {
-    private static final Logger LOGGER = LoggerFactory.getLogger(InteractionVendingMachine.class);
-
     public InteractionVendingMachine(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
         this.setExtradata("0");

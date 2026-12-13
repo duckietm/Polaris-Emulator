@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import polaris.Emulator;
 import polaris.hotel.items.FurnidataJson;
 import polaris.hotel.items.FurnidataSourceResolver;
 
@@ -242,10 +241,6 @@ public class FurniDataManager {
         return "{}";
     }
 
-    private static String findItemInRoot(JsonObject root, int itemId) {
-        return findItemInRoot(root, itemId, null);
-    }
-
     private static String findItemInRoot(JsonObject root, int itemId, String classname) {
         String byClassname = findItemInRootByClassname(root, classname);
         if (byClassname != null) return byClassname;
@@ -433,86 +428,6 @@ public class FurniDataManager {
         }
     }
 
-    /**
-     * Resolve the location of the furnidata source. Returns null if no
-     * candidate can be found.
-     */
-    private static ResolvedSource resolveSource() {
-        try {
-            String configPath = Emulator.getConfig().getValue("furni.editor.renderer.config.path", "");
-
-            if (configPath.isEmpty()) {
-                Path fallback = fallbackToBasePath();
-                return fallback != null ? new ResolvedSource(fallback, Files.isDirectory(fallback)) : null;
-            }
-
-            Path rendererConfig = Paths.get(configPath);
-            if (!Files.exists(rendererConfig) || !FurnidataJson.isSupportedDocument(rendererConfig)) return null;
-
-            JsonObject rendererObj = readJsonObject(rendererConfig);
-
-            if (!rendererObj.has("furnidata.url")) return null;
-
-            String furniUrl = expandRendererUrl(rendererObj, "furnidata.url");
-
-            if (hasUnresolvedPathPlaceholder(furniUrl)) {
-                Path fallback = fallbackToBasePath();
-                return fallback != null ? new ResolvedSource(fallback, Files.isDirectory(fallback)) : null;
-            }
-
-            // Strip query string and fragment (e.g. ?v=123 or #anchor)
-            String cleanUrl = furniUrl;
-            int q = cleanUrl.indexOf('?');
-            if (q >= 0) cleanUrl = cleanUrl.substring(0, q);
-            int h = cleanUrl.indexOf('#');
-            if (h >= 0) cleanUrl = cleanUrl.substring(0, h);
-
-            boolean splitMode = cleanUrl.endsWith("/");
-
-            // Local file path (not http) — return as-is, the caller will check
-            // whether it points at a file or a directory.
-            if (!cleanUrl.startsWith("http")) {
-                Path local = Paths.get(cleanUrl);
-                return new ResolvedSource(local, splitMode || Files.isDirectory(local));
-            }
-
-            String basePath = Emulator.getConfig().getValue("furni.editor.asset.base.path", "");
-            if (basePath.isEmpty()) return null;
-
-            ResolvedSource mapped = toLocalSource(Paths.get(basePath), furniUrl);
-            if (mapped != null) return mapped;
-
-            if (splitMode) {
-                // Derive the directory name from the URL: take the last non-empty
-                // segment before the trailing slash. e.g. https://x/y/furnidata/ -> "furnidata"
-                String trimmed = cleanUrl.endsWith("/") ? cleanUrl.substring(0, cleanUrl.length() - 1) : cleanUrl;
-                String dirName = trimmed.substring(trimmed.lastIndexOf('/') + 1);
-                Path candidate = Paths.get(basePath, dirName);
-                return new ResolvedSource(candidate, true);
-            }
-
-            String filename = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1);
-            Path candidate = Paths.get(basePath, filename);
-            return new ResolvedSource(candidate, false);
-        } catch (Exception e) {
-            LOGGER.warn("Failed to resolve FurnitureData source", e);
-        }
-
-        return null;
-    }
-
-    private static Path fallbackToBasePath() {
-        String basePath = Emulator.getConfig().getValue("furni.editor.asset.base.path", "");
-        if (basePath.isEmpty()) return null;
-        Path dir = Paths.get(basePath);
-        // Prefer the split layout if it exists, then the legacy file.
-        Path splitCandidate = dir.resolve("furnidata");
-        if (Files.isDirectory(splitCandidate)) return splitCandidate;
-        Path legacy = dir.resolve("FurnitureData.json");
-        if (Files.exists(legacy)) return legacy;
-        return null;
-    }
-
     static String expandRendererUrl(JsonObject rendererObj, String key) {
         if (rendererObj == null || !rendererObj.has(key)) return "";
 
@@ -532,13 +447,6 @@ public class FurniDataManager {
         }
 
         return value;
-    }
-
-    private static boolean hasUnresolvedPathPlaceholder(String value) {
-        if (value == null) return false;
-
-        String pathOnly = stripQueryAndFragment(value);
-        return pathOnly.contains("${");
     }
 
     static ResolvedSource toLocalSource(Path assetBase, String furniUrl) {

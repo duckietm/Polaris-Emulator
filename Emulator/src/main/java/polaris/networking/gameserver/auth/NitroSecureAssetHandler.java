@@ -433,16 +433,6 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
             HttpResponseStatus status,
             byte[] bytes,
             String contentType,
-            boolean encrypted) {
-        sendBytes(ctx, req, status, bytes, contentType, encrypted, null);
-    }
-
-    private static void sendBytes(
-            ChannelHandlerContext ctx,
-            FullHttpRequest req,
-            HttpResponseStatus status,
-            byte[] bytes,
-            String contentType,
             boolean encrypted,
             String deriveFingerprint) {
         FullHttpResponse response =

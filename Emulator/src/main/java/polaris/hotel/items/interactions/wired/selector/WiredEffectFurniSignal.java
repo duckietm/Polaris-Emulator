@@ -62,7 +62,6 @@ public class WiredEffectFurniSignal extends InteractionWiredEffect implements Wi
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) {
-        int[] params = settings.getIntParams();
         this.filterExisting = settings.isSelectorFilter();
         this.invert = settings.isSelectorInvert();
         this.setDelay(settings.getDelay());

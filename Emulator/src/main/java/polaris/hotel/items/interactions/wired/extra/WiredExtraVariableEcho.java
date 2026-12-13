@@ -2,34 +2,21 @@ package polaris.hotel.items.interactions.wired.extra;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Locale;
 import polaris.Emulator;
-import polaris.hotel.bots.Bot;
 import polaris.hotel.gameclients.GameClient;
-import polaris.hotel.games.Game;
-import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.GameTeamColors;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.WiredSettings;
-import polaris.hotel.pets.Pet;
-import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
-import polaris.hotel.rooms.RoomTile;
-import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.rooms.variables.UserVariableHolders;
-import polaris.hotel.users.User;
-import polaris.hotel.users.UserGender;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredContextVariableSupport;
 import polaris.hotel.wired.core.WiredInternalVariableSupport;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredPointerVariableSupport;
-import polaris.hotel.wired.core.WiredUserMovementHelper;
 import polaris.hotel.wired.core.WiredVariableLevelSystemSupport;
 import polaris.hotel.wired.core.WiredVariableTextConnectorSupport;
 import polaris.hotel.wired.protocol.WiredOfficialVariableIds;
@@ -729,30 +716,6 @@ public class WiredExtraVariableEcho extends InteractionWiredExtra implements Wir
         return WiredInternalVariableSupport.readUserValue(room, roomUnit, key);
     }
 
-    private Integer getUserTypeValue(User user, Bot bot, Pet pet) {
-        if (user != null) return 1;
-        if (bot != null) return 2;
-        if (pet != null) return 3;
-
-        return null;
-    }
-
-    private Integer getGenderValue(User user, Bot bot) {
-        UserGender gender = null;
-
-        if (user != null && user.getUserInfo() != null) {
-            gender = user.getUserInfo().getGender();
-        } else if (bot != null) {
-            gender = bot.getGender();
-        }
-
-        if (gender == null) {
-            return null;
-        }
-
-        return gender == UserGender.F ? 1 : 2;
-    }
-
     private boolean writeUserInternalValue(Room room, RoomUnit roomUnit, String key, int value) {
         return WiredInternalVariableSupport.writeUserValue(room, roomUnit, key, value);
     }
@@ -767,98 +730,6 @@ public class WiredExtraVariableEcho extends InteractionWiredExtra implements Wir
 
     private Integer readRoomInternalValue(Room room, String key) {
         return WiredInternalVariableSupport.readRoomValue(room, key);
-    }
-
-    private Integer getUserTeamScore(Room room, User user) {
-        if (room == null
-                || user == null
-                || user.getUserInfo() == null
-                || user.getUserInfo().getGamePlayer() == null) return null;
-
-        Game game = this.resolveTeamGame(room, user);
-        GamePlayer gamePlayer = user.getUserInfo().getGamePlayer();
-
-        if (game == null || gamePlayer.getTeamColor() == null) return gamePlayer.getScore();
-
-        GameTeam team = game.getTeam(gamePlayer.getTeamColor());
-        return (team != null) ? team.getTotalScore() : gamePlayer.getScore();
-    }
-
-    private int getTeamMetric(Room room, GameTeamColors color, boolean score) {
-        Game game = this.resolveTeamGame(room, null);
-        if (game == null || color == null) return 0;
-
-        GameTeam team = game.getTeam(color);
-        if (team == null) return 0;
-
-        return score ? team.getTotalScore() : team.getMembers().size();
-    }
-
-    private int getTeamColorId(int effectId) {
-        if (effectId >= 33 && effectId <= 36) return effectId - 32;
-        if (effectId >= 40 && effectId <= 43) return effectId - 39;
-        return 0;
-    }
-
-    private int getTeamTypeId(int effectId) {
-        if (effectId >= 33 && effectId <= 36) return 1;
-        if (effectId >= 40 && effectId <= 43) return 2;
-        return 0;
-    }
-
-    private Game resolveTeamGame(Room room, User user) {
-        if (room == null) return null;
-
-        if (user != null && user.getUserInfo() != null && user.getUserInfo().getCurrentGame() != null) {
-            Game game = room.getGame(user.getUserInfo().getCurrentGame());
-            if (game != null) return game;
-        }
-
-        Game game = room.getGame(polaris.hotel.games.battlebanzai.BattleBanzaiGame.class);
-        if (game != null) return game;
-
-        game = room.getGame(polaris.hotel.games.freeze.FreezeGame.class);
-        if (game != null) return game;
-
-        return room.getGame(polaris.hotel.games.wired.WiredGame.class);
-    }
-
-    private boolean moveUserTo(Room room, RoomUnit roomUnit, int x, int y) {
-        if (room == null || roomUnit == null || room.getLayout() == null) return false;
-
-        RoomTile targetTile = room.getLayout().getTile((short) x, (short) y);
-        if (targetTile == null || targetTile.state == RoomTileState.INVALID) return false;
-
-        double targetZ = WiredUserMovementHelper.resolveUserTargetZ(room, targetTile);
-        return WiredUserMovementHelper.moveUser(
-                room,
-                roomUnit,
-                targetTile,
-                targetZ,
-                roomUnit.getBodyRotation(),
-                roomUnit.getHeadRotation(),
-                WiredUserMovementHelper.DEFAULT_ANIMATION_DURATION,
-                false);
-    }
-
-    private boolean moveFurniTo(Room room, UserItem item, int x, int y, int rotation, double z) {
-        if (room == null || item == null || room.getLayout() == null) return false;
-
-        RoomTile targetTile = room.getLayout().getTile((short) x, (short) y);
-        if (targetTile == null || targetTile.state == RoomTileState.INVALID) return false;
-
-        FurnitureMovementError error = room.moveFurniTo(item, targetTile, rotation, z, null, true, true);
-        return error == FurnitureMovementError.NONE;
-    }
-
-    private static Integer parseInteger(String value) {
-        if (value == null || value.isEmpty()) return 0;
-
-        try {
-            return Integer.parseInt(value.trim());
-        } catch (NumberFormatException ignored) {
-            return 0;
-        }
     }
 
     private static boolean canUseUserInternalDestination(String key) {
@@ -879,24 +750,6 @@ public class WiredExtraVariableEcho extends InteractionWiredExtra implements Wir
 
     private static boolean canUseRoomInternalReference(String key) {
         return WiredInternalVariableSupport.canUseRoomReference(key);
-    }
-
-    private Integer getRoomEntryMethodValue(User user) {
-        if (user == null || user.getUserInfo() == null) {
-            return null;
-        }
-
-        String roomEntryMethod = user.getUserInfo().getRoomEntryMethod();
-
-        if (roomEntryMethod == null || roomEntryMethod.trim().isEmpty()) {
-            return 0;
-        }
-
-        return switch (roomEntryMethod.trim().toLowerCase(Locale.ROOT)) {
-            case "door" -> 1;
-            case "teleport" -> 2;
-            default -> 3;
-        };
     }
 
     static class JsonData {

@@ -4,7 +4,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import polaris.hotel.navigation.ListMode;
 
-@SuppressWarnings("NullableProblems")
 public class RoomCategory implements Comparable<RoomCategory> {
 
     private int id;

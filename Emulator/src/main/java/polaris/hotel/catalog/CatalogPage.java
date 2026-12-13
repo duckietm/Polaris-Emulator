@@ -335,7 +335,6 @@ public abstract class CatalogPage implements Comparable<CatalogPage>, ISerialize
         }
     }
 
-    @SuppressWarnings("NullableProblems")
     @Override
     public int compareTo(CatalogPage page) {
         // Pages sharing an order slot used to fall back to the iteration order of the child HashMap,

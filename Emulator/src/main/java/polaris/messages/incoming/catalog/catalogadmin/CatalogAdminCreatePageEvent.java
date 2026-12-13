@@ -21,7 +21,6 @@ public class CatalogAdminCreatePageEvent extends MessageHandler {
     private static final int MAX_TEXT_LENGTH = 8192;
     private static final int MAX_INCLUDES_LENGTH = 128;
     private static final int ROOT_PARENT_ID = -1;
-    private static final int CATALOG_ROOT_LOCK_ID = Integer.MAX_VALUE;
 
     @Override
     public void handle() throws Exception {

@@ -11,7 +11,7 @@ import polaris.messages.incoming.rooms.items.RoomItemInputGuard;
 public class ExtendRentOrBuyoutFurniEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
-        boolean isWallItem = this.packet.readBoolean();
+        this.packet.readBoolean(); // wall item flag
         int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
         boolean buyout = this.packet.readBoolean();
 

@@ -17,7 +17,6 @@ import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.wired.WiredMenuErrorComposer;
 
 public class WiredUserVariableManageEvent extends MessageHandler {
-    private static final int ACTION_ASSIGN = 0;
     private static final int ACTION_REMOVE = 1;
     private static final int ACTION_CLEAR_ALL = 2;
     private static final int TARGET_ROOM = RoomWiredVariableWrites.TARGET_ROOM;

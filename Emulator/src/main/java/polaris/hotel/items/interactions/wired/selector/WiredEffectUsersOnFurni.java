@@ -67,8 +67,6 @@ public class WiredEffectUsersOnFurni extends InteractionWiredEffect implements W
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) {
-        int[] params = settings.getIntParams();
-
         this.furniSource = settings.getFurniSourceTypes().length > 0
                 ? this.normalizeFurniSource(settings.getFurniSourceTypes()[0])
                 : WiredSourceUtil.SOURCE_TRIGGER;

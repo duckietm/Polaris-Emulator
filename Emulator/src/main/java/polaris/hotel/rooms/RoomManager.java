@@ -17,7 +17,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -171,7 +170,6 @@ public class RoomManager {
     private final RoomOwnerBlocks roomOwnerBlocks = RoomOwnerBlocks.live();
     private final ConcurrentHashMap<Integer, Room> activeRooms;
     private final ConcurrentHashMap<Integer, Set<Integer>> roomsByOwner;
-    private final AtomicInteger indexedRoomCount;
     private final ArrayList<Class<? extends Game>> gameTypes;
     private final Executor persistenceExecutor;
 
@@ -198,7 +196,6 @@ public class RoomManager {
         this.roomDirectory = new RoomDirectory();
         this.activeRooms = this.roomDirectory.activeRooms();
         this.roomsByOwner = this.roomDirectory.roomsByOwner();
-        this.indexedRoomCount = this.roomDirectory.indexedRoomCount();
         this.roomSearchService = new RoomSearchService(this.activeRooms::values, Duration.ofSeconds(1));
         this.roomLifecycleService = new RoomLifecycleService(
                 this.roomDirectory,

@@ -18,8 +18,9 @@ import polaris.hotel.items.WebApiBoxSql;
  * its bots, its word filter and its wired settings and variables, into a new room of another owner.
  *
  * <p>Left behind on purpose: what belongs to the original and its visitors (score, rights, bans, mutes, the group,
- * the promotion, pets, the public / staff-picked marks), what holds value of its own (a chest's contents, a limited
- * number, a teleport's link) and the Web API box, whose settings are the owner's.
+ * the promotion, pets, the public / staff-picked marks), what holds value of its own (a chest's contents, a teleport's
+ * link), limited furni, which a copy would hand out as new pieces of a numbered edition, and the Web API box, whose
+ * settings are the owner's.
  *
  * <p>Wired boxes of the copy point at the copied furni ({@link RoomCopyWiredData}). Everything is written on the
  * caller's connection, which the caller commits or rolls back. The custom floor plan table is not transactional,
@@ -134,12 +135,24 @@ public final class RoomCopier {
         }
     }
 
-    /** Copies the furni one by one, so every copy is known by the id of its original. */
+    /** Whether a stored {@code limited_data} ("number:sells", as {@code UserItem} reads it) marks a limited furni. */
+    static boolean isLimited(String limitedData) {
+        if (limitedData == null || limitedData.isEmpty()) return false;
+
+        int colon = limitedData.indexOf(':');
+        try {
+            return Integer.parseInt((colon < 0 ? limitedData : limitedData.substring(0, colon)).trim()) > 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** Copies the furni one by one, so every copy is known by the id of its original. Limited furni stay behind. */
     private static Map<Integer, Integer> copyItems(Connection connection, int sourceRoomId, int roomId, int ownerId)
             throws SQLException {
         Map<Integer, Integer> newIdByOldId = new HashMap<>();
         try (PreparedStatement select = connection.prepareStatement(
-                        "SELECT id, item_id, wall_pos, x, y, z, rot, extra_data, wired_data, allow_underpass"
+                        "SELECT id, item_id, wall_pos, x, y, z, rot, extra_data, wired_data, limited_data, allow_underpass"
                                 + " FROM items WHERE room_id = ? AND item_id NOT IN (" + WebApiBoxSql.BASE_ITEM_IDS
                                 + ") ORDER BY id");
                 PreparedStatement insert = connection.prepareStatement(
@@ -150,6 +163,8 @@ public final class RoomCopier {
             select.setInt(1, sourceRoomId);
             try (ResultSet set = select.executeQuery()) {
                 while (set.next()) {
+                    if (isLimited(set.getString("limited_data"))) continue;
+
                     insert.setInt(1, ownerId);
                     insert.setInt(2, roomId);
                     insert.setInt(3, set.getInt("item_id"));

@@ -1,6 +1,8 @@
 package polaris.hotel.rooms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,16 @@ class RoomCopierTest {
                 RoomCopier.copiedColumns(
                         List.of("id", "user_id", "room_id", "name", "figure", "bubble_id"),
                         RoomCopier.BOT_COLUMNS_NOT_COPIED));
+    }
+
+    @Test
+    void aNumberedFurniIsLimitedAndStaysBehind() {
+        assertTrue(RoomCopier.isLimited("12:100"));
+        assertTrue(RoomCopier.isLimited("3"));
+        assertFalse(RoomCopier.isLimited("0:0"));
+        assertFalse(RoomCopier.isLimited(""));
+        assertFalse(RoomCopier.isLimited(null));
+        assertFalse(RoomCopier.isLimited("x:1"));
     }
 
     @Test

@@ -133,7 +133,12 @@ class NavigatorTextSearchTest {
 
     private static RoomText room() {
         return new RoomText(
-                "OctaneUser", "[Wired] Lab-test (v2.0)", "wired;50%_off;fun", "GF1 Builders", "A cosy place", "Big Party");
+                "OctaneUser",
+                "[Wired] Lab-test (v2.0)",
+                "wired;50%_off;fun",
+                "GF1 Builders",
+                "A cosy place",
+                "Big Party");
     }
 
     private static boolean finds(String text) {

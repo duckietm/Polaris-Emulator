@@ -89,13 +89,16 @@ class DatabaseIntegrityAuditorIT {
         String user = environment("MIGRATION_TEST_DB_USER", "root");
         String password = environment("MIGRATION_TEST_DB_PASSWORD", "");
         String database = "polaris_integrity_" + UUID.randomUUID().toString().replace("-", "");
-        String serverUrl = "jdbc:mariadb://" + host + ':' + port + '/';
+        // Connector/J 4 requires a verified certificate by default; the test server has none.
+        String hostUrl = "jdbc:mariadb://" + host + ':' + port + '/';
+        String noTls = "?sslMode=disable";
+        String serverUrl = hostUrl + noTls;
         try (Connection connection = DriverManager.getConnection(serverUrl, user, password);
                 Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE `" + database + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         }
         HikariConfig config = new HikariConfig();
-        config.setJdbcUrl(serverUrl + database);
+        config.setJdbcUrl(hostUrl + database + noTls);
         config.setUsername(user);
         config.setPassword(password);
         config.setMaximumPoolSize(2);

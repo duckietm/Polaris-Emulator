@@ -297,6 +297,9 @@ public class TraxManager implements Disposable {
         SoundTrack track = Emulator.getGameEnvironment().getItemManager().getSoundTrack(musicDisc.getSongId());
 
         if (track != null) {
+            // Out of the inventory first: a disc a plugin keeps there would play here and stay the user's as well.
+            if (!user.getInventory().getItemsComponent().tryRemoveUserItem(musicDisc)) return;
+
             // Saved first: a disc that failed to save stayed in the playing list until the room unloaded.
             try (Connection connection = this.database.openConnection();
                     PreparedStatement statement = connection.prepareStatement(
@@ -306,6 +309,7 @@ public class TraxManager implements Disposable {
                 statement.execute();
             } catch (SQLException e) {
                 LOGGER.error("Caught SQL exception", e);
+                user.getInventory().getItemsComponent().addItem(musicDisc);
                 return;
             }
 
@@ -318,7 +322,6 @@ public class TraxManager implements Disposable {
             musicDisc.needsUpdate(true);
             Emulator.getThreading().run(musicDisc);
 
-            user.getInventory().getItemsComponent().removeUserItem(musicDisc);
             user.getClient().sendResponse(new RemoveUserItemComposer(musicDisc.getGiftAdjustedId()));
         }
 

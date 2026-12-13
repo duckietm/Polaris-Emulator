@@ -105,7 +105,7 @@ public class WiredConditionUserHasHandItem extends InteractionWiredCondition imp
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }
@@ -119,7 +119,7 @@ public class WiredConditionUserHasHandItem extends InteractionWiredCondition imp
         } else {
             try {
                 this.handItem = WiredUserConditionInputGuard.normalizeHandItemId(Integer.parseInt(wiredData));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 this.handItem = 0;
             }
             this.userSource = WiredSourceUtil.SOURCE_TRIGGER;

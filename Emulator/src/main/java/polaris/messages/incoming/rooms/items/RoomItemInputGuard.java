@@ -58,7 +58,7 @@ public final class RoomItemInputGuard {
     public static Integer parseInt(String value) {
         try {
             return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }
@@ -66,7 +66,7 @@ public final class RoomItemInputGuard {
     public static Short parseShort(String value) {
         try {
             return Short.parseShort(value);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

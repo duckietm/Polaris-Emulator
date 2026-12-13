@@ -453,7 +453,7 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
         if (!item.getExtradata().isEmpty()) {
             try {
                 currentState = Integer.parseInt(item.getExtradata());
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 if (this.toggleType == TOGGLE_TYPE_NEXT) {
                     item.onClick(user != null ? user.getClient() : null, room, new Object[] {0, this.getType()});
                 }

@@ -24,7 +24,7 @@ class UserPermissionOverridesFailureTest {
         AtomicLong millis = new AtomicLong(0);
         AtomicBoolean down = new AtomicBoolean(false);
         UserPermissionOverrides overrides = new UserPermissionOverrides(
-                userId -> {
+                _ -> {
                     if (down.get()) throw new IllegalStateException("db down");
                     return List.of(sanction());
                 },
@@ -45,7 +45,7 @@ class UserPermissionOverridesFailureTest {
         AtomicBoolean down = new AtomicBoolean(true);
         AtomicInteger loads = new AtomicInteger();
         UserPermissionOverrides overrides = new UserPermissionOverrides(
-                userId -> {
+                _ -> {
                     loads.incrementAndGet();
                     if (down.get()) throw new IllegalStateException("db down");
                     return List.of(sanction());

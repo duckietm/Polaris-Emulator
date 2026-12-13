@@ -31,7 +31,7 @@ class WiredObservedEffectOrderTest {
         IWiredEffect match = new WiredEffectMatchFurni(1, 1, BASE, "", 0, 0);
         IWiredEffect toggle = new WiredEffectToggleFurni(2, 1, BASE, "", 0, 0);
         IWiredEffect move = new WiredEffectRelativeMove(3, 1, BASE, "", 0, 0);
-        IWiredEffect other = context -> {};
+        IWiredEffect other = _ -> {};
 
         assertEquals(
                 List.of(other, toggle, move, match),
@@ -42,8 +42,8 @@ class WiredObservedEffectOrderTest {
     void showMessageRunsAfterChangeVariableAndOthersKeepTheirOrder() {
         IWiredEffect message = new WiredEffectWhisper(1, 1, BASE, "", 0, 0);
         IWiredEffect change = new WiredEffectChangeVariableValue(2, 1, BASE, "", 0, 0);
-        IWiredEffect first = context -> {};
-        IWiredEffect second = context -> {};
+        IWiredEffect first = _ -> {};
+        IWiredEffect second = _ -> {};
 
         assertEquals(
                 List.of(first, change, message, second),
@@ -56,7 +56,7 @@ class WiredObservedEffectOrderTest {
         IWiredEffect score = new WiredEffectGiveScore(1, 1, BASE, "", 0, 0);
         IWiredEffect teamScore = new WiredEffectGiveScoreToTeam(2, 1, BASE, "", 0, 0);
         IWiredEffect clock = new WiredEffectControlClock(3, 1, BASE, "", 0, 0);
-        IWiredEffect other = context -> {};
+        IWiredEffect other = _ -> {};
 
         assertEquals(
                 List.of(other, clock, score, teamScore),

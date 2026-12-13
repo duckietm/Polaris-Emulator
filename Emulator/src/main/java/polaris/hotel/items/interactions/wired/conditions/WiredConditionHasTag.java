@@ -114,7 +114,7 @@ public class WiredConditionHasTag extends InteractionWiredCondition implements W
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }

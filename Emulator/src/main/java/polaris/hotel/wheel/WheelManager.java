@@ -123,7 +123,7 @@ public class WheelManager {
     }
 
     private Object lockFor(int userId) {
-        return this.userLocks.computeIfAbsent(userId, id -> new Object());
+        return this.userLocks.computeIfAbsent(userId, _ -> new Object());
     }
 
     /** Drops what is kept for a user who logged out; the state is read again from the database on the next visit. */
@@ -301,7 +301,7 @@ public class WheelManager {
         int baseId;
         try {
             baseId = Integer.parseInt(prize.value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return;
         }
 

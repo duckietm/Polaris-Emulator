@@ -22,7 +22,7 @@ public class TestCommand extends Command {
         int header;
         try {
             header = Integer.parseInt(params[1]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return false;
         }
 

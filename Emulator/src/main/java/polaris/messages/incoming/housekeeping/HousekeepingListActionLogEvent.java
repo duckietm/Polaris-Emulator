@@ -78,7 +78,7 @@ public class HousekeepingListActionLogEvent extends HousekeepingHandler {
                             rs.getInt("success") == 1));
                 }
             }
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
             // table absent — return empty list, log via emu logger left to the panel UI
         }
 

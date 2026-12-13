@@ -129,7 +129,7 @@ public class GameServer extends Server {
         } else {
             this.webSocketChannel = wsFuture.channel();
             this.webSocketListening = true;
-            wsFuture.channel().closeFuture().addListener(ignored -> this.webSocketListening = false);
+            wsFuture.channel().closeFuture().addListener(_ -> this.webSocketListening = false);
             LOGGER.info("WebSocket server started on {}:{} (SSL: {})", wsHost, wsPort, wsInitializer.isSslEnabled());
             polaris.networking.gameserver.cms.CmsApiHandler.logStartupStatus(wsHost, wsPort);
             polaris.networking.gameserver.wired.WiredVariableApiHandler.logStartupStatus(wsHost, wsPort);

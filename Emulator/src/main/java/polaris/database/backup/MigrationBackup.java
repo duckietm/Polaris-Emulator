@@ -7,6 +7,6 @@ public interface MigrationBackup {
     void beforeMigrations(List<String> pendingVersions);
 
     static MigrationBackup disabled() {
-        return pendingVersions -> {};
+        return _ -> {};
     }
 }

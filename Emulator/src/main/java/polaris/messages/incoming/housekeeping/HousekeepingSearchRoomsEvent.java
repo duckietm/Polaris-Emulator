@@ -65,7 +65,7 @@ public class HousekeepingSearchRoomsEvent extends HousekeepingHandler {
                     if (room != null) rooms.add(room);
                 }
             }
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
             // fall through with whatever we collected before the failure
         }
 

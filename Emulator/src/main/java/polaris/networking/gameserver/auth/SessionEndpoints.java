@@ -1013,7 +1013,7 @@ final class SessionEndpoints {
             } catch (SQLException transactionError) {
                 try {
                     conn.rollback();
-                } catch (SQLException ignored) {
+                } catch (SQLException _) {
                 }
                 throw transactionError;
             } finally {

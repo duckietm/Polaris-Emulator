@@ -780,8 +780,8 @@ public final class WiredMoveCarryHelper {
         }
 
         ACTIVE_USER_FOLLOWERS
-                .computeIfAbsent(targetUnit, key -> new ConcurrentHashMap<>())
-                .compute(movingItem.getId(), (key, existing) -> {
+                .computeIfAbsent(targetUnit, _ -> new ConcurrentHashMap<>())
+                .compute(movingItem.getId(), (_, existing) -> {
                     if (existing != null
                             && existing.roomId == room.getId()
                             && existing.stackItemId == stackItem.getId()) {

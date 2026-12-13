@@ -290,7 +290,7 @@ public class WiredConditionUserLevel extends InteractionWiredCondition implement
         }
         try {
             return Integer.parseInt(digits);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

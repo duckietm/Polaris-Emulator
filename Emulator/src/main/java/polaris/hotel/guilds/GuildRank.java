@@ -17,7 +17,7 @@ public enum GuildRank {
     public static GuildRank getRank(int type) {
         try {
             return values()[type];
-        } catch (Exception e) {
+        } catch (Exception _) {
             return MEMBER;
         }
     }

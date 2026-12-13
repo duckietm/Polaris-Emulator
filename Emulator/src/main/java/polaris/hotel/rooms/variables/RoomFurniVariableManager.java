@@ -90,7 +90,7 @@ public class RoomFurniVariableManager {
                         int updatedAt = normalizeTimestamp(set.getInt("updated_at"), createdAt);
 
                         this.activeAssignmentsByFurniId
-                                .computeIfAbsent(furniId, key -> new ConcurrentHashMap<>())
+                                .computeIfAbsent(furniId, _ -> new ConcurrentHashMap<>())
                                 .put(definitionItemId, new RoomVariableAssignment(value, createdAt, updatedAt));
                     }
                 }
@@ -173,7 +173,7 @@ public class RoomFurniVariableManager {
         int furniId = furni.getId();
         Integer normalizedValue = definition.hasValue() ? value : null;
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments =
-                this.activeAssignmentsByFurniId.computeIfAbsent(furniId, key -> new ConcurrentHashMap<>());
+                this.activeAssignmentsByFurniId.computeIfAbsent(furniId, _ -> new ConcurrentHashMap<>());
         RoomVariableAssignment existingAssignment = assignments.get(definitionItemId);
 
         if (existingAssignment != null && !overrideExisting) {

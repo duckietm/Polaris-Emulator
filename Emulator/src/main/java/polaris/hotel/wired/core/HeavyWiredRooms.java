@@ -19,8 +19,7 @@ public final class HeavyWiredRooms {
         if (heavy) {
             CALM_SINCE.put(roomId, 0L);
         } else {
-            CALM_SINCE.computeIfPresent(
-                    roomId, (ignored, calmSince) -> calmSince == 0L ? Math.max(1L, now) : calmSince);
+            CALM_SINCE.computeIfPresent(roomId, (_, calmSince) -> calmSince == 0L ? Math.max(1L, now) : calmSince);
         }
     }
 

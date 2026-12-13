@@ -63,7 +63,7 @@ public final class UserProfileLevel {
             }
 
             return steps;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return new int[0];
         }
     }

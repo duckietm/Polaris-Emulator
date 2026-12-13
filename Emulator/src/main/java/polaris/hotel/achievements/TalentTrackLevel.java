@@ -29,7 +29,7 @@ public class TalentTrackLevel {
         this.level = set.getInt("level");
         try {
             this.hcDays = set.getInt("reward_hc_days");
-        } catch (SQLException missingMetadata) {
+        } catch (SQLException _) {
             this.hcDays = 0;
         }
         this.achievements = new HashMap<>();

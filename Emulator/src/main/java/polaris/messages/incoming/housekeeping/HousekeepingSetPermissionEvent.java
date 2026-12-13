@@ -106,7 +106,7 @@ public class HousekeepingSetPermissionEvent extends HousekeepingHandler {
 
             // The row exists (checked above); an unchanged value may report 0 rows and is still fine.
             HousekeepingPermissionMatrix.set(permissionKey, rankId, value);
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return HousekeepingResult.fail("housekeeping.error.permission_failed");
         }
 

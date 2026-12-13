@@ -81,10 +81,10 @@ class WiredDanceOnFurniStackTest {
         }
 
         List<String> calls = new ArrayList<>();
-        IWiredEffect lamp = context -> calls.add("toggle");
+        IWiredEffect lamp = _ -> calls.add("toggle");
         WiredStack stack = new WiredStack(mock(UserItem.class), trigger, List.of(condition), List.of(lamp));
         WiredEngine engine = new WiredEngine(
-                mock(WiredServices.class), (candidate, type) -> candidate == room ? List.of(stack) : List.of(), 100);
+                mock(WiredServices.class), (candidate, _) -> candidate == room ? List.of(stack) : List.of(), 100);
 
         engine.handleEvent(WiredEvents.userPerformsAction(room, dancer, WiredUserActionType.DANCE, 1));
 

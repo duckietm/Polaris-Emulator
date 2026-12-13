@@ -66,7 +66,7 @@ final class HousekeepingPermissionMatrix {
             });
 
             return new HousekeepingListComposer(listKey, 0, true, "", columns, rows);
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return HousekeepingListComposer.failure(listKey, 0, "housekeeping.list.failed");
         }
     }

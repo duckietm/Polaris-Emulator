@@ -205,7 +205,7 @@ public class WiredExtraMovementCurve extends InteractionWiredExtra
 
         try {
             this.curveType = normalizeCurve(Integer.parseInt(wiredData));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.curveType = CURVE_LINEAR;
         }
     }

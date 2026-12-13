@@ -183,7 +183,7 @@ public final class WiredBoxFlashes {
         for (Runnable send : sends) {
             try {
                 send.run();
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 // The recipient is gone; the rest still go out.
             }
         }

@@ -83,7 +83,7 @@ class RoomModelRepositoryCharacterizationTest {
         ResultSet row = (ResultSet) Proxy.newProxyInstance(
                 ResultSet.class.getClassLoader(),
                 new Class<?>[] {ResultSet.class},
-                (ignored, method, arguments) -> switch (method.getName()) {
+                (_, method, arguments) -> switch (method.getName()) {
                     case "getString" -> "name".equals(arguments[0]) ? name : "0\r0";
                     case "getInt" -> 0;
                     default -> null;

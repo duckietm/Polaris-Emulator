@@ -168,7 +168,7 @@ public class RoomUserWalkEvent extends MessageHandler {
                             roomUnit.getMoveBlockingTask().get(2, java.util.concurrent.TimeUnit.SECONDS);
                         } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) {
                             LOGGER.debug("Move blocking task did not finish cleanly", e);
-                        } catch (InterruptedException e) {
+                        } catch (InterruptedException _) {
                             Thread.currentThread().interrupt();
                         }
                     }

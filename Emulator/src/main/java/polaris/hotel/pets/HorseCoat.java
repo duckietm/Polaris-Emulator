@@ -58,7 +58,7 @@ public final class HorseCoat {
 
         try {
             return Integer.parseInt(parts[2].split(",")[0]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

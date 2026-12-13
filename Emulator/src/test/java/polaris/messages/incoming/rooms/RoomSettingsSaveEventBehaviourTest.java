@@ -166,7 +166,7 @@ class RoomSettingsSaveEventBehaviourTest {
         when(configuration.getValue(anyString()))
                 .thenAnswer(i -> this.config.getOrDefault(i.<String>getArgument(0), ""));
         TextsManager texts = mock(TextsManager.class);
-        when(texts.getValue(anyString())).thenAnswer(i -> "%username% chose %category%");
+        when(texts.getValue(anyString())).thenAnswer(_ -> "%username% chose %category%");
 
         WordFilter wordFilter = mock(WordFilter.class);
         when(wordFilter.filter(anyString(), any()))
@@ -425,7 +425,7 @@ class RoomSettingsSaveEventBehaviourTest {
         when(info.getUsername()).thenReturn("ann");
         when(this.user.getUserInfo()).thenReturn(info);
         UserStats stats = mock(UserStats.class);
-        when(stats.hasActiveClub()).thenAnswer(i -> this.club);
+        when(stats.hasActiveClub()).thenAnswer(_ -> this.club);
         when(this.user.getUserStats()).thenReturn(stats);
         this.client = mock(GameClient.class, withSettings().name("client"));
         when(this.client.getUser()).thenReturn(this.user);
@@ -436,8 +436,8 @@ class RoomSettingsSaveEventBehaviourTest {
         this.room = mock(Room.class, withSettings().name("room").invocationListeners(this.roomListener));
         this.labels.put(this.room, "room");
         when(this.room.getId()).thenReturn(ROOM_ID);
-        when(this.room.isOwner(any())).thenAnswer(i -> this.owner);
-        when(this.room.getPassword()).thenAnswer(i -> this.existingPassword);
+        when(this.room.isOwner(any())).thenAnswer(_ -> this.owner);
+        when(this.room.getPassword()).thenAnswer(_ -> this.existingPassword);
     }
 
     private void save(String name, Settings settings) throws Exception {

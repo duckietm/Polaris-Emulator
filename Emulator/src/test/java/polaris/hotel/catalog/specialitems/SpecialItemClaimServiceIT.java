@@ -51,7 +51,7 @@ class SpecialItemClaimServiceIT {
         created.set(0);
         factoryFails = false;
         Item base = mock(Item.class);
-        service = new SpecialItemClaimService(dataSource, id -> id == 18 ? base : null, (userId, itemId) -> {
+        service = new SpecialItemClaimService(dataSource, id -> id == 18 ? base : null, (_, _) -> {
             if (factoryFails) return null;
             created.incrementAndGet();
             return mock(UserItem.class);

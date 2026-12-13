@@ -33,15 +33,15 @@ class CalendarRewardPickTest {
         List<CalendarRewardObject> rewards = List.of(reward(1, 1), reward(2, 2), reward(3, 0));
 
         // The client counts days from 0: day 0 is the reward with day = 1.
-        assertEquals(1, CalendarManager.pickReward(rewards, 0, n -> 0).getId());
-        assertEquals(2, CalendarManager.pickReward(rewards, 1, n -> 0).getId());
+        assertEquals(1, CalendarManager.pickReward(rewards, 0, _ -> 0).getId());
+        assertEquals(2, CalendarManager.pickReward(rewards, 1, _ -> 0).getId());
     }
 
     @Test
     void picksAmongSeveralRewardsOfTheSameDayOnly() throws SQLException {
         List<CalendarRewardObject> rewards = List.of(reward(5, 2), reward(4, 2), reward(6, 0));
 
-        assertEquals(4, CalendarManager.pickReward(rewards, 1, n -> 0).getId());
+        assertEquals(4, CalendarManager.pickReward(rewards, 1, _ -> 0).getId());
         assertEquals(
                 5,
                 CalendarManager.pickReward(rewards, 1, n -> {
@@ -66,7 +66,7 @@ class CalendarRewardPickTest {
 
     @Test
     void givesNothingWhenTheDayHasNoRewardAndThereIsNoPool() throws SQLException {
-        assertNull(CalendarManager.pickReward(List.of(reward(1, 1)), 4, n -> 0));
-        assertNull(CalendarManager.pickReward(List.of(), 0, n -> 0));
+        assertNull(CalendarManager.pickReward(List.of(reward(1, 1)), 4, _ -> 0));
+        assertNull(CalendarManager.pickReward(List.of(), 0, _ -> 0));
     }
 }

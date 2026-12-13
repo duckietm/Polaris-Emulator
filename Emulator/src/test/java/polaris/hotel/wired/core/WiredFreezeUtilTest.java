@@ -44,7 +44,7 @@ class WiredFreezeUtilTest {
         GamePlayer player = mock(GamePlayer.class);
         when(room.getUser(unit)).thenReturn(user);
         when(user.getUserInfo()).thenReturn(info);
-        when(info.getCurrentGame()).thenAnswer(invocation -> WiredGame.class);
+        when(info.getCurrentGame()).thenAnswer(_ -> WiredGame.class);
         when(info.getGamePlayer()).thenReturn(player);
         when(player.getTeamColor()).thenReturn(GameTeamColors.BLUE);
         WiredFreezeUtil.freeze(room, unit, 218, false);

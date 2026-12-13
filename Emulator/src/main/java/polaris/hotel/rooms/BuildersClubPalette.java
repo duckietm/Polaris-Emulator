@@ -284,7 +284,7 @@ public final class BuildersClubPalette {
                 }
             }
             return swatch;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return NO_COLOR;
         }
     }
@@ -302,7 +302,7 @@ public final class BuildersClubPalette {
         }
         try {
             return Integer.parseInt(hex, 16);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return NO_COLOR;
         }
     }
@@ -313,7 +313,7 @@ public final class BuildersClubPalette {
             ROOM_BUDGET.clear();
         }
         boolean[] allowed = {false};
-        ROOM_BUDGET.compute(roomId, (key, window) -> {
+        ROOM_BUDGET.compute(roomId, (_, window) -> {
             if (window == null || now - window[0] >= 1_000L) {
                 window = new long[] {now, 0};
             }
@@ -331,14 +331,14 @@ public final class BuildersClubPalette {
             return NO_COLOR;
         }
         refreshIfStale();
-        return COLOR_BY_BASE.computeIfAbsent(base.getId(), id -> lookUpColor(base));
+        return COLOR_BY_BASE.computeIfAbsent(base.getId(), _ -> lookUpColor(base));
     }
 
     private static int lookUpColor(Item base) {
         try {
             String json = FurniDataManager.getItemJson(base.getSpriteId(), base.getName());
             return swatchOf(json, base.getName());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return NO_COLOR;
         }
     }
@@ -380,7 +380,7 @@ public final class BuildersClubPalette {
             while (set.next()) {
                 try {
                     offered.add(Integer.parseInt(set.getString(1).trim()));
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException _) {
                     // Bundles ("1;2") are no colour variants.
                 }
             }
@@ -394,12 +394,12 @@ public final class BuildersClubPalette {
             for (Item item : environment.getItemManager().getItems().values()) {
                 String family = item == null ? null : BuildersClubRecolorService.familyOf(item.getName());
                 if (family != null && offered.contains(item.getId())) {
-                    byFamily.computeIfAbsent(family.toLowerCase(), key -> new ArrayList<>())
+                    byFamily.computeIfAbsent(family.toLowerCase(), _ -> new ArrayList<>())
                             .add(item);
                 }
             }
         }
-        byFamily.replaceAll((family, items) -> Collections.unmodifiableList(items));
+        byFamily.replaceAll((_, items) -> Collections.unmodifiableList(items));
         return Collections.unmodifiableMap(byFamily);
     }
 

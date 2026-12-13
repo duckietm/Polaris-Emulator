@@ -90,7 +90,7 @@ public class WiredConditionTriggererMatch extends InteractionWiredCondition impl
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.resetSettings();
             return;
         }

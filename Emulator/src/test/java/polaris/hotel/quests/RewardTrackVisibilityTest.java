@@ -120,7 +120,7 @@ class RewardTrackVisibilityTest {
 
         RewardTrackClaimResultComposer last = (RewardTrackClaimResultComposer) sent(user).stream()
                 .filter(RewardTrackClaimResultComposer.class::isInstance)
-                .reduce((first, second) -> second)
+                .reduce((_, second) -> second)
                 .orElseThrow();
         assertEquals(5, last.getResultCode());
     }

@@ -120,7 +120,7 @@ public final class ChestAirWire {
         if (!name.startsWith("CF_") && !name.startsWith("CFC_")) return 0;
         try {
             return Math.max(0, Integer.parseInt(name.split("_")[1]));
-        } catch (RuntimeException notAnAmount) {
+        } catch (RuntimeException _) {
             return 0;
         }
     }

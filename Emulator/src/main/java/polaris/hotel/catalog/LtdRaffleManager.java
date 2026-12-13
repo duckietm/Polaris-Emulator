@@ -58,7 +58,7 @@ public final class LtdRaffleManager {
 
         String className = className(item);
         boolean opened = false;
-        Raffle raffle = OPEN_RAFFLES.computeIfAbsent(item.getId(), id -> new Raffle(page, item, className));
+        Raffle raffle = OPEN_RAFFLES.computeIfAbsent(item.getId(), _ -> new Raffle(page, item, className));
 
         synchronized (raffle) {
             if (raffle.drawn) {

@@ -430,7 +430,7 @@ public class RoomRightsManager {
                             rs -> Map.entry(rs.getInt("user_id"), rs.getString("username")),
                             this.room.getId())
                     .stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b));
+                    .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (_, b) -> b));
         } catch (SqlQueries.DataAccessException e) {
             LOGGER.error("Caught SQL exception", e);
             return Collections.emptyMap();

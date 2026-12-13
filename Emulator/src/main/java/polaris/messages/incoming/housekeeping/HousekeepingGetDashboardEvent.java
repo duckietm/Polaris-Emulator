@@ -66,7 +66,7 @@ public class HousekeepingGetDashboardEvent extends HousekeepingHandler {
             for (var room : Emulator.getGameEnvironment().getRoomManager().getActiveRooms()) {
                 if (room != null && room.getUserCount() > 0) activeRooms++;
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             // fall through with 0
         }
 
@@ -94,7 +94,7 @@ public class HousekeepingGetDashboardEvent extends HousekeepingHandler {
                     if (rs.next()) sanctionsLast24h = rs.getInt(1);
                 }
             }
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
             // Surface 0s rather than failing the whole dashboard on a missing
             // optional table — the HK panel can render partial data.
         }

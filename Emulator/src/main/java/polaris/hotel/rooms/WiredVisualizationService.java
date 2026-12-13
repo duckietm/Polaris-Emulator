@@ -209,9 +209,8 @@ final class WiredVisualizationService {
         }
 
         private List<Integer> apply(int viewerId, List<Integer> keys, V value, boolean clear) {
-            Map<Integer, V> states = viewerId == EVERYONE
-                    ? this.global
-                    : this.viewers.computeIfAbsent(viewerId, ignored -> new HashMap<>());
+            Map<Integer, V> states =
+                    viewerId == EVERYONE ? this.global : this.viewers.computeIfAbsent(viewerId, _ -> new HashMap<>());
             ArrayList<Integer> applied = new ArrayList<>();
             for (Integer key : keys) {
                 if (clear) {

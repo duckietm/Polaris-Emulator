@@ -164,7 +164,7 @@ class QuestEngineTest {
             threads.add(Thread.ofPlatform().start(() -> {
                 try {
                     start.await();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 manager.progress(user, QuestGoalType.VISIT_ROOMS, 1);

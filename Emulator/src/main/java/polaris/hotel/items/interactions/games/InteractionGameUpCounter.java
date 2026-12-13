@@ -63,7 +63,7 @@ public class InteractionGameUpCounter extends InteractionGameTimer {
                 int storedTime = Integer.parseInt(data[0]);
                 return Math.max(0, storedTime);
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
         }
 
         return Math.max(0, this.timeNow);

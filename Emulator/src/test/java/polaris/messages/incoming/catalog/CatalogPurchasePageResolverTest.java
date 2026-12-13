@@ -20,7 +20,7 @@ class CatalogPurchasePageResolverTest {
         AtomicBoolean accessEvaluated = new AtomicBoolean();
         CatalogPurchasePageResolver resolver = resolver(null, null);
 
-        CatalogPage resolved = resolver.resolve(new CatalogPurchaseCommand(-1, 404, "", 1), page -> {
+        CatalogPage resolved = resolver.resolve(new CatalogPurchaseCommand(-1, 404, "", 1), _ -> {
             accessEvaluated.set(true);
             return true;
         });
@@ -54,7 +54,7 @@ class CatalogPurchasePageResolverTest {
         when(lookup.findPage(11)).thenReturn(page);
         CatalogPurchasePageResolver resolver = new CatalogPurchasePageResolver(lookup);
 
-        assertSame(page, resolver.resolve(new CatalogPurchaseCommand(11, 72, "", 1), candidate -> true));
+        assertSame(page, resolver.resolve(new CatalogPurchaseCommand(11, 72, "", 1), _ -> true));
     }
 
     @Test
@@ -64,7 +64,7 @@ class CatalogPurchasePageResolverTest {
         AtomicBoolean accessEvaluated = new AtomicBoolean();
         CatalogPurchasePageResolver resolver = resolver(null, page);
 
-        assertNull(resolver.resolve(new CatalogPurchaseCommand(11, 72, "", 1), candidate -> {
+        assertNull(resolver.resolve(new CatalogPurchaseCommand(11, 72, "", 1), _ -> {
             accessEvaluated.set(true);
             return true;
         }));

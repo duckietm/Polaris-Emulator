@@ -61,7 +61,7 @@ final class WiredObservedEffectOrder {
         for (int index = 0; index < effects.size(); index++) {
             IWiredEffect effect = effects.get(index);
             int delay = effect == null ? 0 : effect.getDelay();
-            slotsByDelay.computeIfAbsent(delay, ignored -> new ArrayList<>()).add(index);
+            slotsByDelay.computeIfAbsent(delay, _ -> new ArrayList<>()).add(index);
         }
 
         List<IWiredEffect> ordered = new ArrayList<>(effects);

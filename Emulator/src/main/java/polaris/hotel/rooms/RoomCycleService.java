@@ -121,7 +121,7 @@ public final class RoomCycleService {
                 if (!worker.awaitTermination(5, TimeUnit.SECONDS)) {
                     worker.shutdownNow();
                 }
-            } catch (InterruptedException interrupted) {
+            } catch (InterruptedException _) {
                 worker.shutdownNow();
                 Thread.currentThread().interrupt();
             }

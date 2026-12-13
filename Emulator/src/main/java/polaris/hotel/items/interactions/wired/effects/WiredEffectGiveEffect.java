@@ -215,7 +215,7 @@ public class WiredEffectGiveEffect extends WiredEffectWhisper {
     private static int parseEffect(String text) {
         try {
             return clamp(Integer.parseInt(text == null ? "" : text.trim()), 0, MAX_EFFECT_ID);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

@@ -90,7 +90,7 @@ public class WiredConditionUserPerformsAction extends InteractionWiredCondition 
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             this.resetSettings();
             return;
         }
@@ -277,7 +277,7 @@ public class WiredConditionUserPerformsAction extends InteractionWiredCondition 
 
         try {
             return Integer.parseInt(signStatus) == this.signId;
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }

@@ -67,7 +67,7 @@ final class WiredOpacityService {
         }
 
         VisualState next = new VisualState(opacity, clickThrough);
-        Map<Integer, VisualState> states = this.userStates.computeIfAbsent(userId, ignored -> new HashMap<>());
+        Map<Integer, VisualState> states = this.userStates.computeIfAbsent(userId, _ -> new HashMap<>());
         ArrayList<WiredOpacityState> applied = new ArrayList<>();
         for (UserItem item : validItems(items)) {
             if (states.containsKey(item.getId()) || reserveState(item.getId())) {

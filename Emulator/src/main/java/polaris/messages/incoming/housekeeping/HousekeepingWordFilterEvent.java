@@ -100,7 +100,7 @@ public class HousekeepingWordFilterEvent extends HousekeepingHandler {
                 case REMOVE -> SqlQueries.update(REMOVE_SQL, word);
                 default -> -1;
             };
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return HousekeepingResult.fail("housekeeping.error.wordfilter_failed");
         }
 

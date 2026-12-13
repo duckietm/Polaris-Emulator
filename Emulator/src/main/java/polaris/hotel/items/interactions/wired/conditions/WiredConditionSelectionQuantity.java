@@ -197,7 +197,7 @@ public class WiredConditionSelectionQuantity extends InteractionWiredCondition
             if (parts.length > 3) {
                 this.sourceType = this.normalizeSourceType(this.sourceGroup, Integer.parseInt(parts[3]));
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.onPickUp();
         }
     }

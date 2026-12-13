@@ -65,7 +65,7 @@ public final class CollectibleAvatars {
         try {
             long value = Long.parseLong(trimmed);
             return value > 0 ? OptionalLong.of(value) : OptionalLong.empty();
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return OptionalLong.empty();
         }
     }

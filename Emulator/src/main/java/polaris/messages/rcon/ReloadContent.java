@@ -105,7 +105,7 @@ public class ReloadContent extends RCONMessage<ReloadContent.JSON> {
 
         try {
             error = reload(target, this.environment);
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.status = SYSTEM_ERROR;
             this.message = "The " + target + " could not be reloaded.";
             return;

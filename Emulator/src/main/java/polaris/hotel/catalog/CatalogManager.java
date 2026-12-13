@@ -576,7 +576,7 @@ public class CatalogManager {
                         CatalogPage page =
                                 pageClazz.getConstructor(ResultSet.class).newInstance(set);
                         pages.put(page.getId(), page);
-                    } catch (Exception e) {
+                    } catch (Exception _) {
                         LOGGER.error("Failed to load layout: {}", set.getString("page_layout"));
                     }
                 }
@@ -629,7 +629,7 @@ public class CatalogManager {
                         CatalogPage page =
                                 pageClazz.getConstructor(ResultSet.class).newInstance(set);
                         pages.put(page.getId(), page);
-                    } catch (Exception e) {
+                    } catch (Exception _) {
                         LOGGER.error("Failed to load Builders Club layout: {}", set.getString("page_layout"));
                     }
                 }
@@ -869,7 +869,7 @@ public class CatalogManager {
                 int chatStyleId = hasChatStyles ? set.getInt("chat_style_id") : 0;
                 if (chatStyleId > 0) {
                     loadedChatStyles
-                            .computeIfAbsent(set.getInt("rarity"), ignored -> new HashSet<>())
+                            .computeIfAbsent(set.getInt("rarity"), _ -> new HashSet<>())
                             .add(chatStyleId);
                     continue;
                 }
@@ -878,7 +878,7 @@ public class CatalogManager {
 
                 if (item != null) {
                     loadedPrizes
-                            .computeIfAbsent(set.getInt("rarity"), ignored -> new HashSet<>())
+                            .computeIfAbsent(set.getInt("rarity"), _ -> new HashSet<>())
                             .add(item);
                 } else {
                     LOGGER.error("Cannot load item with ID: {} as recycler reward!", set.getInt("item_id"));
@@ -2046,7 +2046,7 @@ public class CatalogManager {
         bot.needsUpdate(true);
         Emulator.getThreading().run(bot);
         purchase.unseenItems
-                .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.BOT, ignored -> new ArrayList<>())
+                .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.BOT, _ -> new ArrayList<>())
                 .add(bot.getId());
         return true;
     }
@@ -2076,7 +2076,7 @@ public class CatalogManager {
 
         purchase.createdPets.add(pet);
         purchase.unseenItems
-                .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.PET, ignored -> new ArrayList<>())
+                .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.PET, _ -> new ArrayList<>())
                 .add(pet.getId());
         return true;
     }
@@ -2483,7 +2483,7 @@ public class CatalogManager {
                 try {
                     int type = Integer.parseInt(baseItem.getName().toLowerCase().replace("a0 pet", ""));
                     if (type == 16) return false;
-                } catch (NumberFormatException exception) {
+                } catch (NumberFormatException _) {
                     return false;
                 }
             }
@@ -2543,7 +2543,7 @@ public class CatalogManager {
                                         && !user.getUserStats().hasActiveClub()) {
                                     throw new SQLException("HC required for club-only pet breed");
                                 }
-                            } catch (NumberFormatException ignored) {
+                            } catch (NumberFormatException _) {
                             }
 
                             Pet pet = petManager.createPet(
@@ -2572,7 +2572,7 @@ public class CatalogManager {
             user.getInventory().getBotsComponent().addBot(bot);
             user.getClient().sendResponse(new AddBotComposer(bot));
             unseenItems
-                    .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.BOT, ignored -> new ArrayList<>())
+                    .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.BOT, _ -> new ArrayList<>())
                     .add(bot.getId());
         }
         for (Pet pet : purchase.pets()) {
@@ -2582,7 +2582,7 @@ public class CatalogManager {
             AchievementManager.progressAchievement(
                     user, Emulator.getGameEnvironment().getAchievementManager().getAchievement("PetLover"));
             unseenItems
-                    .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.PET, ignored -> new ArrayList<>())
+                    .computeIfAbsent(AddUserItemComposer.AddUserItemCategory.PET, _ -> new ArrayList<>())
                     .add(pet.getId());
         }
         if (!isPetOrBotItem(purchase.event().catalogItem)) {

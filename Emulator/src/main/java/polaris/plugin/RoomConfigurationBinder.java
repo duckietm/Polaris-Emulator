@@ -237,7 +237,7 @@ final class RoomConfigurationBinder extends ConfigurationBinder {
             String value = this.configuration.getValue("subscriptions.hc.payday.next_date");
             try {
                 SubscriptionClub.HC_PAYDAY_NEXT_DATE = Math.toIntExact(this.dateToEpochSeconds.applyAsLong(value));
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 SubscriptionClub.HC_PAYDAY_NEXT_DATE = Integer.MAX_VALUE;
             }
         });

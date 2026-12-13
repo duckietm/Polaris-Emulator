@@ -113,7 +113,7 @@ public final class WiredVariableReferenceSupport {
 
                     RoomOption roomOption = optionsByRoomId.computeIfAbsent(
                             definition.getRoomId(),
-                            key -> new RoomOption(definition.getRoomId(), definition.getRoomName(), new ArrayList<>()));
+                            _ -> new RoomOption(definition.getRoomId(), definition.getRoomName(), new ArrayList<>()));
 
                     roomOption.getVariables().add(definition);
                 }
@@ -514,7 +514,7 @@ public final class WiredVariableReferenceSupport {
         if (data == null || !data.isArray()) return null;
         try {
             return WiredArrayDefinitionSupport.parseStoredArrayDefinition(data);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }

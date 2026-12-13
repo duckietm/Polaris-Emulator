@@ -49,7 +49,7 @@ class RoomUnitWalkOnLocationTest {
         unit.setPath(new ArrayDeque<>(List.of(to)));
 
         AtomicReference<RoomTile> seen = new AtomicReference<>();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     seen.set(unit.getWiredLocation());
                     return null;
                 })

@@ -56,10 +56,10 @@ public final class PluginRuntimeValidator {
             }
 
             clazz.asSubclass(PolarisPlugin.class).getConstructor();
-        } catch (ClassNotFoundException e) {
+        } catch (ClassNotFoundException _) {
             report.addError("Plugin " + pluginLabel(jarName, configuration) + " main class " + configuration.main
                     + " was not found");
-        } catch (NoSuchMethodException e) {
+        } catch (NoSuchMethodException _) {
             report.addError("Plugin " + pluginLabel(jarName, configuration) + " main class " + configuration.main
                     + " must expose a public no-argument constructor");
         } catch (NoClassDefFoundError e) {

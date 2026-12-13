@@ -1255,7 +1255,7 @@ class WiredApiRouterTest {
         if (question >= 0) {
             for (String pair : uri.substring(question + 1).split("&")) {
                 int equals = pair.indexOf('=');
-                query.computeIfAbsent(equals < 0 ? pair : pair.substring(0, equals), k -> new java.util.ArrayList<>())
+                query.computeIfAbsent(equals < 0 ? pair : pair.substring(0, equals), _ -> new java.util.ArrayList<>())
                         .add(equals < 0 ? "" : pair.substring(equals + 1));
             }
         }

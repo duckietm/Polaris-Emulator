@@ -32,7 +32,7 @@ class WiredEffectRollDiceTest {
         List<Integer> rolled = new ArrayList<>();
 
         WiredEffectRollDice box = new WiredEffectRollDice(1, 1, base(), "", 0, 0);
-        box.roller((item, r) -> rolled.add(item.getId()));
+        box.roller((item, _) -> rolled.add(item.getId()));
         box.saveData(
                 new WiredSettings(new int[] {WiredSourceUtil.SOURCE_SELECTED}, "", new int[] {301, 302, 303}, 0), null);
 

@@ -142,7 +142,7 @@ public final class UserCustomizationPurchaseService {
             if (!operations.isEmpty()) {
                 LedgerWalletMutation.executeBatch(user, operations);
             }
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             this.discard(prefix);
             return PurchaseResult.failure("Not enough currency.");
         } catch (SQLException exception) {
@@ -209,7 +209,7 @@ public final class UserCustomizationPurchaseService {
                                 "catalog_prefix_purchase",
                                 "inventory.catalog_prefix.purchase",
                                 "catalogPrefixId=" + catalogPrefixId));
-            } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException _) {
                 this.discard(prefix);
                 return PurchaseResult.failure("Not enough points.");
             } catch (SQLException exception) {
@@ -340,7 +340,7 @@ public final class UserCustomizationPurchaseService {
                                 "nick_icon_purchase",
                                 "inventory.nick_icon.purchase",
                                 iconKey));
-            } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException _) {
                 this.discardNickIcon(nickIconId, userId);
                 return PurchaseResult.failure("Not enough points.");
             } catch (SQLException | RuntimeException exception) {

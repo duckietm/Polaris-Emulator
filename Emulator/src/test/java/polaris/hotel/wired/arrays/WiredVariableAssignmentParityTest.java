@@ -92,14 +92,14 @@ class WiredVariableAssignmentParityTest {
         when(room.getUser(unit)).thenReturn(user);
         when(room.getGuildRightLevel(user)).thenReturn(RoomRightLevels.NONE);
         AtomicBoolean rights = new AtomicBoolean(false);
-        when(room.hasRights(user)).thenAnswer(invocation -> rights.get());
-        doAnswer(invocation -> {
+        when(room.hasRights(user)).thenAnswer(_ -> rights.get());
+        doAnswer(_ -> {
                     rights.set(true);
                     return null;
                 })
                 .when(room)
                 .giveRights(44);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     rights.set(false);
                     return null;
                 })

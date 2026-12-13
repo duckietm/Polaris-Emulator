@@ -145,7 +145,7 @@ final class WiredConditionEvaluator {
 
             if (condition.operator() == WiredConditionOperator.OR) {
                 groupedOrResults
-                        .computeIfAbsent(conditionKey, ignored -> new ArrayList<>())
+                        .computeIfAbsent(conditionKey, _ -> new ArrayList<>())
                         .add(result);
                 diagnostics.log(
                         room,

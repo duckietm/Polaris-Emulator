@@ -34,7 +34,7 @@ public class GiftCommand extends Command {
 
                 try {
                     itemId = Integer.parseInt(params[2]);
-                } catch (Exception e) {
+                } catch (Exception _) {
                     gameClient
                             .getUser()
                             .whisper(

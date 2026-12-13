@@ -862,7 +862,7 @@ public final class WiredEngine {
         String key =
                 stack.triggerItem() != null ? String.valueOf(stack.triggerItem().getId()) : "default";
 
-        return unseenIndices.compute(key, (k, current) -> {
+        return unseenIndices.compute(key, (_, current) -> {
             if (current == null) current = -1;
             return (current + 1) % effectCount;
         });

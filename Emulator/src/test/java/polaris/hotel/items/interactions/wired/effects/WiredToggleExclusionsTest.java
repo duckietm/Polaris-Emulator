@@ -70,7 +70,7 @@ class WiredToggleExclusionsTest {
 
         try (MockedStatic<WiredManager> manager = mockStatic(WiredManager.class, CALLS_REAL_METHODS)) {
             manager.when(() -> WiredManager.triggerFurniStateUpdated(any(), any(), any(), anyBoolean()))
-                    .thenAnswer(invocation -> null);
+                    .thenAnswer(_ -> null);
             toggle.execute(context(room));
         }
 
@@ -126,7 +126,7 @@ class WiredToggleExclusionsTest {
                 MockedStatic<WiredManager> manager = mockStatic(WiredManager.class, CALLS_REAL_METHODS)) {
             emulator.when(Emulator::getRandom).thenReturn(new Highest());
             manager.when(() -> WiredManager.triggerFurniStateUpdated(any(), any(), any(), anyBoolean()))
-                    .thenAnswer(invocation -> null);
+                    .thenAnswer(_ -> null);
             random.execute(context(room));
         }
 

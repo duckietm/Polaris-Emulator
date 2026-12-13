@@ -31,7 +31,7 @@ public class RewardTrackPointsCommand extends Command {
         int delta;
         try {
             delta = Integer.parseInt(params[2]);
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return usage(gameClient);
         }
         if (delta == 0 || Math.abs(delta) > 1_000_000) {

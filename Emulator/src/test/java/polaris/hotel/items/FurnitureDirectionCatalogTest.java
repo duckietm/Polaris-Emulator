@@ -45,7 +45,7 @@ class FurnitureDirectionCatalogTest {
         if (!Files.isDirectory(dir)) return false;
         try (var files = Files.list(dir)) {
             return files.anyMatch(file -> file.getFileName().toString().endsWith(".hab"));
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException _) {
             return false;
         }
     }

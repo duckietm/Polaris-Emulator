@@ -34,7 +34,7 @@ class RoomRightsConcurrencyTest {
             threads.add(Thread.ofPlatform().start(() -> {
                 try {
                     start.await();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 for (int user = 0; user < 500; user++) {

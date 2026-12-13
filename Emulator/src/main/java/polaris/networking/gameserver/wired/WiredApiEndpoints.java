@@ -616,7 +616,7 @@ final class WiredApiEndpoints {
             }
             try {
                 return Math.addExact(current == null ? 0 : current, this.amount);
-            } catch (ArithmeticException e) {
+            } catch (ArithmeticException _) {
                 throw WiredApiException.invalidValue("The result does not fit a 32-bit integer.");
             }
         }

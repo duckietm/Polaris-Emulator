@@ -164,7 +164,7 @@ class WebSocketHttpOffloadTest {
         BlockingHttpExecutionGroup.shutdown();
         try {
             int executors = 0;
-            for (EventExecutor ignored : BlockingHttpExecutionGroup.get(3)) {
+            for (EventExecutor _ : BlockingHttpExecutionGroup.get(3)) {
                 executors++;
             }
             assertEquals(3, executors);

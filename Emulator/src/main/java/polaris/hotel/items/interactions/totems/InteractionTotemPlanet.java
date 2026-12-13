@@ -22,7 +22,7 @@ public class InteractionTotemPlanet extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         return TotemPlanetType.fromInt(extraData);

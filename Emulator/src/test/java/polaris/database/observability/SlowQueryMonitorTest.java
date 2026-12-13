@@ -77,7 +77,7 @@ class SlowQueryMonitorTest {
     void loggingFailureNeverChangesTheQueryResult() throws Exception {
         SlowQueryMonitor monitor = new SlowQueryMonitor(
                 new SlowQuerySettings(true, 1, 512),
-                event -> {
+                _ -> {
                     throw new IllegalStateException("sink unavailable");
                 },
                 clock(0, 2_000_000L),
@@ -123,7 +123,7 @@ class SlowQueryMonitorTest {
         return (Connection) Proxy.newProxyInstance(
                 SlowQueryMonitorTest.class.getClassLoader(),
                 new Class<?>[] {Connection.class},
-                (proxy, method, args) -> switch (method.getName()) {
+                (_, method, _) -> switch (method.getName()) {
                     case "prepareStatement", "prepareCall", "createStatement" -> statement;
                     case "close" -> null;
                     case "isClosed" -> false;
@@ -135,7 +135,7 @@ class SlowQueryMonitorTest {
         return (PreparedStatement) Proxy.newProxyInstance(
                 SlowQueryMonitorTest.class.getClassLoader(),
                 new Class<?>[] {PreparedStatement.class},
-                (proxy, method, args) -> {
+                (_, method, _) -> {
                     if (method.getName().startsWith("execute")) {
                         if (fail) {
                             throw new SQLException("private driver message", "42000", 1064);

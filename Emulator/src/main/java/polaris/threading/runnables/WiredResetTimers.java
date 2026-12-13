@@ -23,7 +23,7 @@ public class WiredResetTimers implements Runnable {
             if (this.room != null && this.room.isLoaded()) {
                 try {
                     WiredManager.resetTimers(this.room);
-                } catch (Exception e) {
+                } catch (Exception _) {
                     // Prevent task from crashing the thread pool
                 }
             }

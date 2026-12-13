@@ -103,7 +103,7 @@ public class WiredConditionGroupMember extends InteractionWiredCondition impleme
                 return;
             }
             this.userSource = this.normalizeUserSource(Integer.parseInt(wiredData));
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             this.resetSettings();
         }
     }
@@ -149,7 +149,7 @@ public class WiredConditionGroupMember extends InteractionWiredCondition impleme
                     ? ""
                     : settings.getStringParam().trim();
             groupId = text.isEmpty() ? 0 : Integer.parseInt(text);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             groupId = 0;
         }
         this.selectedGroupId = this.normalizeSelectedGroupId(groupId);

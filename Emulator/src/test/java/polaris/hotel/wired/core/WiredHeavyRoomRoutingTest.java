@@ -16,8 +16,8 @@ class WiredHeavyRoomRoutingTest {
         WiredExecutionGuard guard = new WiredExecutionGuard(
                 new WiredExecutionGuard.Limits(10, 100, 10_000L, 0L, 1_000, 100, 10, 50, 150, 70, 5, 2, 60),
                 clock::get,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                (_, _, _, _, _) -> {},
+                (_, _, _, _, _) -> {});
         try {
             // Six seconds at 80% of the room's budget: heavy after five such windows.
             for (int window = 0; window < 6; window++) {

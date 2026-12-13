@@ -222,7 +222,7 @@ public class WiredTriggerReceiveLinkDataframe extends WiredTriggerReceiveLinkBas
         if (wiredData != null && wiredData.startsWith("{")) {
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException _) {
                 data = null;
             }
         }

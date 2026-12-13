@@ -161,7 +161,7 @@ public final class SlowQueryMonitor {
                 pool);
         try {
             this.sink.accept(event);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             // Diagnostics must never alter database behavior.
         }
     }
@@ -170,7 +170,7 @@ public final class SlowQueryMonitor {
         try {
             PoolSnapshot snapshot = this.poolSnapshot.get();
             return snapshot == null ? PoolSnapshot.UNAVAILABLE : snapshot;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return PoolSnapshot.UNAVAILABLE;
         }
     }
@@ -179,7 +179,7 @@ public final class SlowQueryMonitor {
         try {
             String name = this.threadName.get();
             return name == null || name.isBlank() ? "unknown" : name;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return "unknown";
         }
     }

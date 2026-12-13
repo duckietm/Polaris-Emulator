@@ -90,7 +90,7 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
                 // The legacy plain form predates 0 pulses, which no save could store then.
                 if (storedExecuteTime == 0) storedExecuteTime = null;
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             storedExecuteTime = null;
         }
 

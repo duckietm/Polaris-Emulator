@@ -142,7 +142,7 @@ public final class RoomCopier {
         int colon = limitedData.indexOf(':');
         try {
             return Integer.parseInt((colon < 0 ? limitedData : limitedData.substring(0, colon)).trim()) > 0;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }

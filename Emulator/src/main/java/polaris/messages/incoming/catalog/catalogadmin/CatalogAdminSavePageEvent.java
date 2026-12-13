@@ -55,7 +55,7 @@ public class CatalogAdminSavePageEvent extends MessageHandler {
 
         try {
             CatalogPageLayouts.valueOf(layout);
-        } catch (IllegalArgumentException | NullPointerException e) {
+        } catch (IllegalArgumentException | NullPointerException _) {
             this.client.sendResponse(new CatalogAdminResultComposer(false, "Invalid layout: " + layout));
             return;
         }
@@ -176,7 +176,7 @@ public class CatalogAdminSavePageEvent extends MessageHandler {
                 if (includedPageId <= 0) return null;
                 if (normalized.length() > 0) normalized.append(';');
                 normalized.append(includedPageId);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }

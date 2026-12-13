@@ -256,7 +256,7 @@ final class RoomItemIndex {
         long[] footprint = footprint(item);
         this.indexedFootprints.put(item.getId(), footprint);
         for (long key : footprint) {
-            this.itemsByTile.computeIfAbsent(key, ignored -> new ArrayList<>(2)).add(item);
+            this.itemsByTile.computeIfAbsent(key, _ -> new ArrayList<>(2)).add(item);
         }
         return footprint;
     }

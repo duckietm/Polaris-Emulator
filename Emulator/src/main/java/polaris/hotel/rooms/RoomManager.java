@@ -1242,7 +1242,7 @@ public class RoomManager {
                                         (Integer) roomUser.getUserStats().cache.get("pet_race"),
                                         (String) roomUser.getUserStats().cache.get("pet_color"),
                                         roomUser));
-                    } catch (Exception e) {
+                    } catch (Exception _) {
 
                     }
                 }
@@ -1947,7 +1947,7 @@ public class RoomManager {
         private static boolean clubOnly(ResultSet set) {
             try {
                 return "1".equals(set.getString("club_only"));
-            } catch (SQLException missingColumn) {
+            } catch (SQLException _) {
                 return false;
             }
         }

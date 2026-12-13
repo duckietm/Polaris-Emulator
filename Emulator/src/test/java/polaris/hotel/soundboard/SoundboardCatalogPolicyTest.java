@@ -32,7 +32,7 @@ class SoundboardCatalogPolicyTest {
     void rejectsInvalidDraftsBeforeRepositoryMutation() {
         SoundboardCatalogRepository repository = mock(SoundboardCatalogRepository.class);
         SoundboardManager manager =
-                new SoundboardManager(List.of(), rankId -> 0, rankId -> rankId == 1 || rankId == 7, repository);
+                new SoundboardManager(List.of(), _ -> 0, rankId -> rankId == 1 || rankId == 7, repository);
 
         assertEquals(
                 INVALID_NAME,
@@ -67,8 +67,7 @@ class SoundboardCatalogPolicyTest {
         SoundboardCatalogRepository repository = mock(SoundboardCatalogRepository.class);
         SoundboardSound first = new SoundboardSound(1, "First", "first", "/first.mp3", true, 10, 1);
         SoundboardSound second = new SoundboardSound(2, "Second", "second", "/second.mp3", true, 20, 1);
-        SoundboardManager manager =
-                new SoundboardManager(List.of(first, second), rankId -> 0, rankId -> true, repository);
+        SoundboardManager manager = new SoundboardManager(List.of(first, second), _ -> 0, _ -> true, repository);
 
         assertEquals(INVALID_ORDER, manager.reorder(42, List.of(1)).code());
         assertEquals(INVALID_ORDER, manager.reorder(42, List.of(1, 1)).code());

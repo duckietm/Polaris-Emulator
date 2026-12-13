@@ -132,7 +132,7 @@ public class ExecuteCommand extends RCONMessage<ExecuteCommand.JSONExecuteComman
             if (parsed > 0) {
                 return parsed;
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         return DEFAULT_MAX_COMMAND_LENGTH;

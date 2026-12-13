@@ -77,7 +77,7 @@ public class WiredEffectUsersGroup extends InteractionWiredEffect implements Wir
                     ? ""
                     : settings.getStringParam().trim();
             groupId = text.isEmpty() ? 0 : Math.max(0, Integer.parseInt(text));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             groupId = 0;
         }
         this.selectedGroupId = groupId;

@@ -350,7 +350,7 @@ public final class SpecialItemClaimService {
             statement.setInt(3, offer.itemId());
             statement.setInt(4, timestamp);
             return statement.executeUpdate() == 1;
-        } catch (SQLIntegrityConstraintViolationException duplicate) {
+        } catch (SQLIntegrityConstraintViolationException _) {
             return false;
         } catch (SQLException exception) {
             if ("23000".equals(exception.getSQLState())) return false;

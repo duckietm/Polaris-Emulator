@@ -221,7 +221,7 @@ public class WiredConditionTriggerFurniAdjacentState extends InteractionWiredCon
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }

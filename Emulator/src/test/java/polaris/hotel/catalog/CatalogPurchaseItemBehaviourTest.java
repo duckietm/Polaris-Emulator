@@ -192,7 +192,7 @@ class CatalogPurchaseItemBehaviourTest {
         doAnswer(i -> this.record("items.deleteItem(" + this.label(i.getArgument(0)) + ")"))
                 .when(items)
                 .deleteItem(any(UserItem.class));
-        when(items.getSoundTrack(anyString())).thenAnswer(i -> this.track);
+        when(items.getSoundTrack(anyString())).thenAnswer(_ -> this.track);
         BotManager bots = mock(BotManager.class);
         when(bots.createBot(any(), anyString(), anyInt())).thenAnswer(i -> {
             Bot bot = mock(Bot.class, withSettings().name("bot#" + this.nextCompanionId));
@@ -226,10 +226,10 @@ class CatalogPurchaseItemBehaviourTest {
         doAnswer(i -> this.record("guild.setForum(" + i.getArgument(0) + ")"))
                 .when(guild)
                 .setForum(anyBoolean());
-        doAnswer(i -> this.record("guild.run()")).when(guild).run();
+        doAnswer(_ -> this.record("guild.run()")).when(guild).run();
         when(guilds.getGuild(33)).thenReturn(guild);
         when(guilds.getGuildMember(any(Guild.class), any(User.class)))
-                .thenAnswer(i -> this.guildMember ? mock(GuildMember.class) : null);
+                .thenAnswer(_ -> this.guildMember ? mock(GuildMember.class) : null);
         doAnswer(i -> this.record("guilds.setGuild(" + this.label(i.getArgument(0)) + ", " + i.getArgument(1) + ")"))
                 .when(guilds)
                 .setGuild(any(), anyInt());
@@ -260,14 +260,14 @@ class CatalogPurchaseItemBehaviourTest {
         MockedStatic<WiredWebApiOwnership> ownership = mockStatic(WiredWebApiOwnership.class);
         ownership
                 .when(() -> WiredWebApiOwnership.purchaseRefusal(any(), anyInt(), anyInt()))
-                .thenAnswer(i -> this.ownershipRefusal);
+                .thenAnswer(_ -> this.ownershipRefusal);
         this.statics.add(ownership);
         MockedStatic<ChatStyleRepository> chatStyles = mockStatic(ChatStyleRepository.class);
-        chatStyles.when(() -> ChatStyleRepository.styleForCatalogItem(anyInt())).thenAnswer(i -> this.soldChatStyle);
-        chatStyles.when(() -> ChatStyleRepository.owns(anyInt(), anyInt())).thenAnswer(i -> this.ownsChatStyle);
+        chatStyles.when(() -> ChatStyleRepository.styleForCatalogItem(anyInt())).thenAnswer(_ -> this.soldChatStyle);
+        chatStyles.when(() -> ChatStyleRepository.owns(anyInt(), anyInt())).thenAnswer(_ -> this.ownsChatStyle);
         chatStyles
                 .when(() -> ChatStyleRepository.grantForPurchase(any(), any()))
-                .thenAnswer(i -> this.record("ChatStyleRepository.grantForPurchase"));
+                .thenAnswer(_ -> this.record("ChatStyleRepository.grantForPurchase"));
         this.statics.add(chatStyles);
         MockedStatic<ScripterManager> scripter = mockStatic(ScripterManager.class);
         scripter.when(() -> ScripterManager.scripterDetected(any(), anyString()))
@@ -772,7 +772,7 @@ class CatalogPurchaseItemBehaviourTest {
     private static Item base(int id, String name, FurnitureType type, Class<? extends UserItem> interaction) {
         Item item = mock(Item.class, withSettings().name(name));
         ItemInteraction itemInteraction = mock(ItemInteraction.class);
-        when(itemInteraction.getType()).thenAnswer(i -> interaction);
+        when(itemInteraction.getType()).thenAnswer(_ -> interaction);
         when(item.getId()).thenReturn(id);
         when(item.getName()).thenReturn(name);
         when(item.getDisplayName()).thenReturn(name + " display");
@@ -815,9 +815,9 @@ class CatalogPurchaseItemBehaviourTest {
         when(this.info.getCurrencyAmount(anyInt())).thenReturn(100);
         when(this.info.getGender()).thenReturn(UserGender.M);
         when(this.info.getRank()).thenReturn(rank);
-        when(this.stats.hasActiveClub()).thenAnswer(i -> this.hasClub);
-        when(this.stats.totalLtds()).thenAnswer(i -> this.ltdsToday);
-        when(this.stats.totalLtds(anyInt())).thenAnswer(i -> this.ltdsToday);
+        when(this.stats.hasActiveClub()).thenAnswer(_ -> this.hasClub);
+        when(this.stats.totalLtds()).thenAnswer(_ -> this.ltdsToday);
+        when(this.stats.totalLtds(anyInt())).thenAnswer(_ -> this.ltdsToday);
         doAnswer(i -> this.record("stats.addLtdLog(" + i.getArgument(0) + ", " + i.getArgument(1) + ")"))
                 .when(this.stats)
                 .addLtdLog(anyInt(), anyInt());

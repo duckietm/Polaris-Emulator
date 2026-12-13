@@ -257,7 +257,7 @@ public class CameraRoomPictureEvent extends MessageHandler {
         int[] dimensions;
         try {
             dimensions = readPNGDimensions(this.image);
-        } catch (IOException e) {
+        } catch (IOException _) {
             LOGGER.warn("User {} uploaded image with unreadable dimensions", userInfo.getUsername());
             handleImageProcessingError(user);
             return null;
@@ -276,7 +276,7 @@ public class CameraRoomPictureEvent extends MessageHandler {
         BufferedImage theImage;
         try (ByteBufInputStream in = new ByteBufInputStream(this.image)) {
             theImage = ImageIO.read(in);
-        } catch (IOException e) {
+        } catch (IOException _) {
             handleImageProcessingError(user);
             return null;
         }

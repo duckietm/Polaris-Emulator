@@ -116,7 +116,7 @@ public final class CatalogValidator {
     private void expand(CatalogVersionSnapshot snapshot, Set<EntityKey> seeds, Set<EntityKey> pages) {
         Map<EntityKey, List<CatalogPageSnapshot>> children = new HashMap<>();
         for (CatalogPageSnapshot page : snapshot.pages()) {
-            children.computeIfAbsent(new EntityKey(page.catalogType(), page.parentId()), ignored -> new ArrayList<>())
+            children.computeIfAbsent(new EntityKey(page.catalogType(), page.parentId()), _ -> new ArrayList<>())
                     .add(page);
         }
 
@@ -165,7 +165,7 @@ public final class CatalogValidator {
         for (String rawId : page.includes().split(";", -1)) {
             try {
                 if (pageIds.contains(Integer.parseInt(rawId.trim()))) return true;
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // An unparsable include is reported by validateIncludes, not here.
             }
         }
@@ -215,7 +215,7 @@ public final class CatalogValidator {
             siblingOrders
                     .computeIfAbsent(
                             new ParentOrder(page.catalogType().name(), page.parentId(), page.orderNum()),
-                            ignored -> new ArrayList<>())
+                            _ -> new ArrayList<>())
                     .add(page.pageId());
             validateIncludes(snapshot, page, issues);
             validateAncestors(snapshot, page, issues);
@@ -254,7 +254,7 @@ public final class CatalogValidator {
                             "includes",
                             "Included page " + includedId + " does not exist");
                 }
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 add(
                         issues,
                         "PAGE_INCLUDE_INVALID",
@@ -423,7 +423,7 @@ public final class CatalogValidator {
                             "itemIds",
                             "Item definition " + itemId + " does not exist");
                 }
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 add(
                         issues,
                         "OFFER_ITEM_INVALID",

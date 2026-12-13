@@ -95,11 +95,11 @@ class FurniEditorUpdateFurnidataEventBehaviourTest {
     void setUp() throws Exception {
         FurnitureTextProvider provider = mock(FurnitureTextProvider.class);
         when(provider.getSource()).thenReturn(Path.of("furnidata.json"));
-        when(provider.isSourceReadOnly()).thenAnswer(i -> this.readOnly);
+        when(provider.isSourceReadOnly()).thenAnswer(_ -> this.readOnly);
         when(provider.isSourceDirectory()).thenReturn(false);
         when(provider.getMaxBytes()).thenReturn(1_000_000L);
         when(provider.getName(anyString())).thenReturn("Old chair");
-        when(provider.reindexFromSource()).thenAnswer(i -> {
+        when(provider.reindexFromSource()).thenAnswer(_ -> {
             this.record("provider.reindexFromSource() -> " + this.deltaSize + " changed");
             List<FurnidataEntry> delta = new ArrayList<>();
             for (int n = 0; n < this.deltaSize; n++) {
@@ -113,18 +113,18 @@ class FurniEditorUpdateFurnidataEventBehaviourTest {
         when(item.getSpriteId()).thenReturn(4000);
         when(item.getType()).thenReturn(FurnitureType.FLOOR);
         ItemManager items = mock(ItemManager.class);
-        when(items.getItem(anyInt())).thenAnswer(i -> this.itemThere ? item : null);
-        doAnswer(i -> this.record("items.loadItems()")).when(items).loadItems();
+        when(items.getItem(anyInt())).thenAnswer(_ -> this.itemThere ? item : null);
+        doAnswer(_ -> this.record("items.loadItems()")).when(items).loadItems();
 
         UserManager users = mock(UserManager.class);
-        when(users.getOnlineUsers()).thenAnswer(i -> {
+        when(users.getOnlineUsers()).thenAnswer(_ -> {
             ConcurrentHashMap<Integer, User> online = new ConcurrentHashMap<>();
             online.put(ADMIN_ID, this.client.getUser());
             return online;
         });
 
         GameEnvironment environment = mock(GameEnvironment.class);
-        when(environment.getFurnitureTextProvider()).thenAnswer(i -> this.providerThere ? provider : null);
+        when(environment.getFurnitureTextProvider()).thenAnswer(_ -> this.providerThere ? provider : null);
         when(environment.getItemManager()).thenReturn(items);
         when(environment.getUserManager()).thenReturn(users);
 
@@ -135,7 +135,7 @@ class FurniEditorUpdateFurnidataEventBehaviourTest {
             String value = this.config.get(i.<String>getArgument(0));
             try {
                 return value == null ? i.getArgument(1) : Integer.parseInt(value);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return i.getArgument(1);
             }
         });
@@ -161,7 +161,7 @@ class FurniEditorUpdateFurnidataEventBehaviourTest {
                         + i.getArgument(6) + "')"));
         this.statics.add(audit);
 
-        this.constructions.add(mockConstruction(FurnidataWriter.class, (writer, context) -> {
+        this.constructions.add(mockConstruction(FurnidataWriter.class, (writer, _) -> {
             when(writer.withRemovalGuard(anyInt(), anyDouble(), anyBoolean())).thenReturn(writer);
             when(writer.write(anyString(), any(), any())).thenAnswer(i -> {
                 this.record("writer.write(" + i.getArgument(0) + ", '" + i.getArgument(1) + "', '" + i.getArgument(2)
@@ -180,9 +180,9 @@ class FurniEditorUpdateFurnidataEventBehaviourTest {
                 return this.structureChanges;
             });
         }));
-        this.constructions.add(mockConstruction(FurniEditorRepository.class, (repository, context) -> {
+        this.constructions.add(mockConstruction(FurniEditorRepository.class, (repository, _) -> {
             when(repository.findClassname(anyInt()))
-                    .thenAnswer(i -> this.classnameKnown ? Optional.of("chair_gold") : Optional.empty());
+                    .thenAnswer(_ -> this.classnameKnown ? Optional.of("chair_gold") : Optional.empty());
             doAnswer(i -> {
                         this.record(
                                 "repository.updatePublicName(" + i.getArgument(0) + ", '" + i.getArgument(1) + "')");

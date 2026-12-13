@@ -663,7 +663,7 @@ class MigrationRunnerIT {
             try {
                 MigrationRunner.migrate(ds);
                 org.junit.jupiter.api.Assertions.fail("expected refusal");
-            } catch (MigrationException expected) {
+            } catch (MigrationException _) {
                 // no flyway history was created
                 assertTrue(!tableExists(ds, "flyway_schema_history"), "unknown DB must not be touched");
             }

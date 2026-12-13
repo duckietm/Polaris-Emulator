@@ -18,7 +18,7 @@ public class SetPollCommand extends Command {
                 int pollId = -1;
                 try {
                     pollId = Integer.parseInt(params[1]);
-                } catch (Exception e) {
+                } catch (Exception _) {
 
                 }
 

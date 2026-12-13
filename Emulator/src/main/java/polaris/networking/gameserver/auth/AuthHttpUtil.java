@@ -56,7 +56,7 @@ public final class AuthHttpUtil {
         if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return "";
         try {
             return obj.get(key).getAsString();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return "";
         }
     }
@@ -65,7 +65,7 @@ public final class AuthHttpUtil {
         if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return defaultValue;
         try {
             return obj.get(key).getAsInt();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return defaultValue;
         }
     }
@@ -77,7 +77,7 @@ public final class AuthHttpUtil {
             if (el.getAsJsonPrimitive().isBoolean()) return el.getAsBoolean();
             String s = el.getAsString();
             return "1".equals(s) || "true".equalsIgnoreCase(s);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return defaultValue;
         }
     }

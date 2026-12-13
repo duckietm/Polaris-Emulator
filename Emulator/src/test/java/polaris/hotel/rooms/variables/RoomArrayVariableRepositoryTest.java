@@ -108,7 +108,7 @@ class RoomArrayVariableRepositoryTest {
         second.put("version", 7L);
         second.put("entry_index", 1);
         second.put("entry_data", "{\"1\":30,\"2\":40}");
-        dataSource.rows(ignored -> List.of(first, second));
+        dataSource.rows(_ -> List.of(first, second));
         RoomArrayVariableRepository repository = new RoomArrayVariableRepository(dataSource);
         RoomArrayVariableManager.Key key = new RoomArrayVariableManager.Key(44, 91, 2, 7);
 

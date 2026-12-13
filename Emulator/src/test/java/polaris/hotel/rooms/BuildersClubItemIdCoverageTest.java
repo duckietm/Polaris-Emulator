@@ -547,27 +547,27 @@ class BuildersClubItemIdCoverageTest {
                     for (FieldDeclaration field : unit.findAll(FieldDeclaration.class)) {
                         for (VariableDeclarator variable : field.getVariables()) {
                             sources.fieldTypes
-                                    .computeIfAbsent(variable.getNameAsString(), ignored -> new HashSet<>())
+                                    .computeIfAbsent(variable.getNameAsString(), _ -> new HashSet<>())
                                     .add(simpleName(variable.getType()));
                         }
                     }
                     for (RecordDeclaration record : unit.findAll(RecordDeclaration.class)) {
                         for (Parameter parameter : record.getParameters()) {
                             sources.methodTypes
-                                    .computeIfAbsent(parameter.getNameAsString(), ignored -> new HashSet<>())
+                                    .computeIfAbsent(parameter.getNameAsString(), _ -> new HashSet<>())
                                     .add(simpleName(parameter.getType()));
                         }
                     }
                     for (MethodDeclaration method : unit.findAll(MethodDeclaration.class)) {
                         if (method.getParameters().isEmpty()) {
                             sources.methodTypes
-                                    .computeIfAbsent(method.getNameAsString(), ignored -> new HashSet<>())
+                                    .computeIfAbsent(method.getNameAsString(), _ -> new HashSet<>())
                                     .add(simpleName(method.getType()));
                         }
                     }
                     for (ClassOrInterfaceDeclaration type : unit.findAll(ClassOrInterfaceDeclaration.class)) {
                         Set<String> supers =
-                                sources.supertypes.computeIfAbsent(type.getNameAsString(), ignored -> new HashSet<>());
+                                sources.supertypes.computeIfAbsent(type.getNameAsString(), _ -> new HashSet<>());
                         type.getExtendedTypes().forEach(t -> supers.add(t.getNameAsString()));
                     }
                 }

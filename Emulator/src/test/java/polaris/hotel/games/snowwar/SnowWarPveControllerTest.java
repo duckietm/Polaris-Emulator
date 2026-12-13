@@ -50,9 +50,9 @@ class SnowWarPveControllerTest {
         this.game = mock(SnowWarGame.class);
         this.task = mock(SnowWarGameTask.class);
         when(this.game.getMap()).thenReturn(this.map);
-        when(this.game.nextObjectId()).thenAnswer(call -> ++this.objectIds);
-        when(this.game.getActivePlayers()).thenAnswer(call -> new ArrayList<>(this.players));
-        when(this.game.getBots()).thenAnswer(call -> new ArrayList<>(this.players));
+        when(this.game.nextObjectId()).thenAnswer(_ -> ++this.objectIds);
+        when(this.game.getActivePlayers()).thenAnswer(_ -> new ArrayList<>(this.players));
+        when(this.game.getBots()).thenAnswer(_ -> new ArrayList<>(this.players));
         when(this.game.addBot(anyString(), anyString(), anyString())).thenAnswer(call -> {
             SnowWarGamePlayer bot = new SnowWarGamePlayer(
                     -(900_000 + ++this.botIds),

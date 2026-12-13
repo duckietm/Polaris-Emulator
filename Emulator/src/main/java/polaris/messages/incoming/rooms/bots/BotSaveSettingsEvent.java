@@ -180,7 +180,7 @@ public class BotSaveSettingsEvent extends MessageHandler {
 
         try {
             chatSpeed = clampChatSpeed(Integer.parseInt(data[data.length - 2]));
-        } catch (Exception e) {
+        } catch (Exception _) {
             // Invalid chatspeed. Use 7.
         }
 

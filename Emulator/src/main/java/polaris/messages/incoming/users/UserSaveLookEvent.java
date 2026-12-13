@@ -33,7 +33,7 @@ public class UserSaveLookEvent extends MessageHandler {
 
         try {
             gender = UserGender.valueOf(genderCode);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             String message = texts.getValue("scripter.warning.look.gender")
                     .replace("%username%", this.client.getUser().getUserInfo().getUsername())
                     .replace("%gender%", genderCode);

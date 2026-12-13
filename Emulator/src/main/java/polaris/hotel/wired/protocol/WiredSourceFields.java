@@ -33,7 +33,7 @@ public final class WiredSourceFields {
         if (field == null) return NONE;
         try {
             return new int[] {field.getInt(box)};
-        } catch (IllegalAccessException e) {
+        } catch (IllegalAccessException _) {
             return NONE;
         }
     }

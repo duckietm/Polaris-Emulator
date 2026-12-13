@@ -107,7 +107,7 @@ public class WiredExtraExecutionLimit extends InteractionWiredExtra {
             if (legacyData.length > 1) {
                 this.timeWindowMs = normalizeTimeWindowMs(Integer.parseInt(legacyData[1]));
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.maxExecutions = DEFAULT_EXECUTIONS;
             this.timeWindowMs = DEFAULT_TIME_WINDOW_MS;
         }

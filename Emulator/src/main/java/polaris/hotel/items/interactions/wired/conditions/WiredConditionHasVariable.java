@@ -563,7 +563,7 @@ public class WiredConditionHasVariable extends InteractionWiredCondition
             if (data == null) return new ArrayData();
             if (data.address == null) data.address = new WiredArrayAddress();
             return data;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return new ArrayData();
         }
     }
@@ -624,7 +624,7 @@ public class WiredConditionHasVariable extends InteractionWiredCondition
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -648,7 +648,7 @@ public class WiredConditionHasVariable extends InteractionWiredCondition
         try {
             int parsed = Integer.parseInt(normalized);
             return (parsed > 0) ? (CUSTOM_TOKEN_PREFIX + parsed) : "";
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return "";
         }
     }

@@ -104,7 +104,7 @@ public class WiredConditionHasAltitude extends InteractionWiredCondition impleme
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.onPickUp();
             return;
         }
@@ -279,7 +279,7 @@ public class WiredConditionHasAltitude extends InteractionWiredCondition impleme
 
         try {
             return this.normalizeAltitude(new BigDecimal(value.trim()).doubleValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0.0D;
         }
     }

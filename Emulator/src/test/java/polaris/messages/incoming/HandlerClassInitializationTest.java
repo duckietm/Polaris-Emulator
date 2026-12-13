@@ -42,7 +42,7 @@ class HandlerClassInitializationTest {
 
                 try {
                     type = Class.forName(name, false, MessageHandler.class.getClassLoader());
-                } catch (Throwable error) {
+                } catch (Throwable _) {
                     continue;
                 }
 

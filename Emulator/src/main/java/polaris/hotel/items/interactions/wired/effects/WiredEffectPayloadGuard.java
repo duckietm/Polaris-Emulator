@@ -27,7 +27,7 @@ final class WiredEffectPayloadGuard {
 
         try {
             return Integer.parseInt(value.trim());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return fallback;
         }
     }
@@ -59,7 +59,7 @@ final class WiredEffectPayloadGuard {
 
         try {
             return WiredManager.getGson().fromJson(wiredData, type);
-        } catch (Exception e) {
+        } catch (Exception _) {
             // A truncated document reaches here as EOFException, which is checked and so slipped
             // straight through a RuntimeException-only catch and failed the whole furni load.
             return null;

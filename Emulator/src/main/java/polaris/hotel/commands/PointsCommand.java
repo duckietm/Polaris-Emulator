@@ -22,7 +22,7 @@ public class PointsCommand extends Command {
                     if (params.length == 4) {
                         try {
                             type = Integer.parseInt(params[3]);
-                        } catch (Exception e) {
+                        } catch (Exception _) {
                             gameClient
                                     .getUser()
                                     .whisper(
@@ -41,7 +41,7 @@ public class PointsCommand extends Command {
 
                     try {
                         amount = Integer.parseInt(params[2]);
-                    } catch (Exception e) {
+                    } catch (Exception _) {
                         gameClient
                                 .getUser()
                                 .whisper(
@@ -97,7 +97,7 @@ public class PointsCommand extends Command {
                                 .whisper(
                                         text("commands.error.cmd_points.invalid_amount"), RoomChatMessageBubbles.ALERT);
                     }
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     gameClient
                             .getUser()
                             .whisper(text("commands.error.cmd_points.invalid_amount"), RoomChatMessageBubbles.ALERT);

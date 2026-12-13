@@ -85,7 +85,7 @@ class RoomUserVariableRepository {
                 while (set.next()) {
                     int rawValue = set.getInt("value");
                     Integer value = set.wasNull() ? null : rawValue;
-                    holders.computeIfAbsent(set.getInt("user_id"), key -> new ArrayList<>())
+                    holders.computeIfAbsent(set.getInt("user_id"), _ -> new ArrayList<>())
                             .add(new StoredAssignment(
                                     set.getInt("variable_item_id"),
                                     value,

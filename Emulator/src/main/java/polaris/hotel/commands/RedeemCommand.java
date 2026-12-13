@@ -186,7 +186,7 @@ public class RedeemCommand extends Command {
         try {
             int value = Integer.parseInt(parts[index]);
             return value > 0 ? value : null;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }
@@ -194,7 +194,7 @@ public class RedeemCommand extends Command {
     static Integer addRedeemValue(int current, int amount) {
         try {
             return Math.addExact(current, amount);
-        } catch (ArithmeticException e) {
+        } catch (ArithmeticException _) {
             return null;
         }
     }

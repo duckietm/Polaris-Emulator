@@ -75,7 +75,7 @@ class WiredTickServiceRoomTaskTest {
                 blocked.countDown();
                 try {
                     release.await(5, TimeUnit.SECONDS);
-                } catch (InterruptedException interrupted) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
             });

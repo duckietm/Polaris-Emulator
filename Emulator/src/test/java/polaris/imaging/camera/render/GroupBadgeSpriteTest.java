@@ -64,7 +64,7 @@ class GroupBadgeSpriteTest {
     @Test
     void aBadgeThatCannotBeDrawnShowsItsAverageColourBlock() {
         BufferedImage photo = render(
-                code -> null,
+                _ -> null,
                 "{\"name\":\"group_badge:b001034\",\"x\":0,\"y\":0,\"z\":0,\"width\":5,\"height\":4,\"color\":4210752}");
 
         assertEquals(0x404040, photo.getRGB(0, 0) & 0xFFFFFF);
@@ -77,7 +77,7 @@ class GroupBadgeSpriteTest {
     void anUnfetchedUrlImageShowsItsAverageColourAndAFurniSpriteKeepsItsTint() {
         // Fetching is off in the default options, so the URL image falls back to its block.
         BufferedImage photo = render(
-                code -> null,
+                _ -> null,
                 "{\"name\":\"http://images.example/photo.png\",\"x\":1,\"y\":1,\"z\":0,"
                         + "\"width\":3,\"height\":3,\"color\":16711680}");
         assertEquals(0xFF0000, photo.getRGB(2, 2) & 0xFFFFFF);
@@ -91,7 +91,7 @@ class GroupBadgeSpriteTest {
     void malformedBadgeNamesAreNotComposed() {
         AtomicInteger calls = new AtomicInteger();
         GroupBadgeAssetSource source = new GroupBadgeAssetSource(
-                code -> {
+                _ -> {
                     calls.incrementAndGet();
                     return badge();
                 },

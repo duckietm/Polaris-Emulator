@@ -38,7 +38,7 @@ class WiredConditionMatchSnapshotWallTest {
         when(torch.getId()).thenReturn(55);
         when(torch.getExtradata()).thenReturn("1");
         AtomicReference<String> wall = new AtomicReference<>(":w=2,3 l=10,20 r");
-        when(torch.getWallPosition()).thenAnswer(invocation -> wall.get());
+        when(torch.getWallPosition()).thenAnswer(_ -> wall.get());
         when(torch.getRotation()).thenReturn(0);
         when(room.getUserItem(55)).thenReturn(torch);
         GameEnvironment environment = mock(GameEnvironment.class, Answers.RETURNS_DEEP_STUBS);

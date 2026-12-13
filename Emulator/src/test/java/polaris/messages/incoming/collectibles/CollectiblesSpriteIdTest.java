@@ -67,7 +67,7 @@ class CollectiblesSpriteIdTest {
         when(items.getItem(CHAIR_ID)).thenReturn(chair);
         when(items.getItem(LAMP_ID)).thenReturn(lamp);
         CollectiblesSettings on = new CollectiblesSettings(true, 1001, 1000, true, 1000, 10, true, true);
-        CollectiblesRuntime.install(new CollectiblesRuntime(this.service, () -> on, items, id -> null, () -> 1_000));
+        CollectiblesRuntime.install(new CollectiblesRuntime(this.service, () -> on, items, _ -> null, () -> 1_000));
     }
 
     @AfterEach

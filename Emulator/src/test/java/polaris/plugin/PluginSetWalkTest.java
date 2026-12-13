@@ -38,7 +38,7 @@ class PluginSetWalkTest {
         assertDoesNotThrow(() -> {
             boolean changed = false;
 
-            for (PolarisPlugin ignored : manager.getPlugins()) {
+            for (PolarisPlugin _ : manager.getPlugins()) {
                 // The reload lands in the middle of the walk. Which of the new plugins the walk still sees is not
                 // defined (the set is weakly consistent), so the test only asks that it does not throw.
                 if (!changed) {

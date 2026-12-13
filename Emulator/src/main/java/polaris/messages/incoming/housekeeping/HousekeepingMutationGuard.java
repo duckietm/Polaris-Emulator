@@ -34,7 +34,7 @@ final class HousekeepingMutationGuard {
             try (ResultSet set = statement.executeQuery()) {
                 return set.next();
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             return false;
         }
     }

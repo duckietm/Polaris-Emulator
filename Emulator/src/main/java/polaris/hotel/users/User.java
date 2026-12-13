@@ -468,7 +468,7 @@ public class User implements Runnable {
                             event.credits,
                             null,
                             ""));
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             return false;
         } catch (Exception exception) {
             LOGGER.error(
@@ -581,7 +581,7 @@ public class User implements Runnable {
                             event.points,
                             null,
                             ""));
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             return false;
         } catch (Exception exception) {
             LOGGER.error(

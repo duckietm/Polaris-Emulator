@@ -129,13 +129,13 @@ final class FurnidataDownloader {
             }
             try {
                 Files.move(temp, cache, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
+            } catch (AtomicMoveNotSupportedException _) {
                 Files.move(temp, cache, StandardCopyOption.REPLACE_EXISTING);
             }
             temp = null;
             LOGGER.info("Furnidata downloaded from {} to {}", url, cache);
             return true;
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             LOGGER.warn("Furnidata download from {} was interrupted", url);
             return false;
@@ -146,7 +146,7 @@ final class FurnidataDownloader {
             if (temp != null) {
                 try {
                     Files.deleteIfExists(temp);
-                } catch (IOException ignored) {
+                } catch (IOException _) {
                 }
             }
         }
@@ -184,7 +184,7 @@ final class FurnidataDownloader {
     private static long lastModified(Path file) {
         try {
             return Files.getLastModifiedTime(file).toMillis();
-        } catch (IOException e) {
+        } catch (IOException _) {
             return 0L;
         }
     }
@@ -193,7 +193,7 @@ final class FurnidataDownloader {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest, 0, 12);
-        } catch (NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException _) {
             return Integer.toHexString(value.hashCode());
         }
     }

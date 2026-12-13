@@ -40,11 +40,11 @@ final class WiredComponentIndex<T extends UserItem, K> {
         this.byId.put(box.getId(), box);
         if (this.typeOf != null) {
             this.byType
-                    .computeIfAbsent(this.typeOf.apply(box), type -> ConcurrentHashMap.newKeySet())
+                    .computeIfAbsent(this.typeOf.apply(box), _ -> ConcurrentHashMap.newKeySet())
                     .add(box);
         }
         this.byTile
-                .computeIfAbsent(tileKey(box.getX(), box.getY()), key -> ConcurrentHashMap.newKeySet())
+                .computeIfAbsent(tileKey(box.getX(), box.getY()), _ -> ConcurrentHashMap.newKeySet())
                 .add(box);
     }
 
@@ -67,7 +67,7 @@ final class WiredComponentIndex<T extends UserItem, K> {
     void moved(T box, int oldX, int oldY) {
         this.removeFromTile(box, tileKey(oldX, oldY));
         this.byTile
-                .computeIfAbsent(tileKey(box.getX(), box.getY()), key -> ConcurrentHashMap.newKeySet())
+                .computeIfAbsent(tileKey(box.getX(), box.getY()), _ -> ConcurrentHashMap.newKeySet())
                 .add(box);
     }
 

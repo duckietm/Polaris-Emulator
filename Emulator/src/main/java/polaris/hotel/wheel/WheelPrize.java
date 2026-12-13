@@ -32,7 +32,7 @@ public class WheelPrize {
         try {
             Item item = Emulator.getGameEnvironment().getItemManager().getItem(Integer.parseInt(value.trim()));
             return item != null ? item.getSpriteId() : 0;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

@@ -53,7 +53,7 @@ class EmuStatsVisibilityTest {
     void theSnapshotItselfIsNotChanged() {
         JsonArray users = users();
 
-        EmuStatsHttpHandler.visibleUsers(users, id -> false, id -> true);
+        EmuStatsHttpHandler.visibleUsers(users, _ -> false, _ -> true);
 
         assertTrue(users.get(0).getAsJsonObject().has("credits"));
         assertEquals(10, users.get(0).getAsJsonObject().get("roomId").getAsInt());

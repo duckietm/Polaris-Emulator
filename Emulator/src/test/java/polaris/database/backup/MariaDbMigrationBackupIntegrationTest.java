@@ -76,7 +76,7 @@ class MariaDbMigrationBackupIntegrationTest {
         } finally {
             try {
                 execute(serverUrl, username, password, "DROP DATABASE IF EXISTS `" + database + "`");
-            } catch (Exception ignored) {
+            } catch (Exception _) {
             }
         }
     }
@@ -91,7 +91,7 @@ class MariaDbMigrationBackupIntegrationTest {
         Thread errorReader = Thread.startVirtualThread(() -> {
             try (var input = process.getErrorStream()) {
                 input.transferTo(stderr);
-            } catch (Exception ignored) {
+            } catch (Exception _) {
             }
         });
         try (GZIPInputStream input = new GZIPInputStream(Files.newInputStream(archive));

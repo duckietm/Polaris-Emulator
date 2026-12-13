@@ -64,34 +64,34 @@ class WiredWebApiOwnershipTest {
         Item box = baseItem("wf_xtra_var_web_api", WiredExtraVariableWebApi.class);
         Item chair = baseItem("default", InteractionDefault.class);
 
-        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, user -> 0, 1));
+        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, _ -> 0, 1));
         assertEquals(
                 WiredWebApiOwnership.ONE_PER_USER_KEY,
-                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, user -> 1, 1));
+                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, _ -> 1, 1));
         assertEquals(
                 WiredWebApiOwnership.ONE_PER_USER_KEY,
-                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 2, 3, user -> 0, 1));
+                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 2, 3, _ -> 0, 1));
         assertEquals(
                 WiredWebApiOwnership.ONE_PER_USER_KEY,
-                WiredWebApiOwnership.purchaseRefusal(offer(box, 2), 1, 3, user -> 0, 1));
-        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(chair, 5), 5, 3, user -> 1, 1));
+                WiredWebApiOwnership.purchaseRefusal(offer(box, 2), 1, 3, _ -> 0, 1));
+        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(chair, 5), 5, 3, _ -> 1, 1));
     }
 
     @Test
     void theHotelCanAllowMoreBoxesPerUser() throws Exception {
         Item box = baseItem("wf_xtra_var_web_api", WiredExtraVariableWebApi.class);
 
-        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, user -> 4, 5));
-        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 3, 3, user -> 2, 5));
+        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, _ -> 4, 5));
+        assertNull(WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 3, 3, _ -> 2, 5));
         assertEquals(
                 WiredWebApiOwnership.MAX_PER_USER_KEY,
-                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, user -> 5, 5));
+                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, _ -> 5, 5));
         assertEquals(
                 WiredWebApiOwnership.MAX_PER_USER_KEY,
-                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 4, 3, user -> 2, 5));
+                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 4, 3, _ -> 2, 5));
         assertEquals(
                 WiredWebApiOwnership.MAX_PER_USER_KEY,
-                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, user -> Integer.MAX_VALUE, 5));
+                WiredWebApiOwnership.purchaseRefusal(offer(box, 1), 1, 3, _ -> Integer.MAX_VALUE, 5));
     }
 
     @Test

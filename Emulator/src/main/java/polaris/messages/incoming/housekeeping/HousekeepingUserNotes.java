@@ -36,7 +36,7 @@ final class HousekeepingUserNotes {
 
             return new HousekeepingListComposer(
                     listKey, userId, true, "", List.of("note_id", "note", "staff", "staff_id", "time"), rows);
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return HousekeepingListComposer.failure(listKey, userId, "housekeeping.list.failed");
         }
     }

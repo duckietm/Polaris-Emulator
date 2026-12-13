@@ -262,7 +262,7 @@ class FurnidataWriterRevertSafetyTest {
         Files.writeString(file, withTool);
         assertTrue(find(file, "tool_chair") != null);
         // A 'create' row older than that backup does not make it the editor's.
-        FurnidataWriter.CreateLog oldCreate = cn -> OptionalLong.of(1_000L);
+        FurnidataWriter.CreateLog oldCreate = _ -> OptionalLong.of(1_000L);
 
         assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("tool_chair", null, oldCreate));
         assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("tool_chair"));

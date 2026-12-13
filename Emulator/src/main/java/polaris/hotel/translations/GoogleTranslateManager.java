@@ -97,7 +97,7 @@ public class GoogleTranslateManager {
 
         try {
             this.requests.execute(() -> reply.accept(this.translate(safeText, normalizedTargetLanguage)));
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             reply.accept(TranslationResponse.failure(
                     safeText, normalizedTargetLanguage, "Translation is busy, try again shortly."));
         }
@@ -226,7 +226,7 @@ public class GoogleTranslateManager {
                         return errorObject.get("message").getAsString();
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception _) {
                 try (InputStreamReader inputStreamReader = new InputStreamReader(errorStream, StandardCharsets.UTF_8);
                         BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
                     StringBuilder responseText = new StringBuilder();
@@ -247,7 +247,7 @@ public class GoogleTranslateManager {
 
         try {
             return "Google Translate request failed with HTTP " + connection.getResponseCode() + '.';
-        } catch (IOException e) {
+        } catch (IOException _) {
             return "Google Translate request failed.";
         }
     }

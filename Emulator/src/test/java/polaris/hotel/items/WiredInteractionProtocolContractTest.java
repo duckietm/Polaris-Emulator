@@ -168,8 +168,7 @@ class WiredInteractionProtocolContractTest {
         Map<String, List<String>> byKey = new LinkedHashMap<>();
         for (WiredInteractionRegistryFixture.Registration registration :
                 WiredInteractionRegistryFixture.registrations()) {
-            byKey.computeIfAbsent(registration.key(), ignored -> new ArrayList<>())
-                    .add(registration.sourceType());
+            byKey.computeIfAbsent(registration.key(), _ -> new ArrayList<>()).add(registration.sourceType());
         }
         byKey.entrySet().removeIf(entry -> entry.getValue().size() < 2);
         return byKey;

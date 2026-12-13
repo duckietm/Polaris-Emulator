@@ -107,7 +107,7 @@ public class TalentTrackComposer extends MessageComposer {
                     } else {
                         this.response.appendInt(-1);
                     }
-                } catch (NoSuchElementException e) {
+                } catch (NoSuchElementException _) {
                     return null;
                 }
             }

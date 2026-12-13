@@ -139,7 +139,7 @@ class RoomLifecycleConcurrencyTest {
             this.cycleEntered.countDown();
             try {
                 this.disposerStarted.await();
-            } catch (InterruptedException exception) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 return;
             }

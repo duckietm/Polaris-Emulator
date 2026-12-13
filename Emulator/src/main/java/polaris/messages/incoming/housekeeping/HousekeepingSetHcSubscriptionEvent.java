@@ -95,7 +95,7 @@ public class HousekeepingSetHcSubscriptionEvent extends HousekeepingHandler {
             if (rows == 0) {
                 return HousekeepingResult.fail("housekeeping.error.user_not_found");
             }
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return HousekeepingResult.fail("housekeeping.error.db_failed");
         }
 

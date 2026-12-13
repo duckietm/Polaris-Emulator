@@ -28,8 +28,8 @@ class WiredExtraRandomHistoryTest {
         set(random, "pickAmount", 1);
         set(random, "skipExecutions", 2);
 
-        IWiredEffect first = context -> {};
-        IWiredEffect second = context -> {};
+        IWiredEffect first = _ -> {};
+        IWiredEffect second = _ -> {};
         List<IWiredEffect> effects = List.of(first, second);
 
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {

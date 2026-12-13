@@ -46,7 +46,7 @@ final class RoomEntryService {
             IntFunction<Room> activeRooms,
             BiPredicate<User, Room> entryAllowed,
             RoomOpener roomOpener) {
-        this(roomLookup, accessDataLoader, contentLoader, activeRooms, entryAllowed, roomOpener, (user, room) -> false);
+        this(roomLookup, accessDataLoader, contentLoader, activeRooms, entryAllowed, roomOpener, (_, _) -> false);
     }
 
     /** @param ownerBlocks whether the room's owner blocked the user, who is then refused at the door */
@@ -198,7 +198,7 @@ final class RoomEntryService {
             this.open(user, room, spawn);
             return;
         }
-        PASSWORD_FAILURES.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
+        PASSWORD_FAILURES.computeIfAbsent(key, _ -> new AtomicInteger()).incrementAndGet();
         user.getClient().sendResponse(new GenericErrorMessagesComposer(GenericErrorCode.WRONG_ROOM_PASSWORD));
         this.returnToHotel(user);
     }

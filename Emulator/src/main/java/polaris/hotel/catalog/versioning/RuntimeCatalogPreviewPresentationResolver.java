@@ -54,7 +54,7 @@ public final class RuntimeCatalogPreviewPresentationResolver implements CatalogP
             int count = parts.length == 2 ? Integer.parseInt(parts[1]) : defaultCount;
             if (baseItemId <= 0 || count <= 0) return null;
             return new ParsedItem(baseItemId, count);
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

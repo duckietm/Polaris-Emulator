@@ -71,7 +71,7 @@ public final class WiredFurniStateBatch {
     static boolean defer(Room room, UserItem item) {
         if (room == null || item == null || !isOpen() || !deferrable(item)) return false;
 
-        PENDING.get().computeIfAbsent(room, r -> new LinkedHashMap<>()).put(item.getId(), item);
+        PENDING.get().computeIfAbsent(room, _ -> new LinkedHashMap<>()).put(item.getId(), item);
         return true;
     }
 

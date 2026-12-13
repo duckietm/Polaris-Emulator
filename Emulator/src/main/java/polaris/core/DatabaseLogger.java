@@ -46,7 +46,7 @@ public class DatabaseLogger {
         // events actually happened.
         Map<String, List<DatabaseLoggable>> byQuery = new LinkedHashMap<>();
         for (DatabaseLoggable loggable : snapshot) {
-            byQuery.computeIfAbsent(loggable.getQuery(), k -> new ArrayList<>()).add(loggable);
+            byQuery.computeIfAbsent(loggable.getQuery(), _ -> new ArrayList<>()).add(loggable);
         }
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
@@ -93,7 +93,7 @@ public class DatabaseLogger {
             try (PreparedStatement statement = connection.prepareStatement(query)) {
                 loggable.log(statement);
                 statement.executeBatch();
-            } catch (SQLException e) {
+            } catch (SQLException _) {
                 dropped++;
             }
         }

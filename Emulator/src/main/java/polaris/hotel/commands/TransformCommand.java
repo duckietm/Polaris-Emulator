@@ -42,7 +42,7 @@ public class TransformCommand extends Command {
             if (params.length >= 3) {
                 try {
                     race = Integer.parseInt(params[2]);
-                } catch (Exception e) {
+                } catch (Exception _) {
                     return true;
                 }
             }

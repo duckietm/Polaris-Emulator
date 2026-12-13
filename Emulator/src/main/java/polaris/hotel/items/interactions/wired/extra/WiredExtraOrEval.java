@@ -176,7 +176,7 @@ public class WiredExtraOrEval extends InteractionWiredExtra {
             if (legacyData.length > 2) {
                 this.compareValue = normalizeCompareValue(this.evaluationMode, Integer.parseInt(legacyData[2]));
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.evaluationMode = MODE_ALL;
             this.furniSource = WiredSourceUtil.SOURCE_TRIGGER;
             this.compareValue = 1;

@@ -34,7 +34,7 @@ public class FigureUtil {
                 if (pieces.length >= 2 && blacklist.contains(Integer.valueOf(pieces[1]))) {
                     return true;
                 }
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
 
             }
         }

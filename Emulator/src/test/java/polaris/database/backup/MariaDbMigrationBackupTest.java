@@ -81,7 +81,7 @@ class MariaDbMigrationBackupTest {
         MariaDbMigrationBackup backup = new MariaDbMigrationBackup(
                 options,
                 new DatabaseBackupRequest("localhost", 3306, "polaris", "user", "password"),
-                command -> FakeProcess.failure(2, "access denied"),
+                _ -> FakeProcess.failure(2, "access denied"),
                 Clock.systemUTC());
 
         MigrationBackupException error =
@@ -107,7 +107,7 @@ class MariaDbMigrationBackupTest {
         MariaDbMigrationBackup backup = new MariaDbMigrationBackup(
                 options,
                 new DatabaseBackupRequest("localhost", 3306, "polaris", "user", "password"),
-                command -> FakeProcess.success("SELECT 1;\n"),
+                _ -> FakeProcess.success("SELECT 1;\n"),
                 Clock.fixed(Instant.parse("2026-07-18T20:45:12Z"), ZoneOffset.UTC));
 
         backup.beforeMigrations(migrations());
@@ -126,7 +126,7 @@ class MariaDbMigrationBackupTest {
         MariaDbMigrationBackup backup = new MariaDbMigrationBackup(
                 options,
                 new DatabaseBackupRequest("localhost", 3306, "polaris", "user", "password"),
-                command -> FakeProcess.success("SELECT 1;\n"),
+                _ -> FakeProcess.success("SELECT 1;\n"),
                 Clock.fixed(Instant.parse("2026-07-18T20:45:12Z"), ZoneOffset.UTC));
 
         backup.beforeMigrations(migrations());
@@ -143,7 +143,7 @@ class MariaDbMigrationBackupTest {
         MariaDbMigrationBackup backup = new MariaDbMigrationBackup(
                 options,
                 new DatabaseBackupRequest("localhost", 3306, "polaris", "user", "password"),
-                command -> process,
+                _ -> process,
                 Clock.systemUTC());
 
         MigrationBackupException error =
@@ -163,7 +163,7 @@ class MariaDbMigrationBackupTest {
         MariaDbMigrationBackup backup = new MariaDbMigrationBackup(
                 options,
                 new DatabaseBackupRequest("localhost", 3306, "polaris", "user", "password"),
-                command -> {
+                _ -> {
                     throw new AssertionError("the dump process must not be launched");
                 },
                 Clock.systemUTC());
@@ -187,7 +187,7 @@ class MariaDbMigrationBackupTest {
         MariaDbMigrationBackup backup = new MariaDbMigrationBackup(
                 options,
                 new DatabaseBackupRequest("localhost", 3306, "polaris", "user", "password"),
-                command -> {
+                _ -> {
                     throw launchFailure;
                 },
                 Clock.systemUTC());

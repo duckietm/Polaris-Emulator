@@ -62,7 +62,7 @@ public final class BuildHeightPolicy {
         if (configured == null || configured.isBlank()) return fallback;
         try {
             return Integer.parseInt(configured.trim());
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return fallback;
         }
     }

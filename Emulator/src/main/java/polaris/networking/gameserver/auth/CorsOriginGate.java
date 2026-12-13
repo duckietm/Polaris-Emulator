@@ -27,7 +27,7 @@ public final class CorsOriginGate {
         try {
             uri = new URI(origin);
             host = uri.getHost();
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return false;
         }
         if (host == null || host.isEmpty()) return false;
@@ -79,7 +79,7 @@ public final class CorsOriginGate {
             return origin.getScheme().equalsIgnoreCase(allowed.getScheme())
                     && effectivePort(origin) == effectivePort(allowed)
                     && matches(host, allowedHost);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return false;
         }
     }

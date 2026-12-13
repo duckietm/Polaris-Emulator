@@ -16,7 +16,7 @@ public enum GuildState {
     public static GuildState valueOf(int state) {
         try {
             return values()[state];
-        } catch (Exception e) {
+        } catch (Exception _) {
             return OPEN;
         }
     }

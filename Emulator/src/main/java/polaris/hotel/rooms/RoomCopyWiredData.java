@@ -35,7 +35,7 @@ public final class RoomCopyWiredData {
         JsonElement root;
         try {
             root = JsonParser.parseString(trimmed);
-        } catch (RuntimeException notJson) {
+        } catch (RuntimeException _) {
             return wiredData;
         }
 

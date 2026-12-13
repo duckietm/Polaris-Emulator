@@ -24,7 +24,7 @@ public class InteractionTotemHead extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         if (extraData < 3) {
@@ -37,7 +37,7 @@ public class InteractionTotemHead extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         if (extraData < 3) {

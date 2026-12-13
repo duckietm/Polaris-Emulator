@@ -56,7 +56,7 @@ final class RoomPersistence {
                     this.savePending.set(false);
                 }
             });
-        } catch (RuntimeException rejected) {
+        } catch (RuntimeException _) {
             this.savePending.set(false);
             save.run();
         }

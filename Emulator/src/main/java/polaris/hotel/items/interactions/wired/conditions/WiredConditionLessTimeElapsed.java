@@ -63,7 +63,7 @@ public class WiredConditionLessTimeElapsed extends InteractionWiredCondition {
                 if (!wiredData.equals(""))
                     this.cycles = WiredConditionInputGuard.normalizeTimerCycles(Integer.parseInt(wiredData));
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.cycles = 0;
         }
     }

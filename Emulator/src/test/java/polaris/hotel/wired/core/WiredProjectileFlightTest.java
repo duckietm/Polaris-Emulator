@@ -22,8 +22,8 @@ class WiredProjectileFlightTest {
                 1_000,
                 400,
                 mask,
-                (x, y) -> (x == 3) ? 2 : (x == 2 ? 9 : 0),
-                (x, y) -> (x == 5) ? 1 : 0);
+                (x, _) -> (x == 3) ? 2 : (x == 2 ? 9 : 0),
+                (x, _) -> (x == 5) ? 1 : 0);
     }
 
     @Test

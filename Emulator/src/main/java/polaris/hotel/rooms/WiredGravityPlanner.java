@@ -34,9 +34,7 @@ final class WiredGravityPlanner {
         Map<TilePosition, List<FurnitureSnapshot>> furnitureByTile = new HashMap<>();
         for (FurnitureSnapshot furniture : snapshot.furniture()) {
             for (TilePosition tile : furniture.footprint()) {
-                furnitureByTile
-                        .computeIfAbsent(tile, ignored -> new ArrayList<>())
-                        .add(furniture);
+                furnitureByTile.computeIfAbsent(tile, _ -> new ArrayList<>()).add(furniture);
             }
         }
 

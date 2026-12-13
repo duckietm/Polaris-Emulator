@@ -97,7 +97,7 @@ public class UpdateAllCommand extends Command {
         try {
             Emulator.getTexts().reload();
             Emulator.getGameEnvironment().getCommandHandler().reloadCommands();
-        } catch (Exception e) {
+        } catch (Exception _) {
             gameClient
                     .getUser()
                     .whisper(

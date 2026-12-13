@@ -10,7 +10,7 @@ public class RejectedExecutionHandlerImpl implements RejectedExecutionHandler {
     private final RejectedExecutionHandler terminalHandler;
 
     public RejectedExecutionHandlerImpl() {
-        this((runnable, executor) -> {});
+        this((_, _) -> {});
     }
 
     private RejectedExecutionHandlerImpl(RejectedExecutionHandler terminalHandler) {

@@ -13,14 +13,14 @@ class SetRankRequestGuardTest {
 
     @Test
     void rejectsInvalidUsersRanksAndUnknownRanks() {
-        assertEquals("invalid user", SetRankRequestGuard.validate(0, 5, 12, rankId -> true));
-        assertEquals("invalid rank", SetRankRequestGuard.validate(1, 0, 12, rankId -> true));
-        assertEquals("invalid rank", SetRankRequestGuard.validate(1, 5, 12, rankId -> false));
+        assertEquals("invalid user", SetRankRequestGuard.validate(0, 5, 12, _ -> true));
+        assertEquals("invalid rank", SetRankRequestGuard.validate(1, 0, 12, _ -> true));
+        assertEquals("invalid rank", SetRankRequestGuard.validate(1, 5, 12, _ -> false));
     }
 
     @Test
     void rejectsRanksAboveConfiguredCeiling() {
-        assertEquals("rank exceeds rcon ceiling", SetRankRequestGuard.validate(1, 13, 12, rankId -> true));
+        assertEquals("rank exceeds rcon ceiling", SetRankRequestGuard.validate(1, 13, 12, _ -> true));
     }
 
     @Test

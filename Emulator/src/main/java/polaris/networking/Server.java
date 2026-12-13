@@ -146,7 +146,7 @@ public abstract class Server {
         } else {
             this.serverChannel = channelFuture.channel();
             this.listening = true;
-            channelFuture.channel().closeFuture().addListener(ignored -> this.listening = false);
+            channelFuture.channel().closeFuture().addListener(_ -> this.listening = false);
             LOGGER.info("Started {} on {}:{}", this.name, this.host, this.port);
         }
     }

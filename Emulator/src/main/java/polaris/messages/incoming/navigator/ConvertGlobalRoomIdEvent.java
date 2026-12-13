@@ -37,7 +37,7 @@ public class ConvertGlobalRoomIdEvent extends MessageHandler {
     private static int asRoomId(String target) {
         try {
             return Integer.parseInt(target);
-        } catch (NumberFormatException notAnId) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

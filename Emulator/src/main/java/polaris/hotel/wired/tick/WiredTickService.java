@@ -258,7 +258,7 @@ public final class WiredTickService {
                 if (!coordinator.awaitTermination(5, TimeUnit.SECONDS)) {
                     coordinator.shutdownNow();
                 }
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 coordinator.shutdownNow();
                 Thread.currentThread().interrupt();
             }
@@ -280,7 +280,7 @@ public final class WiredTickService {
                     if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
                         executor.shutdownNow();
                     }
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     executor.shutdownNow();
                     Thread.currentThread().interrupt();
                 }
@@ -311,7 +311,7 @@ public final class WiredTickService {
         int roomId = room.getId();
         int shardIndex = roomShards.computeIfAbsent(roomId, id -> desiredShard(id, System.currentTimeMillis()));
         Set<WiredTickable> tickables =
-                shardRoomTickables[shardIndex].computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet());
+                shardRoomTickables[shardIndex].computeIfAbsent(roomId, _ -> ConcurrentHashMap.newKeySet());
 
         if (tickables.add(tickable)) {
             tickable.onRegistered(room, System.currentTimeMillis());
@@ -496,7 +496,7 @@ public final class WiredTickService {
         }
 
         java.util.concurrent.atomic.AtomicInteger pending =
-                this.pendingRoomTasks.computeIfAbsent(roomId, key -> new java.util.concurrent.atomic.AtomicInteger());
+                this.pendingRoomTasks.computeIfAbsent(roomId, _ -> new java.util.concurrent.atomic.AtomicInteger());
         if (pending.incrementAndGet() > MAX_PENDING_ROOM_TASKS) {
             pending.decrementAndGet();
             if (shouldWarnSlow(roomId)) {
@@ -529,7 +529,7 @@ public final class WiredTickService {
                 }
             });
             return true;
-        } catch (java.util.concurrent.RejectedExecutionException rejected) {
+        } catch (java.util.concurrent.RejectedExecutionException _) {
             pending.decrementAndGet();
             return false;
         }

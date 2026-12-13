@@ -522,7 +522,7 @@ public class SubscriptionClub extends Subscription {
                 pointCurrency = -1;
                 try {
                     pointCurrency = Integer.parseInt(currency);
-                } catch (NumberFormatException ex) {
+                } catch (NumberFormatException _) {
                     LOGGER.error(
                             "Couldn't convert the type point currency {} on HC PayDay. The number must be a integer and positive.",
                             pointCurrency);

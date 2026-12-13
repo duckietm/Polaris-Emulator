@@ -286,7 +286,7 @@ public final class DatabaseChestStore implements ChestStore {
                     restore.setInt(2, itemId);
                     restore.setInt(3, chestId);
                     restored = restore.executeUpdate() == 1;
-                } catch (SQLIntegrityConstraintViolationException taken) {
+                } catch (SQLIntegrityConstraintViolationException _) {
                     // The id was handed to another item meanwhile; the item gets a new one.
                     restoreNewId.setInt(1, toUserId);
                     restoreNewId.setInt(2, itemId);

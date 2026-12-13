@@ -144,7 +144,7 @@ public final class WiredVisualizationBroadcaster {
         }
         Map<V, List<Integer>> byValue = new LinkedHashMap<>();
         for (WiredVisualizationEntry<V> entry : entries) {
-            byValue.computeIfAbsent(entry.value(), ignored -> new ArrayList<>()).add(entry.id());
+            byValue.computeIfAbsent(entry.value(), _ -> new ArrayList<>()).add(entry.id());
         }
         byValue.forEach((value, ids) -> recipient.getClient().sendResponse(composer.apply(ids, value)));
     }

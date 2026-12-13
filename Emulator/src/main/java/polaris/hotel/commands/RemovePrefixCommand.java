@@ -70,7 +70,7 @@ public class RemovePrefixCommand extends Command {
             int prefixId;
             try {
                 prefixId = Integer.parseInt(prefixIdStr);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 gameClient
                         .getUser()
                         .whisper(

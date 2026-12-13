@@ -208,7 +208,7 @@ public class WiredExtraTextInputVariable extends InteractionWiredExtra implement
 
         try {
             return Integer.parseInt(normalizedValue);
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }
@@ -270,7 +270,7 @@ public class WiredExtraTextInputVariable extends InteractionWiredExtra implement
         try {
             int parsedValue = Integer.parseInt(normalized);
             return parsedValue > 0 ? (CUSTOM_TOKEN_PREFIX + parsedValue) : "";
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return "";
         }
     }
@@ -282,7 +282,7 @@ public class WiredExtraTextInputVariable extends InteractionWiredExtra implement
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

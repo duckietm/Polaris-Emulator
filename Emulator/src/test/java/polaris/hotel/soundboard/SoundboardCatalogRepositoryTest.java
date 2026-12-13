@@ -29,12 +29,12 @@ class SoundboardCatalogRepositoryTest {
         when(dataSource.getConnection()).thenReturn(connection);
         when(connection.prepareStatement(anyString())).thenReturn(lockCatalog);
         when(lockCatalog.executeQuery()).thenReturn(rows);
-        when(rows.next()).thenAnswer(ignored -> row.getAndIncrement() < SoundboardCatalogRepository.MAX_CATALOG_SIZE);
-        when(rows.getInt("id")).thenAnswer(ignored -> row.get());
+        when(rows.next()).thenAnswer(_ -> row.getAndIncrement() < SoundboardCatalogRepository.MAX_CATALOG_SIZE);
+        when(rows.getInt("id")).thenAnswer(_ -> row.get());
         when(rows.getString("name")).thenReturn("Sound");
         when(rows.getString("url")).thenReturn("/sound.ogg");
         when(rows.getBoolean("enabled")).thenReturn(true);
-        when(rows.getInt("sort_order")).thenAnswer(ignored -> row.get() * 10);
+        when(rows.getInt("sort_order")).thenAnswer(_ -> row.get() * 10);
         when(rows.getInt("min_rank")).thenReturn(1);
 
         SoundboardCatalogResult result = new SoundboardCatalogRepository(dataSource)

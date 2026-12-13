@@ -91,7 +91,7 @@ class CameraUrlFetcherTest {
 
     @Test
     void nonHttpSchemesAndUserInfoAreRefused() throws Exception {
-        CameraUrlFetcher fetcher = fetcher(host -> new InetAddress[] {address("93.184.216.34")});
+        CameraUrlFetcher fetcher = fetcher(_ -> new InetAddress[] {address("93.184.216.34")});
 
         assertNull(fetcher.fetch("file:///etc/passwd", options("")));
         assertNull(fetcher.fetch("ftp://images.example/a.png", options("")));
@@ -126,8 +126,8 @@ class CameraUrlFetcherTest {
         byte[] png = CameraTestAssets.png(CameraTestAssets.image(3, 2, CameraTestAssets.GREEN));
         try (ServerSocket server = new ServerSocket(0, 1, LOOPBACK)) {
             CompletableFuture<Void> serving = CompletableFuture.runAsync(() -> serve(server, png, new ArrayList<>()));
-            CameraImageLoader loader = new CameraImageLoader(
-                    null, null, options("img.test"), fetcher(host -> new InetAddress[] {LOOPBACK}));
+            CameraImageLoader loader =
+                    new CameraImageLoader(null, null, options("img.test"), fetcher(_ -> new InetAddress[] {LOOPBACK}));
 
             var image = loader.readUrlImage("http://img.test:" + server.getLocalPort() + "/a.png");
 

@@ -27,7 +27,7 @@ public class PetRace {
         boolean clubOnly = false;
         try {
             clubOnly = "1".equals(set.getString("club_only"));
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
         }
         this.clubOnly = clubOnly;
     }

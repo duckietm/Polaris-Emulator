@@ -45,7 +45,7 @@ class SnowWarScoreWriterTest {
     void savesInTheBackgroundAndClearsPendingScores() {
         ManualScheduler scheduler = new ManualScheduler();
         List<LocalDate> savedWeeks = new ArrayList<>();
-        SnowWarScoreWriter writer = new SnowWarScoreWriter((week, rows) -> savedWeeks.add(week), scheduler);
+        SnowWarScoreWriter writer = new SnowWarScoreWriter((week, _) -> savedWeeks.add(week), scheduler);
 
         writer.submit(WEEK, rows());
 
@@ -62,7 +62,7 @@ class SnowWarScoreWriterTest {
     void retriesWithAGrowingDelayUntilTheDatabaseIsBack() {
         ManualScheduler scheduler = new ManualScheduler();
         int[] calls = {0};
-        SnowWarScoreWriter writer = new SnowWarScoreWriter((week, rows) -> ++calls[0] >= 3, scheduler);
+        SnowWarScoreWriter writer = new SnowWarScoreWriter((_, _) -> ++calls[0] >= 3, scheduler);
 
         writer.submit(WEEK, rows());
         scheduler.runNext(); // fails
@@ -81,7 +81,7 @@ class SnowWarScoreWriterTest {
         ManualScheduler scheduler = new ManualScheduler();
         int[] calls = {0};
         SnowWarScoreWriter writer = new SnowWarScoreWriter(
-                (week, rows) -> {
+                (_, _) -> {
                     calls[0]++;
                     throw new IllegalStateException("database down");
                 },
@@ -101,7 +101,7 @@ class SnowWarScoreWriterTest {
         ManualScheduler scheduler = new ManualScheduler();
         scheduler.accepting = false;
         int[] calls = {0};
-        SnowWarScoreWriter writer = new SnowWarScoreWriter((week, rows) -> ++calls[0] > 0, scheduler);
+        SnowWarScoreWriter writer = new SnowWarScoreWriter((_, _) -> ++calls[0] > 0, scheduler);
 
         writer.submit(WEEK, rows());
 
@@ -112,7 +112,7 @@ class SnowWarScoreWriterTest {
     @Test
     void pendingScoresOfSeveralMatchesAddUp() {
         ManualScheduler scheduler = new ManualScheduler();
-        SnowWarScoreWriter writer = new SnowWarScoreWriter((week, rows) -> true, scheduler);
+        SnowWarScoreWriter writer = new SnowWarScoreWriter((_, _) -> true, scheduler);
 
         writer.submit(WEEK, rows());
         writer.submit(WEEK, List.of(new SnowWarLeaderboardRepository.ScoreRow(1, 10)));

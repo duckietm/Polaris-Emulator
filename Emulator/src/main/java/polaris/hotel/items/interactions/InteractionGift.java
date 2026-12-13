@@ -36,7 +36,7 @@ public class InteractionGift extends UserItem {
 
         try {
             this.loadData();
-        } catch (Exception e) {
+        } catch (Exception _) {
             LOGGER.warn("Incorrect extradata for gift with ID {}", this.getId());
         }
     }
@@ -46,7 +46,7 @@ public class InteractionGift extends UserItem {
 
         try {
             this.loadData();
-        } catch (Exception e) {
+        } catch (Exception _) {
             LOGGER.warn("Incorrect extradata for gift with ID {}", this.getId());
         }
     }

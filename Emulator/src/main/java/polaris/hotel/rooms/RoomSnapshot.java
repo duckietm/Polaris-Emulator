@@ -72,7 +72,7 @@ record RoomSnapshot(Initial initial, PostBanLoad postBanLoad) {
     private static boolean optionalBoolean(ResultSet set, String column) {
         try {
             return set.getBoolean(column);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return false;
         }
     }
@@ -80,7 +80,7 @@ record RoomSnapshot(Initial initial, PostBanLoad postBanLoad) {
     private static int optionalInt(ResultSet set, String column) {
         try {
             return set.getInt(column);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return 0;
         }
     }
@@ -96,7 +96,7 @@ record RoomSnapshot(Initial initial, PostBanLoad postBanLoad) {
 
         try {
             return RoomState.valueOf(value.toUpperCase());
-        } catch (IllegalArgumentException ignored) {
+        } catch (IllegalArgumentException _) {
             return RoomState.OPEN;
         }
     }

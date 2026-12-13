@@ -96,7 +96,7 @@ public class BadgeImager {
     public static Color colorFromHexString(String colorStr) {
         try {
             return new Color(Integer.valueOf(colorStr, 16));
-        } catch (Exception e) {
+        } catch (Exception _) {
             return new Color(0xffffff);
         }
     }
@@ -235,7 +235,7 @@ public class BadgeImager {
         GuildManager guildManager;
         try {
             guildManager = Emulator.getGameEnvironment().getGuildManager();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
         if (guildManager == null) {
@@ -246,7 +246,7 @@ public class BadgeImager {
             public GuildPart part(GuildPartType type, int id) {
                 try {
                     return guildManager.getPart(type, id);
-                } catch (RuntimeException e) {
+                } catch (RuntimeException _) {
                     return null;
                 }
             }
@@ -263,7 +263,7 @@ public class BadgeImager {
         GuildManager guildManager;
         try {
             guildManager = Emulator.getGameEnvironment().getGuildManager();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return GuildBadgeComposer.isBadgeCode(badge);
         }
         if (guildManager == null || guildManager.getBases().isEmpty()) {
@@ -342,7 +342,7 @@ public class BadgeImager {
                                 queued++;
                             }
                         }
-                    } catch (InterruptedException e) {
+                    } catch (InterruptedException _) {
                         Thread.currentThread().interrupt();
                     } catch (Exception e) {
                         LOGGER.error("[Badge Imager] Backfill failed", e);

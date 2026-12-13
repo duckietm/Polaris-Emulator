@@ -32,7 +32,7 @@ class PermissionKeysDefinedContractTest {
         for (Path file : files(Path.of("src/main/java"), ".java")) {
             Matcher matcher = KEY_IN_CODE.matcher(read(file));
             while (matcher.find()) {
-                used.computeIfAbsent(matcher.group(1), key -> new TreeSet<>())
+                used.computeIfAbsent(matcher.group(1), _ -> new TreeSet<>())
                         .add(file.getFileName().toString());
             }
         }

@@ -251,8 +251,7 @@ class WiredVariableAddonSharingTest {
                 configured(new WiredExtraVariableAddonShare(43, 1, base(), "", 0, 0), 0, 0, 1);
         share.setZ(2.0);
         WiredUnloadedAddonSources.useForTests(
-                (roomId, itemId) -> new WiredUnloadedAddonSources.Saved(0, variable, List.of(variable, fx, share)),
-                () -> 0L);
+                (_, _) -> new WiredUnloadedAddonSources.Saved(0, variable, List.of(variable, fx, share)), () -> 0L);
 
         WiredExtraVariableReference reference = reference();
         WiredExtraVariableAddonImport importBox =

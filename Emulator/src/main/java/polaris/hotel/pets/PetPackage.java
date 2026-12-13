@@ -50,7 +50,7 @@ public record PetPackage(int petType, String nestItemName) {
             if (petType < 0 || !parts[1].matches("[A-Za-z_][A-Za-z0-9_*]*")) return null;
 
             return new PetPackage(petType, parts[1]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }
@@ -72,7 +72,7 @@ public record PetPackage(int petType, String nestItemName) {
 
         try {
             if (Integer.parseInt(parts[0]) != this.petType || Integer.parseInt(parts[1]) < 0) return null;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
 

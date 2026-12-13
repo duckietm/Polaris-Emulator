@@ -23,7 +23,7 @@ class BatchedPickUpContractTest {
         String service = source();
 
         assertTrue(service.contains("batch.freedTiles.addAll(this.floorArea(item));"));
-        assertTrue(service.contains(".computeIfAbsent(owner, ignored -> new ArrayList<>())"));
+        assertTrue(service.contains(".computeIfAbsent(owner, _ -> new ArrayList<>())"));
         assertTrue(
                 service.contains("batch.deliveries.forEach((owner, delivered) -> deliver(owner, delivered, picker));"));
     }

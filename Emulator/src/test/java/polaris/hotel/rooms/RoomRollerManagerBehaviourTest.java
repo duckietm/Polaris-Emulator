@@ -114,9 +114,8 @@ class RoomRollerManagerBehaviourTest {
         });
 
         RoomSpecialTypes specialTypes = mock(RoomSpecialTypes.class);
-        when(specialTypes.rollerSnapshot()).thenAnswer(call -> new LinkedHashMap<>(this.rollers));
-        when(specialTypes.getItemsOfType(InteractionPyramid.class))
-                .thenAnswer(call -> new LinkedHashSet<>(this.pyramids));
+        when(specialTypes.rollerSnapshot()).thenAnswer(_ -> new LinkedHashMap<>(this.rollers));
+        when(specialTypes.getItemsOfType(InteractionPyramid.class)).thenAnswer(_ -> new LinkedHashSet<>(this.pyramids));
 
         this.room = mock(Room.class);
         when(this.room.getLayout()).thenReturn(this.layout);
@@ -388,10 +387,10 @@ class RoomRollerManagerBehaviourTest {
         InteractionPyramid later = mock(InteractionPyramid.class, withSettings().name("pyramid later"));
         when(due.getNextChange()).thenReturn(999);
         when(later.getNextChange()).thenReturn(1001);
-        org.mockito.Mockito.doAnswer(call -> this.trace.add("change pyramid due"))
+        org.mockito.Mockito.doAnswer(_ -> this.trace.add("change pyramid due"))
                 .when(due)
                 .change(this.room);
-        org.mockito.Mockito.doAnswer(call -> this.trace.add("change pyramid later"))
+        org.mockito.Mockito.doAnswer(_ -> this.trace.add("change pyramid later"))
                 .when(later)
                 .change(this.room);
         this.pyramids.add(due);
@@ -521,7 +520,7 @@ class RoomRollerManagerBehaviourTest {
     }
 
     private List<UserItem> itemsAt(RoomTile tile) {
-        return this.itemsByTile.computeIfAbsent(key(tile.x, tile.y), k -> new ArrayList<>());
+        return this.itemsByTile.computeIfAbsent(key(tile.x, tile.y), _ -> new ArrayList<>());
     }
 
     private UserItem topItemAt(RoomTile tile) {
@@ -595,7 +594,7 @@ class RoomRollerManagerBehaviourTest {
         RoomTile tile = this.tile(x, y);
         when(unit.getId()).thenReturn(this.nextId++);
         when(unit.getRoomUnitType()).thenReturn(type);
-        when(unit.getCurrentLocation()).thenAnswer(call -> this.tile(x, y));
+        when(unit.getCurrentLocation()).thenAnswer(_ -> this.tile(x, y));
         when(unit.getZ()).thenReturn(z);
         when(unit.canBeRolled()).thenReturn(true);
         tile.addUnit(unit);

@@ -92,7 +92,7 @@ public class WiredExtraMoveCarryUsers extends InteractionWiredExtra {
         if (legacyData.length > 0) {
             try {
                 this.carryMode = this.normalizeCarryMode(Integer.parseInt(legacyData[0]));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 this.carryMode = MODE_DIRECTLY_ON_FURNI;
             }
         }
@@ -100,7 +100,7 @@ public class WiredExtraMoveCarryUsers extends InteractionWiredExtra {
         if (legacyData.length > 1) {
             try {
                 this.userSource = this.normalizeUserSource(Integer.parseInt(legacyData[1]));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 this.userSource = WiredSourceUtil.SOURCE_TRIGGER;
             }
         }

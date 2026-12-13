@@ -118,7 +118,7 @@ public final class E2eSessionProbe {
         try {
             int userId = Integer.parseInt(values.getFirst());
             return userId > 0 ? userId : -1;
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

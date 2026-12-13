@@ -84,7 +84,7 @@ public class InteractionDefault extends UserItem {
 
                         try {
                             currentState = Integer.parseInt(this.getExtradata());
-                        } catch (NumberFormatException e) {
+                        } catch (NumberFormatException _) {
                             LOGGER.error(
                                     "Incorrect extradata ({}) for item ID ({}) of type ({})",
                                     this.getExtradata(),

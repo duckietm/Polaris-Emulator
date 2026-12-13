@@ -577,10 +577,10 @@ public class PluginManager {
                     plugin.registeredEvents.forEach((eventType, registeredMethods) -> {
                         Set<Method> registeredMethodsSnapshot = Set.copyOf(registeredMethods);
                         registrationSources
-                                .computeIfAbsent(eventType, ignored -> new ArrayList<>())
+                                .computeIfAbsent(eventType, _ -> new ArrayList<>())
                                 .add(new RegistrationSource(plugin, registeredMethodsSnapshot));
                         List<HandlerInvocation> eventHandlers =
-                                handlers.computeIfAbsent(eventType, ignored -> new ArrayList<>());
+                                handlers.computeIfAbsent(eventType, _ -> new ArrayList<>());
                         registeredMethodsSnapshot.stream()
                                 .map(method -> HandlerInvocation.pluginHandler(
                                         plugin, receivers.getOrDefault(method, plugin), method))
@@ -589,8 +589,8 @@ public class PluginManager {
                 }
             }
 
-            handlers.replaceAll((ignored, eventHandlers) -> List.copyOf(eventHandlers));
-            registrationSources.replaceAll((ignored, sources) -> List.copyOf(sources));
+            handlers.replaceAll((_, eventHandlers) -> List.copyOf(eventHandlers));
+            registrationSources.replaceAll((_, sources) -> List.copyOf(sources));
             return new DispatchSnapshot(
                     List.copyOf(defaults),
                     Map.copyOf(handlers),

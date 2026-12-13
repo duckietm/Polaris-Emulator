@@ -104,7 +104,7 @@ class ChestStorageSecurityTest {
                         got = storage.removeFurniByWireType(false, 200, "", 7);
                         withdrawn.addAll(got);
                     } while (!got.isEmpty());
-                } catch (InterruptedException ignored) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 } finally {
                     done.incrementAndGet();
@@ -143,7 +143,7 @@ class ChestStorageSecurityTest {
                             accepted.incrementAndGet();
                         }
                     }
-                } catch (InterruptedException ignored) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
             });

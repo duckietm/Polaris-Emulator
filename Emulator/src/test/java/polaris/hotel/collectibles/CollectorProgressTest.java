@@ -107,11 +107,11 @@ class CollectorProgressTest {
     @Test
     void boxDrawsFollowTheWeights() {
         List<BoxPrize> prizes = List.of(new BoxPrize("x", 1), new BoxPrize("none", 0), new BoxPrize("y", 3));
-        assertEquals("x", CollectorProgress.draw(prizes, bound -> 0).productCode());
-        assertEquals("y", CollectorProgress.draw(prizes, bound -> 1).productCode());
+        assertEquals("x", CollectorProgress.draw(prizes, _ -> 0).productCode());
+        assertEquals("y", CollectorProgress.draw(prizes, _ -> 1).productCode());
         assertEquals("y", CollectorProgress.draw(prizes, bound -> bound - 1).productCode());
-        assertNull(CollectorProgress.draw(List.of(new BoxPrize("none", 0)), bound -> 0));
-        assertNull(CollectorProgress.draw(List.of(), bound -> 0));
+        assertNull(CollectorProgress.draw(List.of(new BoxPrize("none", 0)), _ -> 0));
+        assertNull(CollectorProgress.draw(List.of(), _ -> 0));
     }
 
     @Test

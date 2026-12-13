@@ -23,7 +23,7 @@ public class SetSpeedCommand extends Command {
 
                 try {
                     newSpeed = Integer.parseInt(params[1]);
-                } catch (Exception e) {
+                } catch (Exception _) {
                     gameClient
                             .getUser()
                             .whisper(

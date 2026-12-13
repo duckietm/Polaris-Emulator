@@ -73,7 +73,7 @@ public final class RoomWiredRuntime {
             return this.messageBudget;
         }
 
-        return this.userMessageBudgets.computeIfAbsent(receiver, unit -> new WiredMessageBudget());
+        return this.userMessageBudgets.computeIfAbsent(receiver, _ -> new WiredMessageBudget());
     }
 
     /** The room's wired box flashes, sent in the pass that flipped them (the room cycle sends what is left). */

@@ -47,11 +47,11 @@ public class PolarisExecutorService extends ScheduledThreadPoolExecutor {
         if (failure == null && r instanceof Future<?> future && future.isDone()) {
             try {
                 future.get();
-            } catch (CancellationException ignored) {
+            } catch (CancellationException _) {
                 return;
             } catch (ExecutionException exception) {
                 failure = exception.getCause();
-            } catch (InterruptedException exception) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 return;
             }

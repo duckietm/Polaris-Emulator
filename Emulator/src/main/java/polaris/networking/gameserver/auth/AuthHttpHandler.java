@@ -61,7 +61,7 @@ public class AuthHttpHandler extends ChannelInboundHandlerAdapter {
         try {
             AUTH_EXECUTOR.execute(task);
             return true;
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             return false;
         }
     }
@@ -117,7 +117,7 @@ public class AuthHttpHandler extends ChannelInboundHandlerAdapter {
                 LOGGER.error("Auth handler failed for {}", path, t);
                 try {
                     sendJson(ctx, req, HttpResponseStatus.INTERNAL_SERVER_ERROR, errorPayload("Internal error."));
-                } catch (Throwable ignored) {
+                } catch (Throwable _) {
                 }
             } finally {
                 ReferenceCountUtil.release(req);
@@ -261,7 +261,7 @@ public class AuthHttpHandler extends ChannelInboundHandlerAdapter {
             body = text.isEmpty()
                     ? new JsonObject()
                     : JsonParser.parseString(text).getAsJsonObject();
-        } catch (Exception e) {
+        } catch (Exception _) {
             sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, errorPayload("Invalid JSON body."));
             return;
         }

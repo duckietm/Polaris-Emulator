@@ -75,7 +75,7 @@ class PersistenceExecutorBoundsTest {
             workerStarted.countDown();
             try {
                 Thread.sleep(10_000);
-            } catch (InterruptedException ignored) {
+            } catch (InterruptedException _) {
                 // shutdownNow interrupts the worker; it stops here
             }
         });
@@ -94,7 +94,7 @@ class PersistenceExecutorBoundsTest {
                 if (latch.await(100, TimeUnit.MILLISECONDS)) {
                     return;
                 }
-            } catch (InterruptedException ignored) {
+            } catch (InterruptedException _) {
                 // a worker that does not stop when interrupted, like one stuck in a driver call
             }
         }

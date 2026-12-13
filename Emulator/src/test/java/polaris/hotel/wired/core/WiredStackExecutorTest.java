@@ -25,11 +25,11 @@ class WiredStackExecutorTest {
         List<String> calls = new ArrayList<>();
         Room room = room(91);
         IWiredTrigger trigger = trigger(calls, true);
-        IWiredCondition condition = context -> {
+        IWiredCondition condition = _ -> {
             calls.add("condition");
             return true;
         };
-        IWiredEffect effect = context -> calls.add("effect");
+        IWiredEffect effect = _ -> calls.add("effect");
         WiredStack stack = new WiredStack(item(9_101), trigger, List.of(condition), List.of(effect));
         WiredStackExecutor executor = executor(calls, 1_500L);
 
@@ -52,7 +52,7 @@ class WiredStackExecutorTest {
         List<String> calls = new ArrayList<>();
         Room room = room(92);
         IWiredTrigger trigger = trigger(calls, false);
-        WiredStack stack = new WiredStack(item(9_201), trigger, List.of(), List.of(context -> calls.add("effect")));
+        WiredStack stack = new WiredStack(item(9_201), trigger, List.of(), List.of(_ -> calls.add("effect")));
         WiredStackExecutor executor = executor(calls, 2_345L);
 
         assertTrue(executor.executeDirect(stack, event(room), false));
@@ -81,7 +81,7 @@ class WiredStackExecutorTest {
                 return true;
             }
         };
-        WiredStack stack = new WiredStack(item(9_301), trigger, List.of(), List.of(context -> calls.add("effect")));
+        WiredStack stack = new WiredStack(item(9_301), trigger, List.of(), List.of(_ -> calls.add("effect")));
         WiredStackExecutor executor = executor(calls, 3_000L);
 
         assertFalse(executor.executeEvent(stack, event(room), 3_000L, false));
@@ -98,7 +98,7 @@ class WiredStackExecutorTest {
         WiredStackExecutor[] executor = new WiredStackExecutor[1];
         WiredStack[] stack = new WiredStack[1];
         // Like a signal sent to its own antenna: every run starts the stack again.
-        IWiredEffect loop = context -> {
+        IWiredEffect loop = _ -> {
             runs.incrementAndGet();
             executor[0].executeDirect(stack[0], event(room), false);
         };
@@ -115,12 +115,12 @@ class WiredStackExecutorTest {
     }
 
     private static WiredStackExecutor executor(List<String> calls, long now) {
-        WiredConditionEvaluator conditionEvaluator = new WiredConditionEvaluator((room, format, arguments) -> {});
+        WiredConditionEvaluator conditionEvaluator = new WiredConditionEvaluator((_, _, _) -> {});
         WiredExecutionGuard executionGuard = new WiredExecutionGuard(
                 new WiredExecutionGuard.Limits(10, 100, 1_000L, 0L, 10_000, 10_000, 100, 50, 150, 70, 5, 2, 60),
                 () -> now,
-                (room, eventType, count, limits, banned) -> {},
-                (room, eventType, kind, depth, maximum) -> {});
+                (_, _, _, _, _) -> {},
+                (_, _, _, _, _) -> {});
         WiredStackExecutor.Hooks hooks = new WiredStackExecutor.Hooks() {
             @Override
             public List<InteractionWiredEffect> executeSelectors(WiredStack stack, WiredContext context) {
@@ -168,8 +168,8 @@ class WiredStackExecutorTest {
                 executionGuard,
                 hooks,
                 () -> now,
-                (room, format, arguments) -> {},
-                new WiredStructuredDiagnostics(() -> false, (format, arguments) -> {}));
+                (_, _, _) -> {},
+                new WiredStructuredDiagnostics(() -> false, (_, _) -> {}));
     }
 
     private static IWiredTrigger trigger(List<String> calls, boolean matches) {

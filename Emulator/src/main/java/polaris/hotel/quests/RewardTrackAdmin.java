@@ -470,7 +470,7 @@ public final class RewardTrackAdmin {
                         "SELECT track_id, text_key, value FROM reward_track_texts ORDER BY track_id, text_key");
                 ResultSet set = statement.executeQuery()) {
             while (set.next()) {
-                texts.computeIfAbsent(set.getString("track_id"), id -> new LinkedHashMap<>())
+                texts.computeIfAbsent(set.getString("track_id"), _ -> new LinkedHashMap<>())
                         .put(set.getString("text_key"), set.getString("value"));
             }
         } catch (SQLException exception) {

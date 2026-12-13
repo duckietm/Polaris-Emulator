@@ -84,7 +84,7 @@ public abstract class NavigatorFilter {
                     }
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
         }
 
         result.removeAll(toRemove);

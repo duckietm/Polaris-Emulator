@@ -77,7 +77,7 @@ class RoomUnitUnreachableGoalTest {
         when(layout.getPathfinder()).thenReturn(this.pathfinder);
         when(this.pathfinder.findPath(any(), eq(this.island), any(), any())).thenReturn(new ArrayDeque<>());
         when(this.pathfinder.findPath(any(), eq(this.oldGoal), any(), any()))
-                .thenAnswer(i -> new ArrayDeque<>(List.of(this.step, this.oldGoal)));
+                .thenAnswer(_ -> new ArrayDeque<>(List.of(this.step, this.oldGoal)));
         when(this.pathfinder.findPath(any(), eq(this.reachable), any(), any()))
                 .thenReturn(new ArrayDeque<>(List.of(this.reachable)));
         PluginManager plugins = mock(PluginManager.class);

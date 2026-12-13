@@ -201,7 +201,7 @@ public final class WiredVariableIds {
         }
         try {
             return Math.max(0, Integer.parseInt(text));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

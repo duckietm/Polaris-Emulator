@@ -28,7 +28,7 @@ public final class ChestFurniWithdrawHelper {
         if (user == null) return 0;
 
         ChestWithdrawals.Result result = ChestWithdrawals.furni(
-                user, chest, room, storage -> List.copyOf(removedItems), ChestTransactionLog.SOURCE_USER);
+                user, chest, room, _ -> List.copyOf(removedItems), ChestTransactionLog.SOURCE_USER);
         if (!result.isEmpty()) ChestWithdrawals.confirm(user);
         return result.furni().size();
     }

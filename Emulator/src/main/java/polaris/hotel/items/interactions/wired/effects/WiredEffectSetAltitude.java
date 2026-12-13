@@ -254,7 +254,7 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
 
         try {
             return this.normalizeAltitude(new BigDecimal(normalized).doubleValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             throw new WiredSaveException("Invalid altitude value");
         }
     }
@@ -262,7 +262,7 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
     private double parseAltitudeOrDefault(String value) {
         try {
             return this.parseAltitude(value);
-        } catch (WiredSaveException exception) {
+        } catch (WiredSaveException _) {
             return 0.0D;
         }
     }

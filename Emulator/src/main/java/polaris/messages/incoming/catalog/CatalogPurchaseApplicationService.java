@@ -162,7 +162,7 @@ final class CatalogPurchaseApplicationService {
             roomCredits =
                     CatalogPurchaseMath.requireNonNegative(roomBundleItem.getCredits(), "room bundle credit price");
             roomPoints = CatalogPurchaseMath.requireNonNegative(roomBundleItem.getPoints(), "room bundle points price");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return;
         }
@@ -320,7 +320,7 @@ final class CatalogPurchaseApplicationService {
                 totalDuckets = CatalogPurchaseMath.checkedPrice(item.getPoints(), count);
                 subscriptionSeconds =
                         item.isBuildersClubAddon() ? 0 : CatalogPurchaseMath.checkedSubscriptionSeconds(totalDays);
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
                 this.client.sendResponse(
                         new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
                 return;

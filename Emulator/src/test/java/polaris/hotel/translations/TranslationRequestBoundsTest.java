@@ -37,7 +37,7 @@ class TranslationRequestBoundsTest {
             this.thread.set(Thread.currentThread().getName());
             try {
                 this.release.await(5, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
             }
             return TranslationResponse.success(text, text, "", targetLanguage);

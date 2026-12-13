@@ -178,7 +178,7 @@ public class SnowWarSaveCommand extends Command {
             String scheme = uri.getScheme();
             boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
             return web && uri.getHost() != null ? url : "";
-        } catch (URISyntaxException e) {
+        } catch (URISyntaxException _) {
             return "";
         }
     }

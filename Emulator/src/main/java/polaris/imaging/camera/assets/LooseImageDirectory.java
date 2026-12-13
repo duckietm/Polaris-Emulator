@@ -43,7 +43,7 @@ public final class LooseImageDirectory implements CameraAssetSource {
         }
         try (InputStream in = Files.newInputStream(file)) {
             return this.loader.decode(in);
-        } catch (IOException e) {
+        } catch (IOException _) {
             return null;
         }
     }

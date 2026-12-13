@@ -112,7 +112,7 @@ public class WiredConditionActorDir extends InteractionWiredCondition implements
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }
@@ -139,7 +139,7 @@ public class WiredConditionActorDir extends InteractionWiredCondition implements
             if (parts.length > 2) {
                 this.quantifier = this.normalizeQuantifier(Integer.parseInt(parts[2]));
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.onPickUp();
         }
     }

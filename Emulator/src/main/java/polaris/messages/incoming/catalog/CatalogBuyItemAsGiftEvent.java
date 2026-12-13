@@ -410,7 +410,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
         try {
             return CatalogPaymentService.takeWithin(
                     connection, this.client.getUser(), chargeCredits, item.getPointsType(), chargePoints);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return null;
         }
@@ -626,7 +626,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
         try {
             totalCredits = CatalogPurchaseMath.checkedAdd(item.getCredits(), wrapFee);
             totalPoints = CatalogPurchaseMath.requireNonNegative(item.getPoints(), "gift points price");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             LOGGER.warn("Rejected invalid gift price for itemId={}", itemId);
             this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return null;
@@ -1084,7 +1084,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
             totalCredits = CatalogPurchaseMath.requireNonNegative(offer.getCredits(), "club gift credit price");
             totalPoints = CatalogPurchaseMath.requireNonNegative(offer.getPoints(), "club gift points price");
             duration = CatalogPurchaseMath.checkedSubscriptionSeconds(offer.getDays());
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return;
         }

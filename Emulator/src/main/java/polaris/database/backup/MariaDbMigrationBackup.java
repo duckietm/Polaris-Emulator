@@ -182,7 +182,7 @@ public final class MariaDbMigrationBackup implements MigrationBackup {
         if (!explicitPath) return;
         try {
             if (Files.isRegularFile(Path.of(executable))) return;
-        } catch (java.nio.file.InvalidPathException ignored) {
+        } catch (java.nio.file.InvalidPathException _) {
             // Fall through to the unavailable-executable failure below.
         }
         throw new MigrationBackupException(executableUnavailableMessage());
@@ -353,7 +353,7 @@ public final class MariaDbMigrationBackup implements MigrationBackup {
         process.destroy();
         try {
             if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
-        } catch (InterruptedException error) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             process.destroyForcibly();
         }
@@ -376,7 +376,7 @@ public final class MariaDbMigrationBackup implements MigrationBackup {
     private static void moveAtomically(Path source, Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException error) {
+        } catch (AtomicMoveNotSupportedException _) {
             Files.move(source, target);
         }
     }
@@ -389,7 +389,7 @@ public final class MariaDbMigrationBackup implements MigrationBackup {
             return;
         } catch (IOException error) {
             posixFailure = error;
-        } catch (UnsupportedOperationException ignored) {
+        } catch (UnsupportedOperationException _) {
             // Fall through to the Windows ACL view.
         }
         try {

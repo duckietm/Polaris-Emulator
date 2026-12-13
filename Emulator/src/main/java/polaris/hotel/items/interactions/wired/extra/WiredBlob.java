@@ -125,7 +125,7 @@ public class WiredBlob extends InteractionDefault {
 
         try {
             this.POINTS_REWARD = Integer.parseInt(params[0]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             LOGGER.error(
                     "Wired blobs should have customparams with the first parameter being the amount of points (number)");
             return;

@@ -76,7 +76,7 @@ public final class GameConnectionLimits {
             return true;
         }
         boolean[] admitted = {false};
-        this.open.compute(visitor, (key, count) -> {
+        this.open.compute(visitor, (_, count) -> {
             int current = count == null ? 0 : count;
             if (current >= settings.maxConnections()) {
                 return count;
@@ -92,7 +92,7 @@ public final class GameConnectionLimits {
         if (visitor == null) {
             return;
         }
-        this.open.computeIfPresent(visitor, (key, count) -> count <= 1 ? null : count - 1);
+        this.open.computeIfPresent(visitor, (_, count) -> count <= 1 ? null : count - 1);
     }
 
     public int openConnections(String visitor) {
@@ -112,7 +112,7 @@ public final class GameConnectionLimits {
         if (visitor == null || settings.maxFailures() <= 0) {
             return;
         }
-        this.failures.compute(visitor, (key, previous) -> {
+        this.failures.compute(visitor, (_, previous) -> {
             if (previous != null && previous.blockedUntilMillis() > nowMillis) {
                 return previous;
             }

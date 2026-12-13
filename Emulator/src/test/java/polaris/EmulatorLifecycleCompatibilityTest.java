@@ -34,7 +34,7 @@ class EmulatorLifecycleCompatibilityTest {
         PolarisRuntime runtime = new PolarisRuntime(() -> {});
         Database database = mock(Database.class);
         when(database.getDataSource()).thenReturn(null);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     assertFalse(Emulator.stopped);
                     databaseClosed.set(true);
                     return null;
@@ -78,7 +78,7 @@ class EmulatorLifecycleCompatibilityTest {
 
         when(database.getDataSource()).thenReturn(dataSource);
         when(dataSource.isClosed()).thenReturn(false);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("threading.reject-new-work");
                     return null;
                 })
@@ -95,43 +95,43 @@ class EmulatorLifecycleCompatibilityTest {
                 })
                 .when(plugins)
                 .fireEvent(any());
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("rcon.stop");
                     throw new IllegalStateException("expected bind teardown failure");
                 })
                 .when(rconServer)
                 .stop();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("hotel.dispose");
                     return null;
                 })
                 .when(environment)
                 .dispose();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("plugins.dispose");
                     return null;
                 })
                 .when(plugins)
                 .dispose();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("configuration.save");
                     return null;
                 })
                 .when(configuration)
                 .saveToDatabase();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("game.stop");
                     return null;
                 })
                 .when(gameServer)
                 .stop();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("threading.shutdown");
                     return null;
                 })
                 .when(threading)
                 .shutDown();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("database.dispose");
                     return null;
                 })

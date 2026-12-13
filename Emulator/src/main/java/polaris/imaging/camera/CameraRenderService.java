@@ -113,7 +113,7 @@ public final class CameraRenderService {
         try {
             this.executor.execute(() -> this.run(job));
             return true;
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             return false;
         }
     }

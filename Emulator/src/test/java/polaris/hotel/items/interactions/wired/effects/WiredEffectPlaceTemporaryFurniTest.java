@@ -43,7 +43,7 @@ class WiredEffectPlaceTemporaryFurniTest {
     void aTemporaryFurniHasNoOwnerNoRowAndAHighId() {
         Item base = mock(Item.class);
         ItemInteraction interaction = mock(ItemInteraction.class);
-        when(interaction.getType()).thenAnswer(invocation -> InteractionDefault.class);
+        when(interaction.getType()).thenAnswer(_ -> InteractionDefault.class);
         when(base.getInteractionType()).thenReturn(interaction);
 
         UserItem item = new ItemManager().createTemporaryItem(base, "1");

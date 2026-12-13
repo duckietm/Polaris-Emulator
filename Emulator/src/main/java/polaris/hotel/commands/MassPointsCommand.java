@@ -21,7 +21,7 @@ public class MassPointsCommand extends Command {
             amountString = params[1];
             try {
                 type = Integer.parseInt(params[2]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 gameClient
                         .getUser()
                         .whisper(
@@ -74,7 +74,7 @@ public class MassPointsCommand extends Command {
 
         try {
             amount = Integer.parseInt(amountString);
-        } catch (Exception e) {
+        } catch (Exception _) {
             gameClient
                     .getUser()
                     .whisper(

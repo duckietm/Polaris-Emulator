@@ -125,7 +125,7 @@ public final class AccessTokenService {
             return userId;
         } catch (SQLException e) {
             throw e;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return 0;
         }
     }
@@ -148,7 +148,7 @@ public final class AccessTokenService {
                     .getAsJsonObject();
             if (!payload.has("typ") || !"access".equals(payload.get("typ").getAsString())) return false;
             return payload.get("exp").getAsLong() > Emulator.getIntUnixTimestamp();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return false;
         }
     }

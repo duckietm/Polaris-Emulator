@@ -192,12 +192,12 @@ public class FurniDataManager {
                         signature[0] = (signature[0] * 31L)
                                 ^ Files.getLastModifiedTime(path).toMillis()
                                 ^ Files.size(path);
-                    } catch (Exception ignored) {
+                    } catch (Exception _) {
                     }
                 });
             }
             return signature[0];
-        } catch (Exception e) {
+        } catch (Exception _) {
             return System.nanoTime();
         }
     }
@@ -465,7 +465,7 @@ public class FurniDataManager {
         String urlPath;
         try {
             urlPath = URI.create(cleanUrl).getPath();
-        } catch (Exception e) {
+        } catch (Exception _) {
             int scheme = cleanUrl.indexOf("://");
             int pathStart = scheme >= 0 ? cleanUrl.indexOf('/', scheme + 3) : -1;
             urlPath = pathStart >= 0 ? cleanUrl.substring(pathStart) : cleanUrl;

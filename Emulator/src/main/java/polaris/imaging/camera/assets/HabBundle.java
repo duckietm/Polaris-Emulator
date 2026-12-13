@@ -180,7 +180,7 @@ public final class HabBundle {
     private static byte[] inflateEntry(byte[] bytes, int offset, int length, int maxBytes) throws IOException {
         try {
             return inflate(bytes, offset, length, maxBytes, false);
-        } catch (IOException zlibFailed) {
+        } catch (IOException _) {
             return inflate(bytes, offset, length, maxBytes, true);
         }
     }

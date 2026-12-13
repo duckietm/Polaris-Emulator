@@ -29,7 +29,7 @@ class GiveCatalogItemRconTest {
         Item item = mock(Item.class);
         when(item.getType()).thenReturn(type);
         ItemInteraction itemInteraction = mock(ItemInteraction.class);
-        when(itemInteraction.getType()).thenAnswer(ignored -> interaction);
+        when(itemInteraction.getType()).thenAnswer(_ -> interaction);
         when(item.getInteractionType()).thenReturn(itemInteraction);
         return item;
     }

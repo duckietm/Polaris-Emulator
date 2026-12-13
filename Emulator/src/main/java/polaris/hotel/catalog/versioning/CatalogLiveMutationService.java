@@ -289,7 +289,7 @@ public final class CatalogLiveMutationService {
         Objects.requireNonNull(summary, "summary");
         Objects.requireNonNull(catalogType, "catalogType");
         if (pageId <= 0) throw new IllegalArgumentException("Page ID must be positive");
-        return execute(null, actorId, summary, (connection, active) -> {
+        return execute(null, actorId, summary, (_, active) -> {
             CatalogPageSnapshot before = active.page(catalogType, pageId)
                     .orElseThrow(() -> new IllegalArgumentException("Live catalog page not found: " + pageId));
             CatalogPageSnapshot after = CatalogSnapshotPatch.setPageVisible(before, visible);
@@ -331,7 +331,7 @@ public final class CatalogLiveMutationService {
             UnaryOperator<CatalogPageSnapshot> patch,
             CatalogChangeOperation operation) {
         Objects.requireNonNull(patch, "patch");
-        return execute(null, actorId, summary, (connection, active) -> {
+        return execute(null, actorId, summary, (_, active) -> {
             CatalogPageSnapshot before = active.page(catalogType, pageId)
                     .orElseThrow(() -> new IllegalArgumentException("Live catalog page not found: " + pageId));
             CatalogPageSnapshot after = Objects.requireNonNull(patch.apply(before), "patched page");
@@ -373,7 +373,7 @@ public final class CatalogLiveMutationService {
             UnaryOperator<CatalogOfferSnapshot> patch,
             CatalogChangeOperation operation) {
         Objects.requireNonNull(patch, "patch");
-        return execute(null, actorId, summary, (connection, active) -> {
+        return execute(null, actorId, summary, (_, active) -> {
             CatalogOfferSnapshot before = active.offer(catalogType, offerId)
                     .orElseThrow(() -> new IllegalArgumentException("Live catalog offer not found: " + offerId));
             CatalogOfferSnapshot after = Objects.requireNonNull(patch.apply(before), "patched offer");

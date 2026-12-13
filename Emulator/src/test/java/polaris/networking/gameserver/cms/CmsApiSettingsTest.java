@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class CmsApiSettingsTest {
 
     /** Fallback that just echoes the caller's default, so table hits are distinguishable. */
-    private static final BiFunction<String, String, String> ECHO_DEFAULT = (key, def) -> def;
+    private static final BiFunction<String, String, String> ECHO_DEFAULT = (_, def) -> def;
 
     private static CmsApiSettings settings(Map<String, String> table) {
         return new CmsApiSettings(() -> table, ECHO_DEFAULT, 1000, () -> 0L);

@@ -97,7 +97,7 @@ class RedeemItemEventBehaviourTest {
     void setUp() {
         PluginManager plugins = mock(PluginManager.class);
         when(plugins.isRegistered(eq(FurnitureRedeemedEvent.class), anyBoolean()))
-                .thenAnswer(i -> this.redeemListener);
+                .thenAnswer(_ -> this.redeemListener);
         when(plugins.fireEvent(any())).thenAnswer(i -> {
             Object event = i.getArgument(0);
             if (event instanceof FurnitureRedeemedEvent redeemed) {
@@ -265,7 +265,7 @@ class RedeemItemEventBehaviourTest {
                 ? mock(InteractionWiredChest.class, withSettings().name("item"))
                 : mock(UserItem.class, withSettings().name("item"));
         when(this.item.getId()).thenReturn(ITEM_ID);
-        when(this.item.getUserId()).thenAnswer(i -> this.itemOwner);
+        when(this.item.getUserId()).thenAnswer(_ -> this.itemOwner);
         when(this.item.getBaseItem()).thenReturn(base);
         when(this.item.getX()).thenReturn((short) 4);
         when(this.item.getY()).thenReturn((short) 5);
@@ -273,7 +273,7 @@ class RedeemItemEventBehaviourTest {
         RoomTile tile = new RoomTile((short) 4, (short) 5, (short) 1, RoomTileState.OPEN, true);
         this.labels.put(tile, "tile 4,5");
         RoomLayout layout = mock(RoomLayout.class);
-        when(layout.getTile(anyShort(), anyShort())).thenAnswer(i -> this.tileThere ? tile : null);
+        when(layout.getTile(anyShort(), anyShort())).thenAnswer(_ -> this.tileThere ? tile : null);
 
         this.room = mock(Room.class, withSettings().name("room"));
         when(this.room.getLayout()).thenReturn(layout);
@@ -283,7 +283,7 @@ class RedeemItemEventBehaviourTest {
             return this.itemThere && !gone && i.<Integer>getArgument(0) == ITEM_ID ? this.item : null;
         });
         when(this.room.getStackHeight(anyShort(), anyShort(), anyBoolean())).thenReturn(2.5);
-        doAnswer(i -> this.record("room.removeUserItem(item)")).when(this.room).removeUserItem(any(UserItem.class));
+        doAnswer(_ -> this.record("room.removeUserItem(item)")).when(this.room).removeUserItem(any(UserItem.class));
         doAnswer(i -> this.record("room.updateTile(" + this.label(i.getArgument(0)) + ")"))
                 .when(this.room)
                 .updateTile(any());
@@ -294,7 +294,7 @@ class RedeemItemEventBehaviourTest {
         this.user = mock(User.class, withSettings().name("ann"));
         this.info = mock(UserInfo.class);
         when(this.info.getId()).thenReturn(OWNER_ID);
-        when(this.info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? this.room : null);
+        when(this.info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? this.room : null);
         when(this.info.getCurrencyAmount(anyInt())).thenReturn(140);
         when(this.user.getUserInfo()).thenReturn(this.info);
         this.client = mock(GameClient.class);

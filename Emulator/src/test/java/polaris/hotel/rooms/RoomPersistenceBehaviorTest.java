@@ -18,7 +18,7 @@ class RoomPersistenceBehaviorTest {
     @Test
     void guildGetterReturnsLoadedStateWithoutQueryingPersistence() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        dataSource.rows(sql -> List.of(Map.of("guild_id", 23)));
+        dataSource.rows(_ -> List.of(Map.of("guild_id", 23)));
         Room room = new Room(41, 7, new RoomDependencies(dataSource::getConnection));
 
         assertEquals(0, room.getGuildId());

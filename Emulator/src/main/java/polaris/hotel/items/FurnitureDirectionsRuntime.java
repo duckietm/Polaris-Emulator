@@ -37,7 +37,7 @@ public final class FurnitureDirectionsRuntime {
     public static void install(FurnitureDirectionCatalog catalog, ToIntFunction<String> defaultDirections) {
         Installed next = catalog == null
                 ? null
-                : new Installed(catalog, defaultDirections == null ? name -> -1 : defaultDirections);
+                : new Installed(catalog, defaultDirections == null ? _ -> -1 : defaultDirections);
         Installed previous = INSTALLED.getAndSet(next);
         if (previous != null && (next == null || previous.catalog() != next.catalog())) {
             previous.catalog().shutdown();

@@ -33,7 +33,7 @@ public class UnseenItemsComponent {
         }
 
         synchronized (this.unseen) {
-            this.unseen.computeIfAbsent(category, key -> new HashSet<>()).add(itemId);
+            this.unseen.computeIfAbsent(category, _ -> new HashSet<>()).add(itemId);
         }
     }
 

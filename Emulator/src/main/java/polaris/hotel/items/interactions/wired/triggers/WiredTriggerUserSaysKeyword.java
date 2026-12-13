@@ -78,7 +78,7 @@ public class WiredTriggerUserSaysKeyword extends InteractionWiredTrigger {
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 // A row that cannot be read is no configuration; the defaults stand.
                 return;
             }

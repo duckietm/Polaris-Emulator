@@ -103,11 +103,11 @@ public final class SendMessengerMessageEvent extends MessageHandler {
                     LOGGER.warn("Unable to update recent Habbicons for user {}", senderId, exception);
                 }
             }
-        } catch (SecurityException exception) {
+        } catch (SecurityException _) {
             client.sendResponse(new MessengerMessageFailedComposer(confirmationId, 6));
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             client.sendResponse(new MessengerMessageFailedComposer(confirmationId, 1));
-        } catch (java.sql.SQLException | RuntimeException exception) {
+        } catch (java.sql.SQLException | RuntimeException _) {
             client.sendResponse(new MessengerMessageFailedComposer(confirmationId, 7));
         }
     }

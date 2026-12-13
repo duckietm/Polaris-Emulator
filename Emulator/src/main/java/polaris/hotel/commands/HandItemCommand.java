@@ -26,7 +26,7 @@ public class HandItemCommand extends Command {
                                             gameClient.getUser().getRoomUnit())
                                     .compose());
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 // Don't handle incorrect parse exceptions :P
             }
         }

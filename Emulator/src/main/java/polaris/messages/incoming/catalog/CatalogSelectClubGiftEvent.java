@@ -69,7 +69,7 @@ public class CatalogSelectClubGiftEvent extends MessageHandler {
         int daysRequired = 0;
         try {
             daysRequired = Integer.parseInt(catalogItem.getExtradata());
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         if (daysRequired > (int) Math.floor(this.client.getUser().getUserStats().getPastTimeAsClub() / 86400.0)) {

@@ -78,7 +78,7 @@ class SessionEndpointsLoginLogTest {
             emulator.when(Emulator::getDatabase).thenReturn(database);
             util.when(() -> AuthHttpUtil.lookupIpBan(any(), anyString())).thenReturn(null);
             util.when(() -> AuthHttpUtil.sendJson(any(), any(), any(HttpResponseStatus.class), any(JsonObject.class)))
-                    .thenAnswer(i -> null);
+                    .thenAnswer(_ -> null);
 
             SessionEndpoints.handleLogin(
                     mock(ChannelHandlerContext.class), mock(FullHttpRequest.class), body, "10.0.0.9");

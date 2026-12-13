@@ -201,7 +201,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
 
         try {
             executor.execute(task);
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             releaseAdmission(ctx, packet);
             releaseMessage(msg);
             this.metrics.recordDispatchFailure();
@@ -225,7 +225,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
                 this.capacityController.release();
                 drainOrResume(ctx);
             });
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             this.capacityController.release();
         }
     }
@@ -240,7 +240,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
     private void scheduleDrain(ChannelHandlerContext ctx) {
         try {
             ctx.executor().execute(() -> drainOrResume(ctx));
-        } catch (RejectedExecutionException ignored) {
+        } catch (RejectedExecutionException _) {
             this.capacityController.cancelWaiter(this);
         }
     }

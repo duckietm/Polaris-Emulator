@@ -176,7 +176,7 @@ class WiredHandlerCompatibilityAdapterTest {
         when(effect.requiresActor()).thenReturn(false);
         when(effect.isSelector()).thenReturn(false);
         when(effect.canExecute(anyLong())).thenReturn(true);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     executions.incrementAndGet();
                     return null;
                 })

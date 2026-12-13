@@ -87,10 +87,10 @@ class RoomWiredStackIndexConcurrencyTest {
         RoomSpecialTypes specialTypes = mock(RoomSpecialTypes.class);
         AtomicBoolean firstBuild = new AtomicBoolean(true);
         when(room.getId()).thenReturn(id);
-        when(room.getLifecycleGeneration()).thenAnswer(ignored -> lifecycleGeneration.get());
-        when(room.getWiredCacheGeneration()).thenAnswer(ignored -> cacheGeneration.get());
+        when(room.getLifecycleGeneration()).thenAnswer(_ -> lifecycleGeneration.get());
+        when(room.getWiredCacheGeneration()).thenAnswer(_ -> cacheGeneration.get());
         when(room.getRoomSpecialTypes()).thenReturn(specialTypes);
-        when(specialTypes.getTriggers(any(WiredTriggerType.class))).thenAnswer(ignored -> {
+        when(specialTypes.getTriggers(any(WiredTriggerType.class))).thenAnswer(_ -> {
             Set<InteractionWiredTrigger> captured = triggers.get();
             if (buildStarted != null && firstBuild.compareAndSet(true, false)) {
                 buildStarted.countDown();

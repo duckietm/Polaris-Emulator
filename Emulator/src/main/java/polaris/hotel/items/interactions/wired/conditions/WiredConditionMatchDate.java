@@ -142,7 +142,7 @@ public class WiredConditionMatchDate extends InteractionWiredCondition {
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.reset();
                 return;
             }
@@ -181,7 +181,7 @@ public class WiredConditionMatchDate extends InteractionWiredCondition {
             this.yearMode = this.normalizeMode(Integer.parseInt(data[5]));
             this.yearFrom = this.normalizeYear(Integer.parseInt(data[6]));
             this.yearTo = this.normalizeYear(Integer.parseInt(data[7]));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.reset();
         }
     }

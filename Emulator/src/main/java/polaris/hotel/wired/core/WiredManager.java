@@ -1854,7 +1854,7 @@ public final class WiredManager {
         try {
             int parsed = Integer.parseInt(value == null ? "" : value.trim());
             return parsed > 0 ? parsed : null;
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

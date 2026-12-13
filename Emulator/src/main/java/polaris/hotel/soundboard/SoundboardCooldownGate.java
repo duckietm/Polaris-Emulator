@@ -17,7 +17,7 @@ public class SoundboardCooldownGate {
         AtomicReference<Decision> decision = new AtomicReference<>();
         long cooldownMillis = cooldownSeconds * 1_000L;
 
-        this.expiresAtByKey.compute(key, (ignored, expiresAt) -> {
+        this.expiresAtByKey.compute(key, (_, expiresAt) -> {
             if (expiresAt == null || expiresAt <= nowMillis) {
                 decision.set(new Decision(true, 0));
                 return nowMillis + cooldownMillis;

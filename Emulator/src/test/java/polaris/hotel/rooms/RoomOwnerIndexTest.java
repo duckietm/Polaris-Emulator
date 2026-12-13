@@ -115,7 +115,7 @@ class RoomOwnerIndexTest {
         ResultSet row = (ResultSet) Proxy.newProxyInstance(
                 ResultSet.class.getClassLoader(),
                 new Class<?>[] {ResultSet.class},
-                (proxy, method, arguments) -> switch (method.getName()) {
+                (_, method, arguments) -> switch (method.getName()) {
                     case "getInt" -> 0;
                     case "getBoolean" -> false;
                     case "getString" -> "public".equals(arguments[0]) ? "1" : "";

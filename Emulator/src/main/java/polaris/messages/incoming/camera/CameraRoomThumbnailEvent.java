@@ -172,7 +172,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
         int[] dimensions;
         try {
             dimensions = readPNGDimensions(this.image);
-        } catch (IOException e) {
+        } catch (IOException _) {
             LOGGER.warn("User {} uploaded thumbnail with unreadable dimensions", userInfo.getUsername());
             user.alert(text("camera.error.creation"));
             return;

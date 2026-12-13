@@ -71,7 +71,7 @@ public class InteractionGameTimer extends UserItem {
             if (data.length >= 1) {
                 this.setExtradata(data[0] + "\t0");
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.baseTime = TIMER_INTERVAL_STEPS[0];
             this.timeNow = this.baseTime;
         }
@@ -89,7 +89,7 @@ public class InteractionGameTimer extends UserItem {
                     .mapToInt(s -> {
                         try {
                             return Integer.parseInt(s);
-                        } catch (NumberFormatException e) {
+                        } catch (NumberFormatException _) {
                             return 0;
                         }
                     })

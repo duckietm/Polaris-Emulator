@@ -48,7 +48,7 @@ class PluginPermissionRecursionTest {
 
     @Test
     void aPluginStillGrantsItsOwnKeys() {
-        this.plugins.add(plugin((user, key) -> key.equals("cmd_custom")));
+        this.plugins.add(plugin((_, key) -> key.equals("cmd_custom")));
 
         assertTrue(PermissionsManager.anyPluginGrants(this.plugins, this.user, "cmd_custom"));
         assertFalse(PermissionsManager.anyPluginGrants(this.plugins, this.user, "cmd_other"));
@@ -57,7 +57,7 @@ class PluginPermissionRecursionTest {
     @Test
     void theGuardIsLiftedAfterEachQuestionEvenWhenAPluginThrows() {
         AtomicInteger asked = new AtomicInteger();
-        this.plugins.add(plugin((user, key) -> {
+        this.plugins.add(plugin((_, key) -> {
             asked.incrementAndGet();
             if (key.equals("boom")) {
                 throw new IllegalStateException("plugin failure");

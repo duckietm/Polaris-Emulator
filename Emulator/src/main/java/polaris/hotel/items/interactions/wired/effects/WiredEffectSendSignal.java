@@ -559,7 +559,7 @@ public class WiredEffectSendSignal extends InteractionWiredEffect
             int itemId;
             try {
                 itemId = Integer.parseInt(trimmed);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 continue;
             }
 

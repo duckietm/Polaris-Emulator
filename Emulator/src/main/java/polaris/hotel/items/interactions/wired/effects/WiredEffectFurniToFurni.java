@@ -306,7 +306,7 @@ public class WiredEffectFurniToFurni extends InteractionWiredEffect
             int itemId;
             try {
                 itemId = Integer.parseInt(trimmed);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 continue;
             }
 
@@ -328,7 +328,7 @@ public class WiredEffectFurniToFurni extends InteractionWiredEffect
     private List<Integer> parseIds(String data, Room room) {
         try {
             return this.parseItems(data, room).stream().map(UserItem::getId).collect(Collectors.toList());
-        } catch (WiredSaveException e) {
+        } catch (WiredSaveException _) {
             return new ArrayList<>();
         }
     }

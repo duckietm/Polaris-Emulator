@@ -126,7 +126,7 @@ public class FurniEditorImportTextEvent extends MessageHandler {
         long ttlMs;
         try {
             ttlMs = Long.parseLong(Emulator.getConfig().getValue("furni.editor.import.cache.ms", "600000"));
-        } catch (Exception e) {
+        } catch (Exception _) {
             ttlMs = 600000L;
         }
 

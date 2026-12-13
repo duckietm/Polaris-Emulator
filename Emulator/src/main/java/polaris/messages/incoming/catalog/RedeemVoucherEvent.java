@@ -36,7 +36,7 @@ public class RedeemVoucherEvent extends MessageHandler {
         String voucherCode = this.packet.readString();
 
         int attempts = ATTEMPTS.computeIfAbsent(
-                        this.client.getUser().getUserInfo().getId(), id -> new AtomicInteger())
+                        this.client.getUser().getUserInfo().getId(), _ -> new AtomicInteger())
                 .incrementAndGet();
         if (attempts > MAX_ATTEMPTS) {
             this.client.sendResponse(new RedeemVoucherErrorComposer(RedeemVoucherErrorComposer.TECHNICAL_ERROR));

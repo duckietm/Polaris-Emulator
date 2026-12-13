@@ -282,7 +282,7 @@ final class WiredInternalVariableRegistry {
             for (String key : keys) {
                 validateKey(key);
                 definitions
-                        .computeIfAbsent(key, ignored -> EnumSet.noneOf(Capability.class))
+                        .computeIfAbsent(key, _ -> EnumSet.noneOf(Capability.class))
                         .addAll(capabilities);
                 BooleanSupplier previous = availability.putIfAbsent(key, enabled);
                 if (previous != null && previous != enabled) {

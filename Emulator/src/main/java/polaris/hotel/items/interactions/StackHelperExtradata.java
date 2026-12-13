@@ -32,7 +32,7 @@ public final class StackHelperExtradata {
         }
         try {
             return Double.parseDouble(legacy) / 100.0D;
-        } catch (NumberFormatException malformed) {
+        } catch (NumberFormatException _) {
             return 0.0D;
         }
     }

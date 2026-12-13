@@ -383,7 +383,7 @@ public class BattleBanzaiGame extends Game {
                         user.getUserInfo().getGamePlayer().addScore(BattleBanzaiGame.POINTS_LOCK_TILE * filled);
                     }
                 });
-            } catch (RejectedExecutionException e) {
+            } catch (RejectedExecutionException _) {
                 LOGGER.warn("Battle Banzai flood-fill task rejected - queue is full");
             }
         }

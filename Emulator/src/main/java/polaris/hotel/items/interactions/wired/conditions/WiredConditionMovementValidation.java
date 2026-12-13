@@ -71,7 +71,7 @@ public class WiredConditionMovementValidation extends InteractionWiredCondition 
                 if (!success || simulation.hasFailed()) {
                     return false;
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 return false;
             }
         }

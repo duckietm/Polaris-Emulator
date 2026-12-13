@@ -33,7 +33,7 @@ public final class UserCustomizationRepository {
             while (set.next()) {
                 try {
                     settings.put(set.getString("key_name"), Integer.parseInt(set.getString("value")));
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     // Preserve legacy behavior: malformed optional settings use
                     // their caller-provided defaults.
                 }

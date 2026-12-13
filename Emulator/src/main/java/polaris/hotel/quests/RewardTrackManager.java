@@ -243,7 +243,7 @@ public class RewardTrackManager {
 
     /** The user's state on this track, null when it could not be loaded. */
     public UserRewardTrackState stateFor(int userId, RewardTrack track) {
-        Map<String, UserRewardTrackState> byTrack = this.users.computeIfAbsent(userId, id -> new ConcurrentHashMap<>());
+        Map<String, UserRewardTrackState> byTrack = this.users.computeIfAbsent(userId, _ -> new ConcurrentHashMap<>());
         // A failed load returns null and is not cached: an empty state would overwrite the stored progress.
         return byTrack.computeIfAbsent(track.getId(), trackId -> this.load(userId, trackId));
     }
@@ -851,7 +851,7 @@ public class RewardTrackManager {
         }
         try {
             this.applyPayment(user, operations);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             // The ledger refused a balance: name the short currency when the cached wallet shows it.
             int missing = missingCurrency(user, track);
             return missing == RESULT_OK ? PREMIUM_FAILED : missing;

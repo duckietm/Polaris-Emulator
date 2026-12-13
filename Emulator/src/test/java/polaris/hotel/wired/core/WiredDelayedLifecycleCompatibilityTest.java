@@ -175,7 +175,7 @@ class WiredDelayedLifecycleCompatibilityTest {
             }
         };
         WiredStack stack = new WiredStack(triggerItem, trigger, List.of(), List.of(effect));
-        return new WiredEngine(mock(WiredServices.class), (candidate, type) -> List.of(stack), 100, ignoredId -> room);
+        return new WiredEngine(mock(WiredServices.class), (_, _) -> List.of(stack), 100, _ -> room);
     }
 
     private static IWiredEffect delayedEffect(AtomicInteger executions, boolean requiresActor) {

@@ -45,6 +45,24 @@ class FurnidataWriterTest {
     }
 
     @Test
+    void aTextLeftOutKeepsItsValue() throws Exception {
+        Path dir = Files.createTempDirectory("fd");
+        Path file = dir.resolve("FurnitureData.json");
+        Files.writeString(file, SINGLE);
+        FurnidataWriter w = new FurnidataWriter(file, false, 64L * 1024 * 1024, 10);
+
+        assertTrue(w.write("01_caterhead", "Cat Head", null));
+        String afterName = Files.readString(file);
+        assertTrue(afterName.contains("\"Cat Head\""));
+        assertTrue(afterName.contains("\"old desc\""));
+
+        assertTrue(w.write("01_caterhead", null, "A cat head"));
+        String afterDescription = Files.readString(file);
+        assertTrue(afterDescription.contains("\"Cat Head\""));
+        assertTrue(afterDescription.contains("\"A cat head\""));
+    }
+
+    @Test
     void rejectsLongUnterminatedClassnameWithoutOverflow() {
         String malformed = "{\"classname\":\"" + "\\!".repeat(10_000);
 

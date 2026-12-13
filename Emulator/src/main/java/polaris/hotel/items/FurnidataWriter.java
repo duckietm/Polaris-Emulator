@@ -49,8 +49,9 @@ public class FurnidataWriter {
     public boolean write(String classname, String name, String description) throws IOException {
         String cn = classname == null ? "" : classname.trim().toLowerCase(java.util.Locale.ROOT);
         if (cn.isEmpty()) return false;
-        String safeName = FurnitureTextProvider.sanitize(name);
-        String safeDesc = FurnitureTextProvider.sanitize(description);
+        // A null text is one the caller did not send: that field keeps its value.
+        String safeName = name == null ? null : FurnitureTextProvider.sanitize(name);
+        String safeDesc = description == null ? null : FurnitureTextProvider.sanitize(description);
 
         Path target = locateFile(cn);
         if (target == null) return false;
@@ -239,8 +240,8 @@ public class FurnidataWriter {
         }
         if (objStart < 0 || objEnd < 0) return null;
         String obj = raw.substring(objStart, objEnd + 1);
-        String newObj = replaceField(obj, "name", name);
-        newObj = replaceField(newObj, "description", description);
+        String newObj = name == null ? obj : replaceField(obj, "name", name);
+        newObj = description == null ? newObj : replaceField(newObj, "description", description);
         return raw.substring(0, objStart) + newObj + raw.substring(objEnd + 1);
     }
 

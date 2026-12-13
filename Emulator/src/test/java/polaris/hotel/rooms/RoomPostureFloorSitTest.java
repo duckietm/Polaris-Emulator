@@ -23,7 +23,7 @@ class RoomPostureFloorSitTest {
         User user = mock(User.class);
         when(user.getRoomUnit()).thenReturn(unit);
 
-        try (MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             new RoomPostureService(room).makeSit(user);
         }
 

@@ -103,7 +103,7 @@ class ReloadContentRconTest {
     @Test
     void permissionsAreReloadedForTheSystemOperator() {
         try (MockedStatic<UpdatePermissionsCommand> permissions = mockStatic(UpdatePermissionsCommand.class);
-                MockedStatic<HousekeepingAuditLog> audit = mockStatic(HousekeepingAuditLog.class)) {
+                MockedStatic<HousekeepingAuditLog> _ = mockStatic(HousekeepingAuditLog.class)) {
             assertEquals(RCONMessage.STATUS_OK, this.run("{\"target\":\"permissions\"}").status);
             permissions.verify(() -> UpdatePermissionsCommand.reload(0, "All-in-1 Manager"));
         }
@@ -114,7 +114,7 @@ class ReloadContentRconTest {
         QuestManager quests = mock(QuestManager.class);
         when(this.environment.getQuestManager()).thenReturn(quests);
 
-        try (MockedStatic<HousekeepingAuditLog> audit = mockStatic(HousekeepingAuditLog.class)) {
+        try (MockedStatic<HousekeepingAuditLog> _ = mockStatic(HousekeepingAuditLog.class)) {
             assertEquals(RCONMessage.STATUS_OK, this.run("{\"target\":\"quests\"}").status);
             verify(quests).reload();
         }

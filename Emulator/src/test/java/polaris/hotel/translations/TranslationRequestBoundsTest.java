@@ -57,7 +57,7 @@ class TranslationRequestBoundsTest {
         SlowManager manager = new SlowManager();
         List<GoogleTranslateManager.TranslationResponse> replies = new CopyOnWriteArrayList<>();
 
-        try (MockedStatic<Emulator> ignored = config(false)) {
+        try (MockedStatic<Emulator> _ = config(false)) {
             manager.translateAsync("hello", "it", replies::add);
         }
 
@@ -71,7 +71,7 @@ class TranslationRequestBoundsTest {
         SlowManager manager = new SlowManager();
         List<GoogleTranslateManager.TranslationResponse> replies = new CopyOnWriteArrayList<>();
 
-        try (MockedStatic<Emulator> ignored = config(true)) {
+        try (MockedStatic<Emulator> _ = config(true)) {
             manager.translateAsync("x".repeat(GoogleTranslateManager.MAX_TEXT_LENGTH + 1), "it", replies::add);
         }
 
@@ -84,7 +84,7 @@ class TranslationRequestBoundsTest {
         SlowManager manager = new SlowManager();
         List<GoogleTranslateManager.TranslationResponse> replies = new CopyOnWriteArrayList<>();
 
-        try (MockedStatic<Emulator> ignored = config(true)) {
+        try (MockedStatic<Emulator> _ = config(true)) {
             for (int i = 0; i < 100; i++) {
                 manager.translateAsync("text " + i, "it", replies::add);
             }

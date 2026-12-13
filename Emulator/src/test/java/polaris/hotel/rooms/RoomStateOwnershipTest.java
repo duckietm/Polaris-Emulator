@@ -24,7 +24,7 @@ class RoomStateOwnershipTest {
         room.addGame(game);
         setField(room, "roomSpecialTypes", new RoomSpecialTypes());
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             new RoomDisposer(room).dispose(true);
         }
 
@@ -98,7 +98,7 @@ class RoomStateOwnershipTest {
         setField(room, "roomSpecialTypes", new RoomSpecialTypes());
         assertFalse(room.getChatManager().getMutedUsers().isEmpty());
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             new RoomDisposer(room).dispose(true);
         }
 

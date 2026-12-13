@@ -28,8 +28,8 @@ class WiredConditionFurniOpacityIsTest {
     @Test
     void passesWhenEverySelectedFurniComparesAsAsked() {
         Room room = room(1);
-        UserItem lamp = item(room, 501);
-        UserItem rug = item(room, 502);
+        item(room, 501);
+        item(room, 502);
         opacity(
                 room,
                 List.of(new WiredOpacityState(501, false, 40, false), new WiredOpacityState(502, false, 60, false)));

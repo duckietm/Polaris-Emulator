@@ -87,8 +87,7 @@ class WiredAltitudeWriteLiftTest {
 
     @Test
     void anAltitudeWriteFromABoxGoesThroughTheWiredLiftToo() {
-        try (var scope =
-                WiredInternalVariableSupport.beginWiredFurniMove(mock(UserItem.class), mock(WiredContext.class))) {
+        try (var _ = WiredInternalVariableSupport.beginWiredFurniMove(mock(UserItem.class), mock(WiredContext.class))) {
             WiredInternalVariableSupport.writeFurniValue(room, item, "@altitude", 400);
         }
 

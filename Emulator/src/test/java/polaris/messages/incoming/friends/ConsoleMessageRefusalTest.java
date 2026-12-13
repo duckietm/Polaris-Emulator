@@ -88,7 +88,7 @@ class ConsoleMessageRefusalTest {
         when(fixture.messenger.getFriend(2)).thenReturn(buddy);
 
         try (var emulator = mockStatic(Emulator.class);
-                var quests = mockStatic(polaris.hotel.quests.QuestProgressEvents.class)) {
+                var _ = mockStatic(polaris.hotel.quests.QuestProgressEvents.class)) {
             emulator.when(Emulator::getPluginManager).thenReturn(fixture.plugins);
             fixture.privateMessage();
         }

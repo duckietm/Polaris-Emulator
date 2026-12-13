@@ -73,6 +73,8 @@ class ExecutionAdmissionNetworkIT {
                     .channel(NioServerSocketChannel.class)
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
+                        // The pipeline under test still dispatches through an executor group.
+                        @SuppressWarnings("deprecation")
                         protected void initChannel(SocketChannel channel) {
                             serverConnection.set(channel);
                             accepted.countDown();

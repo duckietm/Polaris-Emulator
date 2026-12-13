@@ -18,6 +18,8 @@ import org.slf4j.LoggerFactory;
 class PolarisExecutorServicePeriodicTaskTest {
     @Test
     void periodicTaskContinuesAfterOneExecutionThrows() throws Exception {
+        // The executor is shut down explicitly.
+        @SuppressWarnings("resource")
         PolarisExecutorService executor = new PolarisExecutorService(1, Executors.defaultThreadFactory());
         AtomicInteger executions = new AtomicInteger();
         CountDownLatch recoveredExecution = new CountDownLatch(1);
@@ -61,6 +63,8 @@ class PolarisExecutorServicePeriodicTaskTest {
         appender.start();
         logger.addAppender(appender);
 
+        // The executor is shut down explicitly.
+        @SuppressWarnings("resource")
         PolarisExecutorService executor = new PolarisExecutorService(1, Executors.defaultThreadFactory());
         try {
             executor.scheduleAtFixedRate(
@@ -81,6 +85,8 @@ class PolarisExecutorServicePeriodicTaskTest {
 
     @Test
     void executorInstallsItsRejectionPolicy() {
+        // The executor is shut down explicitly.
+        @SuppressWarnings("resource")
         PolarisExecutorService executor = new PolarisExecutorService(1, Executors.defaultThreadFactory());
         try {
             assertInstanceOf(RejectedExecutionHandlerImpl.class, executor.getRejectedExecutionHandler());

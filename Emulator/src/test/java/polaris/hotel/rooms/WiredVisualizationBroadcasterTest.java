@@ -25,7 +25,6 @@ import polaris.hotel.items.interactions.wired.effects.WiredEffectChangeOpacity;
 import polaris.hotel.items.interactions.wired.effects.WiredEffectSetHighlight;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
-import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredServices;
@@ -39,7 +38,7 @@ class WiredVisualizationBroadcasterTest {
         Room room = room(71);
         RoomWiredRuntime runtime = new RoomWiredRuntime(room);
         when(room.getWiredRuntime()).thenReturn(runtime);
-        UserItem wall = item(room, 7101, FurnitureType.WALL);
+        item(room, 7101, FurnitureType.WALL);
         RoomUnit actor = unit(room, 6);
         User first = user(1);
         User second = user(2);

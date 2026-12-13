@@ -62,7 +62,7 @@ class RCONServerFramingTest {
 
     @Test
     void aRequestSplitAcrossReadsIsHandledOnceWhole() throws Exception {
-        try (MockedStatic<Emulator> ignored = emulator(64 * 1024)) {
+        try (MockedStatic<Emulator> _ = emulator(64 * 1024)) {
             EmbeddedChannel channel = channel();
             String message = "x".repeat(4000);
 
@@ -77,7 +77,7 @@ class RCONServerFramingTest {
 
     @Test
     void anObjectOverTheLimitIsRefusedWhileItArrives() throws Exception {
-        try (MockedStatic<Emulator> ignored = emulator(64)) {
+        try (MockedStatic<Emulator> _ = emulator(64)) {
             EmbeddedChannel channel = channel();
 
             channel.writeInbound(bytes("{\"key\":\"alertuser\",\"data\":{\"message\":\""));
@@ -90,7 +90,7 @@ class RCONServerFramingTest {
 
     @Test
     void somethingThatIsNotJsonIsAnInvalidRequest() throws Exception {
-        try (MockedStatic<Emulator> ignored = emulator(64 * 1024)) {
+        try (MockedStatic<Emulator> _ = emulator(64 * 1024)) {
             EmbeddedChannel channel = channel();
 
             channel.writeInbound(bytes("hello"));

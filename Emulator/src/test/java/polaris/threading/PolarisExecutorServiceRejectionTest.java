@@ -13,6 +13,8 @@ class PolarisExecutorServiceRejectionTest {
 
     @Test
     void rejectedTaskRemainsExplicitToTheCaller() {
+        // The executor is shut down explicitly.
+        @SuppressWarnings("resource")
         PolarisExecutorService executor = new PolarisExecutorService(1, Executors.defaultThreadFactory());
         assertInstanceOf(RejectedExecutionHandlerImpl.class, executor.getRejectedExecutionHandler());
         executor.shutdownNow();

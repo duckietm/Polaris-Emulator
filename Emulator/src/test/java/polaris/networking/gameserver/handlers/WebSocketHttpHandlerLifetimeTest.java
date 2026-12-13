@@ -54,7 +54,7 @@ class WebSocketHttpHandlerLifetimeTest {
 
     @Test
     void plainRequestsKeepTheHandlerAndAnUpgradeEndsIt() {
-        try (MockedStatic<Emulator> ignored = emulator()) {
+        try (MockedStatic<Emulator> _ = emulator()) {
             EmbeddedChannel channel = new EmbeddedChannel(new WebSocketHttpHandler());
 
             channel.writeInbound(request(false));
@@ -74,7 +74,7 @@ class WebSocketHttpHandlerLifetimeTest {
 
     @Test
     void anIpKeptFromAnEarlierRequestIsDropped() {
-        try (MockedStatic<Emulator> ignored = emulator()) {
+        try (MockedStatic<Emulator> _ = emulator()) {
             EmbeddedChannel channel = new EmbeddedChannel(new WebSocketHttpHandler());
             channel.attr(GameServerAttributes.WS_IP).set("203.0.113.7");
 

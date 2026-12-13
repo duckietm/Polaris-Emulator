@@ -58,7 +58,7 @@ class MarketPlacePostOfferTest {
     void anOfferThatIsNotSavedPutsTheItemBack() {
         when(this.inventory.tryRemoveUserItem(this.item)).thenReturn(true);
 
-        try (MockedConstruction<MarketPlaceOffer> offers = mockConstruction(
+        try (MockedConstruction<MarketPlaceOffer> _ = mockConstruction(
                 MarketPlaceOffer.class, (offer, _) -> when(offer.isPersisted()).thenReturn(false))) {
             assertFalse(MarketPlace.postOffer(this.client, this.item, 10, false));
             verify(this.inventory).addItem(this.item);

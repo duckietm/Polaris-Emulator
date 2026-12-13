@@ -41,7 +41,7 @@ class WiredEffectChangeVariableValueFoldTest {
         WiredEffectChangeVariableValue add = box(room, WiredEffectChangeVariableValue.OP_ADD, 5);
         WiredEffectChangeVariableValue mul = box(room, WiredEffectChangeVariableValue.OP_MUL, 2);
 
-        try (WiredVariableChangeFold.Scope ignored = WiredVariableChangeFold.begin()) {
+        try (WiredVariableChangeFold.Scope _ = WiredVariableChangeFold.begin()) {
             set.execute(ctx);
             add.execute(ctx);
             mul.execute(ctx);
@@ -104,9 +104,9 @@ class WiredEffectChangeVariableValueFoldTest {
 
         assertFalse(WiredVariableChangeFold.defer("x", 1, 1, apply, outer::get, outer::set));
 
-        try (WiredVariableChangeFold.Scope ignored = WiredVariableChangeFold.begin()) {
+        try (WiredVariableChangeFold.Scope _ = WiredVariableChangeFold.begin()) {
             assertTrue(WiredVariableChangeFold.defer("x", 1, 2, apply, outer::get, outer::set));
-            try (WiredVariableChangeFold.Scope nested = WiredVariableChangeFold.begin()) {
+            try (WiredVariableChangeFold.Scope _ = WiredVariableChangeFold.begin()) {
                 assertTrue(WiredVariableChangeFold.defer("y", 1, 7, apply, inner::get, inner::set));
             }
             assertEquals(7, inner.get());

@@ -50,7 +50,7 @@ class InteractionPetTrampolineTest {
 
         ThreadPooling threading = mock(ThreadPooling.class);
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class);
-                MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class)) {
+                MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             emulator.when(Emulator::getThreading).thenReturn(threading);
 
             trampoline.onWalkOn(unit, room, new Object[0]);

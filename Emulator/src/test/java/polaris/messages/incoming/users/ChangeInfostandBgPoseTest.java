@@ -87,7 +87,7 @@ class ChangeInfostandBgPoseTest {
         event.packet = packet;
 
         // No game environment: every id is allowed, so only the pose rules decide.
-        try (MockedStatic<Emulator> ignored = mockStatic(Emulator.class)) {
+        try (MockedStatic<Emulator> _ = mockStatic(Emulator.class)) {
             event.handle();
         }
 

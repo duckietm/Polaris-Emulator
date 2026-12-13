@@ -35,7 +35,7 @@ class RoomItemPersistenceBehaviorTest {
         AtomicBoolean registryHeldDuringJdbc = new AtomicBoolean();
         dataSource.beforeExecution(_ -> registryHeldDuringJdbc.compareAndSet(false, Thread.holdsLock(items)));
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             manager.saveAllPendingItems();
         }
 
@@ -57,7 +57,7 @@ class RoomItemPersistenceBehaviorTest {
         items(manager).put(deleted.getId(), deleted);
         items(manager).put(clean.getId(), clean);
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             manager.saveAllPendingItems();
             manager.saveAllPendingItems();
         }
@@ -116,7 +116,7 @@ class RoomItemPersistenceBehaviorTest {
         wired.needsUpdate(true);
         items(manager).put(wired.getId(), wired);
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             manager.saveAllPendingItems();
         }
 

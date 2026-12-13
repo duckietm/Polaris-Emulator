@@ -46,7 +46,7 @@ class RequestGuideAssistanceEventTest {
         event.packet = request("x".repeat(400));
 
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class);
-                MockedStatic<AchievementManager> achievements = mockStatic(AchievementManager.class)) {
+                MockedStatic<AchievementManager> _ = mockStatic(AchievementManager.class)) {
             emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
             event.handle();
         }

@@ -115,12 +115,13 @@ class HabBundleTest {
     @Test
     void aRawDeflateEntryIsAccepted() throws IOException {
         byte[] json = "{\"name\":\"raw\"}".getBytes(StandardCharsets.UTF_8);
-        Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, true);
-        deflater.setInput(json);
-        deflater.finish();
         byte[] buffer = new byte[256];
-        byte[] raw = Arrays.copyOf(buffer, deflater.deflate(buffer));
-        deflater.end();
+        byte[] raw;
+        try (Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, true)) {
+            deflater.setInput(json);
+            deflater.finish();
+            raw = Arrays.copyOf(buffer, deflater.deflate(buffer));
+        }
         byte[] hab = CameraTestAssets.hab("raw", new HabFile("raw.json", "application/json", json, true, raw));
 
         HabBundle parsed = HabBundle.read(hab, 1024);

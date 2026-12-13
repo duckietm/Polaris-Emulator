@@ -42,7 +42,7 @@ class NavigatorWindowSettingsTest {
         Connection connection = mock(Connection.class);
         when(connection.prepareStatement(anyString())).thenReturn(mock(PreparedStatement.class));
 
-        try (MockedStatic<Emulator> ignored = database(connection)) {
+        try (MockedStatic<Emulator> _ = database(connection)) {
             new UserNavigatorWindowSettings(7).setListMode("official", ListMode.THUMBNAILS);
         }
 
@@ -58,7 +58,7 @@ class NavigatorWindowSettingsTest {
         when(connection.prepareStatement(anyString())).thenReturn(mock(PreparedStatement.class));
         UserNavigatorWindowSettings settings = new UserNavigatorWindowSettings(7);
 
-        try (MockedStatic<Emulator> ignored = database(connection)) {
+        try (MockedStatic<Emulator> _ = database(connection)) {
             settings.setDisplayMode(
                     "x".repeat(UserNavigatorWindowSettings.MAX_CATEGORY_LENGTH + 1), DisplayMode.COLLAPSED);
             assertTrue(settings.displayModes.isEmpty());

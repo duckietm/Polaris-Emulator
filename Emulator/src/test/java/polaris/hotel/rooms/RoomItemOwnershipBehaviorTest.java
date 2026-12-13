@@ -20,7 +20,7 @@ class RoomItemOwnershipBehaviorTest {
     @Test
     void addingAndRemovingItemsMaintainsTheLiveOwnerIndexes() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             Room room = new Room(41, 7);
             UserItem first = new TestItem(1001, 7);
             UserItem second = new TestItem(1002, 7);

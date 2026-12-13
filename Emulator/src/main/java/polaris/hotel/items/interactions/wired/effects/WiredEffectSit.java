@@ -4,8 +4,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
@@ -25,7 +23,6 @@ import polaris.messages.ServerMessage;
 import polaris.messages.incoming.wired.WiredSaveException;
 
 public class WiredEffectSit extends InteractionWiredEffect {
-    private static final Logger LOGGER = LoggerFactory.getLogger(WiredEffectSit.class);
     public static final WiredEffectType type = WiredEffectType.USER_TARGET;
 
     private String message = "";
@@ -141,7 +138,6 @@ public class WiredEffectSit extends InteractionWiredEffect {
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
         String message = settings.getStringParam();
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
         int delay = settings.getDelay();

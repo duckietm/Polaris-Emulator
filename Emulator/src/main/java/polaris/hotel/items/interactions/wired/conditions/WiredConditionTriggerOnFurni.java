@@ -187,7 +187,6 @@ public class WiredConditionTriggerOnFurni extends InteractionWiredCondition impl
         int count = settings.getFurniIds().length;
         if (count > Emulator.getConfig().getInt("hotel.wired.furni.selection.count")) return false;
 
-        int[] params = settings.getIntParams();
         // Official layout: no int params of its own, the furni and users in the official source slots;
         // the quantifier (0 all, 1 any) in its slot.
         this.furniSource = settings.getFurniSourceTypes().length > 0

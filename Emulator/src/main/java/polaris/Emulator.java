@@ -112,13 +112,6 @@ public final class Emulator {
     }
 
     public static final String version = "Polaris " + resolveVersionNumber();
-    private static final String logo = "\n" + "██████╗  ██████╗ ██╗      █████╗ ██████╗ ██╗███████╗\n"
-            + "██╔══██╗██╔═══██╗██║     ██╔══██╗██╔══██╗██║██╔════╝\n"
-            + "██████╔╝██║   ██║██║     ███████║██████╔╝██║███████╗\n"
-            + "██╔═══╝ ██║   ██║██║     ██╔══██║██╔══██╗██║╚════██║\n"
-            + "██║     ╚██████╔╝███████╗██║  ██║██║  ██║██║███████║\n"
-            + "╚═╝      ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝\n"
-            + "Still Rocking in 2026.\n";
     public static String build = "";
     public static long buildTimestamp = -1L;
 

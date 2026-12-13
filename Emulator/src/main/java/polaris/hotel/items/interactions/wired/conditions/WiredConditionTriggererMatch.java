@@ -358,10 +358,6 @@ public class WiredConditionTriggererMatch extends InteractionWiredCondition impl
             this.matched = matched;
         }
 
-        private static MatchResult invalid() {
-            return new MatchResult(false, false);
-        }
-
         private static MatchResult valid(boolean matched) {
             return new MatchResult(true, matched);
         }

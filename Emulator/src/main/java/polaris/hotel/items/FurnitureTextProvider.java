@@ -3,7 +3,6 @@ package polaris.hotel.items;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -16,7 +15,7 @@ import polaris.Emulator;
  * {@link Item#getDisplayName()}. Names are sanitized at index time.
  *
  * Thread-safety: the index is held behind a {@code volatile} reference; readers
- * never block; {@link #reindex(List)} builds a fresh map and swaps it atomically.
+ * never block; {@link #reindex(java.util.List)} builds a fresh map and swaps it atomically.
  */
 public class FurnitureTextProvider {
 
@@ -108,7 +107,7 @@ public class FurnitureTextProvider {
 
     /**
      * Re-reads the furnidata from the current source and reindexes atomically.
-     * Returns the delta list (new/changed entries) from {@link #reindex(List)}.
+     * Returns the delta list (new/changed entries) from {@link #reindex(java.util.List)}.
      * Never throws — returns an empty list when the source is unavailable.
      */
     public java.util.List<FurnidataEntry> reindexFromSource() {

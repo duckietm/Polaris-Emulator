@@ -72,7 +72,6 @@ public class WiredEffectResetRewardTrack extends InteractionWiredEffect {
             return false;
         }
 
-        int[] params = settings.getIntParams();
         this.trackId = track;
         // Official: no int params; the user source is the official source slot.
         this.userSource =

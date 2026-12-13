@@ -71,8 +71,6 @@ public class WiredEffectUsersGroup extends InteractionWiredEffect implements Wir
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) {
-        int[] params = settings.getIntParams();
-
         int groupId;
         try {
             String text = settings.getStringParam() == null

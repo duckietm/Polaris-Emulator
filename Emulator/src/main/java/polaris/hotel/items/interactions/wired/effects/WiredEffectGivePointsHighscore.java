@@ -90,7 +90,6 @@ public class WiredEffectGivePointsHighscore extends InteractionWiredEffect {
             return false;
         }
 
-        int[] params = settings.getIntParams();
         this.amount = nextAmount;
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);

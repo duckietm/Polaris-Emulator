@@ -123,7 +123,6 @@ public class WiredEffectForwardUserToRoom extends InteractionWiredEffect {
             return false;
         }
 
-        int[] params = settings.getIntParams();
         // Official: no int params; the user and furni sources are the official source slots. Our
         // room id (text) and teleporter picks stay.
         int users = WiredMovementPayloadGuard.userSource(settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER));

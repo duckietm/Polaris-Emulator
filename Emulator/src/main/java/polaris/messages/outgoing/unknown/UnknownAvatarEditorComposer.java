@@ -5,7 +5,6 @@ import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
 
 // The header alias is deprecated in Outgoing; the composer stays for plugin compatibility.
-@SuppressWarnings("deprecation")
 /**
  * @deprecated nothing in the hotel sends this composer. Kept for plugins.
  */

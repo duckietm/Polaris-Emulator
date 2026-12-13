@@ -313,23 +313,6 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
     }
 
     /**
-     * Payloads persisted before the sprite id was stored per row only carry the internal base item
-     * id. The client needs the furnidata sprite id to render icons/names, so backfill it here — the
-     * next persist writes it out permanently.
-     */
-    private static void resolveLegacySpriteIds(ChestStorage contents) {
-        GameEnvironment environment = Emulator.getGameEnvironment();
-        if (environment == null || environment.getItemManager() == null) return;
-
-        for (ChestFurniStoredItem stored : contents.furniItems()) {
-            if (stored.spriteId > 0) continue;
-
-            Item base = environment.getItemManager().getItem(stored.baseItemId);
-            if (base != null) stored.spriteId = base.getSpriteId();
-        }
-    }
-
-    /**
      * The player who owns this chest, if they are online anywhere in the hotel.
      *
      * <p>Notifications go to them wherever they are, which is the point of a chest telling you that

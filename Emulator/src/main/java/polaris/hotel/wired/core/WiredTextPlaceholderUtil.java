@@ -7,13 +7,6 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import polaris.hotel.bots.Bot;
-import polaris.hotel.games.Game;
-import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.GameTeamColors;
-import polaris.hotel.games.battlebanzai.BattleBanzaiGame;
-import polaris.hotel.games.freeze.FreezeGame;
-import polaris.hotel.games.wired.WiredGame;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraTextOutputFurniName;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraTextOutputGlobal;
@@ -736,112 +729,5 @@ public final class WiredTextPlaceholderUtil {
 
     private static Integer readRoomInternalValue(Room room, String key) {
         return WiredInternalVariableSupport.readRoomValue(room, key);
-    }
-
-    private static Integer getUserTeamScore(Room room, User user) {
-        if (room == null || user == null || user.getUserInfo().getGamePlayer() == null) {
-            return null;
-        }
-
-        Game game = resolveTeamGame(room, user);
-        GamePlayer gamePlayer = user.getUserInfo().getGamePlayer();
-
-        if (game == null || gamePlayer.getTeamColor() == null) {
-            return gamePlayer.getScore();
-        }
-
-        GameTeam team = game.getTeam(gamePlayer.getTeamColor());
-        return (team != null) ? team.getTotalScore() : gamePlayer.getScore();
-    }
-
-    private static Integer getTeamColorId(int effectId) {
-        TeamEffectData data = getTeamEffectData(effectId);
-        return data == null ? null : data.colorId;
-    }
-
-    private static Integer getTeamTypeId(int effectId) {
-        TeamEffectData data = getTeamEffectData(effectId);
-        return data == null ? null : data.typeId;
-    }
-
-    private static int getTeamMetric(Room room, GameTeamColors color, boolean score) {
-        Game game = resolveTeamGame(room, null);
-        if (game == null || color == null) {
-            return 0;
-        }
-
-        GameTeam team = game.getTeam(color);
-        if (team == null) {
-            return 0;
-        }
-
-        return score ? team.getTotalScore() : team.getMembers().size();
-    }
-
-    private static Game resolveTeamGame(Room room, User user) {
-        if (room == null) {
-            return null;
-        }
-
-        if (user != null && user.getUserInfo() != null && user.getUserInfo().getCurrentGame() != null) {
-            Game game = room.getGame(user.getUserInfo().getCurrentGame());
-            if (game != null) {
-                return game;
-            }
-        }
-
-        Game wiredGame = room.getGame(WiredGame.class);
-        if (wiredGame != null) {
-            return wiredGame;
-        }
-
-        Game freezeGame = room.getGame(FreezeGame.class);
-        if (freezeGame != null) {
-            return freezeGame;
-        }
-
-        return room.getGame(BattleBanzaiGame.class);
-    }
-
-    private static TeamEffectData getTeamEffectData(int effectValue) {
-        if (effectValue <= 0) {
-            return null;
-        }
-
-        if (effectValue >= 223 && effectValue <= 226) {
-            return new TeamEffectData(effectValue - 222, 0);
-        }
-
-        if (effectValue >= 33 && effectValue <= 36) {
-            return new TeamEffectData(effectValue - 32, 1);
-        }
-
-        if (effectValue >= 40 && effectValue <= 43) {
-            return new TeamEffectData(effectValue - 39, 2);
-        }
-
-        return null;
-    }
-
-    private static Integer parseInteger(String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return Integer.parseInt(value.trim());
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
-    }
-
-    private static class TeamEffectData {
-        final int colorId;
-        final int typeId;
-
-        TeamEffectData(int colorId, int typeId) {
-            this.colorId = colorId;
-            this.typeId = typeId;
-        }
     }
 }

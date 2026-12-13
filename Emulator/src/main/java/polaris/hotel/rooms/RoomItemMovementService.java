@@ -122,8 +122,6 @@ final class RoomItemMovementService {
 
         rotation %= 8;
 
-        boolean magicTile = this.placement.isStackPlacementBypassItem(item);
-
         Set<RoomTile> occupiedTiles = layout.getTilesAt(
                 tile, item.getBaseItem().getWidth(), item.getBaseItem().getLength(), rotation);
 
@@ -239,8 +237,6 @@ final class RoomItemMovementService {
         }
 
         rotation %= 8;
-
-        boolean magicTile = this.placement.isStackPlacementBypassItem(item);
 
         Set<RoomTile> occupiedTiles = layout.getTilesAt(
                 tile, item.getBaseItem().getWidth(), item.getBaseItem().getLength(), rotation);

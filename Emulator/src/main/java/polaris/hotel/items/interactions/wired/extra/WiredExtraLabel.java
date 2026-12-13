@@ -9,7 +9,6 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.core.WiredManager;
-import polaris.hotel.wired.label.WiredLabelSupport;
 import polaris.messages.ServerMessage;
 
 /**
@@ -17,7 +16,7 @@ import polaris.messages.ServerMessage;
  * documenting wired. It is not a wired box: clicking it opens the bubble in the client, people who
  * may modify the room's wired type into it, and its colour, who may see it and whether it stays
  * open are set from the infostand. The room sends the labels to each player, leaving out the ones
- * only wired inspectors may see (see {@link WiredLabelSupport}).
+ * only wired inspectors may see (see {@link polaris.hotel.wired.label.WiredLabelSupport}).
  *
  * <p>It is kept in {@code wired_data} like a wired box, so it needs no table of its own.
  */

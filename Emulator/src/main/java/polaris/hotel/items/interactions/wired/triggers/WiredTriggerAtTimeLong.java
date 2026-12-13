@@ -41,9 +41,6 @@ public class WiredTriggerAtTimeLong extends InteractionWiredTrigger implements W
 
     private int executeTime;
 
-    /** Accumulated time since last reset (in milliseconds) */
-    private long accumulatedTime = 0;
-
     /** Whether the timer has fired and is waiting for reset */
     private boolean hasFired = false;
 
@@ -92,14 +89,12 @@ public class WiredTriggerAtTimeLong extends InteractionWiredTrigger implements W
                 WiredTimerInputGuard.normalizeStoredMillis(storedExecuteTime, MIN_DELAY, LEGACY_FALLBACK_DELAY);
 
         // Initialize for tick system
-        this.accumulatedTime = 0;
         this.hasFired = false;
     }
 
     @Override
     public void onPickUp() {
         this.executeTime = 0;
-        this.accumulatedTime = 0;
         this.hasFired = false;
     }
 
@@ -165,33 +160,28 @@ public class WiredTriggerAtTimeLong extends InteractionWiredTrigger implements W
                 }
 
                 this.hasFired = true;
-                this.accumulatedTime = 0;
                 WiredManager.triggerTimerTickLong(room, this);
                 return;
             }
 
             this.hasFired = true;
-            this.accumulatedTime = 0;
         }
     }
 
     @Override
     public void resetTimer() {
-        this.accumulatedTime = 0;
         this.hasFired = false;
         this.gridTimer.reset(System.currentTimeMillis());
     }
 
     @Override
     public void onRegistered(Room room, long currentTimeMillis) {
-        this.accumulatedTime = 0;
         this.hasFired = false;
         this.gridTimer.reset(currentTimeMillis);
     }
 
     @Override
     public void onUnregistered(Room room) {
-        this.accumulatedTime = 0;
         this.hasFired = false;
     }
 

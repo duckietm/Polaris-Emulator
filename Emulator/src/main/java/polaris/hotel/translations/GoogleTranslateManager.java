@@ -1,5 +1,6 @@
 package polaris.hotel.translations;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -13,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -53,20 +53,14 @@ public class GoogleTranslateManager {
             Thread.ofPlatform().daemon().name("Polaris-Translate-", 0).factory(),
             new ThreadPoolExecutor.AbortPolicy());
 
-    private final Map<String, CachedTranslation> translationCache =
-            Collections.synchronizedMap(new LinkedHashMap<String, CachedTranslation>(128, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, CachedTranslation> eldest) {
-                    return this.size() > MAX_TRANSLATION_CACHE_SIZE;
-                }
-            });
-    private final Map<String, CachedLanguages> languagesCache =
-            Collections.synchronizedMap(new LinkedHashMap<String, CachedLanguages>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, CachedLanguages> eldest) {
-                    return this.size() > MAX_LANGUAGE_CACHE_SIZE;
-                }
-            });
+    private final Map<String, CachedTranslation> translationCache = Caffeine.newBuilder()
+            .maximumSize(MAX_TRANSLATION_CACHE_SIZE)
+            .<String, CachedTranslation>build()
+            .asMap();
+    private final Map<String, CachedLanguages> languagesCache = Caffeine.newBuilder()
+            .maximumSize(MAX_LANGUAGE_CACHE_SIZE)
+            .<String, CachedLanguages>build()
+            .asMap();
 
     public SupportedLanguagesResponse getSupportedLanguages(String displayLanguage) {
         String normalizedDisplayLanguage = normalizeLanguageCode(displayLanguage, "en");

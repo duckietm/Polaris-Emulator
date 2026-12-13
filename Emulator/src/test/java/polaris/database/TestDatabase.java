@@ -36,7 +36,9 @@ public final class TestDatabase {
         MariaDBContainer c = new MariaDBContainer(image)
                 .withDatabaseName("habbo_test")
                 .withUsername("polaris")
-                .withPassword("polaris");
+                .withPassword("polaris")
+                // Connector/J 4 requires a verified certificate by default; the container has none.
+                .withUrlParam("sslMode", "disable");
         c.start();
         container = c;
 

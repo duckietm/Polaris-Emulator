@@ -38,6 +38,7 @@ class DatabasePool {
     DatabasePool() {}
 
     public boolean getStoragePooling(ConfigurationManager config, LegacySqlBridge legacySqlBridge) {
+        String sslMode = null;
         try {
             HikariConfig databaseConfiguration = new HikariConfig();
 
@@ -60,11 +61,13 @@ class DatabasePool {
             applyTransactionIsolation(databaseConfiguration, config);
 
             // Use the MariaDB Connector/J native protocol instead of the Oracle MySQL driver.
+            String hostname = config.getValue(DB_HOSTNAME_KEY, "localhost");
+            String params = config.getValue(DB_PARAMS_KEY);
             databaseConfiguration.setJdbcUrl("jdbc:mariadb://"
-                    + config.getValue(DB_HOSTNAME_KEY, "localhost") + ":"
+                    + hostname + ":"
                     + config.getValue(DB_PORT_KEY, "3306") + "/"
                     + config.getValue(DB_NAME_KEY)
-                    + config.getValue(DB_PARAMS_KEY));
+                    + params);
             databaseConfiguration.setUsername(config.getValue(DB_USER_KEY));
             databaseConfiguration.setPassword(config.getValue(DB_PASSWORD_KEY));
 
@@ -88,12 +91,23 @@ class DatabasePool {
             databaseConfiguration.addDataSourceProperty("connectTimeout", "10000");
             databaseConfiguration.addDataSourceProperty("tcpKeepAlive", "true");
 
+            // Connector/J 4 turns TLS on by default; db.ssl.mode decides it instead (see DatabaseTlsMode).
+            String tlsSetting = config.getValue(DatabaseTlsMode.KEY, DatabaseTlsMode.AUTO);
+            if (!DatabaseTlsMode.isKnown(tlsSetting)) {
+                log.warn("Unknown {} '{}'; using {}", DatabaseTlsMode.KEY, tlsSetting, DatabaseTlsMode.AUTO);
+            }
+            sslMode = DatabaseTlsMode.resolve(tlsSetting, hostname, params);
+            if (sslMode != null) {
+                databaseConfiguration.addDataSourceProperty("sslMode", sslMode);
+            }
+
             databaseConfiguration.setPoolName("PolarisHikariPool");
 
             log.info("INITIALIZING DATABASE SERVER: " + config.getValue(DB_HOSTNAME_KEY));
             log.info("ON PORT: " + config.getValue(DB_PORT_KEY));
             log.info("HABBO DATABASE: " + config.getValue(DB_NAME_KEY));
             log.info("USING DRIVER: MariaDB Connector/J");
+            log.info("DATABASE TLS: {}", sslMode == null ? "set by db.params" : sslMode);
 
             SlowQuerySettings slowQuerySettings = SlowQuerySettings.from(config);
             this.database = new LegacyBridgeDataSource(databaseConfiguration, legacySqlBridge, slowQuerySettings);
@@ -104,6 +118,12 @@ class DatabasePool {
                     slowQuerySettings.maxSqlLength());
         } catch (Exception e) {
             log.error("Error initializing database connection pool: {}", e.getMessage());
+            if (DatabaseTlsMode.VERIFY_FULL.equals(sslMode)) {
+                log.error(
+                        "The database is not on this machine, so the connection requires TLS with a valid certificate."
+                                + " Set {}=disable in config.ini to connect without TLS.",
+                        DatabaseTlsMode.KEY);
+            }
             return false;
         }
         return true;

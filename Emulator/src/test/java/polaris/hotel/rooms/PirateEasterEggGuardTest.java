@@ -2,11 +2,15 @@ package polaris.hotel.rooms;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.github.javaparser.StaticJavaParser;
+import com.github.javaparser.JavaParser;
+import com.github.javaparser.ParseProblemException;
+import com.github.javaparser.ParseResult;
+import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.StringLiteralExpr;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -66,7 +70,7 @@ class PirateEasterEggGuardTest {
 
     @Test
     void songReleasesTheGateOnEveryExitPath() throws Exception {
-        CompilationUnit unit = StaticJavaParser.parse(Files.readString(PIRATE_RUNNABLE));
+        CompilationUnit unit = parse(PIRATE_RUNNABLE);
         MethodDeclaration run = unit.findAll(MethodDeclaration.class).stream()
                 .filter(method -> method.getNameAsString().equals("run"))
                 .findFirst()
@@ -108,12 +112,24 @@ class PirateEasterEggGuardTest {
     }
 
     private static MethodDeclaration talkMethod() throws Exception {
-        CompilationUnit unit = StaticJavaParser.parse(Files.readString(CHAT_MANAGER));
+        CompilationUnit unit = parse(CHAT_MANAGER);
 
         return unit.findAll(MethodDeclaration.class).stream()
                 .filter(method -> method.getNameAsString().equals("talk"))
                 .filter(method -> method.getParameters().size() == 4)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("RoomChatManager.talk(4 args) not found"));
+    }
+
+    // An own parser at the project's language level: the shared StaticJavaParser configuration depends on
+    // which test ran first, and the default level rejects the unnamed variable `_`.
+    private static CompilationUnit parse(Path source) throws IOException {
+        JavaParser parser =
+                new JavaParser(new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25));
+        ParseResult<CompilationUnit> result = parser.parse(Files.readString(source));
+        if (!result.isSuccessful()) {
+            throw new ParseProblemException(result.getProblems());
+        }
+        return result.getResult().orElseThrow();
     }
 }

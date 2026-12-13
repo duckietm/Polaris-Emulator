@@ -48,6 +48,15 @@ public class PostItPlaceEvent extends MessageHandler {
 
                 if (item instanceof InteractionPostIt) {
                     if (room.getPostItNotes().size() < Room.MAXIMUM_POSTITNOTES) {
+                        // Out of the inventory before it goes on the wall: a note a plugin keeps there would be both.
+                        if (!this.client
+                                .getUser()
+                                .getInventory()
+                                .getItemsComponent()
+                                .tryRemoveUserItem(item)) {
+                            return;
+                        }
+
                         room.addUserItem(item);
                         item.setExtradata("FFFF33");
                         item.setRoomId(this.client
@@ -62,7 +71,6 @@ public class PostItPlaceEvent extends MessageHandler {
                                         item,
                                         this.client.getUser().getUserInfo().getUsername())
                                 .compose());
-                        this.client.getUser().getInventory().getItemsComponent().removeUserItem(item);
                         this.client.sendResponse(new RemoveUserItemComposer(item.getGiftAdjustedId()));
                         item.setFromGift(false);
                         Emulator.getThreading().run(item);

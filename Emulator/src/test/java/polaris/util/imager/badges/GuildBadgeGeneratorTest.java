@@ -62,10 +62,12 @@ class GuildBadgeGeneratorTest {
 
     @Test
     void dropsWorkThatDoesNotFitTheQueue() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 this.folder::toFile,
                 _ -> {
+                    started.countDown();
                     try {
                         release.await(5, TimeUnit.SECONDS);
                     } catch (InterruptedException _) {
@@ -75,8 +77,9 @@ class GuildBadgeGeneratorTest {
                 },
                 1);
 
-        assertTrue(generator.submit("b001034")); // running
-        Thread.sleep(100);
+        assertTrue(generator.submit("b001034"));
+        // The worker has taken the first badge off the queue, so the queue has room for exactly one more.
+        assertTrue(started.await(5, TimeUnit.SECONDS), "the first badge is being drawn");
         assertTrue(generator.submit("b001044")); // queued
         assertFalse(generator.submit("b001054"), "queue full");
         assertTrue(generator.submit("b001044"), "already queued costs nothing");

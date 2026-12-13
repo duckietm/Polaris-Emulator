@@ -33,27 +33,33 @@ public class RoomPlacePaintEvent extends MessageHandler {
                 return;
             }
 
-            if (item.getBaseItem().getName().equals("floor")) {
+            String paint = item.getBaseItem().getName();
+            if (!paint.equals("floor") && !paint.equals("wallpaper") && !paint.equals("landscape")) return;
+
+            // Spent before it is applied: a paint a plugin keeps in the inventory would decorate the room and stay,
+            // and the row would be deleted under it.
+            if (!this.client.getUser().getInventory().getItemsComponent().tryRemoveUserItem(item)) return;
+
+            if (paint.equals("floor")) {
                 room.setFloorPaint(item.getExtradata());
 
                 AchievementManager.progressAchievement(
                         this.client.getUser(),
                         Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoFloor"));
-            } else if (item.getBaseItem().getName().equals("wallpaper")) {
+            } else if (paint.equals("wallpaper")) {
                 room.setWallPaint(item.getExtradata());
 
                 AchievementManager.progressAchievement(
                         this.client.getUser(),
                         Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoWallpaper"));
-            } else if (item.getBaseItem().getName().equals("landscape")) {
+            } else {
                 room.setBackgroundPaint(item.getExtradata());
 
                 AchievementManager.progressAchievement(
                         this.client.getUser(),
                         Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoLandscape"));
-            } else return;
+            }
 
-            this.client.getUser().getInventory().getItemsComponent().removeUserItem(item);
             room.setNeedsUpdate(true);
             room.sendComposer(new RoomPaintComposer(item.getBaseItem().getName(), item.getExtradata()).compose());
             item.needsDelete(true);

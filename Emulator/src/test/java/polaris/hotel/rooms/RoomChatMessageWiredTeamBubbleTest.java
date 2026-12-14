@@ -90,7 +90,7 @@ class RoomChatMessageWiredTeamBubbleTest {
         User user = mock(User.class);
         UserInfo info = mock(UserInfo.class);
         when(user.getUserInfo()).thenReturn(info);
-        when(info.getCurrentGame()).thenAnswer(invocation -> game);
+        when(info.getCurrentGame()).thenAnswer(_ -> game);
         if (team != null) {
             GamePlayer player = mock(GamePlayer.class);
             when(player.getTeamColor()).thenReturn(team);

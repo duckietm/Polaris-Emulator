@@ -63,7 +63,7 @@ class DatabaseIndexMigrationIT {
         Map<String, Set<String>> columnsByTable = new LinkedHashMap<>();
         for (IndexRequirement requirement : contract.requirements()) {
             columnsByTable
-                    .computeIfAbsent(requirement.table(), ignored -> new LinkedHashSet<>())
+                    .computeIfAbsent(requirement.table(), _ -> new LinkedHashSet<>())
                     .addAll(requirement.columns());
         }
         for (Map.Entry<String, Set<String>> table : columnsByTable.entrySet()) {

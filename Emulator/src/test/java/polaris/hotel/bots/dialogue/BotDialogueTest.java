@@ -90,7 +90,7 @@ class BotDialogueTest {
         assertEquals(BotDialoguePage.MAX_OPTIONS, cut.options().size());
         assertEquals(BotDialoguePage.MAX_TEXT, cut.text().length());
         assertTrue(cut.text().startsWith("line one line two "));
-        assertEquals(BotDialoguePage.MAX_LABEL, cut.options().get(0).label().length());
+        assertEquals(BotDialoguePage.MAX_LABEL, cut.options().getFirst().label().length());
         assertThrows(IllegalArgumentException.class, () -> BotDialoguePage.option(" ", "label"));
     }
 

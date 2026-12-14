@@ -63,7 +63,7 @@ public class FurniEditorHelper {
         // description may not exist in all schemas, handle gracefully
         try {
             item.put("description", set.getString("description"));
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             item.put("description", "");
         }
 

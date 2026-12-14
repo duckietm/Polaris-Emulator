@@ -122,7 +122,6 @@ class WiredManagerLifecycleCompatibilityTest {
         return (AtomicReference<WiredRuntime>) field.get(null);
     }
 
-    @SuppressWarnings("unchecked")
     private static void setThreadLocal(String name, Object value) throws ReflectiveOperationException {
         setThreadLocal(WiredManager.class, name, value);
     }

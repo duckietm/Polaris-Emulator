@@ -244,9 +244,7 @@ public class ProfileImageService {
         }
 
         long now = System.currentTimeMillis();
-        long cooldown = current.cooldownSeconds() * 1000L;
-        Long last = this.lastUpload.get(userId);
-        if (last != null && now - last < cooldown) {
+        if (!reserveUpload(userId, now, current.cooldownSeconds() * 1000L)) {
             throw new ProfileImageException("rate_limited", "Wait before uploading again.");
         }
 
@@ -262,7 +260,7 @@ public class ProfileImageService {
         } else {
             try {
                 encoded = encodeJpeg(decode(kind, bytes));
-            } catch (IOException e) {
+            } catch (IOException _) {
                 throw new ProfileImageException("failed", "The picture could not be encoded.");
             }
             extension = "jpg";
@@ -280,7 +278,6 @@ public class ProfileImageService {
             throw new ProfileImageException("failed", "The picture could not be written.");
         }
 
-        this.lastUpload.put(userId, now);
         // The picture it replaces stays in the player's library, to be picked again.
         replace(userId, kind, fileName);
         SqlQueries.update(
@@ -291,6 +288,20 @@ public class ProfileImageService {
                 (int) (now / 1000L));
         prune(userId, kind);
         return fileName;
+    }
+
+    /**
+     * Takes the user's upload slot before any decoding starts. Every attempt that passes counts, a failed one too:
+     * decoding is what costs, and parallel requests can no longer all read the same old time and all go through.
+     */
+    boolean reserveUpload(int userId, long now, long cooldownMillis) {
+        boolean[] reserved = {false};
+        this.lastUpload.compute(userId, (_, last) -> {
+            if (last != null && now - last < cooldownMillis) return last;
+            reserved[0] = true;
+            return now;
+        });
+        return reserved[0];
     }
 
     /** The pictures of one kind a player uploaded and still has, newest first. */
@@ -535,7 +546,7 @@ public class ProfileImageService {
             } finally {
                 reader.dispose();
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             throw new ProfileImageException("invalid", "The picture cannot be read.");
         }
     }

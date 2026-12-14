@@ -49,7 +49,7 @@ class RoomArrayVariableLifecycleTest {
     @Test
     void cachedReferencesBecomeUnreadableWhenSourceIsRevoked() {
         var database = new RoomJdbcTestSupport.RecordingDataSource();
-        database.rows(sql -> List.of(Map.of("logical_length", 0, "version", 1L)));
+        database.rows(_ -> List.of(Map.of("logical_length", 0, "version", 1L)));
         var manager = manager(room(45), database);
         var variable = variable(44, 91, WiredArrayVariableType.USER, true, schema(2));
         when(variable.isArrayShared()).thenReturn(true);
@@ -150,7 +150,7 @@ class RoomArrayVariableLifecycleTest {
     @Test
     void permanentUserDepartureEvictsOnlyCacheAndReloadsStoredContents() {
         var database = new RoomJdbcTestSupport.RecordingDataSource();
-        database.rows(sql -> List.of(
+        database.rows(_ -> List.of(
                 Map.of("logical_length", 1, "version", 1L, "entry_index", 0, "entry_data", "{\"1\":7,\"2\":8}")));
         var manager = manager(room(44), database);
         var variable = variable(44, 91, WiredArrayVariableType.USER, true, schema(2));
@@ -180,7 +180,7 @@ class RoomArrayVariableLifecycleTest {
     @Test
     void failedBatchPersistenceDoesNotPublishAnyCandidate() {
         var database = new RoomJdbcTestSupport.RecordingDataSource();
-        database.rows(sql -> List.of(Map.of("logical_length", 0, "version", 1L)));
+        database.rows(_ -> List.of(Map.of("logical_length", 0, "version", 1L)));
         var manager = manager(room(44), database);
         var variable = variable(44, 91, WiredArrayVariableType.USER, true, schema(2));
         assertTrue(manager.hasValue(variable, 501));

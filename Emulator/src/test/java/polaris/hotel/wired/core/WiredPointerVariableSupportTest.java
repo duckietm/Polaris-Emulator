@@ -165,7 +165,7 @@ class WiredPointerVariableSupportTest {
         List<WiredVariableDefinitionInfo> users =
                 WiredPointerVariableSupport.definitionInfos(room, WiredVariableTargets.OFFICIAL_USER);
         assertEquals(1, users.size());
-        WiredVariableDefinitionInfo info = users.get(0);
+        WiredVariableDefinitionInfo info = users.getFirst();
         assertEquals(POINTER, info.getItemId());
         assertEquals("ptr", info.getName());
         assertTrue(info.hasValue());

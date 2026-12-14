@@ -93,7 +93,7 @@ class RoomVariableHolderLimitTest {
         RoomUserVariableManager manager =
                 new RoomUserVariableManager(room(extras), new RoomUserVariableRepository(database), () -> 1000);
 
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(database);
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(database);
                 MockedStatic<WiredManager> wired = mockStatic(WiredManager.class)) {
             assertTrue(manager.assignVariable(7, 10, 1, true));
 

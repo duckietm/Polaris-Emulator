@@ -79,7 +79,6 @@ public class WiredEffectAddTag extends InteractionWiredEffect {
         String trimmed = value.trim();
         this.tag = trimmed.length() <= MAX_TAG_LENGTH ? trimmed : trimmed.substring(0, MAX_TAG_LENGTH);
 
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 

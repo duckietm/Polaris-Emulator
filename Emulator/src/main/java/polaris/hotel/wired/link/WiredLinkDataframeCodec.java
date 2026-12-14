@@ -73,7 +73,7 @@ public final class WiredLinkDataframeCodec {
                 rows.add(new Row(key.getAsString(), text.getAsString()));
             }
             return rows;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
     }
@@ -119,7 +119,7 @@ public final class WiredLinkDataframeCodec {
         try {
             Integer.parseInt(text);
             return true;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }
@@ -157,7 +157,7 @@ public final class WiredLinkDataframeCodec {
         if (value.startsWith("custom:")) value = value.substring("custom:".length());
         try {
             return Math.max(0, Integer.parseInt(value));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

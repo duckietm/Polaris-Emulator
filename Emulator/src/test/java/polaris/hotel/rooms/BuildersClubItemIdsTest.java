@@ -131,7 +131,7 @@ class BuildersClubItemIdsTest {
     @Test
     void aRemovedFurniKeepsItsIdForTheRemovalPacketAndTheIdIsNotReusedBeforeTheBandWraps() throws Exception {
         UserItem lamp = place(this.first, 9_100_040, true);
-        try (RoomJdbcTestSupport.InstalledDatabase ignored =
+        try (RoomJdbcTestSupport.InstalledDatabase _ =
                 RoomJdbcTestSupport.install(new RoomJdbcTestSupport.RecordingDataSource())) {
             this.first.removeUserItem(lamp);
         }

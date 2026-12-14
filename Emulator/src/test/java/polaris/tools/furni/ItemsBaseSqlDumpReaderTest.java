@@ -19,7 +19,7 @@ class ItemsBaseSqlDumpReaderTest {
         var items = ItemsBaseSqlDumpReader.read(sql);
 
         assertEquals(3, items.size());
-        assertEquals("CF_50_goldbar", items.get(0).itemName());
+        assertEquals("CF_50_goldbar", items.getFirst().itemName());
         assertEquals(4608, items.get(1).spriteId());
         assertEquals("escaped_name", items.get(2).itemName());
     }

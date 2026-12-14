@@ -114,7 +114,7 @@ class PrivateMarketplaceTest {
         assertEquals(
                 new PrivateMarketplace.Offer(
                         11, 101, 1, 40, "Seller", MarketplaceOffersQuery.LISTING_WINDOW_SECONDS / 60),
-                offers.get(0));
+                offers.getFirst());
         assertEquals(2, offers.get(1).furniType());
         assertEquals(6, offers.get(1).buyerPrice());
         verify(statement).setInt(1, FRIEND);

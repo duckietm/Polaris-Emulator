@@ -135,7 +135,6 @@ public class WiredEffectUnfreeze extends InteractionWiredEffect {
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 

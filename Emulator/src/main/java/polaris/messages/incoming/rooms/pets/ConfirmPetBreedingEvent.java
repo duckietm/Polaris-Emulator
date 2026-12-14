@@ -20,8 +20,8 @@ public class ConfirmPetBreedingEvent extends MessageHandler {
 
         UserItem item = room.getUserItem(itemId);
 
-        if (item instanceof InteractionPetBreedingNest) {
-            ((InteractionPetBreedingNest) item).breed(this.client.getUser(), name, petOneId, petTwoId);
+        if (item instanceof InteractionPetBreedingNest nest) {
+            nest.breed(this.client.getUser(), name, petOneId, petTwoId);
         }
     }
 }

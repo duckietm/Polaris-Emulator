@@ -56,7 +56,7 @@ public class PreUpgradeConnectionLimit extends ChannelInboundHandlerAdapter {
         String bucket = this.countedBucket;
         if (bucket == null) return;
         this.countedBucket = null;
-        OPEN.computeIfPresent(bucket, (key, open) -> open > 1 ? open - 1 : null);
+        OPEN.computeIfPresent(bucket, (_, open) -> open > 1 ? open - 1 : null);
     }
 
     /** Visible for tests. */

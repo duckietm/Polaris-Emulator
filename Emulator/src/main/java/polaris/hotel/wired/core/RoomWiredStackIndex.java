@@ -91,7 +91,7 @@ public final class RoomWiredStackIndex implements WiredStackIndex {
             if (byType == null) {
                 // The sweep walks every room's entries, so it runs once per new generation only.
                 this.removeStaleRoomEntries(key);
-                byType = this.cache.computeIfAbsent(key, ignored -> new ConcurrentHashMap<>());
+                byType = this.cache.computeIfAbsent(key, _ -> new ConcurrentHashMap<>());
             }
             List<WiredStack> result = byType.get(type);
             if (result == null) {
@@ -257,9 +257,9 @@ public final class RoomWiredStackIndex implements WiredStackIndex {
                     executeInOrder = true;
                 }
 
-                if (extra instanceof WiredExtraOrEval) {
-                    conditionEvaluationMode = ((WiredExtraOrEval) extra).getEvaluationMode();
-                    conditionEvaluationValue = ((WiredExtraOrEval) extra).getCompareValue();
+                if (extra instanceof WiredExtraOrEval eval) {
+                    conditionEvaluationMode = eval.getEvaluationMode();
+                    conditionEvaluationValue = eval.getCompareValue();
                 }
             }
         }

@@ -60,13 +60,13 @@ public class WiredConditionSaveDataEvent extends MessageHandler {
                                     return settings;
                                 },
                                 () -> this.packet);
-                    } catch (DroppedSave dropped) {
+                    } catch (DroppedSave _) {
                         return;
                     } catch (WiredSaveRefusedException refused) {
                         this.client.sendResponse(
                                 new UpdateFailedComposer(refused.getMessage(), refused.getParameters()));
                         return;
-                    } catch (IllegalArgumentException exception) {
+                    } catch (IllegalArgumentException _) {
                         this.client.sendResponse(new UpdateFailedComposer("Invalid wired condition settings"));
                         return;
                     }

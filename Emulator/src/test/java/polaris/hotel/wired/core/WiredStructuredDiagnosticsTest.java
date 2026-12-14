@@ -14,7 +14,7 @@ class WiredStructuredDiagnosticsTest {
     void disabledDiagnosticsDoNotReachTheSink() {
         List<Object[]> events = new ArrayList<>();
         WiredStructuredDiagnostics diagnostics =
-                new WiredStructuredDiagnostics(() -> false, (format, arguments) -> events.add(arguments));
+                new WiredStructuredDiagnostics(() -> false, (_, arguments) -> events.add(arguments));
 
         diagnostics.execution(7, 8, WiredEvent.Type.USER_SAYS, 2, 11L, WiredStructuredDiagnostics.Outcome.EXECUTED);
 

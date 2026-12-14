@@ -177,7 +177,7 @@ class WiredInternalVariableChangedTest {
         when(base.getStateCount()).thenReturn(6);
         when(item.getBaseItem()).thenReturn(base);
         AtomicReference<String> state = new AtomicReference<>("2");
-        when(item.getExtradata()).thenAnswer(call -> state.get());
+        when(item.getExtradata()).thenAnswer(_ -> state.get());
         doAnswer(call -> {
                     state.set(call.getArgument(0));
                     return null;
@@ -203,10 +203,10 @@ class WiredInternalVariableChangedTest {
         }
 
         assertEquals(2, events.size());
-        assertEquals(1, events.get(0).getVariableTargetType());
-        assertEquals(item, events.get(0).getSourceItem().orElseThrow());
-        assertEquals(2L, events.get(0).getOldVariableValue());
-        assertEquals(5L, events.get(0).getNewVariableValue());
+        assertEquals(1, events.getFirst().getVariableTargetType());
+        assertEquals(item, events.getFirst().getSourceItem().orElseThrow());
+        assertEquals(2L, events.getFirst().getOldVariableValue());
+        assertEquals(5L, events.getFirst().getNewVariableValue());
         assertEquals(3, events.get(1).getVariableTargetType());
         assertEquals("@team_red_score", events.get(1).getInternalVariableKey());
         assertEquals(3L, events.get(1).getOldVariableValue());
@@ -235,11 +235,11 @@ class WiredInternalVariableChangedTest {
                     });
             movement.when(() -> WiredUserMovementHelper.moveUser(
                             room, unit, target, 0.0, RoomUserRotation.NORTH, RoomUserRotation.NORTH, 0, true))
-                    .thenAnswer(call -> {
+                    .thenAnswer(_ -> {
                         unit.setCurrentLocation(target);
                         return true;
                     });
-            try (var batch = WiredInternalVariableSupport.beginUserMoveBatch()) {
+            try (var _ = WiredInternalVariableSupport.beginUserMoveBatch()) {
                 assertTrue(WiredInternalVariableSupport.writeUserValue(room, unit, "@position_x", 3, 0, true));
                 assertTrue(WiredInternalVariableSupport.writeUserValue(room, unit, "@position_y", 4, 0, true));
                 assertTrue(events.isEmpty());
@@ -254,7 +254,7 @@ class WiredInternalVariableChangedTest {
                     List.of(3L, 4L),
                     events.stream().map(WiredEvent::getNewVariableValue).toList());
 
-            try (var batch = WiredInternalVariableSupport.beginUserMoveBatch()) {
+            try (var _ = WiredInternalVariableSupport.beginUserMoveBatch()) {
                 assertTrue(WiredInternalVariableSupport.writeUserValue(room, unit, "@position_x", 7, 0, true));
             }
             assertEquals(2, events.size());

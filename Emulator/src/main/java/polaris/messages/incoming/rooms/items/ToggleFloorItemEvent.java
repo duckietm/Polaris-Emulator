@@ -199,7 +199,7 @@ public class ToggleFloorItemEvent extends MessageHandler {
     static int seedRarity(String extradata) {
         try {
             return Integer.parseInt(extradata.trim()) - 1;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return -1;
         }
     }

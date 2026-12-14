@@ -15,14 +15,16 @@ import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.util.ReferenceCountUtil;
-import io.netty.util.concurrent.DefaultEventExecutorGroup;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import polaris.messages.ClientMessage;
 import polaris.monitoring.ExecutionBackpressureMetrics;
+import polaris.monitoring.PacketDispatchLatencyMetrics;
+import polaris.networking.gameserver.decoders.PacketDispatchMarker;
 
 class ExecutionAdmissionHandlerTest {
 
@@ -34,7 +36,7 @@ class ExecutionAdmissionHandlerTest {
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
         List<Integer> handled = new CopyOnWriteArrayList<>();
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel =
                 packetChannel(controller, metrics, 2_000, 2, workers, firstStarted, releaseFirst, handled);
         try {
@@ -57,7 +59,80 @@ class ExecutionAdmissionHandlerTest {
         } finally {
             releaseFirst.countDown();
             channel.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void packetReadRunsOnAVirtualWorkerAndRecordsItsDispatchLatency() throws Exception {
+        ExecutionCapacityController controller =
+                new ExecutionCapacityController(4, 0, ExecutionCapacityController.Mode.ENFORCE);
+        ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
+        PacketDispatchLatencyMetrics.snapshot();
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
+        AtomicBoolean virtual = new AtomicBoolean();
+        CountDownLatch handled = new CountDownLatch(1);
+        EmbeddedChannel channel = new EmbeddedChannel();
+        channel.pipeline().addLast("marker", new PacketDispatchMarker());
+        channel.pipeline()
+                .addLast(
+                        "admission",
+                        ExecutionAdmissionHandler.forGamePackets(
+                                "target", workers, controller, metrics, 1, 0, 1, 2_000));
+        channel.pipeline().addLast("target", new ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object msg) {
+                virtual.set(Thread.currentThread().isVirtual());
+                ReferenceCountUtil.release(msg);
+                handled.countDown();
+            }
+        });
+        try {
+            channel.writeInbound(message(1));
+
+            assertTrue(handled.await(2, TimeUnit.SECONDS));
+            assertTrue(virtual.get());
+            await(channel, () -> controller.snapshot().inFlight() == 0);
+            assertEquals(1, PacketDispatchLatencyMetrics.snapshot().samples());
+        } finally {
+            channel.finishAndReleaseAll();
+            workers.shutdown(0, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void aFailedReadReachesTheTargetsExceptionHandlerAndReleasesTheAdmission() throws Exception {
+        ExecutionCapacityController controller =
+                new ExecutionCapacityController(1, 0, ExecutionCapacityController.Mode.ENFORCE);
+        ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
+        CountDownLatch caught = new CountDownLatch(1);
+        EmbeddedChannel channel = new EmbeddedChannel();
+        channel.pipeline()
+                .addLast(
+                        "admission",
+                        ExecutionAdmissionHandler.forGamePackets(
+                                "target", workers, controller, metrics, 1, 0, 1, 2_000));
+        channel.pipeline().addLast("target", new ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object msg) {
+                ReferenceCountUtil.release(msg);
+                throw new IllegalStateException("read failure");
+            }
+
+            @Override
+            public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+                caught.countDown();
+            }
+        });
+        try {
+            channel.writeInbound(message(1));
+
+            assertTrue(caught.await(2, TimeUnit.SECONDS));
+            await(channel, () -> controller.snapshot().inFlight() == 0);
+        } finally {
+            channel.finishAndReleaseAll();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -68,7 +143,7 @@ class ExecutionAdmissionHandlerTest {
         ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel = packetChannel(
                 controller, metrics, 40, 2, workers, firstStarted, releaseFirst, new CopyOnWriteArrayList<>());
         try {
@@ -85,7 +160,7 @@ class ExecutionAdmissionHandlerTest {
         } finally {
             releaseFirst.countDown();
             channel.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -96,7 +171,7 @@ class ExecutionAdmissionHandlerTest {
         ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel = packetChannel(
                 controller, metrics, 2_000, 1, workers, firstStarted, releaseFirst, new CopyOnWriteArrayList<>());
         ClientMessage queued = message(2);
@@ -115,7 +190,7 @@ class ExecutionAdmissionHandlerTest {
         } finally {
             releaseFirst.countDown();
             channel.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -126,7 +201,7 @@ class ExecutionAdmissionHandlerTest {
         ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel = packetChannel(
                 controller, metrics, 2_000, 2, workers, firstStarted, releaseFirst, new CopyOnWriteArrayList<>());
         ClientMessage queued = message(2);
@@ -144,7 +219,7 @@ class ExecutionAdmissionHandlerTest {
         } finally {
             releaseFirst.countDown();
             channel.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -153,8 +228,9 @@ class ExecutionAdmissionHandlerTest {
         ExecutionCapacityController controller =
                 new ExecutionCapacityController(1, 0, ExecutionCapacityController.Mode.ENFORCE);
         ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("packet");
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel = new EmbeddedChannel(
-                ExecutionAdmissionHandler.forGamePackets("missing", controller, metrics, 1, 0, 1, 2_000));
+                ExecutionAdmissionHandler.forGamePackets("missing", workers, controller, metrics, 1, 0, 1, 2_000));
         ClientMessage message = message(1);
         try {
             channel.writeInbound(message);
@@ -166,6 +242,7 @@ class ExecutionAdmissionHandlerTest {
             assertEquals(1, metrics.snapshot().dispatchFailures());
         } finally {
             channel.finishAndReleaseAll();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -177,7 +254,7 @@ class ExecutionAdmissionHandlerTest {
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
         List<Integer> handled = new CopyOnWriteArrayList<>();
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel =
                 packetChannel(controller, metrics, 2_000, 1, workers, firstStarted, releaseFirst, handled);
         try {
@@ -195,7 +272,7 @@ class ExecutionAdmissionHandlerTest {
         } finally {
             releaseFirst.countDown();
             channel.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -207,7 +284,7 @@ class ExecutionAdmissionHandlerTest {
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
         List<Integer> handled = new CopyOnWriteArrayList<>();
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(2);
+        ChannelWorkers workers = new ChannelWorkers("test", 2);
         EmbeddedChannel first =
                 packetChannel(controller, metrics, 2_000, 2, workers, firstStarted, releaseFirst, handled);
         EmbeddedChannel second = packetChannel(
@@ -226,7 +303,7 @@ class ExecutionAdmissionHandlerTest {
             releaseFirst.countDown();
             first.finishAndReleaseAll();
             second.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -237,11 +314,12 @@ class ExecutionAdmissionHandlerTest {
         ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("http");
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch firstStarted = new CountDownLatch(1);
-        DefaultEventExecutorGroup workers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers workers = new ChannelWorkers("test", 1);
         EmbeddedChannel channel = new EmbeddedChannel();
         channel.pipeline()
-                .addLast("admission", ExecutionAdmissionHandler.forBlockingHttp("target", controller, metrics));
-        channel.pipeline().addLast(workers, "target", new BlockingHandler(firstStarted, releaseFirst));
+                .addLast(
+                        "admission", ExecutionAdmissionHandler.forBlockingHttp("target", workers, controller, metrics));
+        channel.pipeline().addLast("target", new BlockingHandler(firstStarted, releaseFirst));
         try {
             channel.writeInbound(request("/first"));
             assertTrue(firstStarted.await(2, TimeUnit.SECONDS));
@@ -258,7 +336,7 @@ class ExecutionAdmissionHandlerTest {
         } finally {
             releaseFirst.countDown();
             channel.finishAndReleaseAll();
-            workers.shutdownGracefully(0, 0, TimeUnit.SECONDS).syncUninterruptibly();
+            workers.shutdown(0, TimeUnit.SECONDS);
         }
     }
 
@@ -267,7 +345,7 @@ class ExecutionAdmissionHandlerTest {
             ExecutionBackpressureMetrics metrics,
             long timeoutMillis,
             int pendingCapacity,
-            DefaultEventExecutorGroup workers,
+            ChannelWorkers workers,
             CountDownLatch firstStarted,
             CountDownLatch releaseFirst,
             List<Integer> handled) {
@@ -276,8 +354,8 @@ class ExecutionAdmissionHandlerTest {
                 .addLast(
                         "admission",
                         ExecutionAdmissionHandler.forGamePackets(
-                                "target", controller, metrics, 1, 0, pendingCapacity, timeoutMillis));
-        channel.pipeline().addLast(workers, "target", new PacketHandler(firstStarted, releaseFirst, handled));
+                                "target", workers, controller, metrics, 1, 0, pendingCapacity, timeoutMillis));
+        channel.pipeline().addLast("target", new PacketHandler(firstStarted, releaseFirst, handled));
         return channel;
     }
 

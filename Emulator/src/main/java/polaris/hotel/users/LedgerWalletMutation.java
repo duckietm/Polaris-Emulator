@@ -35,9 +35,21 @@ public final class LedgerWalletMutation {
         List<EconomyMutationResult> results = EconomyLedger.executeBatch(operations);
         for (int index = 0; index < operations.size(); index++) {
             EconomyOperation operation = operations.get(index);
-            applyCommitted(user, operation.currencyType(), results.get(index).balanceAfter());
+            applyCommitted(user, operation.currencyType(), results.get(index));
         }
         return results;
+    }
+
+    /**
+     * Publishes a ledger result to the online wallet. A replayed operation ({@code applied() == false}) changed
+     * nothing in the database, and its {@code balanceAfter} is the balance of the day it first ran, so the wallet
+     * keeps the balance it has.
+     */
+    public static void applyCommitted(User user, int currencyType, EconomyMutationResult result) {
+        if (result == null || !result.applied()) {
+            return;
+        }
+        applyCommitted(user, currencyType, result.balanceAfter());
     }
 
     public static void applyCommitted(User user, int currencyType, int balance) {

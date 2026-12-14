@@ -1,5 +1,6 @@
 package polaris.hotel.items.interactions.wired.extra;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -44,12 +45,10 @@ public final class WiredVariableReferenceSupport {
     private static final Map<String, CachedRoomAssignment> ROOM_ASSIGNMENT_CACHE = boundedCache();
 
     private static <V> Map<String, V> boundedCache() {
-        return Collections.synchronizedMap(new LinkedHashMap<String, V>(1024, 0.75f, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<String, V> eldest) {
-                return size() > MAX_CACHE_ENTRIES;
-            }
-        });
+        return Caffeine.newBuilder()
+                .maximumSize(MAX_CACHE_ENTRIES)
+                .<String, V>build()
+                .asMap();
     }
 
     private WiredVariableReferenceSupport() {}
@@ -114,7 +113,7 @@ public final class WiredVariableReferenceSupport {
 
                     RoomOption roomOption = optionsByRoomId.computeIfAbsent(
                             definition.getRoomId(),
-                            key -> new RoomOption(definition.getRoomId(), definition.getRoomName(), new ArrayList<>()));
+                            _ -> new RoomOption(definition.getRoomId(), definition.getRoomName(), new ArrayList<>()));
 
                     roomOption.getVariables().add(definition);
                 }
@@ -287,10 +286,7 @@ public final class WiredVariableReferenceSupport {
 
     public static void clearSharedUserDefinition(int sourceRoomId, int sourceVariableItemId) {
         String prefix = createDefinitionPrefix(sourceRoomId, sourceVariableItemId) + ":";
-        // synchronizedMap requires holding the lock while iterating a view.
-        synchronized (USER_ASSIGNMENT_CACHE) {
-            USER_ASSIGNMENT_CACHE.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
-        }
+        USER_ASSIGNMENT_CACHE.keySet().removeIf(key -> key.startsWith(prefix));
     }
 
     /**
@@ -301,13 +297,8 @@ public final class WiredVariableReferenceSupport {
      */
     public static void invalidateRoom(int roomId) {
         String prefix = roomId + ":";
-        // synchronizedMap requires holding the lock while iterating a view.
-        synchronized (USER_ASSIGNMENT_CACHE) {
-            USER_ASSIGNMENT_CACHE.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
-        }
-        synchronized (ROOM_ASSIGNMENT_CACHE) {
-            ROOM_ASSIGNMENT_CACHE.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
-        }
+        USER_ASSIGNMENT_CACHE.keySet().removeIf(key -> key.startsWith(prefix));
+        ROOM_ASSIGNMENT_CACHE.keySet().removeIf(key -> key.startsWith(prefix));
     }
 
     public static SharedRoomAssignment getSharedRoomAssignment(WiredExtraVariableReference reference) {
@@ -523,7 +514,7 @@ public final class WiredVariableReferenceSupport {
         if (data == null || !data.isArray()) return null;
         try {
             return WiredArrayDefinitionSupport.parseStoredArrayDefinition(data);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }

@@ -104,7 +104,7 @@ public class PermissionsManager {
         for (Rank rank : loaded.values()) {
             if (rank != null && !rank.getBadge().isEmpty()) {
                 loadedBadges
-                        .computeIfAbsent(rank.getBadge(), badge -> new ArrayList<>())
+                        .computeIfAbsent(rank.getBadge(), _ -> new ArrayList<>())
                         .add(rank);
             }
         }

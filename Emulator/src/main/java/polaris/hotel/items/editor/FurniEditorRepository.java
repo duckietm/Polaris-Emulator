@@ -111,7 +111,7 @@ public final class FurniEditorRepository {
                 parameters.add(number);
                 parameters.add(like);
                 parameters.add(like);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 where.append(" AND (item_name LIKE ? OR public_name LIKE ?)");
                 parameters.add(like);
                 parameters.add(like);
@@ -313,7 +313,7 @@ public final class FurniEditorRepository {
         item.put("multiheight", set.getString("multiheight"));
         try {
             item.put("description", set.getString("description"));
-        } catch (SQLException exception) {
+        } catch (SQLException _) {
             item.put("description", "");
         }
         return Collections.unmodifiableMap(item);

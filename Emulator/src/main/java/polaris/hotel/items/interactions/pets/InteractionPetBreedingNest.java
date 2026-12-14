@@ -45,7 +45,7 @@ public class InteractionPetBreedingNest extends UserItem {
         Pet pet = room.getPet(roomUnit);
         if (pet == null) return false;
         // Don't let ridden pets enter breeding nest
-        if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) return false;
+        if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) return false;
         return !this.boxFull();
     }
 
@@ -204,27 +204,6 @@ public class InteractionPetBreedingNest extends UserItem {
         if (ownerPetTwo != ownerPetOne) {
             ownerPetTwo.getClient().sendResponse(request);
         }
-    }
-
-    private String generateBabyName(String nameOne, String nameTwo) {
-        // Take first half of parent 1's name and second half of parent 2's name
-        int mid1 = Math.max(1, nameOne.length() / 2);
-        int mid2 = nameTwo.length() / 2;
-
-        String part1 = nameOne.substring(0, mid1);
-        String part2 = nameTwo.substring(mid2);
-
-        String combined = part1 + part2;
-
-        // Ensure name is between 1 and 15 characters
-        if (combined.length() > 15) {
-            combined = combined.substring(0, 15);
-        }
-        if (combined.isEmpty()) {
-            combined = "Baby";
-        }
-
-        return combined;
     }
 
     /**

@@ -65,7 +65,7 @@ public class HousekeepingGiveCreditsEvent extends HousekeepingHandler {
                     amount,
                     null,
                     ACTION_KEY));
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.client.sendResponse(
                     new HousekeepingActionResultComposer(ACTION_KEY, false, 0, "housekeeping.error.db_failed"));
             return;

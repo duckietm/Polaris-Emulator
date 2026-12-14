@@ -59,7 +59,7 @@ public class RoomBundleCommand extends Command {
             credits = Integer.parseInt(params[2]);
             points = Integer.parseInt(params[3]);
             pointsType = Integer.parseInt(params[4]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             parentId = -1;
             credits = -1;
             points = -1;
@@ -94,7 +94,7 @@ public class RoomBundleCommand extends Command {
                         CatalogPageType.NORMAL,
                         CatalogPageType.NORMAL);
 
-        if (page instanceof RoomBundleLayout) {
+        if (page instanceof RoomBundleLayout layout) {
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                     PreparedStatement statement = connection.prepareStatement(
                             "INSERT INTO catalog_items (page_id, item_ids, catalog_name, cost_credits, cost_points, points_type ) VALUES (?, ?, ?, ?, ?, ?)",
@@ -123,8 +123,7 @@ public class RoomBundleCommand extends Command {
             } catch (SQLException e) {
                 LOGGER.error("Caught SQL exception", e);
             }
-            ((RoomBundleLayout) page)
-                    .loadItems(gameClient.getUser().getUserInfo().getCurrentRoom());
+            layout.loadItems(gameClient.getUser().getUserInfo().getCurrentRoom());
 
             gameClient
                     .getUser()

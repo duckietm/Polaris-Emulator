@@ -64,8 +64,8 @@ class EarningsCenterManagerTest {
         assertEquals(EarningsClaimResult.Status.SUCCESS, first.getStatus());
         assertEquals(EarningsClaimResult.Status.ALREADY_CLAIMED, duplicate.getStatus());
         assertEquals(2, rewards.granted.size());
-        assertEquals(EarningsReward.TYPE_CREDITS, rewards.granted.get(0).getType());
-        assertEquals(25, rewards.granted.get(0).getAmount());
+        assertEquals(EarningsReward.TYPE_CREDITS, rewards.granted.getFirst().getType());
+        assertEquals(25, rewards.granted.getFirst().getAmount());
         assertEquals(EarningsReward.TYPE_POINTS, rewards.granted.get(1).getType());
         assertEquals(7, rewards.granted.get(1).getPointsType());
     }
@@ -98,8 +98,8 @@ class EarningsCenterManagerTest {
 
         assertTrue(entry.isClaimable());
         assertEquals(3, entry.getRewards().size());
-        assertEquals(EarningsReward.TYPE_BADGE, entry.getRewards().get(0).getType());
-        assertEquals("ACH_Test1", entry.getRewards().get(0).getData());
+        assertEquals(EarningsReward.TYPE_BADGE, entry.getRewards().getFirst().getType());
+        assertEquals("ACH_Test1", entry.getRewards().getFirst().getData());
         assertEquals(EarningsReward.TYPE_ITEM, entry.getRewards().get(1).getType());
         assertEquals("123", entry.getRewards().get(1).getData());
         assertEquals(2, entry.getRewards().get(1).getAmount());
@@ -116,7 +116,7 @@ class EarningsCenterManagerTest {
         EarningsCenterManager manager = new EarningsCenterManager(
                 config,
                 claims,
-                (user, rewards) -> {
+                (_, rewards) -> {
                     partiallyGranted.add(rewards.getFirst());
                     throw new SQLException("grant failed");
                 },
@@ -211,7 +211,8 @@ class EarningsCenterManagerTest {
         claims.recordClaim(0, "daily_gift", String.valueOf(1_800_000_000L / 86400), 1_800_000_000);
         List<EarningsClaimResult> results = manager.claimAll(null);
 
-        assertEquals(EarningsClaimResult.Status.ALREADY_CLAIMED, results.get(0).getStatus());
+        assertEquals(
+                EarningsClaimResult.Status.ALREADY_CLAIMED, results.getFirst().getStatus());
         assertEquals(EarningsClaimResult.Status.SUCCESS, results.get(1).getStatus());
         assertEquals(1, rewards.granted.size());
         assertEquals(EarningsReward.TYPE_PIXELS, rewards.granted.getFirst().getType());

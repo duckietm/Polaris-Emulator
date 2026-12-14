@@ -215,7 +215,7 @@ public class RoomTrade {
             }
         }
 
-        RoomTradeUser userOne = this.users.get(0);
+        RoomTradeUser userOne = this.users.getFirst();
         RoomTradeUser userTwo = this.users.get(1);
 
         boolean tradeConfirmEventRegistered = Emulator.getPluginManager().isRegistered(TradeConfirmEvent.class, true);
@@ -450,7 +450,7 @@ public class RoomTrade {
 
         try {
             return Integer.parseInt(item.getBaseItem().getName().split("_")[1]);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return 0;
         }
     }

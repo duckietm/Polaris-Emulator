@@ -233,7 +233,7 @@ final class RuntimeSchemaValidator {
                     String column = normalize(rows.getString("COLUMN_NAME"));
                     long length = rows.getLong("CHARACTER_MAXIMUM_LENGTH");
                     Long characterLength = rows.wasNull() ? null : length;
-                    columns.computeIfAbsent(table, ignored -> new LinkedHashMap<>())
+                    columns.computeIfAbsent(table, _ -> new LinkedHashMap<>())
                             .put(
                                     column,
                                     new ColumnDefinition(
@@ -261,8 +261,8 @@ final class RuntimeSchemaValidator {
                     if (column == null) {
                         continue;
                     }
-                    indexes.computeIfAbsent(table, ignored -> new LinkedHashMap<>())
-                            .computeIfAbsent(index, ignored -> new ArrayList<>())
+                    indexes.computeIfAbsent(table, _ -> new LinkedHashMap<>())
+                            .computeIfAbsent(index, _ -> new ArrayList<>())
                             .add(new IndexedColumn(rows.getInt("SEQ_IN_INDEX"), normalize(column)));
                 }
             }

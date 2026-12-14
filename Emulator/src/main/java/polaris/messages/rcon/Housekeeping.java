@@ -148,7 +148,7 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
         this.actions.put(
                 USER_SET_RANK,
                 json -> HousekeepingSetUserRankEvent.setRank(
-                        system, json.user_id, json.rank, json.seconds, rank -> true, rankId -> true));
+                        system, json.user_id, json.rank, json.seconds, _ -> true, _ -> true));
         this.actions.put(
                 USER_GRANT_ITEM,
                 json -> HousekeepingGrantItemEvent.grantItem(
@@ -164,10 +164,9 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
                 USER_NOTE_DELETE,
                 json -> HousekeepingUserNoteEvent.edit(
                         system, HousekeepingUserNoteEvent.DELETE, json.user_id, json.note_id, null));
+        this.actions.put(ROOM_OPEN, json -> HousekeepingRoomStateEvent.setState(system, json.room_id, true, _ -> true));
         this.actions.put(
-                ROOM_OPEN, json -> HousekeepingRoomStateEvent.setState(system, json.room_id, true, room -> true));
-        this.actions.put(
-                ROOM_CLOSE, json -> HousekeepingRoomStateEvent.setState(system, json.room_id, false, room -> true));
+                ROOM_CLOSE, json -> HousekeepingRoomStateEvent.setState(system, json.room_id, false, _ -> true));
         this.actions.put(
                 ROOM_SETTINGS,
                 json -> HousekeepingSaveRoomSettingsEvent.save(
@@ -179,28 +178,28 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
                         json.category_id,
                         json.trade_mode,
                         json.tags,
-                        room -> true));
+                        _ -> true));
         this.actions.put(
-                ROOM_MUTE, json -> HousekeepingMuteRoomEvent.mute(system, json.room_id, json.minutes, room -> true));
+                ROOM_MUTE, json -> HousekeepingMuteRoomEvent.mute(system, json.room_id, json.minutes, _ -> true));
         this.actions.put(
-                ROOM_KICK_ALL, json -> HousekeepingKickAllFromRoomEvent.kickAll(system, json.room_id, room -> true));
+                ROOM_KICK_ALL, json -> HousekeepingKickAllFromRoomEvent.kickAll(system, json.room_id, _ -> true));
         this.actions.put(
                 ROOM_TRANSFER,
                 json -> HousekeepingTransferRoomOwnershipEvent.transfer(
-                        system, json.room_id, json.owner_id, room -> true));
-        this.actions.put(ROOM_DELETE, json -> HousekeepingDeleteRoomEvent.delete(system, json.room_id, room -> true));
+                        system, json.room_id, json.owner_id, _ -> true));
+        this.actions.put(ROOM_DELETE, json -> HousekeepingDeleteRoomEvent.delete(system, json.room_id, _ -> true));
         this.actions.put(
                 HOTEL_ALERT,
                 json -> HousekeepingSendHotelAlertEvent.send(
                         system, json.message, json.recipient == null ? "hotel" : json.recipient));
         this.actions.put(HOTEL_MAINTENANCE, json -> maintenance(system, json));
-        this.actions.put(HOTEL_MAINTENANCE_STATUS, json -> HousekeepingResult.ok(0, maintenanceStatus()));
+        this.actions.put(HOTEL_MAINTENANCE_STATUS, _ -> HousekeepingResult.ok(0, maintenanceStatus()));
         this.actions.put(HOTEL_LOCKDOWN, json -> {
             if (json.enabled == null) return HousekeepingResult.fail(INVALID_INPUT);
 
             return HousekeepingLockdownEvent.set(system, json.enabled, ALLOWED);
         });
-        this.actions.put(HOTEL_LOCKDOWN_STATUS, json -> {
+        this.actions.put(HOTEL_LOCKDOWN_STATUS, _ -> {
             JsonObject reply = new JsonObject();
             reply.addProperty("enabled", HousekeepingLockdownEvent.isEnabled());
             return HousekeepingResult.ok(0, reply.toString());
@@ -225,13 +224,13 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
                     json.permission,
                     json.rank,
                     json.value,
-                    (key, value) -> false,
+                    (_, _) -> false,
                     () -> UpdatePermissionsCommand.reload(system.id(), system.name()));
         });
         this.actions.put(HOTEL_RELOAD, this::hotelReload);
-        this.actions.put(HOTEL_DASHBOARD, json -> HousekeepingResult.ok(0, dashboard()));
-        this.actions.put(BAN_REVOKE, json -> HousekeepingRevokeBanEvent.revoke(system, json.ban_id, owner -> true));
-        this.actions.put(TICKET_LIST, json -> HousekeepingResult.ok(0, this.ticketList()));
+        this.actions.put(HOTEL_DASHBOARD, _ -> HousekeepingResult.ok(0, dashboard()));
+        this.actions.put(BAN_REVOKE, json -> HousekeepingRevokeBanEvent.revoke(system, json.ban_id, _ -> true));
+        this.actions.put(TICKET_LIST, _ -> HousekeepingResult.ok(0, this.ticketList()));
         this.actions.put(TICKET_CLOSE, this::ticketClose);
         this.actions.put(TICKET_REPLY, this::ticketReply);
         this.actions.put(TICKET_PICK, this::ticketPick);
@@ -514,7 +513,7 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
             return SqlQueries.queryOne(
                             "SELECT username FROM users WHERE id = ? LIMIT 1", set -> set.getString("username"), userId)
                     .orElse("");
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return "";
         }
     }
@@ -538,7 +537,7 @@ public class Housekeeping extends RCONMessage<Housekeeping.JSON> {
             return SqlQueries.queryOne(
                             "SELECT name FROM rooms WHERE id = ? LIMIT 1", set -> set.getString("name"), roomId)
                     .orElse("");
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return "";
         }
     }

@@ -39,18 +39,20 @@ class SpecialItemClaimChoiceTest {
     private final List<Integer> created = new ArrayList<>();
     private final UserItem item = mock(UserItem.class);
     private boolean creates = true;
+    private boolean createThrows = false;
     private SpecialItemClaimService service;
 
     @BeforeEach
     void setUp() throws Exception {
-        when(this.dataSource.getConnection()).thenAnswer(call -> {
+        when(this.dataSource.getConnection()).thenAnswer(_ -> {
             Connection connection = mock(Connection.class);
             when(connection.prepareStatement(anyString())).thenAnswer(prepare -> statement(prepare.getArgument(0)));
             return connection;
         });
-        this.service = new SpecialItemClaimService(
-                this.dataSource, id -> id == 404 ? null : mock(Item.class), (userId, itemId) -> {
+        this.service =
+                new SpecialItemClaimService(this.dataSource, id -> id == 404 ? null : mock(Item.class), (_, itemId) -> {
                     this.created.add(itemId);
+                    if (this.createThrows) throw new IllegalStateException("item table unavailable");
                     return this.creates ? this.item : null;
                 });
         this.offers.put(DRAGON, 100);
@@ -68,7 +70,7 @@ class SpecialItemClaimChoiceTest {
         org.mockito.Mockito.doAnswer(call -> params.put(call.getArgument(0), call.getArgument(1)))
                 .when(statement)
                 .setInt(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
-        when(statement.executeQuery()).thenAnswer(call -> {
+        when(statement.executeQuery()).thenAnswer(_ -> {
             Integer found;
             if (sql.contains("special_items_free_claim_choices") && sql.contains("choice = ?")) {
                 found = this.choices.get(params.get(1) + "#" + params.get(2));
@@ -90,7 +92,7 @@ class SpecialItemClaimChoiceTest {
             when(set.getBoolean("enabled")).thenReturn(!this.disabled.contains(String.valueOf(params.get(1))));
             return set;
         });
-        when(statement.executeUpdate()).thenAnswer(call -> {
+        when(statement.executeUpdate()).thenAnswer(_ -> {
             String key = params.get(1) + "#" + params.get(2);
             if (sql.startsWith("DELETE")) return this.claims.remove(key) ? 1 : 0;
             if (!this.claims.add(key)) throw new java.sql.SQLIntegrityConstraintViolationException("duplicate");
@@ -159,6 +161,21 @@ class SpecialItemClaimChoiceTest {
                 SpecialItemClaimService.Outcome.CLAIMED,
                 this.service.claim(7, DRAGON, 0, 1000).outcome(),
                 "a failed claim can be tried again");
+    }
+
+    @Test
+    void aFurniThatThrowsLeavesTheClaimOpen() throws Exception {
+        this.createThrows = true;
+        assertEquals(
+                SpecialItemClaimService.Outcome.FAILED,
+                this.service.claim(7, DRAGON, 0, 1000).outcome());
+        assertEquals(false, this.service.claim(7, DRAGON, 1000).claimed());
+
+        this.createThrows = false;
+        assertEquals(
+                SpecialItemClaimService.Outcome.CLAIMED,
+                this.service.claim(7, DRAGON, 0, 1000).outcome(),
+                "a claim whose furni threw can be tried again");
     }
 
     @Test

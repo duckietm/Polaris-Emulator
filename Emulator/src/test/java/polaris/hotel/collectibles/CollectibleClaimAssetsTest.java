@@ -41,6 +41,6 @@ class CollectibleClaimAssetsTest {
     void spentTokensDoNotCount() {
         List<Owned> owned = List.of(new Owned(1, 7, "bear", 1), new Owned(3, 7, "duck", 1));
 
-        assertEquals(List.of(owned.get(0)), CollectiblesService.unspent(owned, Set.of(3L)));
+        assertEquals(List.of(owned.getFirst()), CollectiblesService.unspent(owned, Set.of(3L)));
     }
 }

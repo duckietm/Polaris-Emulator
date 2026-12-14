@@ -121,7 +121,7 @@ public class FrankBot extends ButlerBot {
                             doorLines = new CopyOnWriteArrayList<>(responses);
                             break;
                         case KEY_BUSY_WHISPER:
-                            busyWhisper = responses.get(0);
+                            busyWhisper = responses.getFirst();
                             break;
                         case KEY_DOOR_TRIGGERS:
                             doorTriggerPattern = buildDoorTriggerPattern(responses);

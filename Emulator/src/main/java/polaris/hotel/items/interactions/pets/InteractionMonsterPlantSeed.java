@@ -44,7 +44,7 @@ public class InteractionMonsterPlantSeed extends UserItem {
         if (extradata == null || extradata.isEmpty()) return -1;
         try {
             return Integer.parseInt(extradata.trim()) - 1;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

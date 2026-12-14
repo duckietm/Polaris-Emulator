@@ -96,7 +96,7 @@ public class WiredConditionNotInGroup extends InteractionWiredCondition implemen
                 return;
             }
             this.userSource = this.normalizeUserSource(Integer.parseInt(wiredData));
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             this.resetSettings();
         }
     }
@@ -142,7 +142,7 @@ public class WiredConditionNotInGroup extends InteractionWiredCondition implemen
                     ? ""
                     : settings.getStringParam().trim();
             groupId = text.isEmpty() ? 0 : Integer.parseInt(text);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             groupId = 0;
         }
         this.selectedGroupId = this.normalizeSelectedGroupId(groupId);

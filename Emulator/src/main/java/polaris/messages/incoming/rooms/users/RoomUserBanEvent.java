@@ -24,7 +24,7 @@ public class RoomUserBanEvent extends MessageHandler {
         RoomManager.RoomBanTypes banType;
         try {
             banType = RoomManager.RoomBanTypes.valueOf(banName);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return;
         }
 

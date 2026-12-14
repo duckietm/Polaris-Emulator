@@ -483,7 +483,7 @@ public final class WiredEngine {
                     toExecute = unseenExtra.selectWiredEffects(effects);
 
                     if (!toExecute.isEmpty()) {
-                        int selectedIndex = effects.indexOf(toExecute.get(0));
+                        int selectedIndex = effects.indexOf(toExecute.getFirst());
                         debug(ctx.room(), "Unseen mode: selected effect {}/{}", selectedIndex + 1, effects.size());
                     } else {
                         debug(ctx.room(), "Unseen mode: no eligible effect found");
@@ -558,8 +558,7 @@ public final class WiredEngine {
                         WiredExecutionScope.execute(effect, ctx);
 
                         // Activate box animation after execution
-                        if (effect instanceof InteractionWiredEffect) {
-                            InteractionWiredEffect wiredEffect = (InteractionWiredEffect) effect;
+                        if (effect instanceof InteractionWiredEffect wiredEffect) {
                             wiredEffect.activateBox(ctx.room(), ctx.actor().orElse(null), currentTime);
                         }
                     } catch (Exception e) {
@@ -619,8 +618,7 @@ public final class WiredEngine {
             ctx.state().step();
             try {
                 WiredExecutionScope.execute(effect, ctx);
-                if (effect instanceof InteractionWiredEffect) {
-                    InteractionWiredEffect wiredEffect = (InteractionWiredEffect) effect;
+                if (effect instanceof InteractionWiredEffect wiredEffect) {
                     executedSelectors.add(wiredEffect);
                 }
             } catch (Exception e) {
@@ -864,7 +862,7 @@ public final class WiredEngine {
         String key =
                 stack.triggerItem() != null ? String.valueOf(stack.triggerItem().getId()) : "default";
 
-        return unseenIndices.compute(key, (k, current) -> {
+        return unseenIndices.compute(key, (_, current) -> {
             if (current == null) current = -1;
             return (current + 1) % effectCount;
         });
@@ -957,7 +955,7 @@ public final class WiredEngine {
     private WiredExtraRandom getRandomExtra(Room room, WiredStack stack) {
         InteractionWiredExtra extra = getStackExtra(room, stack, WiredExtraRandom.class);
 
-        return (extra instanceof WiredExtraRandom) ? (WiredExtraRandom) extra : null;
+        return (extra instanceof WiredExtraRandom wer) ? wer : null;
     }
 
     static int selectRandomIndex(int bound) {
@@ -967,13 +965,13 @@ public final class WiredEngine {
     private WiredExtraUnseen getUnseenExtra(Room room, WiredStack stack) {
         InteractionWiredExtra extra = getStackExtra(room, stack, WiredExtraUnseen.class);
 
-        return (extra instanceof WiredExtraUnseen) ? (WiredExtraUnseen) extra : null;
+        return (extra instanceof WiredExtraUnseen weu) ? weu : null;
     }
 
     private WiredExtraExecutionLimit getExecutionLimitExtra(Room room, WiredStack stack) {
         InteractionWiredExtra extra = getStackExtra(room, stack, WiredExtraExecutionLimit.class);
 
-        return (extra instanceof WiredExtraExecutionLimit) ? (WiredExtraExecutionLimit) extra : null;
+        return (extra instanceof WiredExtraExecutionLimit weel) ? weel : null;
     }
 
     private <T extends InteractionWiredExtra> InteractionWiredExtra getStackExtra(

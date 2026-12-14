@@ -30,6 +30,16 @@ class PasswordResetLinkTest {
     }
 
     @Test
+    void aDeadLinkIsAnsweredWithACodeTheClientCanDropTheTokenOn() {
+        var payload = SessionEndpoints.invalidResetLinkPayload();
+
+        assertEquals("reset_link_invalid", payload.get("code").getAsString());
+        assertEquals(
+                "This reset link is invalid or has expired. Request a new one.",
+                payload.get("error").getAsString());
+    }
+
+    @Test
     void withoutATrustedOriginItFallsBackToLocalhost() {
         assertTrue(SessionEndpoints.resetLink("", null, TOKEN).startsWith(SessionEndpoints.RESET_URL_FALLBACK));
         assertTrue(SessionEndpoints.resetLink(null, " ", TOKEN).startsWith(SessionEndpoints.RESET_URL_FALLBACK));

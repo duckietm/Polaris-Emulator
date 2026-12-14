@@ -72,7 +72,6 @@ public class WiredEffectResetRewardTrack extends InteractionWiredEffect {
             return false;
         }
 
-        int[] params = settings.getIntParams();
         this.trackId = track;
         // Official: no int params; the user source is the official source slot.
         this.userSource =
@@ -128,7 +127,7 @@ public class WiredEffectResetRewardTrack extends InteractionWiredEffect {
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (data == null) {

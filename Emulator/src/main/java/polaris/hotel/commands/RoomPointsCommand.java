@@ -21,7 +21,7 @@ public class RoomPointsCommand extends Command {
                 amountString = params[1];
 
                 type = Integer.parseInt(params[2]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 gameClient
                         .getUser()
                         .whisper(
@@ -73,7 +73,7 @@ public class RoomPointsCommand extends Command {
 
         try {
             amount = Integer.parseInt(amountString);
-        } catch (Exception e) {
+        } catch (Exception _) {
             gameClient
                     .getUser()
                     .whisper(

@@ -31,7 +31,7 @@ class ChestCoinWithdrawalTest {
     void setUp() {
         this.store = new InMemoryChestStore();
         this.previousStore = ChestStores.use(this.store);
-        this.previousPayer = ChestWithdrawals.usePayer((user, chestId, credits) -> {
+        this.previousPayer = ChestWithdrawals.usePayer((_, _, credits) -> {
             if (!this.purseAccepts) return false;
             this.paid.add(credits);
             return true;

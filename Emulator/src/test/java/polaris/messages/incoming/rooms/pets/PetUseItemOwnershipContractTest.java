@@ -16,7 +16,7 @@ class PetUseItemOwnershipContractTest {
         int ownershipGuard =
                 source.indexOf("item.getUserId() != this.client.getUser().getUserInfo().getId()", petLookup);
         int petGuard = source.indexOf("pet.getUserId() != this.client.getUser().getUserInfo().getId()", ownershipGuard);
-        int horseBranch = source.indexOf("if (pet instanceof HorsePet)", petGuard);
+        int horseBranch = source.indexOf("if (pet instanceof HorsePet horsePet)", petGuard);
 
         assertTrue(petLookup > -1, "PetUseItemEvent should resolve the target pet");
         assertTrue(ownershipGuard > petLookup, "PetUseItemEvent must require ownership of the consumable item");

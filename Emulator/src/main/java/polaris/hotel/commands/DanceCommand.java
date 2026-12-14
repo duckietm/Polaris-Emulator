@@ -29,7 +29,7 @@ public class DanceCommand extends Command {
 
             try {
                 danceId = Integer.parseInt(params[1]);
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 user.whisper(
                         Emulator.getTexts().getValue("commands.error.cmd_dance.invalid_dance"),
                         RoomChatMessageBubbles.ALERT);

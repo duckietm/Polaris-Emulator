@@ -343,7 +343,7 @@ public class HotelViewManager {
                         connection.prepareStatement("SELECT user_id, slot_id, option_id FROM hotelview_landing_votes");
                 ResultSet set = statement.executeQuery()) {
             while (set.next()) {
-                votes.computeIfAbsent(set.getInt("user_id"), ignored -> new HashMap<>())
+                votes.computeIfAbsent(set.getInt("user_id"), _ -> new HashMap<>())
                         .put(set.getInt("slot_id"), set.getInt("option_id"));
             }
         }
@@ -402,7 +402,7 @@ public class HotelViewManager {
                         "SELECT slot_id, option_id, COUNT(*) AS votes FROM hotelview_landing_votes GROUP BY slot_id, option_id");
                 ResultSet set = statement.executeQuery()) {
             while (set.next()) {
-                counts.computeIfAbsent(set.getInt("slot_id"), ignored -> new HashMap<>())
+                counts.computeIfAbsent(set.getInt("slot_id"), _ -> new HashMap<>())
                         .put(set.getInt("option_id"), set.getInt("votes"));
             }
         }
@@ -423,7 +423,7 @@ public class HotelViewManager {
                         && option.getAsJsonObject().has("id")
                         && option.getAsJsonObject().get("id").getAsInt() == optionId) return true;
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
         }
 
         return false;
@@ -435,7 +435,7 @@ public class HotelViewManager {
 
         try {
             return option.get("badgeCode").getAsString().trim();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return "";
         }
     }
@@ -454,7 +454,7 @@ public class HotelViewManager {
                 JsonObject value = option.getAsJsonObject();
                 if (value.has("id") && value.get("id").getAsInt() == optionId) return value;
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
         }
 
         return null;
@@ -502,7 +502,7 @@ public class HotelViewManager {
     private static int getPositiveInt(JsonObject value, String key) {
         try {
             return value.has(key) ? Math.max(0, value.get(key).getAsInt()) : 0;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return 0;
         }
     }
@@ -521,7 +521,7 @@ public class HotelViewManager {
                 counts.forEach((optionId, total) -> voteCounts.addProperty(String.valueOf(optionId), total));
             config.add("voteCounts", voteCounts);
             return config.toString();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return "{}";
         }
     }
@@ -534,7 +534,7 @@ public class HotelViewManager {
             JsonObject config = parsed.getAsJsonObject();
             config.addProperty("userVote", optionId);
             return config.toString();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return configJson;
         }
     }
@@ -548,7 +548,7 @@ public class HotelViewManager {
             config.remove("userVote");
             config.remove("voteCounts");
             return config.toString();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return configJson;
         }
     }
@@ -578,7 +578,7 @@ public class HotelViewManager {
             }
 
             return config.toString();
-        } catch (RuntimeException | SQLException ignored) {
+        } catch (RuntimeException | SQLException _) {
             return configJson;
         }
     }

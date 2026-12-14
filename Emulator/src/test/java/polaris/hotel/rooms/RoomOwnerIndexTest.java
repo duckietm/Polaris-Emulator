@@ -115,7 +115,7 @@ class RoomOwnerIndexTest {
         ResultSet row = (ResultSet) Proxy.newProxyInstance(
                 ResultSet.class.getClassLoader(),
                 new Class<?>[] {ResultSet.class},
-                (proxy, method, arguments) -> switch (method.getName()) {
+                (_, method, arguments) -> switch (method.getName()) {
                     case "getInt" -> 0;
                     case "getBoolean" -> false;
                     case "getString" -> "public".equals(arguments[0]) ? "1" : "";
@@ -139,11 +139,10 @@ class RoomOwnerIndexTest {
         return (Map<Integer, RoomCategory>) field.get(manager);
     }
 
-    @SuppressWarnings("unchecked")
     private static Map<Integer, Set<Integer>> roomsByOwner(RoomManager manager) throws Exception {
-        Field field = RoomManager.class.getDeclaredField("roomsByOwner");
+        Field field = RoomManager.class.getDeclaredField("roomDirectory");
         field.setAccessible(true);
-        return (Map<Integer, Set<Integer>>) field.get(manager);
+        return ((RoomDirectory) field.get(manager)).roomsByOwner();
     }
 
     private static final class TestRoom extends Room {

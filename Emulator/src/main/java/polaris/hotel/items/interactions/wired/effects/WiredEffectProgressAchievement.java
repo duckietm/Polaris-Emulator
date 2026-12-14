@@ -202,7 +202,7 @@ public class WiredEffectProgressAchievement extends InteractionWiredEffect
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (data == null) {
@@ -275,7 +275,7 @@ public class WiredEffectProgressAchievement extends InteractionWiredEffect
             return "";
         }
         List<String> names = WiredExtraAchievementEnabler.parseNames(value.trim());
-        return names.size() == 1 && names.get(0).length() <= MAX_NAME_LENGTH ? names.get(0) : "";
+        return names.size() == 1 && names.getFirst().length() <= MAX_NAME_LENGTH ? names.getFirst() : "";
     }
 
     static class JsonData {

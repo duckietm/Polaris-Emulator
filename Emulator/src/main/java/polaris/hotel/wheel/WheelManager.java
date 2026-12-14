@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.core.ConfigurationManager;
+import polaris.database.SqlQueries;
 import polaris.hotel.items.Item;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -123,7 +124,7 @@ public class WheelManager {
     }
 
     private Object lockFor(int userId) {
-        return this.userLocks.computeIfAbsent(userId, id -> new Object());
+        return this.userLocks.computeIfAbsent(userId, _ -> new Object());
     }
 
     /** Drops what is kept for a user who logged out; the state is read again from the database on the next visit. */
@@ -301,7 +302,7 @@ public class WheelManager {
         int baseId;
         try {
             baseId = Integer.parseInt(prize.value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return;
         }
 
@@ -325,7 +326,7 @@ public class WheelManager {
         WheelRecentWin win = new WheelRecentWin(
                 user.getUserInfo().getUsername(), user.getUserInfo().getLook(), prize.label);
 
-        this.recentWinsCache.add(0, win);
+        this.recentWinsCache.addFirst(win);
         while (this.recentWinsCache.size() > RECENT_KEEP) {
             this.recentWinsCache.remove(this.recentWinsCache.size() - 1);
         }
@@ -404,6 +405,51 @@ public class WheelManager {
         state.extraSpins++;
         this.persistUserState(userId, state);
         return true;
+    }
+
+    /**
+     * Gives a user extra spins, as a "spin" prize or a purchase does, online or offline (an RCON / CMS reward). The
+     * extra spins stop at {@link #MAX_EXTRA_SPINS}. A state held in memory takes the spins and is saved; otherwise the
+     * stored row is raised in the database without loading the user, so a grant to an offline user keeps nothing in
+     * memory and a row that could not be read is never overwritten. False when nothing was written.
+     */
+    public boolean giveExtraSpins(int userId, int amount) {
+        if (userId <= 0 || amount <= 0) return false;
+
+        synchronized (this.lockFor(userId)) {
+            WheelUserState cached = this.userStateCache.get(userId);
+            if (cached == null) {
+                return this.addStoredExtraSpins(userId, amount);
+            }
+
+            // Read through getUserState so a new day's free spins are set before the row is written.
+            WheelUserState state = this.getUserStateLocked(userId);
+            int given = Math.min(amount, Math.max(0, MAX_EXTRA_SPINS - state.extraSpins));
+            state.extraSpins += given;
+            if (!this.persistUserState(userId, state)) {
+                state.extraSpins -= given;
+                return false;
+            }
+            return true;
+        }
+    }
+
+    /** Adds extra spins to the stored row (a new row starts with today's free spins), capped at the most. */
+    boolean addStoredExtraSpins(int userId, int amount) {
+        try {
+            SqlQueries.update(
+                    "INSERT INTO wheel_user_state (user_id, free_spins, extra_spins, last_reset) VALUES (?, ?, ?, ?) "
+                            + "ON DUPLICATE KEY UPDATE extra_spins = LEAST(extra_spins + VALUES(extra_spins), GREATEST(extra_spins, ?))",
+                    userId,
+                    this.freeSpinsPerDay,
+                    Math.min(amount, MAX_EXTRA_SPINS),
+                    this.today(),
+                    MAX_EXTRA_SPINS);
+            return true;
+        } catch (RuntimeException e) {
+            LOGGER.error("Failed to give wheel spins to user {}", userId, e);
+            return false;
+        }
     }
 
     /**

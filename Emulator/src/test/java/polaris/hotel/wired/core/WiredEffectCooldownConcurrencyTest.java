@@ -48,7 +48,7 @@ class WiredEffectCooldownConcurrencyTest {
                     try {
                         start.await();
                         engine.handleEvent(event);
-                    } catch (InterruptedException exception) {
+                    } catch (InterruptedException _) {
                         Thread.currentThread().interrupt();
                     } finally {
                         done.countDown();
@@ -96,12 +96,12 @@ class WiredEffectCooldownConcurrencyTest {
             }
         };
         WiredStack stack = new WiredStack(triggerItem, trigger, List.of(), List.of(effect));
-        return new WiredEngine(mock(WiredServices.class), (candidate, type) -> List.of(stack), 100);
+        return new WiredEngine(mock(WiredServices.class), (_, _) -> List.of(stack), 100);
     }
 
     private static InteractionWiredEffect effect(Room room, AtomicInteger executions) {
         InteractionWiredEffect effect = mock(InteractionWiredEffect.class, Answers.CALLS_REAL_METHODS);
-        doAnswer(ignored -> {
+        doAnswer(_ -> {
                     executions.incrementAndGet();
                     return null;
                 })

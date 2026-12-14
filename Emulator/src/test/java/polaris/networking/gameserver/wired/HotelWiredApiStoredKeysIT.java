@@ -50,10 +50,10 @@ class HotelWiredApiStoredKeysIT {
             assertEquals(1, keys.size());
             assertEquals(
                     WiredExtraVariableWebApi.Access.READ,
-                    keys.get(0).authenticate(WiredExtraVariableWebApi.hashKey(readKey)));
+                    keys.getFirst().authenticate(WiredExtraVariableWebApi.hashKey(readKey)));
             assertEquals(
                     WiredExtraVariableWebApi.Access.WRITE,
-                    keys.get(0).authenticate(WiredExtraVariableWebApi.hashKey(writeKey)));
+                    keys.getFirst().authenticate(WiredExtraVariableWebApi.hashKey(writeKey)));
             assertTrue(HotelWiredApiRooms.readStoredKeys(dataSource, ROOM + 1).isEmpty());
         }
     }

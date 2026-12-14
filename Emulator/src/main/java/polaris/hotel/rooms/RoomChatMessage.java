@@ -68,7 +68,7 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
         this.message = truncateToMaximumLength(this.message);
         try {
             this.bubble = RoomChatMessageBubbles.getBubble(message.packet.readInt());
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.bubble = RoomChatMessageBubbles.NORMAL;
         }
 
@@ -133,18 +133,13 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
             return null;
         }
 
-        switch (player.getTeamColor()) {
-            case RED:
-                return RoomChatMessageBubbles.WIRED_TEAM_RED;
-            case BLUE:
-                return RoomChatMessageBubbles.WIRED_TEAM_BLUE;
-            case YELLOW:
-                return RoomChatMessageBubbles.WIRED_TEAM_YELLOW;
-            case GREEN:
-                return RoomChatMessageBubbles.WIRED_TEAM_GREEN;
-            default:
-                return null;
-        }
+        return switch (player.getTeamColor()) {
+            case RED -> RoomChatMessageBubbles.WIRED_TEAM_RED;
+            case BLUE -> RoomChatMessageBubbles.WIRED_TEAM_BLUE;
+            case YELLOW -> RoomChatMessageBubbles.WIRED_TEAM_YELLOW;
+            case GREEN -> RoomChatMessageBubbles.WIRED_TEAM_GREEN;
+            default -> null;
+        };
     }
 
     public RoomChatMessage(RoomChatMessage chatMessage) {

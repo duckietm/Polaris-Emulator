@@ -67,7 +67,7 @@ class CreditFurniTest {
         assertNull(named("chair_norja"));
         assertNull(named(null));
         // A configured name without a valid type is no currency.
-        assertNull(CreditFurni.namedCurrency("XX_10_shells", NAMES, currency -> -2));
+        assertNull(CreditFurni.namedCurrency("XX_10_shells", NAMES, _ -> -2));
     }
 
     @Test

@@ -84,7 +84,7 @@ class RoomManagerCycleQuiescenceTest {
             this.started.countDown();
             try {
                 this.release.await();
-            } catch (InterruptedException exception) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
             }
         }

@@ -276,7 +276,7 @@ public final class WiredVariableLevelSystemSupport {
         // 200).
         if (derived.levelSystem instanceof WiredExtraVariableLevelUpSystem levelSystem) {
             List<LevelEntry> entries = buildThresholdEntries(levelSystem);
-            int lastThreshold = entries.isEmpty() ? 0 : entries.get(entries.size() - 1).requiredXp;
+            int lastThreshold = entries.isEmpty() ? 0 : entries.getLast().requiredXp;
             return Math.max(0, Math.min(partValue, lastThreshold));
         }
 
@@ -603,7 +603,7 @@ public final class WiredVariableLevelSystemSupport {
             entries = table.entries;
         }
 
-        int maxLevel = entries.get(entries.size() - 1).level;
+        int maxLevel = entries.getLast().level;
         int currentLevel = 1;
         int currentThreshold = 0;
         int nextThreshold = 0;
@@ -848,7 +848,7 @@ public final class WiredVariableLevelSystemSupport {
     private static Integer parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? null : Integer.parseInt(value.trim());
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

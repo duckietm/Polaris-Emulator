@@ -107,7 +107,7 @@ class WiredTimeUtilitiesDerivedVariableTest {
         Room room = room(definition, box);
         int hourId = WiredVariableLevelSystemSupport.getDerivedDefinitions(
                         room, WiredVariableLevelSystemSupport.TARGET_USER, definition, info(true))
-                .get(0)
+                .getFirst()
                 .getItemId();
 
         box.saveData(new WiredSettings(new int[] {1 << 5, 0}, "", new int[0], 0), null);
@@ -186,7 +186,7 @@ class WiredTimeUtilitiesDerivedVariableTest {
                 WiredVariableLevelSystemSupport.resolveDerivedDefinition(
                         room,
                         WiredVariableLevelSystemSupport.TARGET_USER,
-                        derived.get(0).getItemId());
+                        derived.getFirst().getItemId());
         assertNotNull(stamp);
         assertFalse(stamp.isWritable());
         assertEquals(

@@ -95,7 +95,7 @@ public class InteractionFreezeBlock extends UserItem {
         int powerUp;
         try {
             powerUp = Integer.parseInt(this.getExtradata()) / 1000;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             powerUp = 0;
         }
 

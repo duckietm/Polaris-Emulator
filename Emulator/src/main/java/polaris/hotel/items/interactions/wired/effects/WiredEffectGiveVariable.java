@@ -744,7 +744,7 @@ public class WiredEffectGiveVariable extends InteractionWiredEffect
 
         try {
             return Math.max(0, Integer.parseInt(value.trim()));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

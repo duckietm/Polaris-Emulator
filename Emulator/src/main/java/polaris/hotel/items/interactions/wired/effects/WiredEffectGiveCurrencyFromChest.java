@@ -90,7 +90,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
             int remaining = everything ? Integer.MAX_VALUE : resolved;
             int total = 0;
             // One line in the transaction log for everything this box hands this user, whatever chests it comes from.
-            try (ChestTransactionLog.Scope ignored = ChestTransactionLog.begin(
+            try (ChestTransactionLog.Scope _ = ChestTransactionLog.begin(
                     ChestTransactionLog.METHOD_WIRED,
                     ChestTransactionLog.wiredInfo(this.getId(), resolved, everything))) {
                 for (InteractionWiredChestCurrency chest : chests) {

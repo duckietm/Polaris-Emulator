@@ -113,7 +113,7 @@ public class PetData implements Comparable<PetData> {
         if (!nestList.isEmpty()) {
             Collections.shuffle(nestList);
 
-            return nestList.get(0);
+            return nestList.getFirst();
         }
 
         return null;
@@ -153,7 +153,7 @@ public class PetData implements Comparable<PetData> {
 
         if (!foodList.isEmpty()) {
             Collections.shuffle(foodList);
-            return foodList.get(0);
+            return foodList.getFirst();
         }
 
         return null;
@@ -193,7 +193,7 @@ public class PetData implements Comparable<PetData> {
 
         if (!drinkList.isEmpty()) {
             Collections.shuffle(drinkList);
-            return drinkList.get(0);
+            return drinkList.getFirst();
         }
 
         return null;
@@ -233,7 +233,7 @@ public class PetData implements Comparable<PetData> {
 
         if (!toyList.isEmpty()) {
             Collections.shuffle(toyList);
-            return toyList.get(0);
+            return toyList.getFirst();
         }
 
         return null;
@@ -257,7 +257,7 @@ public class PetData implements Comparable<PetData> {
 
         if (!itemList.isEmpty()) {
             Collections.shuffle(itemList);
-            return itemList.get(0);
+            return itemList.getFirst();
         }
 
         return null;

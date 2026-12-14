@@ -200,7 +200,7 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
         when(recipientInfo.getUsername()).thenReturn("friend");
         recipientStats = traced(UserStats.class, "recipientStats");
         when(recipientStats.createSubscription(anyString(), anyInt()))
-                .thenAnswer(call -> subscriptionCreated ? mock(Subscription.class, "subscription") : null);
+                .thenAnswer(_ -> subscriptionCreated ? mock(Subscription.class, "subscription") : null);
         recipient = traced(User.class, "recipient");
         when(recipient.getUserInfo()).thenReturn(recipientInfo);
         when(recipient.getUserStats()).thenReturn(recipientStats);
@@ -219,14 +219,14 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
         when(item.getPointsType()).thenReturn(0);
         when(item.getAmount()).thenReturn(1);
         when(item.getItemAmount(anyInt())).thenReturn(1);
-        when(item.getBaseItems()).thenAnswer(call -> new LinkedHashSet<>(List.of(chair)));
+        when(item.getBaseItems()).thenAnswer(_ -> new LinkedHashSet<>(List.of(chair)));
 
         page = traced(CatalogPage.class, "page");
         when(page.isEnabled()).thenReturn(true);
         when(page.isVisible()).thenReturn(true);
         when(page.getRank()).thenReturn(0);
         when(page.getCatalogItem(ITEM_ID)).thenReturn(item);
-        when(page.getCatalogItems()).thenAnswer(call -> {
+        when(page.getCatalogItems()).thenAnswer(_ -> {
             Int2ObjectOpenHashMap<CatalogItem> map = new Int2ObjectOpenHashMap<>();
             map.put(ITEM_ID, item);
             return map;
@@ -263,11 +263,11 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
         setField(catalogManager, "catalogPages", pages);
         setField(catalogManager, "clubOffers", clubOffers);
         when(catalogManager.getGiftWrappingSnapshot())
-                .thenAnswer(call -> new CatalogManager.GiftWrappingSnapshot(wrappers, furnitureWraps));
+                .thenAnswer(_ -> new CatalogManager.GiftWrappingSnapshot(wrappers, furnitureWraps));
         when(catalogManager.getLimitedConfig(any())).thenReturn(limitedConfiguration);
 
         UserManager userManager = mock(UserManager.class);
-        when(userManager.getUser(anyString())).thenAnswer(call -> recipientOnline ? recipient : null);
+        when(userManager.getUser(anyString())).thenAnswer(_ -> recipientOnline ? recipient : null);
 
         WordFilter wordFilter = mock(WordFilter.class);
         when(wordFilter.filter(anyString(), any())).thenAnswer(call -> "filtered:" + call.getArgument(0));
@@ -331,7 +331,7 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
                     if (!tryTakeResult) throw new IllegalArgumentException("balance");
                     return mock(CatalogPaymentService.TakenPayment.class);
                 });
-        payment.when(() -> CatalogPaymentService.publishTaken(any(), any())).thenAnswer(call -> {
+        payment.when(() -> CatalogPaymentService.publishTaken(any(), any())).thenAnswer(_ -> {
             trace.add("payment.publishTaken");
             return null;
         });
@@ -691,7 +691,7 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
         reset();
         when(item.getAmount()).thenReturn(1);
         Item second = baseItem(305, "lamp", FurnitureType.FLOOR, InteractionDefault.class);
-        when(item.getBaseItems()).thenAnswer(call -> new LinkedHashSet<>(List.of(chair, second)));
+        when(item.getBaseItems()).thenAnswer(_ -> new LinkedHashSet<>(List.of(chair, second)));
         assertGift(gift(FREE_WRAP_SPRITE, true, "two base items"));
 
         for (Item unsupported : List.of(
@@ -701,7 +701,7 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
                 baseItem(309, "guild_chair", FurnitureType.FLOOR, InteractionGuildFurni.class))) {
             reset();
             chair = unsupported;
-            when(item.getBaseItems()).thenAnswer(call -> new LinkedHashSet<>(List.of(chair)));
+            when(item.getBaseItems()).thenAnswer(_ -> new LinkedHashSet<>(List.of(chair)));
             assertGift(gift(FREE_WRAP_SPRITE, true, unsupported.getName()));
         }
 
@@ -1100,7 +1100,7 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
 
     private Item baseItem(int id, String name, FurnitureType type, Class<? extends UserItem> interaction) {
         ItemInteraction itemInteraction = mock(ItemInteraction.class);
-        when(itemInteraction.getType()).thenAnswer(call -> interaction);
+        when(itemInteraction.getType()).thenAnswer(_ -> interaction);
         Item base = mock(Item.class, withSettings().name("item:" + name));
         when(base.getId()).thenReturn(id);
         when(base.getName()).thenReturn(name);

@@ -250,7 +250,7 @@ public class BadgeHttpHandler extends ChannelInboundHandlerAdapter {
             int comma = raw.indexOf(',');
             String b64 = raw.startsWith("data:") && comma >= 0 ? raw.substring(comma + 1) : raw;
             return Base64.getDecoder().decode(b64.replaceAll("\\s+", ""));
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -260,7 +260,7 @@ public class BadgeHttpHandler extends ChannelInboundHandlerAdapter {
             String text = req.content().toString(StandardCharsets.UTF_8);
             if (text.isEmpty()) return new JsonObject();
             return JsonParser.parseString(text).getAsJsonObject();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -269,7 +269,7 @@ public class BadgeHttpHandler extends ChannelInboundHandlerAdapter {
         if (body == null || !body.has(key) || body.get(key).isJsonNull()) return "";
         try {
             return body.get(key).getAsString();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return "";
         }
     }

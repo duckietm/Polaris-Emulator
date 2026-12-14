@@ -362,7 +362,7 @@ public final class ChestTransactionLog {
 
     /** The rows of one transaction as AIR's details: its totals, its chests and its furni per direction. */
     static TransactionDetails combine(int roomId, List<StoredRow> stored) {
-        StoredRow first = stored.get(0);
+        StoredRow first = stored.getFirst();
         java.util.LinkedHashSet<Integer> chests = new java.util.LinkedHashSet<>();
         Map<Integer, Integer> out = new LinkedHashMap<>();
         Map<Integer, Integer> in = new LinkedHashMap<>();

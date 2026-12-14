@@ -20,7 +20,7 @@ class EmulatorStatsRoomSectionTest {
 
     @Test
     void noRoomsGiveAnEmptySection() {
-        try (MockedStatic<WiredManager> wired = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             EmulatorStatsService.RoomSection section = EmulatorStatsService.collectRoomSection(List.of(), null);
 
             assertTrue(section.activeRooms().isEmpty());
@@ -39,7 +39,7 @@ class EmulatorStatsRoomSectionTest {
         Room slow = room(2, "Slow", 6.0);
         Room idle = room(3, "Idle", -1.0);
 
-        try (MockedStatic<WiredManager> wired = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             EmulatorStatsService.RoomSection section =
                     EmulatorStatsService.collectRoomSection(List.of(fast, slow, idle), null);
 
@@ -68,8 +68,8 @@ class EmulatorStatsRoomSectionTest {
 
             assertEquals(2, section.activeRooms().size());
             assertEquals(1, section.wiredRooms().size());
-            assertEquals(2, section.wiredRooms().get(0).roomId);
-            assertEquals(50, section.wiredRooms().get(0).usagePercent, "50 of a limit of 100");
+            assertEquals(2, section.wiredRooms().getFirst().roomId);
+            assertEquals(50, section.wiredRooms().getFirst().usagePercent, "50 of a limit of 100");
             assertEquals(3L, section.totalDelayedEventsPending());
             assertEquals(1, section.heavyWiredRooms());
             assertEquals(50D * 1000 / 1000, section.wiredActivityPerSecond(), 1e-9);
@@ -92,7 +92,7 @@ class EmulatorStatsRoomSectionTest {
                     EmulatorStatsService.collectRoomSection(List.of(over, under), null);
 
             assertEquals(1, section.overloadedWiredRooms());
-            assertTrue(section.wiredRooms().get(0).overloaded);
+            assertTrue(section.wiredRooms().getFirst().overloaded);
             assertEquals(false, section.wiredRooms().get(1).overloaded);
         }
     }

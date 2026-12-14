@@ -115,7 +115,7 @@ final class FakeWiredApiRooms implements WiredApiRooms {
 
         void holdAs(TargetKind kind, String name, int entityId, Integer value) {
             this.values
-                    .computeIfAbsent(name, key -> new LinkedHashMap<>())
+                    .computeIfAbsent(name, _ -> new LinkedHashMap<>())
                     .put(storeKey(kind, entityId), new Entry(entityId, value, this.now, this.now));
         }
 
@@ -134,7 +134,7 @@ final class FakeWiredApiRooms implements WiredApiRooms {
 
         void hold(String name, int entityId, Integer value) {
             this.values
-                    .computeIfAbsent(name, key -> new LinkedHashMap<>())
+                    .computeIfAbsent(name, _ -> new LinkedHashMap<>())
                     .put(entityId, new Entry(entityId, value, this.now, this.now));
         }
 

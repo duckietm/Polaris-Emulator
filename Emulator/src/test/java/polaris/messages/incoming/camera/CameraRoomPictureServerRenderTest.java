@@ -242,7 +242,7 @@ class CameraRoomPictureServerRenderTest {
                 entered.countDown();
                 try {
                     release.await(10, TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 return null;
@@ -262,7 +262,7 @@ class CameraRoomPictureServerRenderTest {
         byte[] busyScene = CameraTestAssets.deflate(CameraTestAssets.airScene(
                 PLANES, "[{\"name\":\"x_1\",\"x\":0,\"y\":0,\"z\":0}]", "[]", ROOM, 1, System.currentTimeMillis()));
         CameraRenderService.Job filler = new CameraRenderService.Job(
-                CameraRenderService.Kind.THUMBNAIL, busyScene, ROOM, 0, "", image -> {}, error -> {});
+                CameraRenderService.Kind.THUMBNAIL, busyScene, ROOM, 0, "", _ -> {}, _ -> {});
         assertTrue(this.service.submit(filler));
         assertTrue(entered.await(5, TimeUnit.SECONDS));
         assertTrue(this.service.submit(filler));
@@ -285,7 +285,7 @@ class CameraRoomPictureServerRenderTest {
                 entered.countDown();
                 try {
                     release.await(10, TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 return null;

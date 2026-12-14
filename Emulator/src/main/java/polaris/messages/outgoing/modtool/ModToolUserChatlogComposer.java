@@ -1,8 +1,6 @@
 package polaris.messages.outgoing.modtool;
 
 import java.text.SimpleDateFormat;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import polaris.hotel.modtool.ModToolChatLog;
 import polaris.hotel.modtool.ModToolRoomVisit;
@@ -12,8 +10,6 @@ import polaris.messages.outgoing.Outgoing;
 
 public class ModToolUserChatlogComposer extends MessageComposer {
     public static SimpleDateFormat format = new SimpleDateFormat("HH:mm");
-    private static final DateTimeFormatter TIMESTAMP_FORMATTER =
-            DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
     private final ArrayList<ModToolRoomVisit> set;
     private final int userId;
     private final String username;

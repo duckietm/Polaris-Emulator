@@ -269,7 +269,7 @@ public final class WiredVariableFxStyles {
         for (int i = 0; i + 1 < extraPairs.length; i += 2) {
             extra.put(extraPairs[i], extraPairs[i + 1]);
         }
-        table.computeIfAbsent(category, ignored -> new LinkedHashMap<>())
+        table.computeIfAbsent(category, _ -> new LinkedHashMap<>())
                 .put(styleId, new Style(styleId, renderers, Collections.unmodifiableMap(extra)));
     }
 }

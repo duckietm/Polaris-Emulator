@@ -11,6 +11,10 @@ permissions:
   contents: read
   security-events: write
 
+env:
+  # Maven Central answers bursts with 429; same resolver retries as ci.yml, so one burst does not fail the analysis.
+  MAVEN_ARGS: -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000
+
 concurrency:
   group: codeql-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

@@ -90,7 +90,7 @@ public abstract class Server {
         bootstrap.childOption(ChannelOption.TCP_NODELAY, true);
         bootstrap.childOption(ChannelOption.SO_KEEPALIVE, true);
         bootstrap.childOption(ChannelOption.SO_REUSEADDR, true);
-        bootstrap.childOption(ChannelOption.RCVBUF_ALLOCATOR, new AdaptiveRecvByteBufAllocator(1024, 8192, 65536));
+        bootstrap.childOption(ChannelOption.RECVBUF_ALLOCATOR, new AdaptiveRecvByteBufAllocator(1024, 8192, 65536));
         bootstrap.childOption(ChannelOption.ALLOCATOR, allocator());
         bootstrap.childOption(ChannelOption.WRITE_BUFFER_WATER_MARK, configuredWriteBufferWaterMark());
     }
@@ -146,7 +146,7 @@ public abstract class Server {
         } else {
             this.serverChannel = channelFuture.channel();
             this.listening = true;
-            channelFuture.channel().closeFuture().addListener(ignored -> this.listening = false);
+            channelFuture.channel().closeFuture().addListener(_ -> this.listening = false);
             LOGGER.info("Started {} on {}:{}", this.name, this.host, this.port);
         }
     }

@@ -116,7 +116,7 @@ public final class FurnitureDirections {
             for (String key : keys.keySet()) {
                 try {
                     values[count++] = Integer.parseInt(key.trim());
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     // not a direction key
                 }
             }
@@ -288,7 +288,7 @@ public final class FurnitureDirections {
             return element.getAsJsonPrimitive().isNumber()
                     ? element.getAsDouble()
                     : Double.parseDouble(element.getAsString().trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

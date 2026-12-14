@@ -63,7 +63,7 @@ public class DebugLoadCommand extends Command {
         try {
             int amount = Integer.parseInt(params[1]);
             return amount <= 0 ? 0 : Math.min(amount, MAX_AMOUNT);
-        } catch (NumberFormatException notANumber) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

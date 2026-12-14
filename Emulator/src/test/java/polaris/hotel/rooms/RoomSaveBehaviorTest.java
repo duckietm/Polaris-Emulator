@@ -11,7 +11,7 @@ class RoomSaveBehaviorTest {
     @Test
     void dirtyRoomSavesAllFieldsInTheEstablishedOrderThenBecomesClean() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             Room room = persistedRoom();
             room.setNeedsUpdate(true);
 
@@ -31,7 +31,7 @@ class RoomSaveBehaviorTest {
     @Test
     void failedSaveKeepsTheRoomDirtyForTheNextAttempt() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             Room room = persistedRoom();
             room.setNeedsUpdate(true);
             dataSource.failUpdates(true);
@@ -42,16 +42,18 @@ class RoomSaveBehaviorTest {
             room.save();
 
             assertEquals(2, dataSource.calls().size());
-            assertEquals("update", dataSource.calls().get(0).operation());
+            assertEquals("update", dataSource.calls().getFirst().operation());
             assertEquals("update", dataSource.calls().get(1).operation());
         }
     }
 
     @Test
     void saveUsesTheExplicitRoomDatabaseDependency() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource expectedDataSource = new RoomJdbcTestSupport.RecordingDataSource();
         RoomJdbcTestSupport.RecordingDataSource legacyGlobalDataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(legacyGlobalDataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(legacyGlobalDataSource)) {
             Room room = persistedRoom(new RoomDependencies(expectedDataSource::getConnection));
             room.setNeedsUpdate(true);
 

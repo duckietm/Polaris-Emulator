@@ -43,7 +43,7 @@ public class WiredTriggerRepeaterShort extends WiredTriggerRepeater {
             } else if (wiredData != null && wiredData.length() >= 1) {
                 storedRepeatTime = Integer.parseInt(wiredData);
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             // A row that cannot be read is no configuration; the default delay stands.
             storedRepeatTime = null;
         }

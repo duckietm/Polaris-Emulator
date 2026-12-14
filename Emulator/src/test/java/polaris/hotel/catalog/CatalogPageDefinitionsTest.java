@@ -107,7 +107,7 @@ class CatalogPageDefinitionsTest {
             CatalogPage page;
             try {
                 page = entry.getValue().getConstructor(ResultSet.class).newInstance(pageRow(entry.getKey()));
-            } catch (ReflectiveOperationException e) {
+            } catch (ReflectiveOperationException _) {
                 continue;
             }
             ByteBuf packet = serialize(page);

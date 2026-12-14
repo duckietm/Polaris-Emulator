@@ -36,7 +36,7 @@ class InteractionGameUpCounterAirRulesTest {
     @Test
     void theCounterCountsOnPastNinetyNineFiftyNine() {
         InteractionGameUpCounter counter = counter("0");
-        try (MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             counter.adjustCounter(mock(Room.class), 2, 99, 119);
         }
         assertEquals(5_999_500L, counter.getCurrentTimeMs());
@@ -57,7 +57,7 @@ class InteractionGameUpCounterAirRulesTest {
     void writesOfOneFiringGoOutOnceWithTheLastValue() {
         Room room = mock(Room.class);
         InteractionGameUpCounter counter = counter("0");
-        try (MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             WiredFurniStateBatch.open();
             try {
                 counter.adjustCounter(room, 2, 0, 10);
@@ -75,7 +75,7 @@ class InteractionGameUpCounterAirRulesTest {
     void onlyACounterThatNeverRanKeepsASetValueForItsStart() throws Exception {
         InteractionGameUpCounter fresh = counter("0");
         InteractionGameUpCounter ran = counter("3");
-        try (MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class)) {
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class)) {
             fresh.adjustCounter(null, 2, 0, 4);
             ran.adjustCounter(null, 2, 0, 4);
         }
@@ -90,7 +90,7 @@ class InteractionGameUpCounterAirRulesTest {
         counter.setRunning(true);
         int chain = counter.getTimerChain();
         ThreadPooling threading = mock(ThreadPooling.class);
-        try (MockedStatic<WiredManager> ignored = mockStatic(WiredManager.class);
+        try (MockedStatic<WiredManager> _ = mockStatic(WiredManager.class);
                 MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
             emulator.when(Emulator::getThreading).thenReturn(threading);
 

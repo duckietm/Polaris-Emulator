@@ -88,7 +88,7 @@ public class WiredHighscoreManager {
         this.writer.shutdown();
         try {
             this.writer.awaitTermination(5, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
 
@@ -105,7 +105,7 @@ public class WiredHighscoreManager {
                     LOGGER.error("Highscore write failed", e);
                 }
             });
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             LOGGER.warn("Highscore write dropped: the highscore manager is shutting down");
         }
     }
@@ -118,7 +118,7 @@ public class WiredHighscoreManager {
      */
     public void addScore(int itemId, List<Integer> userIds, int amount, int timestamp) {
         List<WiredHighscoreDataEntry> list =
-                this.data.computeIfAbsent(itemId, k -> Collections.synchronizedList(new ArrayList<>()));
+                this.data.computeIfAbsent(itemId, _ -> Collections.synchronizedList(new ArrayList<>()));
         WiredHighscoreDataEntry previous = null;
         WiredHighscoreDataEntry updated;
 
@@ -288,7 +288,7 @@ public class WiredHighscoreManager {
 
                         this.data
                                 .computeIfAbsent(
-                                        entry.getItemId(), k -> Collections.synchronizedList(new ArrayList<>()))
+                                        entry.getItemId(), _ -> Collections.synchronizedList(new ArrayList<>()))
                                 .add(entry);
                     } catch (RuntimeException e) {
                         // Skip a single malformed row instead of aborting the
@@ -304,7 +304,7 @@ public class WiredHighscoreManager {
 
     public void addHighscoreData(WiredHighscoreDataEntry entry) {
         this.data
-                .computeIfAbsent(entry.getItemId(), k -> Collections.synchronizedList(new ArrayList<>()))
+                .computeIfAbsent(entry.getItemId(), _ -> Collections.synchronizedList(new ArrayList<>()))
                 .add(entry);
 
         this.write(() -> {
@@ -371,7 +371,7 @@ public class WiredHighscoreManager {
 
         if (scoreType == WiredHighscoreScoreType.MOSTWIN) {
             return teams.stream()
-                    .map(team -> row(team.get(0), team.size(), username))
+                    .map(team -> row(team.getFirst(), team.size(), username))
                     .sorted(WiredHighscoreRow::compareTo)
                     .collect(Collectors.toList());
         }

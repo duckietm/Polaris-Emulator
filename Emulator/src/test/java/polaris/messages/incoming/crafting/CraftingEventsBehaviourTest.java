@@ -124,7 +124,7 @@ class CraftingEventsBehaviourTest {
                 });
 
         this.craftingManager = mock(CraftingManager.class);
-        when(this.craftingManager.getAltar(any())).thenAnswer(i -> this.isAltar ? this.altar : null);
+        when(this.craftingManager.getAltar(any())).thenAnswer(_ -> this.isAltar ? this.altar : null);
 
         AchievementManager achievements = mock(AchievementManager.class);
         when(achievements.getAchievement(anyString())).thenAnswer(i -> {
@@ -156,13 +156,13 @@ class CraftingEventsBehaviourTest {
         this.constructions.add(mockConstruction(
                 QueryDeleteUserItem.class,
                 (query, context) -> this.labels.put(
-                        query, "DeleteItem(" + context.arguments().get(0) + ")")));
+                        query, "DeleteItem(" + context.arguments().getFirst() + ")")));
         this.constructions.add(mockConstruction(
                 QueryDeleteUserItems.class,
                 (query, context) -> this.labels.put(
                         query,
                         "DeleteItems("
-                                + ((Collection<?>) context.arguments().get(0))
+                                + ((Collection<?>) context.arguments().getFirst())
                                         .stream().map(this::label).sorted().collect(Collectors.joining(", "))
                                 + ")")));
         this.composer(AlertLimitedSoldOutComposer.class, "AlertLimitedSoldOut");
@@ -351,6 +351,20 @@ class CraftingEventsBehaviourTest {
                 })
                 .when(items)
                 .removeUserItem(any(UserItem.class));
+        when(items.tryRemoveUserItem(any(UserItem.class))).thenAnswer(i -> {
+            UserItem item = i.getArgument(0);
+            boolean removed = this.inventory.remove(item.getId()) != null;
+            this.record("inventory.tryRemove(" + this.label(item) + ") -> " + removed);
+            return removed;
+        });
+        doAnswer(i -> {
+                    Collection<UserItem> back = i.getArgument(0);
+                    for (UserItem item : back) this.inventory.put(item.getId(), item);
+                    return this.record("inventory.addItems("
+                            + back.stream().map(this::label).collect(Collectors.joining(", ")) + ")");
+                })
+                .when(items)
+                .addItems(any());
         UserInventory inventory = mock(UserInventory.class);
         when(inventory.getItemsComponent()).thenReturn(items);
 
@@ -368,7 +382,7 @@ class CraftingEventsBehaviourTest {
 
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(USER_ID);
-        when(info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? room : null);
+        when(info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? room : null);
 
         User user = mock(User.class, withSettings().name("ann"));
         when(user.getUserInfo()).thenReturn(info);

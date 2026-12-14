@@ -88,8 +88,8 @@ public class WiredConditionFurniOpacityIs extends InteractionWiredCondition {
 
     private static int viewerId(WiredContext ctx, Room room) {
         List<RoomUnit> units = WiredSourceUtil.resolveUsers(ctx, WiredSourceUtil.SOURCE_TRIGGER);
-        if (units.isEmpty() || units.get(0) == null) return 0;
-        User user = room.getUser(units.get(0));
+        if (units.isEmpty() || units.getFirst() == null) return 0;
+        User user = room.getUser(units.getFirst());
         return (user == null || user.getUserInfo() == null)
                 ? 0
                 : user.getUserInfo().getId();

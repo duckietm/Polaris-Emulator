@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.longThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,7 +40,7 @@ class WiredDelayedLifecycleCompatibilityTest {
         field.setAccessible(true);
         previousThreading = (ThreadPooling) field.get(null);
         scheduler = mock(ThreadPooling.class);
-        when(scheduler.run(any(Runnable.class), anyLong())).thenReturn(mock(ScheduledFuture.class));
+        doReturn(mock(ScheduledFuture.class)).when(scheduler).run(any(Runnable.class), anyLong());
         field.set(null, scheduler);
     }
 
@@ -175,7 +176,7 @@ class WiredDelayedLifecycleCompatibilityTest {
             }
         };
         WiredStack stack = new WiredStack(triggerItem, trigger, List.of(), List.of(effect));
-        return new WiredEngine(mock(WiredServices.class), (candidate, type) -> List.of(stack), 100, ignoredId -> room);
+        return new WiredEngine(mock(WiredServices.class), (_, _) -> List.of(stack), 100, _ -> room);
     }
 
     private static IWiredEffect delayedEffect(AtomicInteger executions, boolean requiresActor) {

@@ -39,7 +39,7 @@ public class InteractionPetFood extends InteractionDefault {
 
         if (pet != null) {
             // Don't let ridden pets eat
-            if (pet instanceof RideablePet && ((RideablePet) pet).getRider() != null) return;
+            if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) return;
 
             if (pet.getPetData().haveFoodItem(this)) {
                 if (pet.levelHunger >= 35) {
@@ -60,7 +60,7 @@ public class InteractionPetFood extends InteractionDefault {
     public static int portionState(String extradata) {
         try {
             return Math.max(0, Integer.parseInt(extradata));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

@@ -59,9 +59,8 @@ public class InventoryUpdateItemComposer extends MessageComposer {
             else if (this.userItem instanceof InteractionWiredChest) this.response.appendInt(24);
             else
                 this.response.appendInt(
-                        this.userItem instanceof InteractionGift
-                                ? ((((InteractionGift) this.userItem).getColorId() * 1000)
-                                        + ((InteractionGift) this.userItem).getRibbonId())
+                        this.userItem instanceof InteractionGift gift
+                                ? ((gift.getColorId() * 1000) + gift.getRibbonId())
                                 : 1);
 
             this.userItem.serializeExtradata(this.response);

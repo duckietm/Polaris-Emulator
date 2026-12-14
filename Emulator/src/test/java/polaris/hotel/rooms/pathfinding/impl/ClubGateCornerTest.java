@@ -15,6 +15,8 @@ import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
 
 /** A diagonal step may not cut past the corner of a gate that turns the unit away (the HC gate). */
+// The deprecated pathfinder types are still the ones the room uses.
+@SuppressWarnings("deprecation")
 class ClubGateCornerTest {
 
     private static final RoomTile GATE_TILE = new RoomTile((short) 2, (short) 2, (short) 0, RoomTileState.OPEN, true);

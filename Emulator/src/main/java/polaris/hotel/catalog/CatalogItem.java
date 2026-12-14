@@ -34,7 +34,6 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
     private short pointsType;
     private int amount;
     private boolean allowGift = false;
-    private int limitedSells;
 
     private String extradata;
 
@@ -94,7 +93,6 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
         this.pointsType = set.getShort("points_type");
         this.amount = set.getInt("amount");
         this.limitedStack = set.getInt("limited_stack");
-        this.limitedSells = set.getInt("limited_sells");
         this.extradata = set.getString("extradata");
         this.clubOnly = set.getBoolean("club_only");
         this.haveOffer = set.getBoolean("have_offer");
@@ -202,7 +200,7 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
             if (seconds <= 0) return 0;
 
             return Math.min(seconds, MAX_EFFECT_DURATION);
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return DEFAULT_EFFECT_DURATION;
         }
     }
@@ -259,8 +257,6 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
     }
 
     public synchronized void sellRare() {
-        this.limitedSells++;
-
         this.needsUpdate = true;
 
         Emulator.getThreading().run(this);
@@ -284,7 +280,7 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
                 try {
 
                     identifier = Integer.parseInt(itemId);
-                } catch (Exception e) {
+                } catch (Exception _) {
                     LOGGER.info(
                             "Invalid value ({}) for items_base column for catalog_item id ({}). Value must be integer or of the format of integer:amount;integer:amount",
                             itemId,
@@ -387,7 +383,7 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
                 if (item != null) {
                     this.allowGift = item.allowGift();
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
             }
         }
     }
@@ -498,7 +494,6 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
         }
     }
 
-    @SuppressWarnings("NullableProblems")
     @Override
     public int compareTo(CatalogItem catalogItem) {
         if (CatalogManager.SORT_USING_ORDERNUM) {

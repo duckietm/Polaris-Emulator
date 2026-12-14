@@ -106,7 +106,7 @@ public class HousekeepingSetUserRankEvent extends HousekeepingHandler {
                         targetRankId = set.getInt("rank");
                     }
                 }
-            } catch (SQLException e) {
+            } catch (SQLException _) {
                 return HousekeepingResult.fail("housekeeping.error.db_failed");
             }
         }
@@ -125,7 +125,7 @@ public class HousekeepingSetUserRankEvent extends HousekeepingHandler {
             if (HousekeepingLockoutGuard.rankChangeLocksOut(userId, targetRankId, rank.getId())) {
                 return HousekeepingResult.fail("housekeeping.error.lockout");
             }
-        } catch (polaris.database.SqlQueries.DataAccessException e) {
+        } catch (polaris.database.SqlQueries.DataAccessException _) {
             // A check that cannot be made refuses the change.
             return HousekeepingResult.fail("housekeeping.error.db_failed");
         }
@@ -153,7 +153,7 @@ public class HousekeepingSetUserRankEvent extends HousekeepingHandler {
                     operatorId,
                     operatorName,
                     temporary ? TemporaryRanks.VIA_PREFIX + " housekeeping" : "housekeeping");
-        } catch (Exception e) {
+        } catch (Exception _) {
             if (temporary) TemporaryRanks.clear(userId);
 
             return HousekeepingResult.fail("housekeeping.error.db_failed");

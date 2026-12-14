@@ -24,7 +24,7 @@ class WiredRepeatEffectTask implements Runnable {
                 try {
                     this.effect.execute(null, this.room, null);
                     Emulator.getThreading().run(this, this.delay);
-                } catch (Exception e) {
+                } catch (Exception _) {
                     // Prevent task from crashing the thread pool
                 }
             }

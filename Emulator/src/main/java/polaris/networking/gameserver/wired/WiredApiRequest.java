@@ -25,6 +25,6 @@ record WiredApiRequest(
 
     String queryValue(String name) {
         List<String> values = this.query.get(name);
-        return values == null || values.isEmpty() ? null : values.get(0);
+        return values == null || values.isEmpty() ? null : values.getFirst();
     }
 }

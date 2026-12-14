@@ -21,6 +21,7 @@ import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.items.interactions.wired.selector.WiredEffectFurniArea;
+import polaris.hotel.rooms.MockRoomTiles;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.api.IWiredEffect;
@@ -42,9 +43,9 @@ class WiredAreaSelectorStackTest {
         UserItem outside = mock(UserItem.class);
         when(outside.getId()).thenReturn(902);
         when(outside.getRoomId()).thenReturn(5);
-        when(room.getItemsAt(anyInt(), anyInt())).thenReturn(Set.of());
-        when(room.getItemsAt(2, 2)).thenReturn(Set.of(inside));
-        when(room.getItemsAt(8, 8)).thenReturn(Set.of(outside));
+        MockRoomTiles.install(room);
+        MockRoomTiles.itemsAt(room, 2, 2, Set.of(inside));
+        MockRoomTiles.itemsAt(room, 8, 8, Set.of(outside));
         when(room.getFloorItems()).thenReturn(Set.of(inside, outside));
 
         Item base = mock(Item.class);
@@ -81,9 +82,7 @@ class WiredAreaSelectorStackTest {
                             .forEach(item -> toggled.add(item.getId()));
             WiredStack stack = new WiredStack(mock(UserItem.class), says, List.of(), List.of(area, toggle));
             WiredEngine engine = new WiredEngine(
-                    mock(WiredServices.class),
-                    (candidate, type) -> candidate == room ? List.of(stack) : List.of(),
-                    100);
+                    mock(WiredServices.class), (candidate, _) -> candidate == room ? List.of(stack) : List.of(), 100);
 
             engine.handleEvent(WiredEvent.builder(WiredEvent.Type.CUSTOM, room)
                     .createdAtMs(System.currentTimeMillis())

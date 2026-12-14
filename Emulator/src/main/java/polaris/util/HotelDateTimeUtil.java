@@ -33,7 +33,7 @@ public final class HotelDateTimeUtil {
         try {
             lastInvalidTimezoneId = null;
             return ZoneId.of(configuredZoneId.trim());
-        } catch (Exception e) {
+        } catch (Exception _) {
             if (!configuredZoneId.equals(lastInvalidTimezoneId)) {
                 LOGGER.warn(
                         "Invalid {} '{}', falling back to system timezone '{}'.",

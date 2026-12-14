@@ -65,7 +65,7 @@ class WiredLiftMovementTest {
         when(furni.getBaseItem()).thenReturn(base);
         when(furni.getX()).thenReturn((short) 4);
         when(furni.getY()).thenReturn((short) 8);
-        when(furni.getZ()).thenAnswer(invocation -> furniZ.get());
+        when(furni.getZ()).thenAnswer(_ -> furniZ.get());
 
         Set<RoomUnit> units = new LinkedHashSet<>();
         when(room.getLayout()).thenReturn(layout);

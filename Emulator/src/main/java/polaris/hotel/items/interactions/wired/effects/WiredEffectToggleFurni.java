@@ -96,7 +96,7 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
             "wf_tile1",
             "wf_tile2");
 
-    private static final List<Class<? extends UserItem>> FORBIDDEN_TYPES = new ArrayList<Class<? extends UserItem>>() {
+    private static final List<Class<? extends UserItem>> FORBIDDEN_TYPES = new ArrayList<>() {
         {
             this.add(InteractionWired.class);
             this.add(InteractionTeleport.class);
@@ -453,7 +453,7 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
         if (!item.getExtradata().isEmpty()) {
             try {
                 currentState = Integer.parseInt(item.getExtradata());
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 if (this.toggleType == TOGGLE_TYPE_NEXT) {
                     item.onClick(user != null ? user.getClient() : null, room, new Object[] {0, this.getType()});
                 }

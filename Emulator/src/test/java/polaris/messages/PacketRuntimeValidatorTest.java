@@ -15,9 +15,9 @@ class PacketRuntimeValidatorTest {
 
         assertTrue(report.hasErrors());
         assertEquals(1, report.errors().size());
-        assertTrue(report.errors().get(0).message().contains("Duplicate Incoming packet id 100"));
-        assertTrue(report.errors().get(0).message().contains("FIRST"));
-        assertTrue(report.errors().get(0).message().contains("SECOND"));
+        assertTrue(report.errors().getFirst().message().contains("Duplicate Incoming packet id 100"));
+        assertTrue(report.errors().getFirst().message().contains("FIRST"));
+        assertTrue(report.errors().getFirst().message().contains("SECOND"));
     }
 
     @Test
@@ -28,8 +28,8 @@ class PacketRuntimeValidatorTest {
 
         assertTrue(report.hasErrors());
         assertEquals(1, report.errors().size());
-        assertTrue(report.errors().get(0).message().contains("2"));
-        assertTrue(report.errors().get(0).message().contains(MissingDefaultConstructorHandler.class.getName()));
+        assertTrue(report.errors().getFirst().message().contains("2"));
+        assertTrue(report.errors().getFirst().message().contains(MissingDefaultConstructorHandler.class.getName()));
     }
 
     @Test

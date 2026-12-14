@@ -187,7 +187,8 @@ class HabbiconServiceIT {
     void concurrentDuplicatePurchasesChargeExactlyOnce() throws Exception {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var outcomes = executor.<Boolean>invokeAll(List.of(() -> buyOnce(), () -> buyOnce()));
-            assertEquals(1, (outcomes.get(0).get() ? 1 : 0) + (outcomes.get(1).get() ? 1 : 0));
+            assertEquals(
+                    1, (outcomes.getFirst().get() ? 1 : 0) + (outcomes.get(1).get() ? 1 : 0));
         }
         assertEquals(90, scalar("SELECT credits FROM users WHERE id = 910001"));
         assertEquals(2, scalar("SELECT COUNT(*) FROM logs_economy WHERE user_id = 910001"));

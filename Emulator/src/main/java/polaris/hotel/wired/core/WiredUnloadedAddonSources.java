@@ -1,12 +1,11 @@
 package polaris.hotel.wired.core;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -75,13 +74,10 @@ final class WiredUnloadedAddonSources {
 
     private record CachedSaved(Saved saved, long expiresAt) {}
 
-    private static final Map<Long, CachedSaved> CACHE =
-            Collections.synchronizedMap(new LinkedHashMap<Long, CachedSaved>(64, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<Long, CachedSaved> eldest) {
-                    return size() > MAX_ENTRIES;
-                }
-            });
+    private static final Map<Long, CachedSaved> CACHE = Caffeine.newBuilder()
+            .maximumSize(MAX_ENTRIES)
+            .<Long, CachedSaved>build()
+            .asMap();
 
     private static final AtomicReference<Loader> LOADER =
             new AtomicReference<>(WiredUnloadedAddonSources::loadFromDatabase);
@@ -111,9 +107,7 @@ final class WiredUnloadedAddonSources {
 
     /** Forgets everything read from {@code roomId}. */
     static void invalidate(int roomId) {
-        synchronized (CACHE) {
-            CACHE.keySet().removeIf(key -> (int) (key >>> 32) == roomId);
-        }
+        CACHE.keySet().removeIf(key -> (int) (key >>> 32) == roomId);
     }
 
     static void useForTests(Loader testLoader, LongSupplier testClock) {

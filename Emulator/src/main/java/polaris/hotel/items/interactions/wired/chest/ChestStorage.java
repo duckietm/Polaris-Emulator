@@ -664,7 +664,7 @@ public class ChestStorage {
     /** Record a transaction at the head of the log, keeping at most {@link #MAX_LOG} rows. */
     public synchronized void addLog(LogEntry entry) {
         if (entry == null) return;
-        this.log.add(0, entry);
+        this.log.addFirst(entry);
         while (this.log.size() > MAX_LOG) {
             this.log.remove(this.log.size() - 1);
         }

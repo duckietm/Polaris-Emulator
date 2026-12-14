@@ -43,7 +43,7 @@ class WiredEffectPlaceTemporaryFurniTest {
     void aTemporaryFurniHasNoOwnerNoRowAndAHighId() {
         Item base = mock(Item.class);
         ItemInteraction interaction = mock(ItemInteraction.class);
-        when(interaction.getType()).thenAnswer(invocation -> InteractionDefault.class);
+        when(interaction.getType()).thenAnswer(_ -> InteractionDefault.class);
         when(base.getInteractionType()).thenReturn(interaction);
 
         UserItem item = new ItemManager().createTemporaryItem(base, "1");
@@ -109,7 +109,7 @@ class WiredEffectPlaceTemporaryFurniTest {
 
         List<WiredMatchFurniSetting> settings = new ArrayList<>(box.getMatchFurniSettings());
         assertEquals(2, settings.size());
-        WiredMatchFurniSetting first = settings.get(0);
+        WiredMatchFurniSetting first = settings.getFirst();
         assertEquals(11, first.item_id);
         assertEquals("1", first.state);
         assertEquals(3, first.x);

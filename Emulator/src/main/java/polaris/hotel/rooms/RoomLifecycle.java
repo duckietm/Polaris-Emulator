@@ -68,10 +68,21 @@ final class RoomLifecycle {
         }
 
         this.loading = true;
+        // Every load publishes its completion, synchronous ones included: a caller that joins a load in
+        // progress waits on it instead of finding nothing to wait on and opening a room without a layout.
+        this.loadingFuture = new CompletableFuture<>();
         this.state = State.LOADING;
         long loadGeneration = ++this.generation;
         this.activeLoadGeneration = loadGeneration;
         return loadGeneration;
+    }
+
+    private void releaseLoadingFutureLocked() {
+        CompletableFuture<Void> waiting = this.loadingFuture;
+        this.loadingFuture = null;
+        if (waiting != null) {
+            waiting.complete(null);
+        }
     }
 
     boolean prepareLoad(long loadGeneration) {
@@ -109,7 +120,7 @@ final class RoomLifecycle {
             this.loaded = true;
             this.preloaded = false;
             this.loading = false;
-            this.loadingFuture = null;
+            this.releaseLoadingFutureLocked();
             this.activeLoadGeneration = 0L;
             this.state = State.LOADED;
             return true;
@@ -135,7 +146,7 @@ final class RoomLifecycle {
 
             if (!loadInProgress) {
                 this.loading = false;
-                this.loadingFuture = null;
+                this.releaseLoadingFutureLocked();
             }
             return true;
         }
@@ -217,7 +228,7 @@ final class RoomLifecycle {
         if (loadGeneration == this.activeLoadGeneration) {
             this.activeLoadGeneration = 0L;
             this.loading = false;
-            this.loadingFuture = null;
+            this.releaseLoadingFutureLocked();
         }
     }
 
@@ -229,7 +240,7 @@ final class RoomLifecycle {
             }
 
             try {
-                this.loadingFuture = CompletableFuture.runAsync(() -> loadOperation.accept(loadGeneration), executor);
+                CompletableFuture.runAsync(() -> loadOperation.accept(loadGeneration), executor);
             } catch (RuntimeException exception) {
                 this.failLoadLocked(loadGeneration);
                 throw exception;

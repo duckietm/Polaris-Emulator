@@ -161,7 +161,7 @@ public final class WiredRoomTime {
     private static Optional<ZoneId> parse(String timezone) {
         try {
             return Optional.of(ZoneId.of(timezone.trim()));
-        } catch (DateTimeException e) {
+        } catch (DateTimeException _) {
             return Optional.empty();
         }
     }

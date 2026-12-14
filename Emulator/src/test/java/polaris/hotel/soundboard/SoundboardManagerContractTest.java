@@ -51,7 +51,7 @@ class SoundboardManagerContractTest {
     void aPadCooldownHoldsOnlyThatPadForThatPlayer() {
         SoundboardSound slow = new SoundboardSound(11, "Slow", "slow", "", true, 30, 1, 20);
         SoundboardSound other = new SoundboardSound(12, "Other", "other", "", true, 40, 1, 0);
-        SoundboardManager padManager = new SoundboardManager(List.of(slow, other), rankId -> 1);
+        SoundboardManager padManager = new SoundboardManager(List.of(slow, other), _ -> 1);
 
         assertTrue(padManager.tryPlay(10, 1, slow.id, 1_000L).allowed());
 
@@ -69,7 +69,7 @@ class SoundboardManagerContractTest {
     void aPadTurnedAwayByItsCooldownDoesNotSpendTheRankCooldown() {
         SoundboardSound slow = new SoundboardSound(11, "Slow", "slow", "", true, 30, 1, 20);
         SoundboardSound other = new SoundboardSound(12, "Other", "other", "", true, 40, 1, 0);
-        SoundboardManager padManager = new SoundboardManager(List.of(slow, other), rankId -> 5);
+        SoundboardManager padManager = new SoundboardManager(List.of(slow, other), _ -> 5);
 
         assertTrue(padManager.tryPlay(10, 1, slow.id, 1_000L).allowed());
         assertEquals(
@@ -90,7 +90,7 @@ class SoundboardManagerContractTest {
         SoundboardSound duplicate =
                 new SoundboardSound(this.publicSound.id, "Duplicate", "duplicate", "/sounds/duplicate.mp3", 1);
         SoundboardManager duplicateManager =
-                new SoundboardManager(List.of(this.publicSound, duplicate, this.staffSound), rankId -> 0);
+                new SoundboardManager(List.of(this.publicSound, duplicate, this.staffSound), _ -> 0);
 
         assertEquals(List.of(this.publicSound, duplicate, this.staffSound), duplicateManager.getSounds());
         assertSame(this.publicSound, duplicateManager.getSound(this.publicSound.id));
@@ -102,7 +102,7 @@ class SoundboardManagerContractTest {
     void disabledSoundsRemainInCatalogButCannotBePlayed() {
         SoundboardSound disabled = new SoundboardSound(9, "Disabled", "disabled", "/sounds/disabled.mp3", false, 5, 1);
         SoundboardManager catalogManager =
-                new SoundboardManager(List.of(this.publicSound, disabled), rankId -> 0, rankId -> true, null);
+                new SoundboardManager(List.of(this.publicSound, disabled), _ -> 0, _ -> true, null);
 
         assertEquals(List.of(this.publicSound, disabled), catalogManager.getCatalog());
         assertEquals(List.of(this.publicSound), catalogManager.getSounds());
@@ -114,7 +114,7 @@ class SoundboardManagerContractTest {
     void failedMutationKeepsThePublishedSnapshot() {
         SoundboardCatalogRepository repository = mock(SoundboardCatalogRepository.class);
         SoundboardManager catalogManager =
-                new SoundboardManager(List.of(this.publicSound), rankId -> 0, rankId -> true, repository);
+                new SoundboardManager(List.of(this.publicSound), _ -> 0, _ -> true, repository);
         when(repository.upsert(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(SoundboardCatalogResult.failure(SoundboardCatalogResult.Code.PERSISTENCE_FAILURE));
 

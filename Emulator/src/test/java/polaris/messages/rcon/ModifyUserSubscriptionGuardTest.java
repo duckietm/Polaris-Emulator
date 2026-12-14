@@ -49,4 +49,15 @@ class ModifyUserSubscriptionGuardTest {
         assertEquals(subscription, stats.removeSubscription(Subscription.CLUB, 86400));
         verify(subscription).addDuration(-5);
     }
+
+    @Test
+    void neverAnswersSuccessWhenNothingWasAdded() throws Exception {
+        String source = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/java/polaris/messages/rcon/ModifyUserSubscription.java"));
+
+        assertTrue(
+                source.contains("createSubscription(json.type, json.duration) == null"),
+                "a failed or cancelled grant must not be reported as given");
+        assertTrue(source.contains("\"failed to add subscription\""));
+    }
 }

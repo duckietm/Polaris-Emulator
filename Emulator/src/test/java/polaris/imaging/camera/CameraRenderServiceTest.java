@@ -243,7 +243,7 @@ class CameraRenderServiceTest {
                 entered.countDown();
                 try {
                     release.await(10, TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 return null;
@@ -272,7 +272,7 @@ class CameraRenderServiceTest {
                     result.set(image);
                     done.countDown();
                 },
-                error -> done.countDown());
+                _ -> done.countDown());
 
         assertTrue(service.submit(job), "runs");
         assertTrue(entered.await(5, TimeUnit.SECONDS));

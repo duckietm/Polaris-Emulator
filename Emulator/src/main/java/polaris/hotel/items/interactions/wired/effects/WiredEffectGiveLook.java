@@ -83,7 +83,6 @@ public class WiredEffectGiveLook extends InteractionWiredEffect {
         String trimmed = value.trim();
         this.figure = trimmed.length() <= MAX_LOOK_LENGTH ? trimmed : trimmed.substring(0, MAX_LOOK_LENGTH);
 
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 

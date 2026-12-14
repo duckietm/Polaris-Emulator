@@ -77,7 +77,7 @@ class WiredDispatchPerformanceProfileTest {
     private static PreparedScenario prepareScenario(int stackCount, int warmupSamples) {
         Room room = room(10_000 + stackCount);
         List<WiredStack> stacks = stacks(stackCount);
-        WiredEngine engine = new WiredEngine(mock(WiredServices.class), (ignored, type) -> stacks, 10_000);
+        WiredEngine engine = new WiredEngine(mock(WiredServices.class), (_, _) -> stacks, 10_000);
 
         for (int warmup = 0; warmup < warmupSamples; warmup++) {
             engine.handleEvent(event(room));
@@ -132,7 +132,7 @@ class WiredDispatchPerformanceProfileTest {
                 return true;
             }
         };
-        IWiredEffect effect = context -> blackhole++;
+        IWiredEffect effect = _ -> blackhole++;
         for (int index = 0; index < count; index++) {
             UserItem item = mock(UserItem.class, withSettings().stubOnly());
             when(item.getId()).thenReturn(20_000 + index);

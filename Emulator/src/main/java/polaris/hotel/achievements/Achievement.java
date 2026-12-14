@@ -39,7 +39,7 @@ public class Achievement {
     void loadMetadata(ResultSet set) throws SQLException {
         try {
             set.findColumn("state");
-        } catch (SQLException missingMetadata) {
+        } catch (SQLException _) {
             return; // Legacy plugins may construct achievements from their original column projection.
         }
         this.state = set.getShort("state");

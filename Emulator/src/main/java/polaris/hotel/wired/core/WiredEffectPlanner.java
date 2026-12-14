@@ -83,7 +83,7 @@ final class WiredEffectPlanner {
             }
 
             effectsByDelay
-                    .computeIfAbsent(effect.getDelay(), key -> new ArrayList<>())
+                    .computeIfAbsent(effect.getDelay(), _ -> new ArrayList<>())
                     .add(effect);
         }
 

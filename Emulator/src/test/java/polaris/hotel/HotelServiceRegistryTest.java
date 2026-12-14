@@ -16,8 +16,8 @@ class HotelServiceRegistryTest {
         Object first = new Object();
         Object second = new Object();
 
-        assertSame(first, registry.create("first", () -> first, ignored -> calls.add("first.dispose")));
-        assertSame(second, registry.create("second", () -> second, ignored -> calls.add("second.dispose")));
+        assertSame(first, registry.create("first", () -> first, _ -> calls.add("first.dispose")));
+        assertSame(second, registry.create("second", () -> second, _ -> calls.add("second.dispose")));
         registry.beforeDispose("quiesce", () -> calls.add("quiesce"));
 
         registry.dispose();
@@ -30,8 +30,8 @@ class HotelServiceRegistryTest {
     void failedLifecycleActionDoesNotPreventEarlierResourceDisposal() throws Exception {
         List<String> calls = new ArrayList<>();
         HotelServiceRegistry registry = new HotelServiceRegistry();
-        registry.create("first", Object::new, ignored -> calls.add("first.dispose"));
-        registry.create("failing", Object::new, ignored -> {
+        registry.create("first", Object::new, _ -> calls.add("first.dispose"));
+        registry.create("failing", Object::new, _ -> {
             calls.add("failing.dispose");
             throw new IllegalStateException("expected");
         });

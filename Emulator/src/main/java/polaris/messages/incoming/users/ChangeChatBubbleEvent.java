@@ -56,7 +56,7 @@ public class ChangeChatBubbleEvent extends MessageHandler {
                 if (Integer.parseInt(value) == chatBubble) {
                     return true;
                 }
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // Not a number: it bans nothing.
             }
         }

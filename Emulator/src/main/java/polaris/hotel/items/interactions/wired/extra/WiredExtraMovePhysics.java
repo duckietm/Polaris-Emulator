@@ -202,7 +202,7 @@ public class WiredExtraMovePhysics extends InteractionWiredExtra
 
         try {
             return Integer.parseInt(data[index]);
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return fallback;
         }
     }

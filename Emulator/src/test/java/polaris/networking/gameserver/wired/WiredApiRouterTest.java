@@ -280,7 +280,9 @@ class WiredApiRouterTest {
                 "wired.variables.invalid_value");
         assertEquals(
                 Integer.MAX_VALUE,
-                this.room.entry(this.room.variables.get(0), TargetKind.USERS, 1).value());
+                this.room
+                        .entry(this.room.variables.getFirst(), TargetKind.USERS, 1)
+                        .value());
     }
 
     @Test
@@ -1253,7 +1255,7 @@ class WiredApiRouterTest {
         if (question >= 0) {
             for (String pair : uri.substring(question + 1).split("&")) {
                 int equals = pair.indexOf('=');
-                query.computeIfAbsent(equals < 0 ? pair : pair.substring(0, equals), k -> new java.util.ArrayList<>())
+                query.computeIfAbsent(equals < 0 ? pair : pair.substring(0, equals), _ -> new java.util.ArrayList<>())
                         .add(equals < 0 ? "" : pair.substring(equals + 1));
             }
         }

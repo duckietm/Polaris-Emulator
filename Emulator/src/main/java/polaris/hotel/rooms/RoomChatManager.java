@@ -268,7 +268,7 @@ public class RoomChatManager {
             this.floodBudgets.values().removeIf(budget -> budget.isRefilled(now));
         }
         return this.floodBudgets
-                .computeIfAbsent(user.getUserInfo().getId(), id -> new ChatFloodBudget())
+                .computeIfAbsent(user.getUserInfo().getId(), _ -> new ChatFloodBudget())
                 .tryTake(now);
     }
 

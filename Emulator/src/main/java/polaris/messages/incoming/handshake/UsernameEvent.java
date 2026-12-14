@@ -3,7 +3,7 @@ package polaris.messages.incoming.handshake;
 import static java.time.temporal.ChronoUnit.DAYS;
 
 import java.sql.Timestamp;
-import java.util.Date;
+import java.time.Instant;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.campaign.calendar.CalendarCampaign;
@@ -65,8 +65,8 @@ public class UsernameEvent extends MessageHandler {
                     .getCalendarManager()
                     .getCalendarCampaign(Emulator.getConfig().getValue("hotel.calendar.default"));
             if (campaign != null) {
-                long daysBetween = DAYS.between(
-                        new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), new Date().toInstant());
+                long daysBetween =
+                        DAYS.between(new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), Instant.now());
                 if (daysBetween >= 0) {
                     this.client.sendResponse(new AdventCalendarDataComposer(
                             campaign.getName(),

@@ -24,7 +24,6 @@ import polaris.networking.gameserver.decoders.GameClientMessageLogger;
 import polaris.networking.gameserver.decoders.GameMessageHandler;
 import polaris.networking.gameserver.decoders.GameMessageRateLimit;
 import polaris.networking.gameserver.decoders.GamePolicyDecoder;
-import polaris.networking.gameserver.decoders.PacketDispatchLatencyHandler;
 import polaris.networking.gameserver.decoders.PacketDispatchMarker;
 import polaris.networking.gameserver.encoders.GameServerMessageEncoder;
 import polaris.networking.gameserver.encoders.GameServerMessageLogger;
@@ -76,16 +75,12 @@ public class GameServer extends Server {
                 ch.pipeline().addLast("gameClientRegistrar", new GameMessageHandler.ClientRegistrar());
                 ch.pipeline().addLast(new GameMessageRateLimit());
                 ch.pipeline().addLast("packetDispatchMarker", new PacketDispatchMarker());
+                // The admission handler runs each packet's read on the packet workers, off the I/O loop.
                 ch.pipeline()
                         .addLast(
                                 "packetExecutionAdmission",
-                                GamePacketExecutionGroup.admissionHandler("packetDispatchLatency"));
-                ch.pipeline()
-                        .addLast(
-                                GamePacketExecutionGroup.get(),
-                                "packetDispatchLatency",
-                                new PacketDispatchLatencyHandler());
-                ch.pipeline().addLast(GamePacketExecutionGroup.get(), "gameMessageHandler", new GameMessageHandler());
+                                GamePacketExecutionGroup.admissionHandler("gameMessageHandler"));
+                ch.pipeline().addLast("gameMessageHandler", new GameMessageHandler());
 
                 // Encoders.
                 ch.pipeline().addLast(new GameServerMessageEncoder());
@@ -125,7 +120,7 @@ public class GameServer extends Server {
         } else {
             this.webSocketChannel = wsFuture.channel();
             this.webSocketListening = true;
-            wsFuture.channel().closeFuture().addListener(ignored -> this.webSocketListening = false);
+            wsFuture.channel().closeFuture().addListener(_ -> this.webSocketListening = false);
             LOGGER.info("WebSocket server started on {}:{} (SSL: {})", wsHost, wsPort, wsInitializer.isSslEnabled());
             polaris.networking.gameserver.cms.CmsApiHandler.logStartupStatus(wsHost, wsPort);
             polaris.networking.gameserver.wired.WiredVariableApiHandler.logStartupStatus(wsHost, wsPort);

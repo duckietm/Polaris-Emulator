@@ -3,6 +3,7 @@ package polaris.networking.gameserver;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandler;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.FullHttpRequest;
@@ -11,7 +12,6 @@ import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.util.ReferenceCountUtil;
-import io.netty.util.concurrent.EventExecutor;
 import io.netty.util.concurrent.ScheduledFuture;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -19,14 +19,25 @@ import java.util.Deque;
 import java.util.Objects;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import polaris.messages.ClientMessage;
+import polaris.messages.ClientMessageDispatchTiming;
 import polaris.monitoring.ExecutionBackpressureMetrics;
+import polaris.monitoring.PacketDispatchLatencyMetrics;
 
+/**
+ * Admits a channel's reads to its {@link ChannelWorkers} and runs the target handler's {@code channelRead} there,
+ * off the I/O loop. The target stays in the pipeline on the event loop, so its other events and the writes that
+ * pass through it are handled there.
+ */
 final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExecutionAdmissionHandler.class);
     private static final byte[] BUSY_RESPONSE =
             "{\"error\":\"Server busy, try again shortly.\"}".getBytes(StandardCharsets.UTF_8);
 
     private final String targetHandlerName;
+    private final ChannelWorkers workers;
     private final Lane lane;
     private final ExecutionCapacityController capacityController;
     private final ExecutionBackpressureMetrics metrics;
@@ -45,6 +56,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
 
     private ExecutionAdmissionHandler(
             String targetHandlerName,
+            ChannelWorkers workers,
             Lane lane,
             ExecutionCapacityController capacityController,
             ExecutionBackpressureMetrics metrics,
@@ -53,6 +65,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
             int pendingCapacity,
             long pauseTimeoutMillis) {
         this.targetHandlerName = Objects.requireNonNull(targetHandlerName, "targetHandlerName");
+        this.workers = Objects.requireNonNull(workers, "workers");
         this.lane = Objects.requireNonNull(lane, "lane");
         this.capacityController = Objects.requireNonNull(capacityController, "capacityController");
         this.metrics = Objects.requireNonNull(metrics, "metrics");
@@ -76,6 +89,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
 
     static ExecutionAdmissionHandler forGamePackets(
             String targetHandlerName,
+            ChannelWorkers workers,
             ExecutionCapacityController capacityController,
             ExecutionBackpressureMetrics metrics,
             int perConnectionCapacity,
@@ -84,6 +98,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
             long pauseTimeoutMillis) {
         return new ExecutionAdmissionHandler(
                 targetHandlerName,
+                workers,
                 Lane.GAME_PACKET,
                 capacityController,
                 metrics,
@@ -95,10 +110,11 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
 
     static ExecutionAdmissionHandler forBlockingHttp(
             String targetHandlerName,
+            ChannelWorkers workers,
             ExecutionCapacityController capacityController,
             ExecutionBackpressureMetrics metrics) {
         return new ExecutionAdmissionHandler(
-                targetHandlerName, Lane.BLOCKING_HTTP, capacityController, metrics, 1, 0, 1, 1_000L);
+                targetHandlerName, workers, Lane.BLOCKING_HTTP, capacityController, metrics, 1, 0, 1, 1_000L);
     }
 
     @Override
@@ -177,7 +193,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
 
     private void dispatch(ChannelHandlerContext ctx, Object msg, boolean packet) {
         ChannelHandlerContext target = ctx.pipeline().context(this.targetHandlerName);
-        if (target == null) {
+        if (target == null || !(target.handler() instanceof ChannelInboundHandler handler)) {
             releaseAdmission(ctx, packet);
             releaseMessage(msg);
             this.metrics.recordDispatchFailure();
@@ -187,21 +203,18 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
 
         Runnable task = () -> {
             try {
-                ctx.fireChannelRead(msg);
+                if (msg instanceof ClientMessage message) {
+                    recordDispatchLatency(message);
+                }
+                read(handler, target, msg);
             } finally {
                 complete(ctx, packet);
             }
         };
 
-        EventExecutor executor = target.executor();
-        if (executor.inEventLoop()) {
-            task.run();
-            return;
-        }
-
         try {
-            executor.execute(task);
-        } catch (RejectedExecutionException rejected) {
+            this.workers.forChannel(ctx.channel()).execute(task);
+        } catch (RejectedExecutionException _) {
             releaseAdmission(ctx, packet);
             releaseMessage(msg);
             this.metrics.recordDispatchFailure();
@@ -210,6 +223,26 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
             } else {
                 writeBusyResponse(ctx);
             }
+        }
+    }
+
+    /** Calls the target as Netty calls a handler: a failed read goes to the same handler's exceptionCaught. */
+    private static void read(ChannelInboundHandler handler, ChannelHandlerContext target, Object msg) {
+        try {
+            handler.channelRead(target, msg);
+        } catch (Throwable cause) {
+            try {
+                handler.exceptionCaught(target, cause);
+            } catch (Throwable failure) {
+                LOGGER.warn("{} failed to handle an exception", target.name(), failure);
+            }
+        }
+    }
+
+    private static void recordDispatchLatency(ClientMessage message) {
+        long enqueuedAt = ClientMessageDispatchTiming.takeEnqueuedAt(message);
+        if (enqueuedAt != 0L) {
+            PacketDispatchLatencyMetrics.record(System.nanoTime() - enqueuedAt);
         }
     }
 
@@ -225,7 +258,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
                 this.capacityController.release();
                 drainOrResume(ctx);
             });
-        } catch (RejectedExecutionException rejected) {
+        } catch (RejectedExecutionException _) {
             this.capacityController.release();
         }
     }
@@ -240,7 +273,7 @@ final class ExecutionAdmissionHandler extends ChannelInboundHandlerAdapter {
     private void scheduleDrain(ChannelHandlerContext ctx) {
         try {
             ctx.executor().execute(() -> drainOrResume(ctx));
-        } catch (RejectedExecutionException ignored) {
+        } catch (RejectedExecutionException _) {
             this.capacityController.cancelWaiter(this);
         }
     }

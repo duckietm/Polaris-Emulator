@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserStats;
 import polaris.messages.outgoing.users.UserDataComposer;
 
 public class GiveRespect extends RCONMessage<GiveRespect.JSONGiveRespect> {
@@ -49,10 +50,16 @@ public class GiveRespect extends RCONMessage<GiveRespect.JSONGiveRespect> {
         User user = Emulator.getGameEnvironment().getUserManager().getUser(object.user_id);
 
         if (user != null) {
-            user.getUserStats().respectPointsReceived += object.respect_received;
-            user.getUserStats().respectPointsGiven += object.respect_given;
-            user.getUserStats().respectPointsToGive += object.daily_respects;
-            user.getClient().sendResponse(new UserDataComposer(user));
+            UserStats stats = user.getUserStats();
+            stats.respectPointsReceived = add(stats.respectPointsReceived, object.respect_received);
+            stats.respectPointsGiven = add(stats.respectPointsGiven, object.respect_given);
+            stats.respectPointsToGive = add(stats.respectPointsToGive, object.daily_respects);
+            // Saved now, as a purchase saves the stats: a grant held only in memory is lost if the hotel stops
+            // before the user logs out.
+            stats.run();
+            if (user.getClient() != null) {
+                user.getClient().sendResponse(new UserDataComposer(user));
+            }
         } else {
             if (!RconUserLookup.userExists(object.user_id)) {
                 this.status = RCONMessage.USER_NOT_FOUND;
@@ -62,7 +69,7 @@ public class GiveRespect extends RCONMessage<GiveRespect.JSONGiveRespect> {
 
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                     PreparedStatement statement = connection.prepareStatement(
-                            "UPDATE users_settings SET respects_given = respects_given + ?, respects_received = respects_received + ?, daily_respect_points = daily_respect_points + ? WHERE user_id = ? LIMIT 1")) {
+                            "UPDATE users_settings SET respects_given = LEAST(respects_given + ?, 2147483647), respects_received = LEAST(respects_received + ?, 2147483647), daily_respect_points = LEAST(daily_respect_points + ?, 2147483647) WHERE user_id = ? LIMIT 1")) {
                 statement.setInt(1, object.respect_given);
                 statement.setInt(2, object.respect_received);
                 statement.setInt(3, object.daily_respects);
@@ -74,12 +81,19 @@ public class GiveRespect extends RCONMessage<GiveRespect.JSONGiveRespect> {
                 }
             } catch (SQLException e) {
                 this.status = RCONMessage.SYSTEM_ERROR;
+                this.message = "failed to give respect";
                 LOGGER.error("Caught SQL exception", e);
                 return;
             }
 
             this.message = "offline";
         }
+    }
+
+    /** A counter plus a grant, held at the largest int instead of turning negative. */
+    static int add(int current, int amount) {
+        long sum = (long) current + amount;
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0, sum));
     }
 
     static class JSONGiveRespect {

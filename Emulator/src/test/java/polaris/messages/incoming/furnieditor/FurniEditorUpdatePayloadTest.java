@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 class FurniEditorUpdatePayloadTest {
-    private static final Predicate<String> ANY_INTERACTION = type -> true;
+    private static final Predicate<String> ANY_INTERACTION = _ -> true;
     private static final Predicate<String> REGISTERED = Set.of("default", "gate", "vendingmachine")::contains;
 
     @Test
@@ -90,7 +90,7 @@ class FurniEditorUpdatePayloadTest {
                 REGISTERED);
 
         assertTrue(payload.valid());
-        assertEquals("vendingmachine", payload.values.get(0));
+        assertEquals("vendingmachine", payload.values.getFirst());
     }
 
     @Test

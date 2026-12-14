@@ -236,11 +236,8 @@ public final class SpecialItemClaimService {
 
         if (!this.recordClaim(userId, offer.get(), timestamp)) return new ClaimResult(null, true);
 
-        UserItem item = this.furniFactory.create(userId, offer.get().itemId());
-        if (item == null) {
-            this.forgetClaim(userId, claimId);
-            return new ClaimResult(null, false);
-        }
+        UserItem item = this.createOrForget(userId, claimId, offer.get().itemId());
+        if (item == null) return new ClaimResult(null, false);
 
         return new ClaimResult(item, true);
     }
@@ -317,14 +314,27 @@ public final class SpecialItemClaimService {
 
         UserItem item = null;
         if (itemId > 0) {
-            item = this.furniFactory.create(userId, itemId);
-            if (item == null) {
-                this.forgetClaim(userId, claimId);
-                return new ChoiceResult(null, Outcome.FAILED);
-            }
+            item = this.createOrForget(userId, claimId, itemId);
+            if (item == null) return new ChoiceResult(null, Outcome.FAILED);
         }
 
         return new ChoiceResult(item, Outcome.CLAIMED, chosen.pet(), chosen.badge());
+    }
+
+    /**
+     * Creates the furni of a recorded claim. A furni that could not be created, or whose creation threw, undoes the
+     * claim, so the user is never left with a claim used up and nothing given.
+     */
+    private UserItem createOrForget(int userId, String claimId, int itemId) throws SQLException {
+        UserItem item = null;
+        try {
+            item = this.furniFactory.create(userId, itemId);
+        } catch (RuntimeException exception) {
+            LOGGER.error("Furni {} of claim {} could not be created for user {}", itemId, claimId, userId, exception);
+        }
+
+        if (item == null) this.forgetClaim(userId, claimId);
+        return item;
     }
 
     /**
@@ -340,7 +350,7 @@ public final class SpecialItemClaimService {
             statement.setInt(3, offer.itemId());
             statement.setInt(4, timestamp);
             return statement.executeUpdate() == 1;
-        } catch (SQLIntegrityConstraintViolationException duplicate) {
+        } catch (SQLIntegrityConstraintViolationException _) {
             return false;
         } catch (SQLException exception) {
             if ("23000".equals(exception.getSQLState())) return false;

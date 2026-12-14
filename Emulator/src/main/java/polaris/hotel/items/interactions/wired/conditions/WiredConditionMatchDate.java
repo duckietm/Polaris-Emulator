@@ -142,7 +142,7 @@ public class WiredConditionMatchDate extends InteractionWiredCondition {
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException exception) {
+            } catch (RuntimeException _) {
                 this.reset();
                 return;
             }
@@ -181,7 +181,7 @@ public class WiredConditionMatchDate extends InteractionWiredCondition {
             this.yearMode = this.normalizeMode(Integer.parseInt(data[5]));
             this.yearFrom = this.normalizeYear(Integer.parseInt(data[6]));
             this.yearTo = this.normalizeYear(Integer.parseInt(data[7]));
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.reset();
         }
     }
@@ -208,14 +208,12 @@ public class WiredConditionMatchDate extends InteractionWiredCondition {
     }
 
     private boolean matchesDatePart(int currentValue, int mode, int fromValue, int toValue) {
-        switch (mode) {
-            case MODE_EXACT:
-                return currentValue == fromValue;
-            case MODE_RANGE:
-                return currentValue >= Math.min(fromValue, toValue) && currentValue <= Math.max(fromValue, toValue);
-            default:
-                return true;
-        }
+        return switch (mode) {
+            case MODE_EXACT -> currentValue == fromValue;
+            case MODE_RANGE ->
+                currentValue >= Math.min(fromValue, toValue) && currentValue <= Math.max(fromValue, toValue);
+            default -> true;
+        };
     }
 
     int normalizeMode(int value) {

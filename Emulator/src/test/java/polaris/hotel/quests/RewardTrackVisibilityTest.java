@@ -69,7 +69,7 @@ class RewardTrackVisibilityTest {
 
         List<MessageComposer> packets = sent(user);
         assertEquals(2, packets.size());
-        assertInstanceOf(RewardTrackTextsComposer.class, packets.get(0), "texts first, the window reads them");
+        assertInstanceOf(RewardTrackTextsComposer.class, packets.getFirst(), "texts first, the window reads them");
         RewardTracksComposer tracks = assertInstanceOf(RewardTracksComposer.class, packets.get(1));
         assertFalse(tracks.isDisabled());
         assertFalse(tracks.isReload(), "a login push never pops the reload alert");
@@ -120,7 +120,7 @@ class RewardTrackVisibilityTest {
 
         RewardTrackClaimResultComposer last = (RewardTrackClaimResultComposer) sent(user).stream()
                 .filter(RewardTrackClaimResultComposer.class::isInstance)
-                .reduce((first, second) -> second)
+                .reduce((_, second) -> second)
                 .orElseThrow();
         assertEquals(5, last.getResultCode());
     }

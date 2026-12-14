@@ -183,7 +183,7 @@ final class BotHandItemDelivery implements Runnable {
                 .thenComparingInt(
                         tile -> (tile.x - from.x) * (tile.x - from.x) + (tile.y - from.y) * (tile.y - from.y));
         free.sort(order);
-        RoomTile best = free.get(0);
+        RoomTile best = free.getFirst();
         List<RoomTile> ties =
                 free.stream().filter(tile -> order.compare(tile, best) == 0).toList();
         return ties.get(random.nextInt(ties.size()));

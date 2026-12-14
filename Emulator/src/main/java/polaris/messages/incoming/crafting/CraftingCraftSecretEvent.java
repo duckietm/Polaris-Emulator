@@ -1,7 +1,9 @@
 package polaris.messages.incoming.crafting;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import polaris.Emulator;
@@ -12,6 +14,7 @@ import polaris.hotel.items.Item;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.users.inventory.ItemsComponent;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.catalog.AlertLimitedSoldOutComposer;
 import polaris.messages.outgoing.crafting.CraftingResultComposer;
@@ -64,6 +67,14 @@ public class CraftingCraftSecretEvent extends MessageHandler {
                     return;
                 }
 
+                // The furni on the altar leave the inventory before they are spent: one a plugin keeps there would
+                // be deleted and still usable.
+                if (!this.takeIngredients(userItems)) {
+                    if (recipe.isLimited()) recipe.increase();
+                    this.client.sendResponse(new CraftingResultComposer(null));
+                    return;
+                }
+
                 // The furni on the altar are deleted and the reward created in one transaction.
                 UserItem rewardItem = Emulator.getGameEnvironment()
                         .getItemManager()
@@ -78,6 +89,7 @@ public class CraftingCraftSecretEvent extends MessageHandler {
                     return;
                 }
 
+                this.client.getUser().getInventory().getItemsComponent().addItems(userItems);
                 if (recipe.isLimited()) recipe.increase();
             }
         }
@@ -96,7 +108,23 @@ public class CraftingCraftSecretEvent extends MessageHandler {
         return Emulator.getGameEnvironment().getCraftingManager().getAltar(craftingAltar.getBaseItem());
     }
 
-    /** Hands out the reward, records a first discovery and consumes the furni laid on the altar. */
+    /** Takes every ingredient out of the inventory, or none: one a plugin keeps puts the others back. */
+    private boolean takeIngredients(Set<UserItem> userItems) {
+        ItemsComponent inventory = this.client.getUser().getInventory().getItemsComponent();
+        List<UserItem> taken = new ArrayList<>(userItems.size());
+
+        for (UserItem item : userItems) {
+            if (!inventory.tryRemoveUserItem(item)) {
+                inventory.addItems(taken);
+                return false;
+            }
+            taken.add(item);
+        }
+
+        return true;
+    }
+
+    /** Hands out the reward, records a first discovery and tells the client the furni laid on the altar are gone. */
     private void complete(CraftingRecipe recipe, UserItem rewardItem, Set<UserItem> userItems) {
         if (!recipe.getAchievement().isEmpty()) {
             AchievementManager.progressAchievement(
@@ -114,7 +142,6 @@ public class CraftingCraftSecretEvent extends MessageHandler {
         this.client.getUser().getInventory().getItemsComponent().addItem(rewardItem);
         this.client.sendResponse(new AddUserItemComposer(rewardItem));
         for (UserItem item : userItems) {
-            this.client.getUser().getInventory().getItemsComponent().removeUserItem(item);
             this.client.sendResponse(new RemoveUserItemComposer(item.getGiftAdjustedId()));
         }
         this.client.sendResponse(new InventoryRefreshComposer());

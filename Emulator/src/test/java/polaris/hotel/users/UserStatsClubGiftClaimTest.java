@@ -47,7 +47,7 @@ class UserStatsClubGiftClaimTest {
             threads.add(Thread.ofPlatform().start(() -> {
                 try {
                     start.await();
-                } catch (InterruptedException e) {
+                } catch (InterruptedException _) {
                     Thread.currentThread().interrupt();
                 }
                 if (stats.tryClaimClubGift()) granted.incrementAndGet();

@@ -61,7 +61,10 @@ INSERT INTO `tmp_chat_style_offers` (`style_id`, `name`, `overridable`, `trigger
     (32, 'SCARY_THING', 1, 0, 1),
     (35, 'GOAT', 1, 0, 1),
     (36, 'SANTA', 1, 0, 1),
-    (38, 'RADIO', 1, 0, 1);
+    (38, 'RADIO', 1, 0, 1),
+    (1028, 'NFT_GOLDBAR', 1, 1, 0),
+    (10000, 'RECYCLED', 1, 1, 0),
+    (10001, 'PAINTSPLATTER', 1, 1, 0);
 
 -- The page.
 INSERT INTO `catalog_pages` (`parent_id`, `caption_save`, `caption`, `page_layout`, `icon_image`, `min_rank`, `order_num`, `visible`, `enabled`, `page_headline`, `page_teaser`, `page_text1`, `page_text2`)

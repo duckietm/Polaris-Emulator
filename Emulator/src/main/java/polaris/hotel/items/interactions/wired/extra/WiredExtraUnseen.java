@@ -105,12 +105,12 @@ public class WiredExtraUnseen extends InteractionWiredExtra {
 
             InteractionWiredEffect effect = null;
             if (!unseenEffects.isEmpty()) {
-                effect = unseenEffects.get(0);
+                effect = unseenEffects.getFirst();
             } else {
                 this.seenList.clear();
 
                 if (!effects.isEmpty()) {
-                    effect = effects.get(0);
+                    effect = effects.getFirst();
                 }
             }
 
@@ -132,30 +132,30 @@ public class WiredExtraUnseen extends InteractionWiredExtra {
             List<IWiredEffect> unseenEffects = new ArrayList<>();
 
             for (IWiredEffect effect : effects) {
-                if ((effect instanceof InteractionWiredEffect)
-                        && !this.seenList.contains(((InteractionWiredEffect) effect).getId())) {
+                if ((effect instanceof InteractionWiredEffect wiredEffect)
+                        && !this.seenList.contains(wiredEffect.getId())) {
                     unseenEffects.add(effect);
                 }
             }
 
             IWiredEffect effect = null;
             if (!unseenEffects.isEmpty()) {
-                effect = unseenEffects.get(0);
+                effect = unseenEffects.getFirst();
             } else {
                 this.seenList.clear();
 
                 if (!effects.isEmpty()) {
-                    effect = effects.get(0);
+                    effect = effects.getFirst();
                 }
             }
 
-            if (effect instanceof InteractionWiredEffect) {
+            if (effect instanceof InteractionWiredEffect wiredEffect1) {
                 if (this.seenList.size() >= MAX_SEEN_LIST_SIZE) {
                     Integer oldest = this.seenList.iterator().next();
                     this.seenList.remove(oldest);
                 }
 
-                this.seenList.add(((InteractionWiredEffect) effect).getId());
+                this.seenList.add(wiredEffect1.getId());
             }
 
             if (effect == null) {

@@ -122,8 +122,6 @@ final class RoomItemMovementService {
 
         rotation %= 8;
 
-        boolean magicTile = this.placement.isStackPlacementBypassItem(item);
-
         Set<RoomTile> occupiedTiles = layout.getTilesAt(
                 tile, item.getBaseItem().getWidth(), item.getBaseItem().getLength(), rotation);
 
@@ -239,8 +237,6 @@ final class RoomItemMovementService {
         }
 
         rotation %= 8;
-
-        boolean magicTile = this.placement.isStackPlacementBypassItem(item);
 
         Set<RoomTile> occupiedTiles = layout.getTilesAt(
                 tile, item.getBaseItem().getWidth(), item.getBaseItem().getLength(), rotation);
@@ -690,25 +686,17 @@ final class RoomItemMovementService {
 
     /** Re-files a moved wired box in the room's spatial index and drops the cached wiring of the room. */
     private void updateWiredIndex(UserItem item, RoomTile oldLocation) {
-        if (item instanceof InteractionWiredTrigger) {
-            this.room
-                    .getRoomSpecialTypes()
-                    .updateTriggerLocation((InteractionWiredTrigger) item, oldLocation.x, oldLocation.y);
+        if (item instanceof InteractionWiredTrigger trigger) {
+            this.room.getRoomSpecialTypes().updateTriggerLocation(trigger, oldLocation.x, oldLocation.y);
             WiredManager.invalidateRoom(this.room);
-        } else if (item instanceof InteractionWiredEffect) {
-            this.room
-                    .getRoomSpecialTypes()
-                    .updateEffectLocation((InteractionWiredEffect) item, oldLocation.x, oldLocation.y);
+        } else if (item instanceof InteractionWiredEffect effect) {
+            this.room.getRoomSpecialTypes().updateEffectLocation(effect, oldLocation.x, oldLocation.y);
             WiredManager.invalidateRoom(this.room);
-        } else if (item instanceof InteractionWiredCondition) {
-            this.room
-                    .getRoomSpecialTypes()
-                    .updateConditionLocation((InteractionWiredCondition) item, oldLocation.x, oldLocation.y);
+        } else if (item instanceof InteractionWiredCondition condition) {
+            this.room.getRoomSpecialTypes().updateConditionLocation(condition, oldLocation.x, oldLocation.y);
             WiredManager.invalidateRoom(this.room);
-        } else if (item instanceof InteractionWiredExtra) {
-            this.room
-                    .getRoomSpecialTypes()
-                    .updateExtraLocation((InteractionWiredExtra) item, oldLocation.x, oldLocation.y);
+        } else if (item instanceof InteractionWiredExtra extra) {
+            this.room.getRoomSpecialTypes().updateExtraLocation(extra, oldLocation.x, oldLocation.y);
             WiredManager.invalidateRoom(this.room);
             if (polaris.hotel.rooms.variables.DerivedVariableBoxes.shapesDerivedVariables(item)) {
                 polaris.hotel.wired.core.WiredContextVariableSupport.broadcastDefinitions(this.room);

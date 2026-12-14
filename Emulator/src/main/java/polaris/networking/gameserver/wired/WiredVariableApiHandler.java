@@ -78,7 +78,7 @@ public class WiredVariableApiHandler extends ChannelInboundHandlerAdapter {
         try {
             decoder = new QueryStringDecoder(req.uri(), StandardCharsets.UTF_8, true, MAX_QUERY_PARAMS);
             path = decoder.path();
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             super.channelRead(ctx, msg);
             return;
         }
@@ -91,7 +91,7 @@ public class WiredVariableApiHandler extends ChannelInboundHandlerAdapter {
             WiredApiResponse response;
             try {
                 response = this.router().handle(toRequest(ctx, req, decoder, path));
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
                 response = WiredApiResponse.json(400, WiredApiJson.error(WiredApiException.INVALID_REQUEST));
             }
             write(ctx, req, response);

@@ -59,7 +59,7 @@ public class BuyMarketplaceTokensEvent extends MessageHandler {
                 }
                 return committed;
             });
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             this.client.sendResponse(new NotEnoughPointsTypeComposer(true, false, 0));
             return;
         }

@@ -58,7 +58,7 @@ public class MuteUser extends RCONMessage<MuteUser.JSON> {
             if (parsed >= 0) {
                 return parsed;
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         return DEFAULT_MAX_DURATION_SECONDS;

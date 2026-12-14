@@ -51,7 +51,7 @@ class WiredEffectUnfreezeTickTest {
         unit.setRoom(room);
         WiredFreezeUtil.freeze(room, unit, 218, false);
 
-        try (MockedStatic<WiredPlatform> platform = mockStatic(WiredPlatform.class)) {
+        try (MockedStatic<WiredPlatform> _ = mockStatic(WiredPlatform.class)) {
             WiredEffectUnfreeze.unfreezeOnTheRoomTick(room, unit);
         }
 

@@ -33,7 +33,7 @@ public final class UserCustomizationRepository {
             while (set.next()) {
                 try {
                     settings.put(set.getString("key_name"), Integer.parseInt(set.getString("value")));
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     // Preserve legacy behavior: malformed optional settings use
                     // their caller-provided defaults.
                 }
@@ -62,6 +62,31 @@ public final class UserCustomizationRepository {
         return List.copyOf(words);
     }
 
+    /** How many prefixes the user owns. */
+    public int countPrefixes(int userId) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement =
+                        connection.prepareStatement("SELECT COUNT(*) FROM user_prefixes WHERE user_id = ?")) {
+            statement.setInt(1, userId);
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next() ? set.getInt(1) : 0;
+            }
+        }
+    }
+
+    /** Whether the user already owns the prefix of this shop offer. */
+    public boolean ownsCatalogPrefix(int userId, int catalogPrefixId) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT 1 FROM user_prefixes WHERE user_id = ? AND catalog_prefix_id = ? LIMIT 1")) {
+            statement.setInt(1, userId);
+            statement.setInt(2, catalogPrefixId);
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next();
+            }
+        }
+    }
+
     /** Stores a new prefix and gives it the generated id. */
     public void insertPrefix(UserPrefix prefix) throws SQLException {
         String sql = "INSERT INTO user_prefixes (user_id, text, color, icon, effect, font, active, catalog_prefix_id, "
@@ -87,6 +112,34 @@ public final class UserCustomizationRepository {
                 }
                 prefix.markStored(set.getInt(1));
             }
+        }
+    }
+
+    /** Stores a nick icon the user owns, not worn, and returns its generated id. */
+    public int insertNickIcon(int userId, String iconKey) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "INSERT INTO user_nick_icons (user_id, icon_key, active) VALUES (?, ?, 0)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, userId);
+            statement.setString(2, iconKey);
+            statement.execute();
+            try (ResultSet set = statement.getGeneratedKeys()) {
+                if (!set.next()) {
+                    throw new SQLException("No id was generated for the new nick icon");
+                }
+                return set.getInt(1);
+            }
+        }
+    }
+
+    public void deleteNickIcon(int nickIconId, int userId) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement =
+                        connection.prepareStatement("DELETE FROM user_nick_icons WHERE id = ? AND user_id = ?")) {
+            statement.setInt(1, nickIconId);
+            statement.setInt(2, userId);
+            statement.execute();
         }
     }
 
@@ -136,6 +189,19 @@ public final class UserCustomizationRepository {
                 }
                 return Optional.of(new NickIconOffer(
                         iconKey, set.getInt("points"), set.getInt("points_type"), set.getBoolean("enabled")));
+            }
+        }
+    }
+
+    /** True when the account already owns the nick icon (one row per user and icon), online or offline. */
+    public boolean ownsNickIcon(int userId, String iconKey) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT 1 FROM user_nick_icons WHERE user_id = ? AND icon_key = ? LIMIT 1")) {
+            statement.setInt(1, userId);
+            statement.setString(2, iconKey);
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next();
             }
         }
     }

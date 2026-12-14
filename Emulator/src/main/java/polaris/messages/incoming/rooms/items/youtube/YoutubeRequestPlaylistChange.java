@@ -50,7 +50,7 @@ public class YoutubeRequestPlaylistChange extends MessageHandler {
         if (playlist.isPresent()) {
             if (playlist.get().getVideos().isEmpty()) return;
 
-            YoutubeManager.YoutubeVideo video = playlist.get().getVideos().get(0);
+            YoutubeManager.YoutubeVideo video = playlist.get().getVideos().getFirst();
             if (video == null) return;
 
             ((InteractionYoutubeTV) item).currentVideo = video;

@@ -9,20 +9,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import polaris.Emulator;
-import polaris.hotel.games.Game;
-import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.GameTeamColors;
-import polaris.hotel.games.battlebanzai.BattleBanzaiGame;
-import polaris.hotel.games.freeze.FreezeGame;
-import polaris.hotel.games.wired.WiredGame;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.rooms.variables.UserVariableHolders;
-import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredConditionType;
 import polaris.hotel.wired.arrays.WiredArrayAddress;
@@ -204,7 +196,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (targetArray != null && nextReferenceMode == REFERENCE_CONSTANT) {
             try {
                 Long.parseLong(nextArrayData.referenceConstant);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 return false;
             }
         }
@@ -319,7 +311,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.onPickUp();
             return;
         }
@@ -499,7 +491,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (this.referenceMode == REFERENCE_CONSTANT) {
             try {
                 return Long.parseLong(this.arrayReferenceConstant);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 return (long) this.referenceConstantValue;
             }
         }
@@ -759,7 +751,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (this.sameHolder && snapshot.targetType == destinationTarget) return null;
         if (destinationIndex >= 0 && destinationIndex < snapshot.values.size())
             return new ArrayList<>(snapshot.values.values()).get(destinationIndex);
-        return new ArrayList<>(snapshot.values.values()).get(0);
+        return new ArrayList<>(snapshot.values.values()).getFirst();
     }
 
     /** The user source the reference is read on: the targets' own with "same holder". */
@@ -773,29 +765,6 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         return WiredArrayRuntimeSupport.compare(currentValue.longValue(), referenceValue.longValue(), this.comparison);
     }
 
-    private boolean isValidUserCustomValue(Room room, int variableItemId) {
-        WiredVariableDefinitionInfo definition =
-                (room != null) ? room.getUserVariableManager().getDefinitionInfo(variableItemId) : null;
-        return definition != null && (definition.hasValue() || definition.isArray());
-    }
-
-    private boolean isValidFurniCustomValue(Room room, int variableItemId) {
-        WiredVariableDefinitionInfo definition =
-                (room != null) ? room.getFurniVariableManager().getDefinitionInfo(variableItemId) : null;
-        return definition != null && (definition.hasValue() || definition.isArray());
-    }
-
-    private boolean isValidRoomCustomValue(Room room, int variableItemId) {
-        WiredVariableDefinitionInfo definition =
-                (room != null) ? room.getRoomVariableManager().getDefinitionInfo(variableItemId) : null;
-        return definition != null && (definition.hasValue() || definition.isArray());
-    }
-
-    private boolean isValidContextCustomValue(Room room, int variableItemId) {
-        WiredVariableDefinitionInfo definition = WiredContextVariableSupport.getDefinitionInfo(room, variableItemId);
-        return definition != null && (definition.hasValue() || definition.isArray());
-    }
-
     private Integer readUserInternalValue(Room room, RoomUnit roomUnit, String key) {
         return WiredInternalVariableSupport.readUserValue(room, roomUnit, key);
     }
@@ -806,55 +775,6 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
 
     private Integer readRoomInternalValue(Room room, String key) {
         return WiredInternalVariableSupport.readRoomValue(room, key);
-    }
-
-    private Integer getUserTeamScore(Room room, User user) {
-        if (room == null || user == null || user.getUserInfo().getGamePlayer() == null) return null;
-
-        Game game = this.resolveTeamGame(room, user);
-        GamePlayer gamePlayer = user.getUserInfo().getGamePlayer();
-
-        if (game == null || gamePlayer.getTeamColor() == null) return gamePlayer.getScore();
-
-        GameTeam team = game.getTeam(gamePlayer.getTeamColor());
-        return (team != null) ? team.getTotalScore() : gamePlayer.getScore();
-    }
-
-    private Integer getTeamColorId(int effectId) {
-        TeamEffectData data = this.getTeamEffectData(effectId);
-        return data == null ? null : data.colorId;
-    }
-
-    private Integer getTeamTypeId(int effectId) {
-        TeamEffectData data = this.getTeamEffectData(effectId);
-        return data == null ? null : data.typeId;
-    }
-
-    private int getTeamMetric(Room room, GameTeamColors color, boolean score) {
-        Game game = this.resolveTeamGame(room, null);
-        if (game == null || color == null) return 0;
-
-        GameTeam team = game.getTeam(color);
-        if (team == null) return 0;
-
-        return score ? team.getTotalScore() : team.getMembers().size();
-    }
-
-    private Game resolveTeamGame(Room room, User user) {
-        if (room == null) return null;
-
-        if (user != null && user.getUserInfo() != null && user.getUserInfo().getCurrentGame() != null) {
-            Game game = room.getGame(user.getUserInfo().getCurrentGame());
-            if (game != null) return game;
-        }
-
-        Game wiredGame = room.getGame(WiredGame.class);
-        if (wiredGame != null) return wiredGame;
-
-        Game freezeGame = room.getGame(FreezeGame.class);
-        if (freezeGame != null) return freezeGame;
-
-        return room.getGame(BattleBanzaiGame.class);
     }
 
     private List<UserItem> parseItems(int[] ids, Room room) {
@@ -965,7 +885,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
         if (json == null || json.isBlank()) return new ArrayData();
         try {
             return normalizeArrayData(WiredManager.getGson().fromJson(json, ArrayData.class));
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             return new ArrayData();
         }
     }
@@ -1051,7 +971,7 @@ public class WiredConditionVariableValueMatch extends WiredConditionHasVariable
     static int parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? 0 : Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

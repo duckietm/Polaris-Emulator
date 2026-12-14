@@ -176,7 +176,7 @@ class WiredHandlerCompatibilityAdapterTest {
         when(effect.requiresActor()).thenReturn(false);
         when(effect.isSelector()).thenReturn(false);
         when(effect.canExecute(anyLong())).thenReturn(true);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     executions.incrementAndGet();
                     return null;
                 })
@@ -218,9 +218,8 @@ class WiredHandlerCompatibilityAdapterTest {
         when(trigger.requiresActor()).thenReturn(false);
     }
 
-    @SuppressWarnings("unchecked")
     private static Class<? extends InteractionWiredTrigger> exactClass(InteractionWiredTrigger trigger) {
-        return (Class<? extends InteractionWiredTrigger>) trigger.getClass();
+        return trigger.getClass();
     }
 
     private static void installRuntime(Room room) throws ReflectiveOperationException {

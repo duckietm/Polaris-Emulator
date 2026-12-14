@@ -245,7 +245,7 @@ public class CmsApiHandler extends ChannelInboundHandlerAdapter {
             body = rawBody.isBlank()
                     ? new JsonObject()
                     : JsonParser.parseString(rawBody).getAsJsonObject();
-        } catch (Exception e) {
+        } catch (Exception _) {
             sendEnvelope(ctx, req, HttpResponseStatus.BAD_REQUEST, 1, "invalid json body");
             return;
         }

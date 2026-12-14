@@ -85,7 +85,7 @@ public class HousekeepingTransferRoomOwnershipEvent extends HousekeepingHandler 
             if (rows == 0) {
                 return HousekeepingResult.fail("housekeeping.error.room_not_found");
             }
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return HousekeepingResult.fail("housekeeping.error.db_failed");
         }
 

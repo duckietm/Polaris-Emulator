@@ -55,6 +55,7 @@ public class GiveCredits extends RCONMessage<GiveCredits.JSONGiveCredits> {
                         ""));
             } catch (Exception e) {
                 this.status = RCONMessage.SYSTEM_ERROR;
+                this.message = "economy ledger failed";
                 LOGGER.error("Caught SQL exception", e);
                 return;
             }

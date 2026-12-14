@@ -121,7 +121,7 @@ final class AccountChangeEndpoints {
             } catch (SQLException transactionError) {
                 try {
                     conn.rollback();
-                } catch (SQLException ignored) {
+                } catch (SQLException _) {
                 }
                 throw transactionError;
             } finally {
@@ -423,7 +423,7 @@ final class AccountChangeEndpoints {
                 }
                 return new RenameAccount(null, null, 0, true);
             }
-        } catch (SQLException missingColumn) {
+        } catch (SQLException _) {
             LOGGER.warn(
                     "[auth/change-username] users.last_username_change column missing — cooldown disabled. Run the migration in config/Database.sql.");
             try (PreparedStatement lookup =
@@ -552,7 +552,7 @@ final class AccountChangeEndpoints {
         } catch (SQLException txError) {
             try {
                 conn.rollback();
-            } catch (SQLException ignore) {
+            } catch (SQLException _) {
             }
             throw txError;
         } finally {
@@ -625,7 +625,7 @@ final class AccountChangeEndpoints {
         } catch (SQLException revokeError) {
             try {
                 conn.rollback();
-            } catch (SQLException ignore) {
+            } catch (SQLException _) {
             }
             throw revokeError;
         } finally {

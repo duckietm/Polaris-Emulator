@@ -161,7 +161,7 @@ public final class WiredExtraArrayCaptureVariable extends InteractionWiredExtra 
             this.index = WiredArrayEditorSupport.normalizeAddress(data.index);
             this.criteria = WiredArrayEditorSupport.normalizeCriteria(data.criteria);
             WiredArrayEditorSupport.loadItems(this.selectedItems, data.itemIds, room);
-        } catch (Exception exception) {
+        } catch (Exception _) {
             LOGGER.warn("Rejected invalid Array Capturer wired_data for item {}", this.getId());
             this.onPickUp();
         }
@@ -322,7 +322,7 @@ public final class WiredExtraArrayCaptureVariable extends InteractionWiredExtra 
             }
         }
         if (matches.isEmpty()) return null;
-        if (this.findDirection == DIRECTION_LAST) return matches.get(matches.size() - 1);
+        if (this.findDirection == DIRECTION_LAST) return matches.getLast();
         return matches.get(ThreadLocalRandom.current().nextInt(matches.size()));
     }
 
@@ -364,7 +364,7 @@ public final class WiredExtraArrayCaptureVariable extends InteractionWiredExtra 
             JsonData data = WiredManager.getGson().fromJson(raw, JsonData.class);
             if (data == null) throw new IllegalArgumentException();
             return data;
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             throw new WiredSaveException("Invalid Array Capturer data");
         }
     }

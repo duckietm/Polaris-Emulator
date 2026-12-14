@@ -27,11 +27,10 @@ public class AddFloorItemComposer extends MessageComposer {
         this.response.init(Outgoing.AddFloorItemComposer);
         this.item.serializeFloorData(this.response);
         this.response.appendInt(
-                this.item instanceof InteractionGift
-                        ? ((((InteractionGift) this.item).getColorId() * 1000)
-                                + ((InteractionGift) this.item).getRibbonId())
-                        : (this.item instanceof InteractionMusicDisc
-                                ? ((InteractionMusicDisc) this.item).getSongId()
+                this.item instanceof InteractionGift gift
+                        ? ((gift.getColorId() * 1000) + gift.getRibbonId())
+                        : (this.item instanceof InteractionMusicDisc imd
+                                ? imd.getSongId()
                                 : (this.item instanceof InteractionStackWalkHelper
                                         ? 2147483001
                                         : (this.item instanceof InteractionTileWalkMagic

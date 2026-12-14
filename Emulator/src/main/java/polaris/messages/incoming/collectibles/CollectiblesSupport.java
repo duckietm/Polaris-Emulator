@@ -153,7 +153,7 @@ final class CollectiblesSupport {
                     // chat styles and pets stay tokens only
                 }
             }
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             LOGGER.warn(
                     "Collectible product {} has a non-numeric item_type_id {}",
                     product.productCode(),

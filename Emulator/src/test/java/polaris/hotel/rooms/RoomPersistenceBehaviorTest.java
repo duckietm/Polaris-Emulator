@@ -17,8 +17,10 @@ class RoomPersistenceBehaviorTest {
 
     @Test
     void guildGetterReturnsLoadedStateWithoutQueryingPersistence() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        dataSource.rows(sql -> List.of(Map.of("guild_id", 23)));
+        dataSource.rows(_ -> List.of(Map.of("guild_id", 23)));
         Room room = new Room(41, 7, new RoomDependencies(dataSource::getConnection));
 
         assertEquals(0, room.getGuildId());
@@ -29,6 +31,8 @@ class RoomPersistenceBehaviorTest {
 
     @Test
     void wiredReadsUseTheEstablishedQueryAndCacheResults() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
         dataSource.rows(sql -> {
             if (sql.startsWith("SELECT inspect_mask, modify_mask, timezone FROM room_wired_settings")) {
@@ -49,12 +53,14 @@ class RoomPersistenceBehaviorTest {
         assertEquals(1, dataSource.calls().size());
         assertEquals(
                 "SELECT inspect_mask, modify_mask, timezone FROM room_wired_settings " + "WHERE room_id = ? LIMIT 1",
-                dataSource.calls().get(0).sql());
-        assertEquals(Map.of(1, 41), dataSource.calls().get(0).parameters());
+                dataSource.calls().getFirst().sql());
+        assertEquals(Map.of(1, 41), dataSource.calls().getFirst().parameters());
     }
 
     @Test
     void userCountUpdateRetainsItsExactWriteContract() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
 
         Room room = new Room(41, 7, new RoomDependencies(dataSource::getConnection));
@@ -70,6 +76,8 @@ class RoomPersistenceBehaviorTest {
 
     @Test
     void roomJoinSchedulesOneUserCountWriteOutsideTheRoomUnitLock() throws Exception {
+        // The recording data source never opens a pool.
+        @SuppressWarnings("resource")
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
         List<Runnable> queued = new ArrayList<>();
         AtomicBoolean scheduledUnderRoomUnitLock = new AtomicBoolean();

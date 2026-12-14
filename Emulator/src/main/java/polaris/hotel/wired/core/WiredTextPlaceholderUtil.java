@@ -7,13 +7,6 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import polaris.hotel.bots.Bot;
-import polaris.hotel.games.Game;
-import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.GameTeamColors;
-import polaris.hotel.games.battlebanzai.BattleBanzaiGame;
-import polaris.hotel.games.freeze.FreezeGame;
-import polaris.hotel.games.wired.WiredGame;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraTextOutputFurniName;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraTextOutputGlobal;
@@ -73,8 +66,7 @@ public final class WiredTextPlaceholderUtil {
         int replacementCount = 0;
 
         for (InteractionWiredExtra extra : stackExtras) {
-            if (extra instanceof WiredExtraTextOutputUsername) {
-                WiredExtraTextOutputUsername usernameExtra = (WiredExtraTextOutputUsername) extra;
+            if (extra instanceof WiredExtraTextOutputUsername usernameExtra) {
                 String placeholderToken = usernameExtra.getPlaceholderToken();
 
                 if (!placeholderToken.isEmpty() && resolvedText.contains(placeholderToken)) {
@@ -90,8 +82,7 @@ public final class WiredTextPlaceholderUtil {
                 continue;
             }
 
-            if (extra instanceof WiredExtraTextOutputFurniName) {
-                WiredExtraTextOutputFurniName furniExtra = (WiredExtraTextOutputFurniName) extra;
+            if (extra instanceof WiredExtraTextOutputFurniName furniExtra) {
                 String placeholderToken = furniExtra.getPlaceholderToken();
 
                 if (!placeholderToken.isEmpty() && resolvedText.contains(placeholderToken)) {
@@ -107,8 +98,7 @@ public final class WiredTextPlaceholderUtil {
                 continue;
             }
 
-            if (extra instanceof WiredExtraTextOutputVariable) {
-                WiredExtraTextOutputVariable variableExtra = (WiredExtraTextOutputVariable) extra;
+            if (extra instanceof WiredExtraTextOutputVariable variableExtra) {
                 String placeholderToken = variableExtra.getPlaceholderToken();
 
                 if (!placeholderToken.isEmpty() && resolvedText.contains(placeholderToken)) {
@@ -358,15 +348,14 @@ public final class WiredTextPlaceholderUtil {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraTextOutputUsername) {
-                int userSource = ((WiredExtraTextOutputUsername) extra).getUserSource();
+            if (extra instanceof WiredExtraTextOutputUsername username) {
+                int userSource = username.getUserSource();
                 if (userSource == WiredSourceUtil.SOURCE_TRIGGER || userSource == WiredSourceUtil.SOURCE_CLICKED_USER) {
                     return true;
                 }
             }
 
-            if (extra instanceof WiredExtraTextOutputVariable
-                    && ((WiredExtraTextOutputVariable) extra).requiresActor()) {
+            if (extra instanceof WiredExtraTextOutputVariable variable && variable.requiresActor()) {
                 return true;
             }
         }
@@ -404,7 +393,7 @@ public final class WiredTextPlaceholderUtil {
             return String.join(extra.getDelimiter(), usernames);
         }
 
-        return usernames.get(0);
+        return usernames.getFirst();
     }
 
     private static String buildFurniNameReplacement(WiredContext ctx, WiredExtraTextOutputFurniName extra) {
@@ -447,7 +436,7 @@ public final class WiredTextPlaceholderUtil {
             return String.join(extra.getDelimiter(), furniNames);
         }
 
-        return furniNames.get(0);
+        return furniNames.getFirst();
     }
 
     private static String buildVariableReplacement(WiredContext ctx, WiredExtraTextOutputVariable extra) {
@@ -472,7 +461,7 @@ public final class WiredTextPlaceholderUtil {
             return String.join(extra.getDelimiter(), values);
         }
 
-        return values.get(0);
+        return values.getFirst();
     }
 
     /**
@@ -512,7 +501,7 @@ public final class WiredTextPlaceholderUtil {
         if (values.isEmpty()) return "";
         return extra.getPlaceholderType() == WiredExtraTextOutputVariable.TYPE_MULTIPLE
                 ? String.join(extra.getDelimiter(), values)
-                : values.get(0);
+                : values.getFirst();
     }
 
     private static List<String> collectUserVariableValues(WiredContext ctx, WiredExtraTextOutputVariable extra) {
@@ -623,8 +612,7 @@ public final class WiredTextPlaceholderUtil {
         WiredVariableDefinitionInfo info = room.getUserVariableManager().getDefinitionInfo(extra.getVariableItemId());
         if (info != null && !info.hasValue()) return NO_VALUE;
 
-        Integer value = room.getUserVariableManager().getCurrentValue(holder, extra.getVariableItemId());
-        if (value == null) return NO_VALUE;
+        int value = room.getUserVariableManager().getCurrentValue(holder, extra.getVariableItemId());
         if (extra.getDisplayType(room) == WiredExtraTextOutputVariable.DISPLAY_TEXTUAL) {
             return WiredVariableTextConnectorSupport.toText(room, extra.getVariableItemId(), value);
         }
@@ -650,8 +638,7 @@ public final class WiredTextPlaceholderUtil {
         WiredVariableDefinitionInfo info = room.getFurniVariableManager().getDefinitionInfo(extra.getVariableItemId());
         if (info != null && !info.hasValue()) return NO_VALUE;
 
-        Integer value = room.getFurniVariableManager().getCurrentValue(item.getId(), extra.getVariableItemId());
-        if (value == null) return NO_VALUE;
+        int value = room.getFurniVariableManager().getCurrentValue(item.getId(), extra.getVariableItemId());
         if (extra.getDisplayType(room) == WiredExtraTextOutputVariable.DISPLAY_TEXTUAL) {
             return WiredVariableTextConnectorSupport.toText(room, extra.getVariableItemId(), value);
         }
@@ -736,112 +723,5 @@ public final class WiredTextPlaceholderUtil {
 
     private static Integer readRoomInternalValue(Room room, String key) {
         return WiredInternalVariableSupport.readRoomValue(room, key);
-    }
-
-    private static Integer getUserTeamScore(Room room, User user) {
-        if (room == null || user == null || user.getUserInfo().getGamePlayer() == null) {
-            return null;
-        }
-
-        Game game = resolveTeamGame(room, user);
-        GamePlayer gamePlayer = user.getUserInfo().getGamePlayer();
-
-        if (game == null || gamePlayer.getTeamColor() == null) {
-            return gamePlayer.getScore();
-        }
-
-        GameTeam team = game.getTeam(gamePlayer.getTeamColor());
-        return (team != null) ? team.getTotalScore() : gamePlayer.getScore();
-    }
-
-    private static Integer getTeamColorId(int effectId) {
-        TeamEffectData data = getTeamEffectData(effectId);
-        return data == null ? null : data.colorId;
-    }
-
-    private static Integer getTeamTypeId(int effectId) {
-        TeamEffectData data = getTeamEffectData(effectId);
-        return data == null ? null : data.typeId;
-    }
-
-    private static int getTeamMetric(Room room, GameTeamColors color, boolean score) {
-        Game game = resolveTeamGame(room, null);
-        if (game == null || color == null) {
-            return 0;
-        }
-
-        GameTeam team = game.getTeam(color);
-        if (team == null) {
-            return 0;
-        }
-
-        return score ? team.getTotalScore() : team.getMembers().size();
-    }
-
-    private static Game resolveTeamGame(Room room, User user) {
-        if (room == null) {
-            return null;
-        }
-
-        if (user != null && user.getUserInfo() != null && user.getUserInfo().getCurrentGame() != null) {
-            Game game = room.getGame(user.getUserInfo().getCurrentGame());
-            if (game != null) {
-                return game;
-            }
-        }
-
-        Game wiredGame = room.getGame(WiredGame.class);
-        if (wiredGame != null) {
-            return wiredGame;
-        }
-
-        Game freezeGame = room.getGame(FreezeGame.class);
-        if (freezeGame != null) {
-            return freezeGame;
-        }
-
-        return room.getGame(BattleBanzaiGame.class);
-    }
-
-    private static TeamEffectData getTeamEffectData(int effectValue) {
-        if (effectValue <= 0) {
-            return null;
-        }
-
-        if (effectValue >= 223 && effectValue <= 226) {
-            return new TeamEffectData(effectValue - 222, 0);
-        }
-
-        if (effectValue >= 33 && effectValue <= 36) {
-            return new TeamEffectData(effectValue - 32, 1);
-        }
-
-        if (effectValue >= 40 && effectValue <= 43) {
-            return new TeamEffectData(effectValue - 39, 2);
-        }
-
-        return null;
-    }
-
-    private static Integer parseInteger(String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-
-        try {
-            return Integer.parseInt(value.trim());
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
-    }
-
-    private static class TeamEffectData {
-        final int colorId;
-        final int typeId;
-
-        TeamEffectData(int colorId, int typeId) {
-            this.colorId = colorId;
-            this.typeId = typeId;
-        }
     }
 }

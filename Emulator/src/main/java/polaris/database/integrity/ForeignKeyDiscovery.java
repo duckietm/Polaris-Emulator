@@ -31,7 +31,7 @@ final class ForeignKeyDiscovery {
                     String parentTable = rows.getString("REFERENCED_TABLE_NAME");
                     String key = table + '\u0000' + constraint;
                     MutableForeignKey foreignKey =
-                            keys.computeIfAbsent(key, ignored -> new MutableForeignKey(table, constraint, parentTable));
+                            keys.computeIfAbsent(key, _ -> new MutableForeignKey(table, constraint, parentTable));
                     if (!foreignKey.parentTable.equals(parentTable)) {
                         throw new SQLException(
                                 "Foreign key metadata changed parent table inside constraint " + constraint);

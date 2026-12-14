@@ -243,7 +243,7 @@ public class RewardTrackManager {
 
     /** The user's state on this track, null when it could not be loaded. */
     public UserRewardTrackState stateFor(int userId, RewardTrack track) {
-        Map<String, UserRewardTrackState> byTrack = this.users.computeIfAbsent(userId, id -> new ConcurrentHashMap<>());
+        Map<String, UserRewardTrackState> byTrack = this.users.computeIfAbsent(userId, _ -> new ConcurrentHashMap<>());
         // A failed load returns null and is not cached: an empty state would overwrite the stored progress.
         return byTrack.computeIfAbsent(track.getId(), trackId -> this.load(userId, trackId));
     }
@@ -640,6 +640,71 @@ public class RewardTrackManager {
         return state.getPoints();
     }
 
+    /**
+     * RCON / CMS hand: adds points on a track for a user online or offline, as {@link #adjustPoints} does in game,
+     * so the prizes up to the new total can be claimed. A state held in memory takes the points and is saved before
+     * the answer; otherwise the stored row is raised in the database without loading the user (no load can run
+     * meanwhile), so a grant to many offline users keeps nothing in memory. The total stops at the largest int.
+     * False when nothing was written. The caller refreshes an online user's window.
+     */
+    public boolean givePoints(int userId, RewardTrack track, int amount) {
+        if (userId <= 0 || track == null || amount <= 0) {
+            return false;
+        }
+        UserRewardTrackState[] held = new UserRewardTrackState[1];
+        boolean[] stored = new boolean[1];
+        // compute blocks the stateFor load of this user and track while the row is written.
+        this.users.compute(userId, (id, byTrack) -> {
+            if (byTrack == null) {
+                stored[0] = this.addStoredPoints(userId, track.getId(), amount);
+                return null;
+            }
+            byTrack.compute(track.getId(), (trackId, state) -> {
+                if (state == null) {
+                    stored[0] = this.addStoredPoints(userId, trackId, amount);
+                }
+                held[0] = state;
+                return state;
+            });
+            return byTrack;
+        });
+        UserRewardTrackState state = held[0];
+        if (state == null) {
+            return stored[0];
+        }
+        int given;
+        synchronized (state) {
+            given = (int) Math.min(amount, Math.max(0L, (long) Integer.MAX_VALUE - state.getPoints()));
+            state.addPoints(given);
+        }
+        if (!this.saveTrackNow(userId, state)) {
+            synchronized (state) {
+                state.addPoints(-given);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /** Raises the stored points of a user whose state is not in memory; false when the write failed. */
+    protected boolean addStoredPoints(int userId, String trackId, int amount) {
+        if (!this.persistent) {
+            return true;
+        }
+        try {
+            SqlQueries.update(
+                    "INSERT INTO users_reward_tracks (user_id, track_id, points, premium) VALUES (?, ?, ?, 0)"
+                            + " ON DUPLICATE KEY UPDATE points = LEAST(points + VALUES(points), 2147483647)",
+                    userId,
+                    trackId,
+                    amount);
+            return true;
+        } catch (RuntimeException exception) {
+            LOGGER.error("Could not give reward track {} points to user {}", trackId, userId, exception);
+            return false;
+        }
+    }
+
     public void progress(User user, QuestGoalType goalType, int amount) {
         if (user == null || goalType == null || amount < 1 || this.tracks.isEmpty()) {
             return;
@@ -851,7 +916,7 @@ public class RewardTrackManager {
         }
         try {
             this.applyPayment(user, operations);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             // The ledger refused a balance: name the short currency when the cached wallet shows it.
             int missing = missingCurrency(user, track);
             return missing == RESULT_OK ? PREMIUM_FAILED : missing;

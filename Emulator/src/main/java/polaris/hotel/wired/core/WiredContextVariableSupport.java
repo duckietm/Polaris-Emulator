@@ -31,8 +31,8 @@ public final class WiredContextVariableSupport {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraContextVariable) {
-                definitions.add((WiredExtraContextVariable) extra);
+            if (extra instanceof WiredExtraContextVariable variable) {
+                definitions.add(variable);
             }
         }
 
@@ -100,7 +100,7 @@ public final class WiredContextVariableSupport {
         }
 
         InteractionWiredExtra extra = room.getRoomSpecialTypes().getExtra(definitionItemId);
-        return (extra instanceof WiredExtraContextVariable) ? (WiredExtraContextVariable) extra : null;
+        return (extra instanceof WiredExtraContextVariable wecv) ? wecv : null;
     }
 
     public static WiredVariableDefinitionInfo getDefinitionInfo(Room room, int definitionItemId) {

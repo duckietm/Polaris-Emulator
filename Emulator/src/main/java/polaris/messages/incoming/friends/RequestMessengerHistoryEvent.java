@@ -21,7 +21,7 @@ public final class RequestMessengerHistoryEvent extends MessageHandler {
         MessengerHistoryPage page;
         try {
             page = MessengerHistoryServices.create().loadHistory(conversationId, userId, beforeMessageId, limit);
-        } catch (SecurityException exception) {
+        } catch (SecurityException _) {
             // Not a member of that conversation: nothing to send.
             return;
         }

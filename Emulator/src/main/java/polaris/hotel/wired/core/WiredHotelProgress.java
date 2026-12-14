@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Set;
 import polaris.WiredPlatform;
 import polaris.hotel.achievements.Achievement;
-import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.quests.RewardTrack;
 import polaris.hotel.quests.RewardTrackManager;
 import polaris.hotel.quests.UserRewardTrackState;
@@ -45,7 +44,10 @@ public final class WiredHotelProgress {
     /** The track's allow-list entry for one of its tasks: {@code track:task}. */
     public static final char TASK_SEPARATOR = ':';
 
-    /** Hands the granted amount to the achievement system; the hotel's is {@link AchievementManager}. */
+    /**
+     * Hands the granted amount to the achievement system; the hotel's is
+     * {@link polaris.hotel.achievements.AchievementManager}.
+     */
     @FunctionalInterface
     public interface AchievementProgressor {
         void progress(User user, Achievement achievement, int amount);

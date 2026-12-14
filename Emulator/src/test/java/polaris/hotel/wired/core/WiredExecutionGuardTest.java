@@ -25,8 +25,8 @@ class WiredExecutionGuardTest {
         WiredExecutionGuard guard = new WiredExecutionGuard(
                 limits(1, 100, 1_000L, 2_000L),
                 () -> 1_000L,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> blockedKinds.add(kind));
+                (_, _, _, _, _) -> {},
+                (_, _, kind, _, _) -> blockedKinds.add(kind));
 
         assertTrue(guard.tryEnter(room, WiredEvent.Type.CUSTOM, WiredExecutionGuard.EntryKind.EVENT));
         assertFalse(guard.tryEnter(room, WiredEvent.Type.CUSTOM, WiredExecutionGuard.EntryKind.EVENT));
@@ -51,8 +51,8 @@ class WiredExecutionGuardTest {
         WiredExecutionGuard guard = new WiredExecutionGuard(
                 limits(10, 2, 1_000L, 2_000L),
                 clock::get,
-                (ignoredRoom, eventType, count, limits, banned) -> banDecisions.add(banned),
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                (_, _, _, _, banned) -> banDecisions.add(banned),
+                (_, _, _, _, _) -> {});
 
         assertTrue(enterAndExit(guard, room));
         assertTrue(enterAndExit(guard, room));
@@ -71,10 +71,7 @@ class WiredExecutionGuardTest {
         Room firstRoom = room(75);
         Room secondRoom = room(76);
         WiredExecutionGuard guard = new WiredExecutionGuard(
-                limits(10, 1, 1_000L, 0L),
-                () -> 1_000L,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                limits(10, 1, 1_000L, 0L), () -> 1_000L, (_, _, _, _, _) -> {}, (_, _, _, _, _) -> {});
 
         assertTrue(enterAndExit(guard, firstRoom));
         assertTrue(enterAndExit(guard, secondRoom));
@@ -101,10 +98,7 @@ class WiredExecutionGuardTest {
     void deferredAdmissionPublishesOnlyWhenStackExecutionBegins() {
         Room room = room(77);
         WiredExecutionGuard guard = new WiredExecutionGuard(
-                limits(10, 100, 1_000L, 0L),
-                () -> 1_000L,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                limits(10, 100, 1_000L, 0L), () -> 1_000L, (_, _, _, _, _) -> {}, (_, _, _, _, _) -> {});
 
         assertTrue(guard.tryEnterDeferredPublication(
                 room.getId(), room, WiredEvent.Type.CUSTOM, WiredExecutionGuard.EntryKind.EVENT));
@@ -126,8 +120,8 @@ class WiredExecutionGuardTest {
         WiredExecutionGuard guard = new WiredExecutionGuard(
                 limits(20, 8, 1_000L, 0L),
                 () -> 1_000L,
-                (ignoredRoom, eventType, count, limits, banned) -> limitSignals.incrementAndGet(),
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                (_, _, _, _, _) -> limitSignals.incrementAndGet(),
+                (_, _, _, _, _) -> {});
         CountDownLatch ready = new CountDownLatch(16);
         CountDownLatch start = new CountDownLatch(1);
 
@@ -156,10 +150,7 @@ class WiredExecutionGuardTest {
         Room room = room(74);
         AtomicInteger admitted = new AtomicInteger();
         WiredExecutionGuard guard = new WiredExecutionGuard(
-                limits(1, 100, 1_000L, 0L),
-                () -> 1_000L,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+                limits(1, 100, 1_000L, 0L), () -> 1_000L, (_, _, _, _, _) -> {}, (_, _, _, _, _) -> {});
         CountDownLatch ready = new CountDownLatch(16);
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch attempted = new CountDownLatch(16);

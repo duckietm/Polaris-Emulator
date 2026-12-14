@@ -1,9 +1,9 @@
 package polaris.hotel.items;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -24,7 +24,7 @@ import polaris.imaging.camera.assets.NitroLibraryLoader;
  * <classname>.nitro}, or {@code <classname>.hab}) in the folder the camera renderer uses.
  *
  * <p>A bundle is read once, on a background thread, and the result (also "no data") is kept in a
- * bounded LRU cache keyed by classname. A lookup that misses waits at most {@code waitMillis} for
+ * bounded cache keyed by classname. A lookup that misses waits at most {@code waitMillis} for
  * the read and otherwise answers "unknown", so callers fall back to their old rule and never stall
  * on assets; the next lookup finds the result in the cache.
  */
@@ -58,12 +58,10 @@ public final class FurnitureDirectionCatalog {
         this.maxBundleBytes = Math.max(1024, settings.maxBundleBytes());
         this.loader = new NitroLibraryLoader(this.maxBundleBytes, 1);
         int capacity = Math.max(16, settings.cacheEntries());
-        this.cache = new LinkedHashMap<>(256, 0.75f, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<String, int[]> eldest) {
-                return this.size() > capacity;
-            }
-        };
+        this.cache = Caffeine.newBuilder()
+                .maximumSize(capacity)
+                .<String, int[]>build()
+                .asMap();
         AtomicInteger threads = new AtomicInteger();
         this.executor = new ThreadPoolExecutor(
                 1,
@@ -108,12 +106,12 @@ public final class FurnitureDirectionCatalog {
         }
         try {
             return read.get(this.waitMillis, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
+        } catch (TimeoutException _) {
             return NONE;
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             return NONE;
-        } catch (ExecutionException e) {
+        } catch (ExecutionException _) {
             return NONE;
         }
     }
@@ -131,9 +129,7 @@ public final class FurnitureDirectionCatalog {
     }
 
     private int[] cached(String key) {
-        synchronized (this.cache) {
-            return this.cache.get(key);
-        }
+        return this.cache.get(key);
     }
 
     private CompletableFuture<int[]> schedule(String key) {
@@ -152,14 +148,12 @@ public final class FurnitureDirectionCatalog {
                 try {
                     directions = this.read(key);
                 } finally {
-                    synchronized (this.cache) {
-                        this.cache.put(key, directions);
-                    }
+                    this.cache.put(key, directions);
                     this.loading.remove(key, created);
                     created.complete(directions);
                 }
             });
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             // Queue full or shut down: answer "unknown" now and try again on a later lookup.
             this.loading.remove(key, created);
             created.complete(NONE);

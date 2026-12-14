@@ -114,7 +114,7 @@ public class WiredConditionDateRangeActive extends InteractionWiredCondition {
             if (data.length == 2) {
                 try {
                     this.applyRange(Integer.parseInt(data[0]), Integer.parseInt(data[1]));
-                } catch (Exception e) {
+                } catch (Exception _) {
                     this.applyRange(0, 0);
                 }
             }

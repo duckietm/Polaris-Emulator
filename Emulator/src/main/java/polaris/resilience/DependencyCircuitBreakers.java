@@ -82,7 +82,7 @@ public final class DependencyCircuitBreakers {
             Entry entry, CheckedSupplier<T> primary, CheckedSupplier<T> fallback) {
         try {
             return primary.get();
-        } catch (Exception exception) {
+        } catch (Exception _) {
             entry.failures.incrementAndGet();
             return useFallback(entry, fallback);
         }

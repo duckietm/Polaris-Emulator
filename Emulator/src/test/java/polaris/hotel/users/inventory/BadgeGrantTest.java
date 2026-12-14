@@ -79,9 +79,7 @@ class BadgeGrantTest {
             emulator.when(Emulator::getDatabase).thenReturn(database);
 
             int count = BadgesComponent.grantBadgeNow(
-                    List.of(user(1, first), user(2, second), user(3, third)),
-                    "EVT",
-                    (user, badge) -> granted.add(user));
+                    List.of(user(1, first), user(2, second), user(3, third)), "EVT", (user, _) -> granted.add(user));
 
             assertEquals(2, count);
         }

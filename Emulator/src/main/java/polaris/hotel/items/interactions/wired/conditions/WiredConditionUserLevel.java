@@ -99,7 +99,7 @@ public class WiredConditionUserLevel extends InteractionWiredCondition implement
 
         boolean anyMatched = false;
         for (RoomUnit target : targets) {
-            Integer reached = this.levelOf(room, target);
+            Integer reached = WiredConditionUserLevel.levelOf(room, target);
             boolean matched = reached != null && this.matches(reached);
 
             if (this.quantifier == QUANTIFIER_ALL) {
@@ -290,7 +290,7 @@ public class WiredConditionUserLevel extends InteractionWiredCondition implement
         }
         try {
             return Integer.parseInt(digits);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

@@ -162,7 +162,7 @@ public class FurnidataReader {
             if (!key.isEmpty() && direction >= 0 && direction <= 7) {
                 this.defaultDirections.put(key, direction);
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             // a defaultdir that is not a number is left out
         }
     }
@@ -184,7 +184,7 @@ public class FurnidataReader {
             if (!classname.isEmpty() && classname.indexOf('*') < 0 && setIds != null) {
                 this.clothingSets.putIfAbsent(classname, setIds);
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             // a specialtype that is not a number is no clothing
         }
     }

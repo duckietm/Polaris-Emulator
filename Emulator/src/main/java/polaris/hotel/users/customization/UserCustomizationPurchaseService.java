@@ -142,7 +142,7 @@ public final class UserCustomizationPurchaseService {
             if (!operations.isEmpty()) {
                 LedgerWalletMutation.executeBatch(user, operations);
             }
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException _) {
             this.discard(prefix);
             return PurchaseResult.failure("Not enough currency.");
         } catch (SQLException exception) {
@@ -180,18 +180,7 @@ public final class UserCustomizationPurchaseService {
         if (offer.points() > 0 && user.getUserInfo().getCurrencyAmount(offer.pointsType()) < offer.points()) {
             return PurchaseResult.failure("Not enough points.");
         }
-        UserPrefix prefix = new UserPrefix(
-                user.getUserInfo().getId(),
-                offer.text(),
-                offer.color(),
-                offer.icon(),
-                offer.effect(),
-                offer.font(),
-                offer.id(),
-                offer.displayName(),
-                offer.points(),
-                offer.pointsType(),
-                false);
+        UserPrefix prefix = catalogPrefix(user.getUserInfo().getId(), offer);
         String storeFailure = this.store(prefix);
         if (storeFailure != null) {
             return PurchaseResult.failure(storeFailure);
@@ -209,7 +198,7 @@ public final class UserCustomizationPurchaseService {
                                 "catalog_prefix_purchase",
                                 "inventory.catalog_prefix.purchase",
                                 "catalogPrefixId=" + catalogPrefixId));
-            } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException _) {
                 this.discard(prefix);
                 return PurchaseResult.failure("Not enough points.");
             } catch (SQLException exception) {
@@ -223,6 +212,46 @@ public final class UserCustomizationPurchaseService {
             }
         }
         return PurchaseResult.prefix(prefix, false, offer.points() > 0);
+    }
+
+    /**
+     * A shop prefix given away (a CMS reward) rather than bought: the shop's offer, its reserved-word rule and the
+     * owner's prefix limit apply; the rank check and the charge do not, as for a prefix handed out by staff. The
+     * caller says whether the user already has it and how many prefixes they own (from the online inventory or the
+     * database), and stores the returned prefix. {@code REFRESH}: already owned; {@code UNAVAILABLE}: no such enabled
+     * offer, or a reserved one; {@code FAILURE}: the prefix limit.
+     */
+    public PurchaseResult grantCatalogPrefix(int userId, int catalogPrefixId, boolean alreadyOwned, int ownedCount)
+            throws SQLException {
+        if (alreadyOwned) {
+            return PurchaseResult.refresh();
+        }
+        String limitFailure =
+                prefixLimitFailure(ownedCount, setting(this.repository.loadPrefixSettings(), "max_prefixes", 60));
+        if (limitFailure != null) {
+            return PurchaseResult.failure(limitFailure);
+        }
+        var offer = this.repository.findCatalogPrefix(catalogPrefixId).orElse(null);
+        if (offer == null || isReservedPrefix(offer.text(), this.repository.loadPrefixBlacklist())) {
+            return PurchaseResult.unavailable();
+        }
+        return PurchaseResult.prefix(catalogPrefix(userId, offer), false, false);
+    }
+
+    /** The not yet stored, not worn prefix a user gets for a shop offer, the same whether bought or given. */
+    private static UserPrefix catalogPrefix(int userId, UserCustomizationRepository.CatalogPrefixOffer offer) {
+        return new UserPrefix(
+                userId,
+                offer.text(),
+                offer.color(),
+                offer.icon(),
+                offer.effect(),
+                offer.font(),
+                offer.id(),
+                offer.displayName(),
+                offer.points(),
+                offer.pointsType(),
+                false);
     }
 
     /**
@@ -281,8 +310,12 @@ public final class UserCustomizationPurchaseService {
     }
 
     private static String prefixLimitFailure(User user, int maxPrefixes) {
-        if (maxPrefixes > 0
-                && user.getInventory().getPrefixesComponent().getPrefixes().size() >= maxPrefixes) {
+        return prefixLimitFailure(
+                user.getInventory().getPrefixesComponent().getPrefixes().size(), maxPrefixes);
+    }
+
+    static String prefixLimitFailure(int ownedCount, int maxPrefixes) {
+        if (maxPrefixes > 0 && ownedCount >= maxPrefixes) {
             return "You already own the maximum number of prefixes (" + maxPrefixes + ").";
         }
         return null;
@@ -317,25 +350,48 @@ public final class UserCustomizationPurchaseService {
         if (offer.points() > 0 && user.getUserInfo().getCurrencyAmount(offer.pointsType()) < offer.points()) {
             return PurchaseResult.failure("Not enough points.");
         }
+        int userId = user.getUserInfo().getId();
+        // As for a prefix, the row is stored before the points are taken: a failed insert costs the player nothing,
+        // and a failed debit removes the row again.
+        int nickIconId;
+        try {
+            nickIconId = this.repository.insertNickIcon(userId, iconKey);
+        } catch (SQLException exception) {
+            LOGGER.error("Unable to store nick icon {} for user {}", iconKey, userId, exception);
+            return PurchaseResult.failure("Unable to complete the purchase.");
+        }
+
         if (offer.points() > 0) {
             try {
                 LedgerWalletMutation.execute(
                         user,
                         debit(
-                                EconomyOperationId.create(
-                                        "nick-icon:" + user.getUserInfo().getId() + ":" + iconKey),
+                                EconomyOperationId.create("nick-icon:" + userId + ":" + iconKey),
                                 user,
                                 offer.pointsType(),
                                 offer.points(),
                                 "nick_icon_purchase",
                                 "inventory.nick_icon.purchase",
                                 iconKey));
-            } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException _) {
+                this.discardNickIcon(nickIconId, userId);
                 return PurchaseResult.failure("Not enough points.");
+            } catch (SQLException | RuntimeException exception) {
+                LOGGER.error("Unable to debit nick icon {} for user {}", iconKey, userId, exception);
+                this.discardNickIcon(nickIconId, userId);
+                return PurchaseResult.failure("Unable to complete the purchase.");
             }
         }
-        UserNickIcon nickIcon = new UserNickIcon(user.getUserInfo().getId(), iconKey);
+        UserNickIcon nickIcon = new UserNickIcon(nickIconId, userId, iconKey);
         return PurchaseResult.nickIcon(nickIcon, offer.points() > 0);
+    }
+
+    private void discardNickIcon(int nickIconId, int userId) {
+        try {
+            this.repository.deleteNickIcon(nickIconId, userId);
+        } catch (SQLException exception) {
+            LOGGER.error("Unable to remove unpaid nick icon {} of user {}", nickIconId, userId, exception);
+        }
     }
 
     public static boolean containsControlChars(String text) {

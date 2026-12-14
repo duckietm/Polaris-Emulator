@@ -45,13 +45,13 @@ class RuntimeLifecycleTest {
 
         when(database.getDataSource()).thenReturn(dataSource);
         when(dataSource.isClosed()).thenReturn(false);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("threading.reject-new-work");
                     return null;
                 })
                 .when(threading)
                 .setCanAdd(false);
-        when(persistence.awaitIdle(anyLong(), any())).thenAnswer(invocation -> {
+        when(persistence.awaitIdle(anyLong(), any())).thenAnswer(_ -> {
             calls.add("persistence.await-idle");
             return true;
         });
@@ -66,55 +66,55 @@ class RuntimeLifecycleTest {
                 })
                 .when(plugins)
                 .fireEvent(any());
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("rcon.stop");
                     throw new IllegalStateException("expected");
                 })
                 .when(rconServer)
                 .stop();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("game.stop");
                     return null;
                 })
                 .when(gameServer)
                 .stop();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("hotel.dispose");
                     return null;
                 })
                 .when(environment)
                 .dispose();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("plugins.dispose");
                     return null;
                 })
                 .when(plugins)
                 .dispose();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("threading.shutdown");
                     return null;
                 })
                 .when(threading)
                 .shutDown();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("persistence.shutdown");
                     return null;
                 })
                 .when(persistence)
                 .shutDown();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("logger.flush");
                     return null;
                 })
                 .when(databaseLogger)
                 .save();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("configuration.save");
                     return null;
                 })
                 .when(configuration)
                 .saveToDatabase();
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("database.dispose");
                     return null;
                 })
@@ -161,7 +161,7 @@ class RuntimeLifecycleTest {
         PolarisRuntime runtime = new PolarisRuntime(() -> {});
         Database database = mock(Database.class);
         when(database.getDataSource()).thenReturn(null);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     calls.add("database.dispose");
                     return null;
                 })

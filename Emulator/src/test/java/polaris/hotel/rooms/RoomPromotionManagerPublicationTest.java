@@ -21,7 +21,7 @@ class RoomPromotionManagerPublicationTest {
         CountDownLatch queryReached = new CountDownLatch(1);
         CountDownLatch allowQueryToComplete = new CountDownLatch(1);
 
-        ResultSet resultSet = proxy(ResultSet.class, (method, arguments) -> {
+        ResultSet resultSet = proxy(ResultSet.class, (method, _) -> {
             if (method.getName().equals("next")) {
                 queryReached.countDown();
                 assertTrue(allowQueryToComplete.await(5, TimeUnit.SECONDS));
@@ -29,13 +29,13 @@ class RoomPromotionManagerPublicationTest {
             }
             return defaultValue(method.getReturnType());
         });
-        PreparedStatement statement = proxy(PreparedStatement.class, (method, arguments) -> {
+        PreparedStatement statement = proxy(PreparedStatement.class, (method, _) -> {
             if (method.getName().equals("executeQuery")) {
                 return resultSet;
             }
             return defaultValue(method.getReturnType());
         });
-        Connection connection = proxy(Connection.class, (method, arguments) -> {
+        Connection connection = proxy(Connection.class, (method, _) -> {
             if (method.getName().equals("prepareStatement")) {
                 return statement;
             }
@@ -72,7 +72,7 @@ class RoomPromotionManagerPublicationTest {
         return (T) Proxy.newProxyInstance(
                 type.getClassLoader(),
                 new Class<?>[] {type},
-                (proxy, method, arguments) -> invocation.invoke(method, arguments));
+                (_, method, arguments) -> invocation.invoke(method, arguments));
     }
 
     private static Object defaultValue(Class<?> type) {

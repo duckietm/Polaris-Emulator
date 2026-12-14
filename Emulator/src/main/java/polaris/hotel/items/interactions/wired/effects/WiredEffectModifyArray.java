@@ -246,7 +246,7 @@ public final class WiredEffectModifyArray extends InteractionWiredEffect impleme
             this.fieldInputs = WiredArrayEditorSupport.normalizeInputs(data.fieldInputs);
             this.setDelay(WiredInputGuard.normalizeDelay(data.delay));
             WiredArrayEditorSupport.loadItems(this.selectedItems, data.itemIds, room);
-        } catch (Exception exception) {
+        } catch (Exception _) {
             LOGGER.warn("Rejected invalid Modify Array wired_data for item {}", this.getId());
             this.onPickUp();
         }
@@ -395,7 +395,7 @@ public final class WiredEffectModifyArray extends InteractionWiredEffect impleme
             JsonData data = WiredManager.getGson().fromJson(raw, JsonData.class);
             if (data == null) throw new IllegalArgumentException();
             return data;
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             throw new WiredSaveException("Invalid Modify Array data");
         }
     }

@@ -30,9 +30,8 @@ public final class RoomArrayVariableManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(RoomArrayVariableManager.class);
     private static final int MAX_MUTATION_ATTEMPTS = 3;
     /** Bounded locks shared by source and reference rooms; loads and invalidations use the same lock. */
-    private static final Object[] STORAGE_LOCKS = java.util.stream.IntStream.range(0, 128)
-            .mapToObj(ignored -> new Object())
-            .toArray();
+    private static final Object[] STORAGE_LOCKS =
+            java.util.stream.IntStream.range(0, 128).mapToObj(_ -> new Object()).toArray();
 
     private static final ConcurrentHashMap<SharedKey, SharedHandleReference> SHARED_VALUES = new ConcurrentHashMap<>();
     private static final ReferenceQueue<ValueHandle> RELEASED_HANDLES = new ReferenceQueue<>();
@@ -203,13 +202,13 @@ public final class RoomArrayVariableManager {
         if (requests.size() > WiredArraySettings.maxOwnersPerExecution()
                 || requests.stream().map(StructuralMutation::ownerId).distinct().count() != requests.size()) {
             return requests.stream()
-                    .map(ignored -> new MutationOutcome(WiredArrayMutationResult.POPULATED_CELL_LIMIT, null))
+                    .map(_ -> new MutationOutcome(WiredArrayMutationResult.POPULATED_CELL_LIMIT, null))
                     .toList();
         }
         synchronized (this.storageLock(definition)) {
             if (definition == null || !definition.isArrayWritable() || !definition.isArraySourceValid()) {
                 return requests.stream()
-                        .map(ignored -> new MutationOutcome(WiredArrayMutationResult.MISSING_OWNER, null))
+                        .map(_ -> new MutationOutcome(WiredArrayMutationResult.MISSING_OWNER, null))
                         .toList();
             }
             for (int attempt = 0; attempt < MAX_MUTATION_ATTEMPTS; attempt++) {
@@ -293,12 +292,12 @@ public final class RoomArrayVariableManager {
                             this.room.getId(),
                             exception);
                     return requests.stream()
-                            .map(ignored -> new MutationOutcome(WiredArrayMutationResult.PERSISTENCE_FAILED, null))
+                            .map(_ -> new MutationOutcome(WiredArrayMutationResult.PERSISTENCE_FAILED, null))
                             .toList();
                 }
             }
             return requests.stream()
-                    .map(ignored -> new MutationOutcome(WiredArrayMutationResult.PERSISTENCE_FAILED, null))
+                    .map(_ -> new MutationOutcome(WiredArrayMutationResult.PERSISTENCE_FAILED, null))
                     .toList();
         }
     }
@@ -571,7 +570,7 @@ public final class RoomArrayVariableManager {
 
     public void clearCache() {
         synchronized (storageLock(this.room.getId())) {
-            this.forEachSharedHandle(key -> key.roomId() == this.room.getId(), (key, handle) -> {
+            this.forEachSharedHandle(key -> key.roomId() == this.room.getId(), (_, handle) -> {
                 if (handle.state != null && !handle.state.permanent()) handle.state = null;
             });
         }
@@ -585,7 +584,7 @@ public final class RoomArrayVariableManager {
         synchronized (storageLock(this.room.getId())) {
             this.forEachSharedHandle(
                     key -> key.roomId() == this.room.getId() && key.ownerType() == 2 && key.ownerId() == userId,
-                    (key, handle) -> {
+                    (_, handle) -> {
                         if (handle.state != null && !handle.state.permanent()) handle.state = null;
                     });
             this.values.keySet().removeIf(key -> key.ownerType() == 2 && key.ownerId() == userId);
@@ -620,7 +619,7 @@ public final class RoomArrayVariableManager {
         }
         this.forEachSharedHandle(
                 key -> key.roomId() == this.room.getId() && key.definitionItemId() == definition.getId(),
-                (key, handle) -> {
+                (_, handle) -> {
                     State state = handle.state;
                     if (state != null
                             && state.exists()
@@ -938,7 +937,7 @@ public final class RoomArrayVariableManager {
     }
 
     private void invalidateSharedHandles(Predicate<Key> matches) {
-        this.forEachSharedHandle(matches, (key, handle) -> handle.state = null);
+        this.forEachSharedHandle(matches, (_, handle) -> handle.state = null);
     }
 
     private void forEachSharedHandle(Predicate<Key> matches, java.util.function.BiConsumer<Key, ValueHandle> action) {

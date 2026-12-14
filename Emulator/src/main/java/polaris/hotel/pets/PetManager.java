@@ -1,7 +1,5 @@
 package polaris.hotel.pets;
 
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.sql.Connection;
@@ -86,7 +84,7 @@ public class PetManager {
         51900
     };
     static int[] skins = new int[] {0, 1, 6, 7};
-    public final Map<Integer, PetAction> petActions = new HashMap<Integer, PetAction>() {
+    public final Map<Integer, PetAction> petActions = new HashMap<>() {
         {
             this.put(0, new ActionFree());
             this.put(1, new ActionSit());
@@ -139,7 +137,6 @@ public class PetManager {
     // Built whole by reloadPetData and swapped in: a reload used to empty them while packets were reading.
     private volatile Map<Integer, Set<PetRace>> petRaces;
     private volatile Map<Integer, PetData> petData;
-    private volatile Int2IntMap breedingPetType;
     private volatile Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingReward;
 
     public PetManager() {
@@ -147,7 +144,6 @@ public class PetManager {
 
         this.petRaces = new HashMap<>();
         this.petData = new ConcurrentHashMap<>();
-        this.breedingPetType = new Int2IntOpenHashMap();
         this.breedingReward = new HashMap<>();
 
         reloadPetData();
@@ -236,14 +232,13 @@ public class PetManager {
     public void reloadPetData() {
         Map<Integer, Set<PetRace>> races = new HashMap<>();
         Map<Integer, PetData> data = new ConcurrentHashMap<>();
-        Int2IntMap breedingTypes = new Int2IntOpenHashMap();
         Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingRewards = new HashMap<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             loadRaces(connection, races);
             this.loadPetData(connection, data);
             this.loadPetCommands(connection, data);
-            loadPetBreeding(connection, breedingTypes, breedingRewards);
+            loadPetBreeding(connection, breedingRewards);
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
             LOGGER.error("Pet Manager -> Failed to load!");
@@ -252,7 +247,6 @@ public class PetManager {
 
         this.petRaces = races;
         this.petData = data;
-        this.breedingPetType = breedingTypes;
         this.breedingReward = breedingRewards;
     }
 
@@ -261,7 +255,7 @@ public class PetManager {
                 ResultSet set =
                         statement.executeQuery("SELECT * FROM pet_breeds ORDER BY race, color_one, color_two ASC")) {
             while (set.next()) {
-                petRaces.computeIfAbsent(set.getInt("race"), ignored -> new HashSet<>())
+                petRaces.computeIfAbsent(set.getInt("race"), _ -> new HashSet<>())
                         .add(new PetRace(set));
             }
         } catch (SQLException e) {
@@ -385,26 +379,16 @@ public class PetManager {
         }
     }
 
+    // The offspring type comes from pet_actions.offspring_type (PetData); pet_breeding is not read.
     private static void loadPetBreeding(
-            Connection connection,
-            Int2IntMap breedingPetType,
-            Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingReward) {
-        try (Statement statement = connection.createStatement();
-                ResultSet set = statement.executeQuery("SELECT * FROM pet_breeding")) {
-            while (set.next()) {
-                breedingPetType.put(set.getInt("pet_id"), set.getInt("offspring_id"));
-            }
-        } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
-        }
-
+            Connection connection, Map<Integer, Int2ObjectMap<ArrayList<PetBreedingReward>>> breedingReward) {
         try (Statement statement = connection.createStatement();
                 ResultSet set = statement.executeQuery("SELECT * FROM pet_breeding_races")) {
             while (set.next()) {
                 PetBreedingReward reward = new PetBreedingReward(set);
                 breedingReward
-                        .computeIfAbsent(reward.petType, ignored -> new Int2ObjectOpenHashMap<>())
-                        .computeIfAbsent(reward.rarityLevel, ignored -> new ArrayList<>())
+                        .computeIfAbsent(reward.petType, _ -> new Int2ObjectOpenHashMap<>())
+                        .computeIfAbsent(reward.rarityLevel, _ -> new ArrayList<>())
                         .add(reward);
             }
         } catch (SQLException e) {
@@ -454,6 +438,16 @@ public class PetManager {
         }
 
         return 4 - rarityLevel[0];
+    }
+
+    /**
+     * Whether the hotel has a pet of this type. Unlike {@link #getPetData(int)}, which adds a placeholder row to
+     * {@code pet_actions} for a type it does not know, this changes nothing.
+     */
+    public boolean hasPetData(int type) {
+        synchronized (this.petData) {
+            return this.petData.containsKey(type);
+        }
     }
 
     public PetData getPetData(int type) {
@@ -514,39 +508,26 @@ public class PetManager {
     }
 
     private static String getFallbackPetName(int type) {
-        switch (type) {
-            case 0:
-                return "Dog";
-            case 1:
-                return "Cat";
-            case 2:
-                return "Crocodile";
-            case 3:
-                return "Terrier";
-            case 4:
-                return "Bear";
-            case 5:
-                return "Pig";
-            default:
-                return "pet_type_" + type;
-        }
+        return switch (type) {
+            case 0 -> "Dog";
+            case 1 -> "Cat";
+            case 2 -> "Crocodile";
+            case 3 -> "Terrier";
+            case 4 -> "Bear";
+            case 5 -> "Pig";
+            default -> "pet_type_" + type;
+        };
     }
 
     private static int getFallbackOffspringType(int type) {
-        switch (type) {
-            case 0:
-                return 29;
-            case 1:
-                return 28;
-            case 3:
-                return 25;
-            case 4:
-                return 24;
-            case 5:
-                return 30;
-            default:
-                return -1;
-        }
+        return switch (type) {
+            case 0 -> 29;
+            case 1 -> 28;
+            case 3 -> 25;
+            case 4 -> 24;
+            case 5 -> 30;
+            default -> -1;
+        };
     }
 
     public Pet createPet(Item item, String name, String race, String color, GameClient client) {

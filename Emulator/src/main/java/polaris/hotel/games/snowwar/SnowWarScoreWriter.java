@@ -79,7 +79,7 @@ final class SnowWarScoreWriter {
         boolean accepted;
         try {
             accepted = this.scheduler.schedule(() -> this.attempt(weekStart, rows, attempt), delayMs);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             accepted = false;
         }
         if (!accepted) {
@@ -120,7 +120,7 @@ final class SnowWarScoreWriter {
     private void release(List<SnowWarLeaderboardRepository.ScoreRow> rows) {
         for (SnowWarLeaderboardRepository.ScoreRow row : rows) {
             int score = Math.max(0, row.score());
-            this.pendingScores.computeIfPresent(row.userId(), (id, pending) -> {
+            this.pendingScores.computeIfPresent(row.userId(), (_, pending) -> {
                 int left = pending - score;
                 return left > 0 ? left : null;
             });

@@ -100,9 +100,7 @@ public final class WiredMoveStyleHelper {
                 && WiredMoveCarryHelper.isCollectingMovements()
                 && (pending.room == null || pending.room == room)) {
             pending.room = room;
-            pending.idsByHint
-                    .computeIfAbsent(key, ignored -> new LinkedHashSet<>())
-                    .addAll(ids);
+            pending.idsByHint.computeIfAbsent(key, _ -> new LinkedHashSet<>()).addAll(ids);
             return;
         }
 

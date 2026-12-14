@@ -53,8 +53,8 @@ public class RoomUserWalkEvent extends MessageHandler {
             Object windowObj = unit.getCacheable().get(WALK_FLOOD_WINDOW_KEY);
             Object countObj = unit.getCacheable().get(WALK_FLOOD_COUNT_KEY);
 
-            long windowStart = (windowObj instanceof Long) ? (Long) windowObj : 0L;
-            int count = (countObj instanceof Integer) ? (Integer) countObj : 0;
+            long windowStart = (windowObj instanceof Long storedWindowStart) ? storedWindowStart : 0L;
+            int count = (countObj instanceof Integer storedCount) ? storedCount : 0;
 
             if (now - windowStart > 1000) {
                 windowStart = now;
@@ -168,7 +168,7 @@ public class RoomUserWalkEvent extends MessageHandler {
                             roomUnit.getMoveBlockingTask().get(2, java.util.concurrent.TimeUnit.SECONDS);
                         } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) {
                             LOGGER.debug("Move blocking task did not finish cleanly", e);
-                        } catch (InterruptedException e) {
+                        } catch (InterruptedException _) {
                             Thread.currentThread().interrupt();
                         }
                     }

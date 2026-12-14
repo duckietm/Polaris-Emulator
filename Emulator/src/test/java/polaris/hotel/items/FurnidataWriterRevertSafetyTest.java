@@ -85,8 +85,8 @@ class FurnidataWriterRevertSafetyTest {
         List<String> baks = backupNames(dir);
         assertEquals(1, baks.size());
         assertTrue(
-                baks.get(0).matches("FurnitureData\\.json\\.bak\\.\\d{8}-\\d{6}-\\d{3}(-\\d+)?"),
-                "unexpected backup name " + baks.get(0));
+                baks.getFirst().matches("FurnitureData\\.json\\.bak\\.\\d{8}-\\d{6}-\\d{3}(-\\d+)?"),
+                "unexpected backup name " + baks.getFirst());
     }
 
     @Test
@@ -262,7 +262,7 @@ class FurnidataWriterRevertSafetyTest {
         Files.writeString(file, withTool);
         assertTrue(find(file, "tool_chair") != null);
         // A 'create' row older than that backup does not make it the editor's.
-        FurnidataWriter.CreateLog oldCreate = cn -> OptionalLong.of(1_000L);
+        FurnidataWriter.CreateLog oldCreate = _ -> OptionalLong.of(1_000L);
 
         assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("tool_chair", null, oldCreate));
         assertEquals(FurnidataWriter.RevertResult.NOTHING_TO_REVERT, writer.revertEntry("tool_chair"));
@@ -369,7 +369,7 @@ class FurnidataWriterRevertSafetyTest {
 
         writer.revertEntry("chair_a");
 
-        Path newest = FurnidataWriter.backupsNewestFirst(file).get(0);
+        Path newest = FurnidataWriter.backupsNewestFirst(file).getFirst();
         assertEquals(beforeRevert, Files.readString(newest));
     }
 
@@ -437,6 +437,8 @@ class FurnidataWriterRevertSafetyTest {
         return doc(b.toString(), "");
     }
 
+    // The deprecated revert stays public for plugins and is covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void guardRefusesAWholeFileRestoreThatDropsMostEntries(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("FurnitureData.json");
@@ -449,6 +451,8 @@ class FurnidataWriterRevertSafetyTest {
         assertEquals(full, Files.readString(file), "a refused write must leave the file untouched");
     }
 
+    // The deprecated revert stays public for plugins and is covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void forcedGuardAllowsTheRestore(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("FurnitureData.json");

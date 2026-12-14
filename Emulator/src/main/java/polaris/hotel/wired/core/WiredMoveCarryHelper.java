@@ -780,8 +780,8 @@ public final class WiredMoveCarryHelper {
         }
 
         ACTIVE_USER_FOLLOWERS
-                .computeIfAbsent(targetUnit, key -> new ConcurrentHashMap<>())
-                .compute(movingItem.getId(), (key, existing) -> {
+                .computeIfAbsent(targetUnit, _ -> new ConcurrentHashMap<>())
+                .compute(movingItem.getId(), (_, existing) -> {
                     if (existing != null
                             && existing.roomId == room.getId()
                             && existing.stackItemId == stackItem.getId()) {
@@ -1003,24 +1003,6 @@ public final class WiredMoveCarryHelper {
         return targetZ;
     }
 
-    private static Integer resolveRemainingMoveDuration(RoomUnit roomUnit, UserItem stackItem, Room room) {
-        if (roomUnit == null || stackItem == null || room == null) {
-            return null;
-        }
-
-        long moveStatusTimestamp = roomUnit.getMoveStatusTimestamp();
-        if (moveStatusTimestamp <= 0L) {
-            return null;
-        }
-
-        int configuredDuration = getAnimationDuration(room, stackItem, WiredMovementsComposer.DEFAULT_DURATION);
-        int remainingStepDuration = (int) Math.max(
-                50L,
-                WiredMovementsComposer.DEFAULT_DURATION
-                        - Math.max(0L, System.currentTimeMillis() - moveStatusTimestamp));
-        return Math.min(configuredDuration, remainingStepDuration);
-    }
-
     private static boolean shouldSettleFollowersForNewStep(
             ConcurrentHashMap<Integer, UserFollowEntry> followers, long moveStatusTimestamp) {
         if (followers == null || followers.isEmpty() || moveStatusTimestamp <= 0L) {
@@ -1169,8 +1151,9 @@ public final class WiredMoveCarryHelper {
                                     : room.getRoomUnitsAt(tile).size();
                         },
                         (x, y) -> {
+                            RoomTile tile = (layout == null) ? null : layout.getTile((short) x, (short) y);
                             int count = 0;
-                            for (UserItem item : room.getItemsAt(x, y)) {
+                            for (UserItem item : room.getItemsAt(tile)) {
                                 if (item != null && item.getId() != itemId) count++;
                             }
                             return count;
@@ -1275,29 +1258,33 @@ public final class WiredMoveCarryHelper {
      * bottom on the top of one of them and covers a tile of it. Stack helpers keep their own height and stay.
      */
     static List<UserItem> stackedOn(UserItem base, Collection<UserItem> floorItems) {
-        List<UserItem> candidates = new ArrayList<>();
+        if (base.getBaseItem() == null) return List.of();
+
+        // Each footprint and top is worked out once: a wired altitude loop asks this on every firing, and the scan
+        // below compares every candidate with every carrier.
+        List<StackPiece> candidates = new ArrayList<>();
         for (UserItem item : floorItems) {
             if (item != base
                     && item.getBaseItem() != null
                     && item.getZ() >= base.getZ()
                     && !(item instanceof InteractionStackHelper)
                     && !(item instanceof InteractionStackWalkHelper)) {
-                candidates.add(item);
+                candidates.add(StackPiece.of(item));
             }
         }
-        candidates.sort(Comparator.comparingDouble(UserItem::getZ));
+        candidates.sort(Comparator.comparingDouble(piece -> piece.item().getZ()));
 
-        List<UserItem> carriers = new ArrayList<>();
-        carriers.add(base);
+        List<StackPiece> carriers = new ArrayList<>();
+        carriers.add(StackPiece.of(base));
         boolean added = true;
         while (added) {
             added = false;
-            for (java.util.Iterator<UserItem> it = candidates.iterator(); it.hasNext(); ) {
-                UserItem item = it.next();
-                for (UserItem carrier : carriers) {
-                    if (Math.abs(item.getZ() - (carrier.getZ() + Item.getCurrentHeight(carrier))) <= STACK_TOLERANCE
-                            && footprint(item).intersects(footprint(carrier))) {
-                        carriers.add(item);
+            for (java.util.Iterator<StackPiece> it = candidates.iterator(); it.hasNext(); ) {
+                StackPiece piece = it.next();
+                for (StackPiece carrier : carriers) {
+                    if (Math.abs(piece.item().getZ() - carrier.top()) <= STACK_TOLERANCE
+                            && piece.footprint().intersects(carrier.footprint())) {
+                        carriers.add(piece);
                         it.remove();
                         added = true;
                         break;
@@ -1306,9 +1293,20 @@ public final class WiredMoveCarryHelper {
             }
         }
 
-        carriers.remove(0);
-        carriers.sort(Comparator.comparingDouble(UserItem::getZ));
-        return carriers;
+        List<UserItem> stacked = new ArrayList<>(carriers.size() - 1);
+        for (int i = 1; i < carriers.size(); i++) {
+            stacked.add(carriers.get(i).item());
+        }
+        stacked.sort(Comparator.comparingDouble(UserItem::getZ));
+        return stacked;
+    }
+
+    /** A furni of a stack with the tiles it covers and the height of its top, read once. */
+    private record StackPiece(UserItem item, java.awt.Rectangle footprint, double top) {
+        static StackPiece of(UserItem item) {
+            return new StackPiece(
+                    item, WiredMoveCarryHelper.footprint(item), item.getZ() + Item.getCurrentHeight(item));
+        }
     }
 
     private static java.awt.Rectangle footprint(UserItem item) {
@@ -2043,8 +2041,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraMoveCarryUsers) {
-                return (WiredExtraMoveCarryUsers) extra;
+            if (extra instanceof WiredExtraMoveCarryUsers users) {
+                return users;
             }
         }
 
@@ -2058,8 +2056,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraMoveNoAnimation) {
-                return (WiredExtraMoveNoAnimation) extra;
+            if (extra instanceof WiredExtraMoveNoAnimation animation) {
+                return animation;
             }
         }
 
@@ -2073,8 +2071,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraAnimationTime) {
-                return (WiredExtraAnimationTime) extra;
+            if (extra instanceof WiredExtraAnimationTime time) {
+                return time;
             }
         }
 
@@ -2183,8 +2181,8 @@ public final class WiredMoveCarryHelper {
         }
 
         for (InteractionWiredExtra extra : extras) {
-            if (extra instanceof WiredExtraMovePhysics) {
-                return (WiredExtraMovePhysics) extra;
+            if (extra instanceof WiredExtraMovePhysics physics) {
+                return physics;
             }
         }
 

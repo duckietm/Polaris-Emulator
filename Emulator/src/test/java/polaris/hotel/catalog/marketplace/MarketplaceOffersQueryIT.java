@@ -84,7 +84,7 @@ class MarketplaceOffersQueryIT {
 
         assertEquals(List.of(listingId(2), listingId(12), listingId(11)), ids(offers), "cheapest first, lamp not sold");
 
-        Offer sofa = offers.get(0);
+        Offer sofa = offers.getFirst();
         assertEquals(SOFA, sofa.furni());
         assertEquals("0:0", sofa.ltdData());
         assertEquals(30, sofa.minPrice(), "the expired listing at 5 is not offered");
@@ -122,8 +122,8 @@ class MarketplaceOffersQueryIT {
         List<Offer> offers = offers(40, 60, "", 2, false);
 
         assertEquals(List.of(listingId(1)), ids(offers));
-        assertEquals(50, offers.get(0).minPrice());
-        assertEquals(1, offers.get(0).number());
+        assertEquals(50, offers.getFirst().minPrice());
+        assertEquals(1, offers.getFirst().number());
     }
 
     @Test

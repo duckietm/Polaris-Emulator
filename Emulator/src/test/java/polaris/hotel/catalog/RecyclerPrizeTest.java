@@ -43,10 +43,10 @@ class RecyclerPrizeTest {
         RecyclerPrize furni = RecyclerPrize.furni(item(1));
         RecyclerPrize style = RecyclerPrize.chatStyle(5);
 
-        assertSame(furni, RecyclerPrize.pick(List.of(furni, style), bound -> 0));
+        assertSame(furni, RecyclerPrize.pick(List.of(furni, style), _ -> 0));
         assertSame(style, RecyclerPrize.pick(List.of(furni, style), bound -> bound - 1));
-        assertNull(RecyclerPrize.pick(List.of(), bound -> 0));
-        assertNull(RecyclerPrize.pick(null, bound -> 0));
+        assertNull(RecyclerPrize.pick(List.of(), _ -> 0));
+        assertNull(RecyclerPrize.pick(null, _ -> 0));
     }
 
     private static String source(String path) throws Exception {

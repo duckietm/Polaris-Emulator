@@ -44,7 +44,7 @@ class SoundboardHandlerBehaviourTest {
         Fixture fixture = new Fixture();
         fixture.inRoomOwnedBy(7, false);
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardSetEnabledEvent(), packet(9307, 1));
         }
 
@@ -59,7 +59,7 @@ class SoundboardHandlerBehaviourTest {
         fixture.inRoomOwnedBy(fixture.actorId, false);
         User neighbour = fixture.joinRoom(5);
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardSetEnabledEvent(), packet(9307, 1));
         }
 
@@ -74,7 +74,7 @@ class SoundboardHandlerBehaviourTest {
         Fixture fixture = new Fixture();
         fixture.inRoomOwnedBy(fixture.actorId, false);
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardSetEnabledEvent(), packet(9307, 2));
         }
 
@@ -87,7 +87,7 @@ class SoundboardHandlerBehaviourTest {
         Fixture fixture = new Fixture();
         fixture.inRoomOwnedBy(fixture.actorId, true);
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardSetEnabledEvent(), packet(9307, 9));
         }
 
@@ -100,7 +100,7 @@ class SoundboardHandlerBehaviourTest {
         fixture.inRoomOwnedBy(7, SoundboardRoomMode.RIGHTS);
         when(fixture.room.hasRights(fixture.user)).thenReturn(false);
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
         }
 
@@ -117,7 +117,7 @@ class SoundboardHandlerBehaviourTest {
         when(fixture.manager.tryPlay(anyInt(), anyInt(), anyInt(), anyLong()))
                 .thenReturn(new SoundboardManager.PlayDecision(true, bell, SoundboardManager.DenialReason.NONE, 0));
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
         }
 
@@ -148,7 +148,7 @@ class SoundboardHandlerBehaviourTest {
         when(fixture.manager.upsert(anyInt(), any(SoundboardCatalogCommand.class)))
                 .thenReturn(SoundboardCatalogResult.success(5));
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardCatalogUpsertEvent(), upsertPacket());
         }
 
@@ -165,7 +165,7 @@ class SoundboardHandlerBehaviourTest {
         when(fixture.manager.upsert(anyInt(), any(SoundboardCatalogCommand.class)))
                 .thenReturn(SoundboardCatalogResult.failure(SoundboardCatalogResult.Code.INVALID_NAME));
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardCatalogUpsertEvent(), upsertPacket());
         }
 
@@ -179,7 +179,7 @@ class SoundboardHandlerBehaviourTest {
         when(fixture.user.hasPermission("acc_soundboard_manage")).thenReturn(true);
         when(fixture.manager.reorder(anyInt(), any())).thenReturn(SoundboardCatalogResult.success(0));
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardCatalogReorderEvent(), packet(9344, 2, 11, 10));
         }
 
@@ -193,7 +193,7 @@ class SoundboardHandlerBehaviourTest {
         Fixture fixture = new Fixture();
         fixture.inRoomOwnedBy(7, false);
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
         }
 
@@ -209,7 +209,7 @@ class SoundboardHandlerBehaviourTest {
                 .thenReturn(
                         new SoundboardManager.PlayDecision(false, null, SoundboardManager.DenialReason.COOLDOWN, 12));
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
         }
 
@@ -225,7 +225,7 @@ class SoundboardHandlerBehaviourTest {
         when(fixture.manager.tryPlay(anyInt(), anyInt(), anyInt(), anyLong()))
                 .thenReturn(new SoundboardManager.PlayDecision(true, bell, SoundboardManager.DenialReason.NONE, 0));
 
-        try (MockedStatic<Emulator> emulator = fixture.serving()) {
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
             fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
         }
 
@@ -298,7 +298,7 @@ class SoundboardHandlerBehaviourTest {
             when(this.room.getOwnerId()).thenReturn(ownerId);
             when(this.room.getSoundboardMode()).thenReturn(mode);
             when(this.room.isSoundboardEnabled()).thenReturn(mode.enabled());
-            when(this.room.getUsers()).thenAnswer(invocation -> List.copyOf(this.inRoom));
+            when(this.room.getUsers()).thenAnswer(_ -> List.copyOf(this.inRoom));
             this.inRoom.add(this.user);
             this.activeRooms.add(this.room);
         }

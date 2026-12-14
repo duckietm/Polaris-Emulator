@@ -137,7 +137,7 @@ class WiredHandlerAuthorizationTest {
             return all.filter(p -> p.getFileName().toString().equals(typeHint + ".java"))
                     .findFirst()
                     .orElseGet(() -> findByRoomPrefix(typeHint));
-        } catch (IOException e) {
+        } catch (IOException _) {
             return null;
         }
     }
@@ -149,7 +149,7 @@ class WiredHandlerAuthorizationTest {
             return all.filter(p -> p.getFileName().toString().endsWith(typeHint + ".java"))
                     .findFirst()
                     .orElse(null);
-        } catch (IOException e) {
+        } catch (IOException _) {
             return null;
         }
     }
@@ -157,7 +157,7 @@ class WiredHandlerAuthorizationTest {
     private static String readQuietly(Path path) {
         try {
             return Files.readString(path);
-        } catch (IOException e) {
+        } catch (IOException _) {
             return "";
         }
     }

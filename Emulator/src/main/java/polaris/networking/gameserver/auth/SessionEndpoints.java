@@ -348,6 +348,13 @@ final class SessionEndpoints {
         return true;
     }
 
+    /** The reset link's token is unknown, used or expired: the code tells the client to drop it and ask for a new mail. */
+    static JsonObject invalidResetLinkPayload() {
+        JsonObject obj = errorPayload("This reset link is invalid or has expired. Request a new one.");
+        obj.addProperty("code", "reset_link_invalid");
+        return obj;
+    }
+
     private static JsonObject maintenancePayload() {
         JsonObject obj = errorPayload(MaintenanceMode.getMessage());
         obj.addProperty("maintenance", true);
@@ -935,10 +942,9 @@ final class SessionEndpoints {
         String token = readString(body, "token").trim();
         String newPassword = readString(body, "newPassword");
         String confirmPassword = readString(body, "confirmPassword");
-        String invalidLink = "This reset link is invalid or has expired. Request a new one.";
 
         if (!isResetTokenShape(token)) {
-            sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, errorPayload(invalidLink));
+            sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, invalidResetLinkPayload());
             return;
         }
         if (newPassword.isEmpty() || confirmPassword.isEmpty()) {
@@ -974,7 +980,7 @@ final class SessionEndpoints {
 
             if (userId <= 0 || resetTokenExpired(expiresAt, Instant.now().getEpochSecond())) {
                 AuthRateLimiter.recordFailure(ip);
-                sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, errorPayload(invalidLink));
+                sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, invalidResetLinkPayload());
                 return;
             }
 
@@ -992,7 +998,7 @@ final class SessionEndpoints {
                 }
                 if (used != 1) {
                     conn.rollback();
-                    sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, errorPayload(invalidLink));
+                    sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, invalidResetLinkPayload());
                     return;
                 }
                 try (PreparedStatement upd = conn.prepareStatement("UPDATE users SET password = ?, auth_ticket = '', "
@@ -1007,7 +1013,7 @@ final class SessionEndpoints {
             } catch (SQLException transactionError) {
                 try {
                     conn.rollback();
-                } catch (SQLException ignored) {
+                } catch (SQLException _) {
                 }
                 throw transactionError;
             } finally {

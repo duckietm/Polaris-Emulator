@@ -38,12 +38,12 @@ class AnimatedBannerTest {
 
         List<AnimatedBanner.Frame> frames = AnimatedBanner.decode(banner);
         assertEquals(2, frames.size());
-        assertEquals(AnimatedBanner.WIDTH, frames.get(0).image().getWidth());
-        assertEquals(AnimatedBanner.HEIGHT, frames.get(0).image().getHeight());
-        assertEquals(20, frames.get(0).delayCentiseconds());
+        assertEquals(AnimatedBanner.WIDTH, frames.getFirst().image().getWidth());
+        assertEquals(AnimatedBanner.HEIGHT, frames.getFirst().image().getHeight());
+        assertEquals(20, frames.getFirst().delayCentiseconds());
         assertEquals(30, frames.get(1).delayCentiseconds());
 
-        int first = frames.get(0).image().getRGB(320, 55);
+        int first = frames.getFirst().image().getRGB(320, 55);
         int second = frames.get(1).image().getRGB(320, 55);
         assertTrue(((first >> 16) & 0xFF) > 200, "the first frame is red");
         assertTrue((second & 0xFF) > 200, "the second frame is blue");
@@ -63,6 +63,26 @@ class AnimatedBannerTest {
                 assertThrows(ProfileImageException.class, () -> AnimatedBanner.decode("PNG....".getBytes()))
                         .getCode());
         assertFalse(AnimatedBanner.isGif(new byte[] {1, 2, 3}));
+    }
+
+    @Test
+    void anEditorPlacementIsKeptAndAnyOtherIsBroughtBackInsideTheEditorsLimits() {
+        AnimatedBanner.Placement filling = new AnimatedBanner.Placement(6.4, 640, 110, false);
+        assertEquals(filling, AnimatedBanner.clamp(filling, 200, 50));
+
+        AnimatedBanner.Placement huge =
+                AnimatedBanner.clamp(new AnimatedBanner.Placement(1e300, 1e9, -1e9, true), 200, 50);
+        assertPlacement(51.2, 5120, 220 - 1280, huge);
+        assertTrue(huge.pixelated());
+
+        AnimatedBanner.Placement tiny = AnimatedBanner.clamp(new AnimatedBanner.Placement(1e-9, 5, 5, false), 200, 50);
+        assertPlacement(4.4, 640, 110, tiny);
+    }
+
+    private static void assertPlacement(double scale, double centerX, double centerY, AnimatedBanner.Placement actual) {
+        assertEquals(scale, actual.scale(), 1e-9);
+        assertEquals(centerX, actual.centerX(), 1e-6);
+        assertEquals(centerY, actual.centerY(), 1e-6);
     }
 
     @Test

@@ -25,7 +25,6 @@ import polaris.hotel.items.interactions.wired.effects.WiredEffectChangeOpacity;
 import polaris.hotel.items.interactions.wired.effects.WiredEffectSetHighlight;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
-import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredServices;
@@ -39,7 +38,7 @@ class WiredVisualizationBroadcasterTest {
         Room room = room(71);
         RoomWiredRuntime runtime = new RoomWiredRuntime(room);
         when(room.getWiredRuntime()).thenReturn(runtime);
-        UserItem wall = item(room, 7101, FurnitureType.WALL);
+        item(room, 7101, FurnitureType.WALL);
         RoomUnit actor = unit(room, 6);
         User first = user(1);
         User second = user(2);
@@ -51,7 +50,7 @@ class WiredVisualizationBroadcasterTest {
         for (User viewer : List.of(first, second)) {
             List<ByteBuf> packets = sent(viewer);
             assertEquals(2, packets.size());
-            ByteBuf furni = packets.get(0);
+            ByteBuf furni = packets.getFirst();
             assertEquals(9468, furni.readShort());
             assertEquals(1, furni.readInt());
             assertEquals(-7101, furni.readInt());
@@ -87,7 +86,7 @@ class WiredVisualizationBroadcasterTest {
         User rejoined = user(5);
         WiredVisualizationBroadcaster.sendState(room, rejoined);
         List<ByteBuf> replay = sent(rejoined);
-        ByteBuf furni = replay.get(0);
+        ByteBuf furni = replay.getFirst();
         assertEquals(1826, furni.readShort());
         assertEquals(0, furni.readInt());
         assertEquals(1, furni.readInt());
@@ -101,7 +100,7 @@ class WiredVisualizationBroadcasterTest {
 
         User stranger = user(9);
         WiredVisualizationBroadcaster.sendState(room, stranger);
-        ByteBuf strangerFurni = sent(stranger).get(0);
+        ByteBuf strangerFurni = sent(stranger).getFirst();
         strangerFurni.readShort();
         assertEquals(0, strangerFurni.readInt());
         assertEquals(0, strangerFurni.readInt());
@@ -125,7 +124,7 @@ class WiredVisualizationBroadcasterTest {
                 room);
         box.execute(context(room, actor));
 
-        ByteBuf transparency = sent(viewer).get(0);
+        ByteBuf transparency = sent(viewer).getFirst();
         assertEquals(3664, transparency.readShort());
         assertEquals(1, transparency.readInt());
         assertEquals(8, transparency.readInt());

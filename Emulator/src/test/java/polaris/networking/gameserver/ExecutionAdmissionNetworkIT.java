@@ -24,7 +24,6 @@ import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
 import io.netty.handler.codec.http.websocketx.WebSocketClientProtocolConfig;
 import io.netty.handler.codec.http.websocketx.WebSocketClientProtocolHandler;
 import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
-import io.netty.util.concurrent.DefaultEventExecutorGroup;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.util.List;
@@ -55,7 +54,7 @@ class ExecutionAdmissionNetworkIT {
         EventLoopGroup boss = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         EventLoopGroup workers = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         EventLoopGroup clients = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
-        DefaultEventExecutorGroup packetWorkers = new DefaultEventExecutorGroup(1);
+        ChannelWorkers packetWorkers = new ChannelWorkers("test", 1);
         ExecutionCapacityController controller =
                 new ExecutionCapacityController(1, 0, ExecutionCapacityController.Mode.ENFORCE);
         ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics(webSocket ? "websocket" : "tcp");
@@ -88,12 +87,9 @@ class ExecutionAdmissionNetworkIT {
                                     .addLast(
                                             "admission",
                                             ExecutionAdmissionHandler.forGamePackets(
-                                                    "target", controller, metrics, 1, 0, 2, 2_000));
+                                                    "target", packetWorkers, controller, metrics, 1, 0, 2, 2_000));
                             channel.pipeline()
-                                    .addLast(
-                                            packetWorkers,
-                                            "target",
-                                            new BlockingPacketHandler(firstStarted, releaseFirst, handled));
+                                    .addLast("target", new BlockingPacketHandler(firstStarted, releaseFirst, handled));
                         }
                     });
             listener = server.bind("127.0.0.1", 0).sync().channel();
@@ -155,7 +151,7 @@ class ExecutionAdmissionNetworkIT {
             if (listener != null) {
                 listener.close().syncUninterruptibly();
             }
-            packetWorkers.shutdownGracefully().syncUninterruptibly();
+            packetWorkers.shutdown(2, TimeUnit.SECONDS);
             clients.shutdownGracefully().syncUninterruptibly();
             workers.shutdownGracefully().syncUninterruptibly();
             boss.shutdownGracefully().syncUninterruptibly();

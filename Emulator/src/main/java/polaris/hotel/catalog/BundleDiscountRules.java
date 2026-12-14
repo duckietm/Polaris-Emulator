@@ -78,7 +78,7 @@ public record BundleDiscountRules(int maxItems, int batchSize, int freePerBatch,
         for (String part : text.split("[;,]")) {
             try {
                 thresholds.add(Integer.parseInt(part.trim()));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // Not a number: skipped.
             }
         }

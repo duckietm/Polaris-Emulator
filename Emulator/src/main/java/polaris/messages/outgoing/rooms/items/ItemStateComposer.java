@@ -20,7 +20,7 @@ public class ItemStateComposer extends MessageComposer {
         try {
             int state = Integer.parseInt(this.item.getExtradata());
             this.response.appendInt(state);
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.response.appendInt(0);
         }
 

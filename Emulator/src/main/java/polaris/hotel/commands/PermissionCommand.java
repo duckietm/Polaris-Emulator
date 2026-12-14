@@ -244,7 +244,7 @@ public class PermissionCommand extends Command {
                     reason,
                     actor.getUserInfo().getId(),
                     actor.getUserInfo().getUsername());
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             actor.whisper("Could not save it; see the emulator log.", RoomChatMessageBubbles.ALERT);
             return;
         }
@@ -337,7 +337,7 @@ public class PermissionCommand extends Command {
                             actor.getUserInfo().getId(),
                             actor.getUserInfo().getUsername(),
                             TemporaryRanks.VIA_PREFIX + " " + params[4]);
-        } catch (Exception e) {
+        } catch (Exception _) {
             TemporaryRanks.clear(target.getId());
             actor.whisper("Could not give the rank; see the emulator log.", RoomChatMessageBubbles.ALERT);
             return;
@@ -353,7 +353,7 @@ public class PermissionCommand extends Command {
         try {
             int id = Integer.parseInt(value);
             return permissions.rankExists(id) ? permissions.getRank(id) : null;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return permissions.getRankByName(value);
         }
     }
@@ -378,7 +378,7 @@ public class PermissionCommand extends Command {
 
         try {
             removed = UserPermissionOverrides.delete(target.getId(), key);
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             actor.whisper("Could not remove it; see the emulator log.", RoomChatMessageBubbles.ALERT);
             return;
         }

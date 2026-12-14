@@ -9,6 +9,7 @@ import polaris.Emulator;
 import polaris.core.ConfigurationManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.messages.ClientMessage;
+import polaris.messages.incoming.Incoming;
 import polaris.networking.gameserver.GameServerAttributes;
 
 public class GameMessageRateLimit extends MessageToMessageDecoder<ClientMessage> {
@@ -21,6 +22,16 @@ public class GameMessageRateLimit extends MessageToMessageDecoder<ClientMessage>
     // A client that keeps sending past the limits was only ever dropped, so it could flood the decoder for as long
     // as it liked. More drops than this within one second close the connection; 0 never closes it.
     private static final int DEFAULT_DISCONNECT_AFTER = 200;
+
+    // The packets that load the room a player enters. A client sends a burst of requests right after login, and when
+    // the global limit dropped one of these the room never finished loading (a black screen until the player left).
+    // They still count towards the global total and keep their own per-packet limit, so they cannot be used to flood.
+    static boolean isRoomEntryPacket(int messageId) {
+        return messageId == Incoming.RequestRoomLoadEvent
+                || messageId == Incoming.RequestHeightmapEvent
+                || messageId == Incoming.RequestRoomHeightmapEvent
+                || messageId == Incoming.RequestRoomDataEvent;
+    }
 
     // One limiter per channel, so the drop count belongs to that connection.
     private int droppedInWindow;
@@ -61,7 +72,7 @@ public class GameMessageRateLimit extends MessageToMessageDecoder<ClientMessage>
         }
 
         int globalMax = config.getInt("packet.global.rate.limit", DEFAULT_GLOBAL_MAX);
-        if (globalCount > globalMax) {
+        if (globalCount > globalMax && !isRoomEntryPacket(message.getMessageId())) {
             if (globalCount == globalMax + 1) {
                 String username = (client.getUser() != null && client.getUser().getUserInfo() != null)
                         ? client.getUser().getUserInfo().getUsername()

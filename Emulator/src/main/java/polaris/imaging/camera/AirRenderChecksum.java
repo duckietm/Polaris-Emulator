@@ -75,7 +75,7 @@ public final class AirRenderChecksum {
             timestamp = Long.parseLong(json.substring(timestampAt + TIMESTAMP_KEY.length(), checksumAt));
             checksum = Long.parseLong(
                     json.substring(checksumAt + CHECKSUM_KEY.length(), json.length() - JSON_END.length()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return Result.MISSING_FIELDS;
         }
         if (timestamp <= 0 || checksum <= 0) {

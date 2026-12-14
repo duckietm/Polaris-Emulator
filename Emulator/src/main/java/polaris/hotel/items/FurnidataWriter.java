@@ -49,8 +49,9 @@ public class FurnidataWriter {
     public boolean write(String classname, String name, String description) throws IOException {
         String cn = classname == null ? "" : classname.trim().toLowerCase(java.util.Locale.ROOT);
         if (cn.isEmpty()) return false;
-        String safeName = FurnitureTextProvider.sanitize(name);
-        String safeDesc = FurnitureTextProvider.sanitize(description);
+        // A null text is one the caller did not send: that field keeps its value.
+        String safeName = name == null ? null : FurnitureTextProvider.sanitize(name);
+        String safeDesc = description == null ? null : FurnitureTextProvider.sanitize(description);
 
         Path target = locateFile(cn);
         if (target == null) return false;
@@ -114,14 +115,18 @@ public class FurnidataWriter {
         if (cn.isEmpty() || entryJson == null || entryJson.isBlank()) return CreateResult.NO_TARGET;
         try {
             FurnidataJson.parseObject(entryJson);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return CreateResult.NO_TARGET;
         }
 
-        // Guard: duplicate classname / id collision (scan the whole source).
-        for (FurnidataEntry e : new FurnidataReader(source, maxBytes).read()) {
+        // Guard: duplicate classname / id collision (scan the whole source). The classname is looked for in every
+        // entry first: an existing entry that shares its id with an earlier one is still an edit, not a collision.
+        List<FurnidataEntry> entries = new FurnidataReader(source, maxBytes).read();
+        for (FurnidataEntry e : entries) {
             String ecn = e.classname() == null ? "" : e.classname().trim().toLowerCase(java.util.Locale.ROOT);
             if (ecn.equals(cn)) return CreateResult.ALREADY_EXISTS;
+        }
+        for (FurnidataEntry e : entries) {
             if (e.id() == id) return CreateResult.ID_COLLISION;
         }
 
@@ -137,7 +142,7 @@ public class FurnidataWriter {
             String edited = raw.substring(0, open) + "\n" + entryJson + "," + raw.substring(open);
             commit(target, raw, edited);
             return CreateResult.CREATED;
-        } catch (IOException e) {
+        } catch (IOException _) {
             return CreateResult.IO_ERROR;
         }
     }
@@ -193,7 +198,7 @@ public class FurnidataWriter {
     }
 
     /** For single-file just returns the file; for split-tier, the tier file that contains cn. */
-    private Path locateFile(String cn) throws IOException {
+    private Path locateFile(String cn) {
         if (!directory) {
             // confirm existence via the reader (size-guarded, parses the same way)
             return containsClassname(source, cn) ? source : null;
@@ -235,8 +240,8 @@ public class FurnidataWriter {
         }
         if (objStart < 0 || objEnd < 0) return null;
         String obj = raw.substring(objStart, objEnd + 1);
-        String newObj = replaceField(obj, "name", name);
-        newObj = replaceField(newObj, "description", description);
+        String newObj = name == null ? obj : replaceField(obj, "name", name);
+        newObj = description == null ? newObj : replaceField(newObj, "description", description);
         return raw.substring(0, objStart) + newObj + raw.substring(objEnd + 1);
     }
 
@@ -360,7 +365,7 @@ public class FurnidataWriter {
      *
      * @return ordered list of existing, in-bounds data files (earliest tier first).
      */
-    private List<Path> splitTierFilesInOrder() throws IOException {
+    private List<Path> splitTierFilesInOrder() {
         Path base = source.toAbsolutePath().normalize();
         List<String> tiers = manifestList(base, "tiers", DEFAULT_TIERS);
         List<Path> result = new ArrayList<>();
@@ -390,7 +395,7 @@ public class FurnidataWriter {
         try {
             Path resolved = base.resolve(entry).toAbsolutePath().normalize();
             return resolved.startsWith(base) ? resolved : null;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -411,7 +416,7 @@ public class FurnidataWriter {
                     for (com.google.gson.JsonElement el : obj.getAsJsonArray(key)) list.add(el.getAsString());
                     if (!list.isEmpty()) return list;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception _) {
                 // bad manifest → fall through to next candidate / fallback
             }
         }
@@ -507,7 +512,7 @@ public class FurnidataWriter {
                     long millis = Instant.from(BACKUP_STAMP.parse(m.group(1))).toEpochMilli();
                     long seq = m.group(2) == null ? 0 : Long.parseLong(m.group(2));
                     return new BackupInfo(path, true, m.group(3) != null, millis, seq);
-                } catch (Exception ignored) {
+                } catch (Exception _) {
                     return null;
                 }
             }
@@ -515,7 +520,7 @@ public class FurnidataWriter {
             long mtime;
             try {
                 mtime = Files.getLastModifiedTime(path).toMillis();
-            } catch (IOException e) {
+            } catch (IOException _) {
                 mtime = Long.MIN_VALUE;
             }
             return new BackupInfo(path, false, false, mtime, 0);
@@ -595,7 +600,7 @@ public class FurnidataWriter {
                 }
             }
             return ids;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -652,7 +657,7 @@ public class FurnidataWriter {
     private static void moveIntoPlace(Path tmp, Path target) throws IOException {
         try {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
+        } catch (AtomicMoveNotSupportedException _) {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
@@ -737,7 +742,7 @@ public class FurnidataWriter {
             try {
                 if (Files.size(bak.path()) > maxBytes) continue;
                 braw = Files.readString(bak.path(), StandardCharsets.UTF_8);
-            } catch (IOException e) {
+            } catch (IOException _) {
                 continue;
             }
             if (classnameIds(braw) == null) continue; // unreadable backup: never act on it
@@ -807,7 +812,7 @@ public class FurnidataWriter {
     private static String maskComments(String raw) {
         try {
             return FurnidataJson.maskComments(raw);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return raw;
         }
     }

@@ -30,7 +30,7 @@ class WiredDelayedSchedulerTest {
     void preservesFiveHundredMillisecondTimingAndCompletionAccounting() {
         Room room = occupiedRoom(71);
         WiredContext context = context(room, null);
-        IWiredEffect effect = ignored -> {};
+        IWiredEffect effect = _ -> {};
         WiredRoomDiagnostics diagnostics = diagnostics();
         AtomicLong clock = new AtomicLong(1_200L);
         List<Runnable> tasks = new ArrayList<>();
@@ -43,8 +43,8 @@ class WiredDelayedSchedulerTest {
                     return () -> true;
                 },
                 clock::get,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleOrderedBatch(
                 List.of(effect), context, 2, 1_000L, diagnostics, "fixture", 7, executions::incrementAndGet);
@@ -75,13 +75,13 @@ class WiredDelayedSchedulerTest {
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger executions = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 2_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleEffect(
                 actorRequired, context, 1, 2_000L, diagnostics, "fixture", 8, executions::incrementAndGet);
@@ -97,20 +97,20 @@ class WiredDelayedSchedulerTest {
     void dropsWorkWhenTheRoomReloadsBeforeItsDelayExpires() {
         Room room = occupiedRoom(73);
         AtomicLong generation = new AtomicLong(11L);
-        when(room.getLifecycleGeneration()).thenAnswer(ignored -> generation.get());
+        when(room.getLifecycleGeneration()).thenAnswer(_ -> generation.get());
         WiredContext context = context(room, null);
-        IWiredEffect effect = ignored -> {};
+        IWiredEffect effect = _ -> {};
         WiredRoomDiagnostics diagnostics = diagnostics();
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger executions = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 3_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleEffect(effect, context, 1, 3_000L, diagnostics, "fixture", 9, executions::incrementAndGet);
 
@@ -130,16 +130,15 @@ class WiredDelayedSchedulerTest {
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger executions = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 3_500L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
-        scheduler.scheduleEffect(
-                ignored -> {}, context, 1, 3_500L, diagnostics, "fixture", 90, executions::incrementAndGet);
+        scheduler.scheduleEffect(_ -> {}, context, 1, 3_500L, diagnostics, "fixture", 90, executions::incrementAndGet);
         tasks.getFirst().run();
 
         assertEquals(0, executions.get());
@@ -155,18 +154,18 @@ class WiredDelayedSchedulerTest {
         when(laterTarget.getId()).thenReturn(502);
         when(room.getRoomUnits()).thenReturn(Set.of(scheduledTarget, laterTarget));
         WiredContext context = context(room, scheduledTarget);
-        IWiredEffect effect = ignored -> {};
+        IWiredEffect effect = _ -> {};
         WiredRoomDiagnostics diagnostics = diagnostics();
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger scheduledTargetsSeen = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 4_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleEffect(
                 effect,
@@ -194,30 +193,23 @@ class WiredDelayedSchedulerTest {
         when(scheduledEffect.getId()).thenReturn(901);
         AtomicLong incarnation = new AtomicLong(41L);
         AtomicReference<UserItem> liveItem = new AtomicReference<>(scheduledEffect);
-        when(room.getItemIncarnation(901)).thenAnswer(ignored -> incarnation.get());
-        when(room.getUserItem(901)).thenAnswer(ignored -> liveItem.get());
+        when(room.getItemIncarnation(901)).thenAnswer(_ -> incarnation.get());
+        when(room.getUserItem(901)).thenAnswer(_ -> liveItem.get());
         WiredContext context = context(room, null);
         WiredRoomDiagnostics diagnostics = diagnostics();
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger executions = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 5_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleEffect(
-                scheduledEffect,
-                context,
-                1,
-                5_000L,
-                diagnostics,
-                "fixture",
-                11,
-                ignored -> executions.incrementAndGet());
+                scheduledEffect, context, 1, 5_000L, diagnostics, "fixture", 11, _ -> executions.incrementAndGet());
 
         InteractionWiredEffect replacement = mock(InteractionWiredEffect.class);
         when(replacement.getId()).thenReturn(901);
@@ -234,18 +226,18 @@ class WiredDelayedSchedulerTest {
         Room room = occupiedRoom(76);
         WiredContext context = context(room, null);
         context.contextVariables().assignValue(601, 7, true);
-        IWiredEffect effect = ignored -> {};
+        IWiredEffect effect = _ -> {};
         WiredRoomDiagnostics diagnostics = diagnostics();
         List<Runnable> tasks = new ArrayList<>();
         AtomicReference<Integer> delayedValue = new AtomicReference<>();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 6_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleEffect(
                 effect,
@@ -269,13 +261,13 @@ class WiredDelayedSchedulerTest {
     void shutdownCancelsAcceptedWorkAndReleasesItsReservationExactlyOnce() {
         Room room = occupiedRoom(77);
         WiredContext context = context(room, null);
-        IWiredEffect effect = ignored -> {};
+        IWiredEffect effect = _ -> {};
         WiredRoomDiagnostics diagnostics = diagnostics();
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger executions = new AtomicInteger();
         AtomicInteger cancellationCalls = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> {
                         cancellationCalls.incrementAndGet();
@@ -283,8 +275,8 @@ class WiredDelayedSchedulerTest {
                     };
                 },
                 () -> 7_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleEffect(effect, context, 10, 7_000L, diagnostics, "fixture", 13, executions::incrementAndGet);
 
@@ -309,14 +301,14 @@ class WiredDelayedSchedulerTest {
         WiredContext context = context(room, null);
         WiredRoomDiagnostics diagnostics = diagnostics();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> () -> {
+                (_, _) -> () -> {
                     throw new IllegalStateException("fixture-cancel-failure");
                 },
                 () -> 8_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
-        scheduler.scheduleEffect(ignored -> {}, context, 10, 8_000L, diagnostics, "fixture", 15, () -> {});
+        scheduler.scheduleEffect(_ -> {}, context, 10, 8_000L, diagnostics, "fixture", 15, () -> {});
 
         assertEquals(1, pending(diagnostics, 8_000L));
         assertEquals(1, scheduler.shutdown());
@@ -334,7 +326,7 @@ class WiredDelayedSchedulerTest {
         AtomicInteger cancellations = new AtomicInteger();
         AtomicInteger executions = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     queuedTask.set(task);
                     schedulerEntered.countDown();
                     try {
@@ -351,13 +343,13 @@ class WiredDelayedSchedulerTest {
                     };
                 },
                 () -> 9_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         try {
             Future<?> scheduleCall = executor.submit(() -> scheduler.scheduleEffect(
-                    ignored -> {}, context, 10, 9_000L, diagnostics, "fixture", 16, executions::incrementAndGet));
+                    _ -> {}, context, 10, 9_000L, diagnostics, "fixture", 16, executions::incrementAndGet));
 
             assertTrue(schedulerEntered.await(2, TimeUnit.SECONDS));
             assertEquals(1, scheduler.shutdown());
@@ -389,17 +381,17 @@ class WiredDelayedSchedulerTest {
                 return true;
             }
         };
-        IWiredEffect toggle = ignored -> {};
+        IWiredEffect toggle = _ -> {};
         List<Runnable> tasks = new ArrayList<>();
         List<List<IWiredEffect>> ran = new ArrayList<>();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 () -> 2_000L,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
 
         scheduler.scheduleOrderedBatch(
                 List.of(actorRequired, toggle),
@@ -434,26 +426,19 @@ class WiredDelayedSchedulerTest {
                     return () -> true;
                 },
                 clock::get,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
         try {
             // 10 pulses (5 s) from 0; the disabler is on from 1.0 s to 3.5 s: five room ticks, 2.5 s.
             scheduler.scheduleEffect(
-                    ignored -> {},
-                    context(room, null),
-                    10,
-                    0L,
-                    diagnostics(),
-                    "fixture",
-                    13,
-                    executions::incrementAndGet);
+                    _ -> {}, context(room, null), 10, 0L, diagnostics(), "fixture", 13, executions::incrementAndGet);
             for (long tick = 1_000L; tick < 3_500L; tick += 500L) {
                 WiredDisablerPauses.onRoomTick(roomId, true);
             }
             WiredDisablerPauses.onRoomTick(roomId, false);
 
             clock.set(5_000L);
-            tasks.get(0).run();
+            tasks.getFirst().run();
             assertEquals(0, executions.get(), "not at 5.0 s");
             assertEquals(2_500L, delays.get(1));
 
@@ -473,24 +458,17 @@ class WiredDelayedSchedulerTest {
         List<Runnable> tasks = new ArrayList<>();
         AtomicInteger executions = new AtomicInteger();
         WiredDelayedScheduler scheduler = new WiredDelayedScheduler(
-                (task, delayMs) -> {
+                (task, _) -> {
                     tasks.add(task);
                     return () -> true;
                 },
                 clock::get,
-                (ignoredRoom, format, arguments) -> {},
-                ignoredId -> room);
+                (_, _, _) -> {},
+                _ -> room);
         try {
             // 4 pulses (2 s) from 0; the disabler is on from 0.5 s to 5.5 s.
             scheduler.scheduleEffect(
-                    ignored -> {},
-                    context(room, null),
-                    4,
-                    0L,
-                    diagnostics(),
-                    "fixture",
-                    14,
-                    executions::incrementAndGet);
+                    _ -> {}, context(room, null), 4, 0L, diagnostics(), "fixture", 14, executions::incrementAndGet);
             for (long tick = 500L; tick < 2_000L; tick += 500L) {
                 WiredDisablerPauses.onRoomTick(roomId, true);
             }

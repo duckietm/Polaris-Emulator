@@ -431,7 +431,7 @@ public final class CollectiblesService {
                 insert.setString(2, claimKey);
                 insert.setInt(3, now);
                 return insert.executeUpdate() == 1;
-            } catch (SQLIntegrityConstraintViolationException duplicate) {
+            } catch (SQLIntegrityConstraintViolationException _) {
                 // counted before: fall through to the guarded increment
             } catch (SQLException exception) {
                 if (!"23000".equals(exception.getSQLState())) throw exception;
@@ -741,7 +741,7 @@ public final class CollectiblesService {
             if (trimmed.isEmpty()) continue;
             try {
                 ids.add(Integer.parseInt(trimmed));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // a malformed id is skipped, the others still preview
             }
         }

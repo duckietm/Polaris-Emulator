@@ -89,7 +89,7 @@ public class GuildBadgeGenerator {
         try {
             this.executor.execute(() -> this.write(badge));
             return true;
-        } catch (RejectedExecutionException e) {
+        } catch (RejectedExecutionException _) {
             this.pending.remove(badge);
             LOGGER.warn("[Badge Imager] Queue full, not generating {} now", badge);
             return false;
@@ -152,7 +152,7 @@ public class GuildBadgeGenerator {
                 try {
                     Files.move(
                             temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                } catch (AtomicMoveNotSupportedException e) {
+                } catch (AtomicMoveNotSupportedException _) {
                     Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
             } finally {

@@ -46,7 +46,7 @@ class WiredLinkTransportTest {
                     this.sourceRooms.add(event.getLinkSourceRoomId());
                 });
         this.networkId =
-                this.service.create(OWNER, 1, 100, "Net").networks().get(0).id();
+                this.service.create(OWNER, 1, 100, "Net").networks().getFirst().id();
     }
 
     /** A loaded room with one Link and one receive-message trigger listening on it. */

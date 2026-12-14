@@ -115,7 +115,7 @@ public abstract class InteractionCustomValues extends UserItem {
     protected static String boundedInt(String value, int max) {
         try {
             return Integer.toString(Math.max(0, Math.min(Integer.parseInt(value.trim()), max)));
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
     }
@@ -124,7 +124,7 @@ public abstract class InteractionCustomValues extends UserItem {
     protected static int intValue(Map<String, String> values, String key) {
         try {
             return Integer.parseInt(values.get(key).trim());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return 0;
         }
     }

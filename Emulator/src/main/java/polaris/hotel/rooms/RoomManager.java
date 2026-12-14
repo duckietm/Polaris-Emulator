@@ -17,7 +17,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -161,8 +160,6 @@ public class RoomManager {
     private final Map<Integer, RoomCategory> roomCategories;
     private final RoomModelRepository roomModelRepository;
     private final RoomRepository roomRepository;
-    private final List<String> mapNames;
-    private final ConcurrentHashMap<String, RoomLayoutData> layoutCache;
     private final RoomDirectory roomDirectory;
     private final RoomSearchService roomSearchService;
     private final RoomModerationService roomModerationService;
@@ -170,8 +167,6 @@ public class RoomManager {
     private final RoomEntryService roomEntryService;
     private final RoomOwnerBlocks roomOwnerBlocks = RoomOwnerBlocks.live();
     private final ConcurrentHashMap<Integer, Room> activeRooms;
-    private final ConcurrentHashMap<Integer, Set<Integer>> roomsByOwner;
-    private final AtomicInteger indexedRoomCount;
     private final ArrayList<Class<? extends Game>> gameTypes;
     private final Executor persistenceExecutor;
 
@@ -193,12 +188,8 @@ public class RoomManager {
         this.roomCategories = new HashMap<>();
         this.roomRepository = new RoomRepository(this::openConnection);
         this.roomModelRepository = new RoomModelRepository(this::openConnection);
-        this.mapNames = this.roomModelRepository.modelNames();
-        this.layoutCache = this.roomModelRepository.layouts();
         this.roomDirectory = new RoomDirectory();
         this.activeRooms = this.roomDirectory.activeRooms();
-        this.roomsByOwner = this.roomDirectory.roomsByOwner();
-        this.indexedRoomCount = this.roomDirectory.indexedRoomCount();
         this.roomSearchService = new RoomSearchService(this.activeRooms::values, Duration.ofSeconds(1));
         this.roomLifecycleService = new RoomLifecycleService(
                 this.roomDirectory,
@@ -449,6 +440,24 @@ public class RoomManager {
         }
         rooms.sort(Room.SORT_ID);
         return rooms;
+    }
+
+    /**
+     * How many rooms the user owns, for their room limit: counted in the database, so a room given while they were
+     * online (it is not loaded) counts too. The loaded rooms are the floor, and the fallback when the database cannot
+     * be read.
+     */
+    public int countRoomsForUser(User user) {
+        int loaded = this.getRoomsForUser(user).size();
+        try {
+            return Math.max(
+                    loaded,
+                    this.roomRepository.countOwnedRooms(user.getUserInfo().getId()));
+        } catch (SQLException | RuntimeException e) {
+            LOGGER.error(
+                    "Could not count the rooms of user {}", user.getUserInfo().getId(), e);
+            return loaded;
+        }
     }
 
     public List<Room> getOwnedRoomsForUser(User user) {
@@ -767,7 +776,18 @@ public class RoomManager {
     }
 
     void openRoom(User user, Room room, RoomTile doorLocation, boolean isReconnectSpawn) {
-        if (room == null || room.getLayout() == null) return;
+        if (room == null) return;
+        if (room.getLayout() == null) {
+            // The user is left without RoomOpen: say so instead of failing silently.
+            LOGGER.warn(
+                    "Room {} has no layout when user {} enters (loaded={}, loading={}, preloaded={})",
+                    room.getId(),
+                    user.getUserInfo().getId(),
+                    room.isLoaded(),
+                    room.isLoadingInProgress(),
+                    room.isPreLoaded());
+            return;
+        }
 
         // Somebody is on the way in: an empty room starts its idle count again, so its idle tick does not close
         // it between this entry and the user appearing in it.
@@ -1245,7 +1265,7 @@ public class RoomManager {
                                         (Integer) roomUser.getUserStats().cache.get("pet_race"),
                                         (String) roomUser.getUserStats().cache.get("pet_color"),
                                         roomUser));
-                    } catch (Exception e) {
+                    } catch (Exception _) {
 
                     }
                 }
@@ -1950,7 +1970,7 @@ public class RoomManager {
         private static boolean clubOnly(ResultSet set) {
             try {
                 return "1".equals(set.getString("club_only"));
-            } catch (SQLException missingColumn) {
+            } catch (SQLException _) {
                 return false;
             }
         }

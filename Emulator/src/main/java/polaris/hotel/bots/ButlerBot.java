@@ -171,7 +171,7 @@ public class ButlerBot extends Bot {
                                                 failedReached,
                                                 Emulator.getConfig().getInt("hotel.bot.butler.reachdistance", 3)));
                             } else {
-                                Emulator.getThreading().run(failedReached.get(0), 1000);
+                                Emulator.getThreading().run(failedReached.getFirst(), 1000);
                             }
                         } else {
                             if (this.getRoom() != null) {

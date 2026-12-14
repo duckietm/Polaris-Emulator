@@ -466,7 +466,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
         this.labels.put(client, name);
         this.labels.put(user, name);
         when(info.getId()).thenReturn(id);
-        when(info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? this.room : null);
+        when(info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? this.room : null);
         when(user.getUserInfo()).thenReturn(info);
         when(user.getUserStats()).thenReturn(stats);
         when(user.getClient()).thenReturn(client);
@@ -493,18 +493,17 @@ class FloorPlanEditorSaveEventBehaviourTest {
 
         CustomRoomLayout custom = this.customLayout("layout");
         RoomLayout model = this.plainLayout();
-        when(room.getOwnerId()).thenAnswer(i -> this.ownerId);
-        when(room.getLayout()).thenAnswer(i -> this.customLayout ? custom : model);
+        when(room.getOwnerId()).thenAnswer(_ -> this.ownerId);
+        when(room.getLayout()).thenAnswer(_ -> this.customLayout ? custom : model);
         when(room.getTopItemAt(anyInt(), anyInt())).thenAnswer(i -> {
             Set<UserItem> here = this.items.get(i.getArgument(0) + "," + i.getArgument(1));
             return here == null || here.isEmpty() ? null : here.iterator().next();
         });
-        when(room.getItemsAt(anyInt(), anyInt())).thenAnswer(i -> this.itemsAt(i.getArgument(0), i.getArgument(1)));
         when(room.getItemsAt(any(RoomTile.class))).thenAnswer(i -> {
             RoomTile tile = i.getArgument(0);
             return this.itemsAt(tile.x, tile.y);
         });
-        when(room.getLockedTiles()).thenAnswer(i -> {
+        when(room.getLockedTiles()).thenAnswer(_ -> {
             Set<RoomTile> locked = new HashSet<>();
             for (String position : this.items.keySet()) {
                 String[] xy = position.split(",");
@@ -513,7 +512,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
             return locked;
         });
         when(room.getUserCount()).thenReturn(2);
-        when(room.getUsers()).thenAnswer(i -> List.of(this.user, this.online.get(8)));
+        when(room.getUsers()).thenAnswer(_ -> List.of(this.user, this.online.get(8)));
         doAnswer(i -> this.record(
                         "room.pickUpItem(" + this.label(i.getArgument(0)) + ", " + this.label(i.getArgument(1)) + ")"))
                 .when(room)
@@ -536,7 +535,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
         doAnswer(i -> this.record("room.setWallHeight(" + i.getArgument(0) + ")"))
                 .when(room)
                 .setWallHeight(anyInt());
-        doAnswer(i -> this.record("room.save()")).when(room).save();
+        doAnswer(_ -> this.record("room.save()")).when(room).save();
         return room;
     }
 
@@ -549,7 +548,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
         UserItem item = mock(UserItem.class, withSettings().name(name));
         this.labels.put(item, name);
         when(item.getUserId()).thenReturn(ownerId);
-        this.items.computeIfAbsent(x + "," + y, k -> new LinkedHashSet<>()).add(item);
+        this.items.computeIfAbsent(x + "," + y, _ -> new LinkedHashSet<>()).add(item);
     }
 
     private CustomRoomLayout customLayout(String name) {
@@ -575,7 +574,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
             short y = i.getArgument(1);
             return x < 0 || y < 0 || x >= 3 || y >= 3 ? null : this.tiles[y][x];
         });
-        when(layout.getDoorTile()).thenAnswer(i -> this.doorTileFound ? this.tiles[0][0] : null);
+        when(layout.getDoorTile()).thenAnswer(_ -> this.doorTileFound ? this.tiles[0][0] : null);
         doAnswer(i -> this.record(name + ".setDoorX(" + i.getArgument(0) + ")"))
                 .when(layout)
                 .setDoorX(anyShort());
@@ -588,7 +587,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
         doAnswer(i -> this.record(name + ".setHeightmap(" + i.getArgument(0) + ")"))
                 .when(layout)
                 .setHeightmap(anyString());
-        doAnswer(i -> this.record(name + ".parse()")).when(layout).parse();
+        doAnswer(_ -> this.record(name + ".parse()")).when(layout).parse();
     }
 
     private Object record(String line) {

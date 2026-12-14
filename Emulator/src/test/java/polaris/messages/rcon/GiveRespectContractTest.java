@@ -1,5 +1,6 @@
 package polaris.messages.rcon;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -27,5 +28,21 @@ class GiveRespectContractTest {
         assertTrue(
                 source.contains("statement.executeUpdate() == 0"),
                 "Offline RCON respect grants must report missing users when the UPDATE changes no rows");
+    }
+
+    @Test
+    void countersStopAtTheLargestIntInsteadOfTurningNegative() {
+        assertEquals(15, GiveRespect.add(10, 5));
+        assertEquals(Integer.MAX_VALUE, GiveRespect.add(Integer.MAX_VALUE - 1, 1_000_000));
+    }
+
+    @Test
+    void anOnlineGrantIsSavedAtOnceAndNeedsNoClient() throws Exception {
+        String source = giveRespectSource();
+
+        assertTrue(source.contains("stats.run();"), "an online grant must not live only in memory");
+        assertTrue(source.contains("user.getClient() != null"), "a user without a client must not crash the grant");
+        assertTrue(source.contains("LEAST(respects_received + ?, 2147483647)"), "offline counters must not overflow");
+        assertTrue(source.contains("\"failed to give respect\""), "a database failure must say so");
     }
 }

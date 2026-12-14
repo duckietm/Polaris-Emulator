@@ -80,7 +80,7 @@ class DatabaseIndexAuditorTest {
         }
 
         private DatabaseMetaData metadata() {
-            return proxy(DatabaseMetaData.class, (ignored, method, args) -> {
+            return proxy(DatabaseMetaData.class, (_, method, args) -> {
                 if (!method.getName().equals("getIndexInfo")) {
                     return defaultValue(method.getReturnType());
                 }
@@ -103,7 +103,7 @@ class DatabaseIndexAuditorTest {
 
     private static ResultSet resultSet(List<Map<String, Object>> rows) {
         int[] index = {-1};
-        return proxy(ResultSet.class, (ignored, method, args) -> switch (method.getName()) {
+        return proxy(ResultSet.class, (_, method, args) -> switch (method.getName()) {
             case "next" -> ++index[0] < rows.size();
             case "getString" -> String.valueOf(rows.get(index[0]).get((String) args[0]));
             case "getShort" -> ((Number) rows.get(index[0]).get((String) args[0])).shortValue();

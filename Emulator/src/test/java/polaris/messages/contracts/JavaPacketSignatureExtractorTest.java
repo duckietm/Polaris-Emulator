@@ -377,7 +377,7 @@ class JavaPacketSignatureExtractorTest {
                             case ScalarSchema scalar -> scalar.type();
                             case ListSchema list -> "list<" + list.countType() + ">[" + shape(list.item()) + "]";
                             case OptionalSchema optional -> "optional[" + shape(optional.fields()) + "]";
-                            case VariantSchema variant -> "variant";
+                            case VariantSchema _ -> "variant";
                         })
                         .toList());
     }

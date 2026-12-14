@@ -35,4 +35,19 @@ class ProgressAchievementGuardTest {
                 source.contains("rcon.achievement.max_progress"),
                 "RCON achievement progress ceiling must be configurable");
     }
+
+    @Test
+    void queuesProgressForAnOfflineUser() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/polaris/messages/rcon/ProgressAchievement.java"));
+
+        assertTrue(
+                source.contains("UserManager.getOfflineUserInfo(json.user_id) == null"), "a missing user is refused");
+        assertTrue(
+                source.contains(
+                        "AchievementManager.queueProgressForNextLogin(json.user_id, achievement, json.progress)"),
+                "offline progress is applied at the next login");
+        assertTrue(source.contains("this.message = OFFLINE;"), "the CMS must see offline");
+        assertEquals("offline", ProgressAchievement.OFFLINE);
+        assertEquals("failed to progress achievement", ProgressAchievement.FAILED);
+    }
 }

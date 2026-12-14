@@ -37,8 +37,7 @@ final class JavaSourceIndex {
         try (Stream<Path> files = Files.walk(root)) {
             files.filter(path -> path.toString().endsWith(".java"))
                     .forEach(path -> byName.computeIfAbsent(
-                                    path.getFileName().toString().replaceFirst("\\.java$", ""),
-                                    name -> new ArrayList<>())
+                                    path.getFileName().toString().replaceFirst("\\.java$", ""), _ -> new ArrayList<>())
                             .add(path.toAbsolutePath().normalize()));
         } catch (IOException error) {
             throw new UncheckedIOException(error);
@@ -113,7 +112,7 @@ final class JavaSourceIndex {
     /** Whether a class below {@code typeName} declares a method of that name and arity, at any depth. */
     boolean overriddenBelow(String typeName, String method, int arity) {
         return overrides.computeIfAbsent(
-                typeName + "#" + method + "/" + arity, key -> overriddenBelow(typeName, method, arity, 0));
+                typeName + "#" + method + "/" + arity, _ -> overriddenBelow(typeName, method, arity, 0));
     }
 
     private boolean overriddenBelow(String typeName, String method, int arity, int depth) {

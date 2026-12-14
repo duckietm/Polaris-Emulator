@@ -114,7 +114,7 @@ public final class RememberJwtService {
             ParsedJwt parsed = verifyAndParse(jwt);
             if (parsed.exp <= now()) return 0;
             return parsed.userId;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return 0;
         }
     }
@@ -237,7 +237,7 @@ public final class RememberJwtService {
 
             revokeFamilyById(conn, p.familyId);
             return p.userId;
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return 0;
         }
     }

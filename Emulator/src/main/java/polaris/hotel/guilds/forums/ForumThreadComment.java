@@ -198,7 +198,7 @@ public class ForumThreadComment implements Runnable, ISerialize {
     public ForumThread getThread() {
         try {
             return ForumThread.getById(this.threadId);
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return null;
         }
     }

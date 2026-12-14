@@ -5,6 +5,10 @@ db.database=ms
 db.username=root
 db.password=root
 db.params=
+# TLS to the database: auto (default) connects without TLS to localhost/127.0.0.1/::1 and requires a
+# verified certificate for any other host. Also: disable, trust, verify-ca, verify-full.
+# An sslMode written in db.params takes precedence.
+db.ssl.mode=auto
 # Automatically prepare empty databases and upgrade recognized Arcturus/Polaris hotels.
 db.migrate.on_startup=true
 # Required fail-closed backup before pending migrations are applied.

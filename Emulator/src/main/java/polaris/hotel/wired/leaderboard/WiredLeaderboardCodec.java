@@ -231,7 +231,7 @@ public final class WiredLeaderboardCodec {
             }
             columns.add(new WiredLeaderboardConfig.Column(type, label, width));
         }
-        if (columns.get(0).type() != COLUMN_USERNAME) return Decoded.invalid();
+        if (columns.getFirst().type() != COLUMN_USERNAME) return Decoded.invalid();
 
         String title = strings[0];
         String description = strings[1];

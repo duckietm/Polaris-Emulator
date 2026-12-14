@@ -2,7 +2,6 @@ package polaris.networking.gameserver;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -17,6 +16,7 @@ import io.netty.util.concurrent.EventExecutor;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import polaris.Emulator;
@@ -28,7 +28,7 @@ class WebSocketHttpOffloadTest {
     Path temporaryDirectory;
 
     @Test
-    void blockingHttpHandlersLeaveTheSocketEventLoopAndKeepChannelOrdering() throws Exception {
+    void pipelineHandlersStayOnTheSocketEventLoop() throws Exception {
         Field configField = Emulator.class.getDeclaredField("config");
         configField.setAccessible(true);
         Object previousConfig = configField.get(null);
@@ -40,6 +40,8 @@ class WebSocketHttpOffloadTest {
                         + "crypto.ws.enabled=false\n");
         configField.set(null, new ConfigurationManager(configFile.toString()));
 
+        // The event loop group is shut down in the finally block.
+        @SuppressWarnings("resource")
         EventLoopGroup eventLoops = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         NioSocketChannel channel = new NioSocketChannel();
         try {
@@ -48,33 +50,24 @@ class WebSocketHttpOffloadTest {
                     .submit(() -> new WebSocketChannelInitializer().initChannel(channel))
                     .syncUninterruptibly();
 
+            // Every handler stays on the socket event loop; the admission handlers run the blocking reads
+            // on the HTTP and packet workers instead of binding the handlers to an executor group.
             EventExecutor socketExecutor = channel.eventLoop();
-            EventExecutor blockingExecutor =
-                    awaitPresent(channel, "nitroSecureAssetHandler").executor();
-
-            assertSame(
-                    socketExecutor,
-                    awaitPresent(channel, "blockingHttpAdmissionAssets").executor());
-            assertSame(
-                    socketExecutor,
-                    awaitPresent(channel, "blockingHttpAdmissionCms").executor());
-            assertSame(
-                    socketExecutor,
-                    awaitPresent(channel, "packetExecutionAdmission").executor());
-            assertNotSame(socketExecutor, blockingExecutor);
-            assertSame(
-                    blockingExecutor, awaitPresent(channel, "badgeHttpHandler").executor());
-            assertSame(
-                    blockingExecutor,
-                    awaitPresent(channel, "badgeLeaderboardHttpHandler").executor());
-            assertSame(
-                    blockingExecutor,
-                    awaitPresent(channel, "emuStatsHttpHandler").executor());
-            assertSame(socketExecutor, awaitPresent(channel, "wsHttpHandler").executor());
-            assertSame(
-                    blockingExecutor,
-                    awaitPresent(channel, "nitroSecureApiHandler").executor());
-            assertSame(socketExecutor, awaitPresent(channel, "authHttpHandler").executor());
+            for (String handler : List.of(
+                    "blockingHttpAdmissionAssets",
+                    "nitroSecureAssetHandler",
+                    "blockingHttpAdmissionCms",
+                    "cmsApiHandler",
+                    "packetExecutionAdmission",
+                    "gameMessageHandler",
+                    "badgeHttpHandler",
+                    "badgeLeaderboardHttpHandler",
+                    "emuStatsHttpHandler",
+                    "wsHttpHandler",
+                    "nitroSecureApiHandler",
+                    "authHttpHandler")) {
+                assertSame(socketExecutor, awaitPresent(channel, handler).executor(), handler);
+            }
         } finally {
             channel.close().syncUninterruptibly();
             eventLoops.shutdownGracefully().syncUninterruptibly();
@@ -96,6 +89,8 @@ class WebSocketHttpOffloadTest {
                         + "crypto.ws.enabled=false\n");
         configField.set(null, new ConfigurationManager(configFile.toString()));
 
+        // The event loop group is shut down in the finally block.
+        @SuppressWarnings("resource")
         EventLoopGroup eventLoops = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
         NioSocketChannel channel = new NioSocketChannel();
         try {
@@ -110,8 +105,6 @@ class WebSocketHttpOffloadTest {
                                     "/", EmptyHttpHeaders.INSTANCE, null)))
                     .syncUninterruptibly();
 
-            // Handlers bound to the blocking HTTP executor are unlinked on that
-            // executor, so wait for the removals to settle.
             awaitRemoved(channel, "nitroSecureAssetHandler");
             awaitRemoved(channel, "blockingHttpAdmissionAssets");
             awaitRemoved(channel, "blockingHttpAdmissionCms");
@@ -163,11 +156,7 @@ class WebSocketHttpOffloadTest {
     void blockingHttpWorkerCountUsesTheConfiguredValue() {
         BlockingHttpExecutionGroup.shutdown();
         try {
-            int executors = 0;
-            for (EventExecutor ignored : BlockingHttpExecutionGroup.get(3)) {
-                executors++;
-            }
-            assertEquals(3, executors);
+            assertEquals(3, BlockingHttpExecutionGroup.get(3).parallelism());
         } finally {
             BlockingHttpExecutionGroup.shutdown();
         }

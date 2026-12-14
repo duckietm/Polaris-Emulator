@@ -36,7 +36,7 @@ public class ClientMessage {
     public int readShort() {
         try {
             return this.buffer.readShort();
-        } catch (Exception e) {
+        } catch (Exception _) {
         }
 
         return 0;
@@ -45,7 +45,7 @@ public class ClientMessage {
     public Integer readInt() {
         try {
             return this.buffer.readInt();
-        } catch (Exception e) {
+        } catch (Exception _) {
         }
 
         return 0;
@@ -54,7 +54,7 @@ public class ClientMessage {
     public boolean readBoolean() {
         try {
             return this.buffer.readByte() == 1;
-        } catch (Exception e) {
+        } catch (Exception _) {
         }
 
         return false;
@@ -73,7 +73,7 @@ public class ClientMessage {
             byte[] data = new byte[length];
             this.buffer.readBytes(data);
             return new String(data, StandardCharsets.UTF_8);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return "";
         }
     }

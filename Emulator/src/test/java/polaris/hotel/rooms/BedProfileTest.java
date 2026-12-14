@@ -131,6 +131,8 @@ class BedProfileTest {
         return new RoomTile((short) x, (short) y, (short) 0, RoomTileState.OPEN, true);
     }
 
+    // The deprecated offsets stay public for plugins and are covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void theLayStatusIsTheBedHeightWithNoScreenOffsets() {
         UserItem bed = doubleBed(0);

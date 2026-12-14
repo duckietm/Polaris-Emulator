@@ -51,7 +51,7 @@ public class WallColorResolver {
             try {
                 int parsed = Integer.decode(value) & 0xFFFFFF;
                 map.put(key.trim(), parsed);
-            } catch (NumberFormatException nfe) {
+            } catch (NumberFormatException _) {
                 LOGGER.warn("Ignoring invalid camera wall colour entry {}={}", key, value);
             }
         }

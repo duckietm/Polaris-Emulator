@@ -76,7 +76,7 @@ public class WiredTriggerRepeaterLong extends InteractionWiredTrigger implements
             } else if (wiredData != null && wiredData.length() >= 1) {
                 storedRepeatTime = Integer.parseInt(wiredData);
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             storedRepeatTime = null;
         }
 

@@ -136,7 +136,7 @@ public class InteractionFireworks extends InteractionDefault {
         if (!this.getBaseItem().getCustomParams().isEmpty()) {
             try {
                 explodeDuration = Integer.parseInt(this.getBaseItem().getCustomParams());
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 LOGGER.error(
                         "Incorrect customparams ({}) for base item ID ({}) of type ({})",
                         this.getBaseItem().getCustomParams(),

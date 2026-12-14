@@ -1,6 +1,5 @@
 package polaris.networking.gameserver;
 
-import io.netty.util.concurrent.EventExecutorGroup;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,11 +11,11 @@ final class BlockingHttpExecutionGroup {
 
     private BlockingHttpExecutionGroup() {}
 
-    static EventExecutorGroup get(int configuredThreads) {
+    static ChannelWorkers get(int configuredThreads) {
         return GROUP.get(configuredThreads, ExecutionBackpressureSettings.defaults());
     }
 
-    static EventExecutorGroup get(int configuredThreads, ExecutionBackpressureSettings settings) {
+    static ChannelWorkers get(int configuredThreads, ExecutionBackpressureSettings settings) {
         return GROUP.get(configuredThreads, settings);
     }
 
@@ -43,19 +42,18 @@ final class BlockingHttpExecutionGroup {
     private static final class GroupHolder {
         private State current;
 
-        private synchronized EventExecutorGroup get(int configuredThreads, ExecutionBackpressureSettings settings) {
-            if (this.current == null || this.current.executor.isShuttingDown() || this.current.executor.isShutdown()) {
+        private synchronized ChannelWorkers get(int configuredThreads, ExecutionBackpressureSettings settings) {
+            if (this.current == null || this.current.workers.isShutdown()) {
                 int threads = configuredThreads > 0 ? configuredThreads : 8;
                 ExecutionCapacityController controller = new ExecutionCapacityController(
                         settings.httpCapacity(),
                         Math.max(0, (int) (((long) settings.httpCapacity() * 3L) / 4L)),
                         settings.mode());
                 ExecutionBackpressureMetrics metrics = new ExecutionBackpressureMetrics("http");
-                EventExecutorGroup executor = BoundedEventExecutorGroups.create(
-                        threads, settings.httpCapacity(), "BlockingHttp", settings.mode());
-                this.current = new State(executor, controller, metrics);
+                ChannelWorkers workers = new ChannelWorkers("BlockingHttp", threads);
+                this.current = new State(workers, controller, metrics);
             }
-            return this.current.executor;
+            return this.current.workers;
         }
 
         private synchronized State state() {
@@ -67,7 +65,8 @@ final class BlockingHttpExecutionGroup {
 
         private synchronized ExecutionAdmissionHandler admissionHandler(String targetHandlerName) {
             State state = state();
-            return ExecutionAdmissionHandler.forBlockingHttp(targetHandlerName, state.controller, state.metrics);
+            return ExecutionAdmissionHandler.forBlockingHttp(
+                    targetHandlerName, state.workers, state.controller, state.metrics);
         }
 
         private synchronized void shutdown() {
@@ -75,10 +74,7 @@ final class BlockingHttpExecutionGroup {
                 return;
             }
             try {
-                this.current
-                        .executor
-                        .shutdownGracefully(100, 3000, TimeUnit.MILLISECONDS)
-                        .syncUninterruptibly();
+                this.current.workers.shutdown(3000, TimeUnit.MILLISECONDS);
             } catch (Exception e) {
                 LOGGER.warn("Blocking HTTP group shutdown interrupted", e);
             } finally {
@@ -96,7 +92,5 @@ final class BlockingHttpExecutionGroup {
     }
 
     private record State(
-            EventExecutorGroup executor,
-            ExecutionCapacityController controller,
-            ExecutionBackpressureMetrics metrics) {}
+            ChannelWorkers workers, ExecutionCapacityController controller, ExecutionBackpressureMetrics metrics) {}
 }

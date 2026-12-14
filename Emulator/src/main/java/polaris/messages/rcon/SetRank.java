@@ -43,7 +43,7 @@ public class SetRank extends RCONMessage<SetRank.JSONSetRank> {
 
         try {
             Emulator.getGameEnvironment().getUserManager().setRank(object.user_id, object.rank, 0, "rcon", "rcon");
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.status = RCONMessage.SYSTEM_ERROR;
             this.message = "invalid rank";
             return;
@@ -73,7 +73,7 @@ public class SetRank extends RCONMessage<SetRank.JSONSetRank> {
             try (ResultSet set = statement.executeQuery()) {
                 return set.next();
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             return false;
         }
     }

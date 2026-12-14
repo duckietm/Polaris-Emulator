@@ -49,7 +49,7 @@ public class ClubGiftsComposer extends MessageComposer {
                 int daysRequired = 0;
                 try {
                     daysRequired = Integer.parseInt(item.getExtradata());
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                 }
 
                 this.response.appendInt(item.getId());

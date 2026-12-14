@@ -171,7 +171,7 @@ public class WiredEffectMatchFurni extends InteractionWiredEffect implements Int
                         this.direction,
                         this.position,
                         this.altitude,
-                        new ArrayList<WiredMatchFurniSetting>(this.settings),
+                        new ArrayList<>(this.settings),
                         this.getDelay(),
                         this.furniSource));
     }

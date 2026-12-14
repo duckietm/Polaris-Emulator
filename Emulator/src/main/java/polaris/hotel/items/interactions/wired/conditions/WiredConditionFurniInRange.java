@@ -124,7 +124,7 @@ public class WiredConditionFurniInRange extends InteractionWiredCondition implem
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.onPickUp();
             return;
         }
@@ -304,7 +304,7 @@ public class WiredConditionFurniInRange extends InteractionWiredCondition implem
 
         try {
             return this.normalizeRadius(new BigDecimal(value.trim()).doubleValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0.0D;
         }
     }

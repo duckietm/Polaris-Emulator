@@ -89,7 +89,6 @@ public class WiredEffectGiveHotelviewHofPoints extends InteractionWiredEffect {
         }
         this.amount = nextAmount;
 
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 
@@ -148,7 +147,7 @@ public class WiredEffectGiveHotelviewHofPoints extends InteractionWiredEffect {
                 try {
                     this.amount = Math.min(
                             Math.max(Integer.parseInt(legacy[1]), 0), WiredNumericInputGuard.maxRewardAmount());
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     this.amount = 0;
                 }
             }

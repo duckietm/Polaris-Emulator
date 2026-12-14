@@ -106,7 +106,7 @@ public final class WiredVariableChangeFold {
 
         private void add(Object key, Change change, Operation apply, IntSupplier read, IntConsumer write) {
             this.pending
-                    .computeIfAbsent(Objects.requireNonNull(key), ignored -> new Pending(apply, read, write))
+                    .computeIfAbsent(Objects.requireNonNull(key), _ -> new Pending(apply, read, write))
                     .changes
                     .add(change);
         }

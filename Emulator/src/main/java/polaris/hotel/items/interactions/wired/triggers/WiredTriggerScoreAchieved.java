@@ -118,7 +118,7 @@ public class WiredTriggerScoreAchieved extends InteractionWiredTrigger {
             }
 
             return new JsonData(clampScore(Integer.parseInt(wiredData)), GameTeamColors.NONE.type);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return new JsonData(0, GameTeamColors.NONE.type);
         }
     }

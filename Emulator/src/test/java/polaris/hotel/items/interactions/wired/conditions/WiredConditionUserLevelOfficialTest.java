@@ -61,7 +61,7 @@ class WiredConditionUserLevelOfficialTest {
         assertSameTest(
                 load(legacy(10, WiredConditionUserLevel.COMPARISON_LESS_THAN_OR_EQUAL)), reached -> reached <= 10);
         assertSameTest(load(legacy(10, WiredConditionUserLevel.COMPARISON_LESS_THAN)), reached -> reached < 10);
-        assertSameTest(load(legacy(1, WiredConditionUserLevel.COMPARISON_GREATER_THAN_OR_EQUAL)), reached -> true);
+        assertSameTest(load(legacy(1, WiredConditionUserLevel.COMPARISON_GREATER_THAN_OR_EQUAL)), _ -> true);
 
         Room room = WiredConditionTestSupport.room(1);
         // ">= 10" opens as "> 9", "<= 10" as "< 11".

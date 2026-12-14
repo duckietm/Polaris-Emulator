@@ -176,7 +176,7 @@ public class WiredEffectLog extends InteractionWiredEffect {
                 return null;
             }
             stored = level.getAsInt();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
 

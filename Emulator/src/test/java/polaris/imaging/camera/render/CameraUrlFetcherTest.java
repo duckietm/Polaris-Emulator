@@ -91,7 +91,7 @@ class CameraUrlFetcherTest {
 
     @Test
     void nonHttpSchemesAndUserInfoAreRefused() throws Exception {
-        CameraUrlFetcher fetcher = fetcher(host -> new InetAddress[] {address("93.184.216.34")});
+        CameraUrlFetcher fetcher = fetcher(_ -> new InetAddress[] {address("93.184.216.34")});
 
         assertNull(fetcher.fetch("file:///etc/passwd", options("")));
         assertNull(fetcher.fetch("ftp://images.example/a.png", options("")));
@@ -115,7 +115,7 @@ class CameraUrlFetcherTest {
             serving.get(5, TimeUnit.SECONDS);
             assertArrayEquals(png, body);
             assertEquals(1, resolver.calls.get(), "the name is resolved exactly once");
-            String head = requestHeads.get(0);
+            String head = requestHeads.getFirst();
             assertTrue(head.startsWith("GET /badges/a.png?x=1 HTTP/1.1\r\n"), head);
             assertTrue(head.contains("\r\nHost: img.test:" + server.getLocalPort() + "\r\n"), head);
         }
@@ -126,8 +126,8 @@ class CameraUrlFetcherTest {
         byte[] png = CameraTestAssets.png(CameraTestAssets.image(3, 2, CameraTestAssets.GREEN));
         try (ServerSocket server = new ServerSocket(0, 1, LOOPBACK)) {
             CompletableFuture<Void> serving = CompletableFuture.runAsync(() -> serve(server, png, new ArrayList<>()));
-            CameraImageLoader loader = new CameraImageLoader(
-                    null, null, options("img.test"), fetcher(host -> new InetAddress[] {LOOPBACK}));
+            CameraImageLoader loader =
+                    new CameraImageLoader(null, null, options("img.test"), fetcher(_ -> new InetAddress[] {LOOPBACK}));
 
             var image = loader.readUrlImage("http://img.test:" + server.getLocalPort() + "/a.png");
 

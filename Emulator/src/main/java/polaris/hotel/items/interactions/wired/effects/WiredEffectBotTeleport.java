@@ -101,7 +101,6 @@ public class WiredEffectBotTeleport extends InteractionWiredEffect implements Wi
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
         String botName = settings.getStringParam();
-        int[] params = settings.getIntParams();
         // Official: the bot name, no int params; the furni source and the bots (user slot 0) are the
         // official source slots.
         this.furniSource = settings.furniSource(0, WiredSourceUtil.SOURCE_TRIGGER);

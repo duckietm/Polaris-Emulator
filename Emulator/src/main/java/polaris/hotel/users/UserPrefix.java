@@ -248,7 +248,7 @@ public class UserPrefix implements Runnable {
     private static int readInt(ResultSet set, String columnName, int defaultValue) {
         try {
             return set.getInt(columnName);
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return defaultValue;
         }
     }
@@ -257,7 +257,7 @@ public class UserPrefix implements Runnable {
         try {
             String value = set.getString(columnName);
             return value != null ? value : defaultValue;
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return defaultValue;
         }
     }
@@ -265,7 +265,7 @@ public class UserPrefix implements Runnable {
     private static boolean readBoolean(ResultSet set, String columnName, boolean defaultValue) {
         try {
             return set.getBoolean(columnName);
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return defaultValue;
         }
     }

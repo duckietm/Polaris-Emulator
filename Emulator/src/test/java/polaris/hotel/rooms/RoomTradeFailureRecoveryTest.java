@@ -20,7 +20,7 @@ class RoomTradeFailureRecoveryTest {
         User two = mock(User.class, RETURNS_DEEP_STUBS);
         Room room = mock(Room.class);
         RoomTrade trade = spy(new RoomTrade(one, two, room));
-        trade.getRoomTradeUsers().get(0).addItem(mock(UserItem.class));
+        trade.getRoomTradeUsers().getFirst().addItem(mock(UserItem.class));
         doThrow(new IllegalStateException("boom")).when(trade).tradeItems();
 
         trade.finishTrade();

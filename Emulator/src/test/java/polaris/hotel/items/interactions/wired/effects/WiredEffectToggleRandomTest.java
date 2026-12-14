@@ -61,6 +61,8 @@ class WiredEffectToggleRandomTest {
 
     /** A random that always answers the largest value its bound allows, and remembers the bounds it was asked for. */
     private static final class HighestRoll extends Random {
+        private static final long serialVersionUID = 1L;
+
         final List<Integer> bounds = new ArrayList<>();
 
         @Override

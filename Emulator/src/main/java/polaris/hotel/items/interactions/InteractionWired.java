@@ -98,7 +98,7 @@ public abstract class InteractionWired extends InteractionDefault {
         try {
             String stored = set.getString("wired_data");
             return stored == null || stored.isBlank();
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return false;
         }
     }

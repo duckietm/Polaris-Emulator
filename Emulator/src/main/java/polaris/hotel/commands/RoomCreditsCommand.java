@@ -19,7 +19,7 @@ public class RoomCreditsCommand extends Command {
 
             try {
                 amount = Integer.parseInt(params[1]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 gameClient
                         .getUser()
                         .whisper(

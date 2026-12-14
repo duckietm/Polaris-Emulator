@@ -98,7 +98,7 @@ public class WiredConditionUserHasEffect extends InteractionWiredCondition imple
             JsonData data;
             try {
                 data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException _) {
                 this.onPickUp();
                 return;
             }
@@ -112,7 +112,7 @@ public class WiredConditionUserHasEffect extends InteractionWiredCondition imple
         } else {
             try {
                 this.effectId = WiredUserConditionInputGuard.normalizeEffectId(Integer.parseInt(wiredData));
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 this.effectId = 0;
             }
             this.userSource = WiredSourceUtil.SOURCE_TRIGGER;

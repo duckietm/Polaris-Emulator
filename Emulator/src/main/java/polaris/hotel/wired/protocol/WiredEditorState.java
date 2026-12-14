@@ -68,7 +68,7 @@ public record WiredEditorState(
                     filter,
                     invert,
                     box.isEditorFresh());
-        } catch (RuntimeException malformed) {
+        } catch (RuntimeException _) {
             return null;
         } finally {
             body.release();

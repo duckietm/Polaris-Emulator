@@ -25,6 +25,8 @@ import polaris.util.imager.badges.BadgeImager;
 
 class PolarisRuntimeTest {
 
+    // The deprecated accessor stays public for plugins and is covered here.
+    @SuppressWarnings("deprecation")
     @Test
     void emulatorFacadeDelegatesToEveryInstalledRuntimeService() throws Exception {
         PolarisRuntime runtime = new PolarisRuntime(() -> {});

@@ -153,7 +153,7 @@ public class PayCommand extends Command {
         try {
             int amount = Integer.parseInt(raw.strip());
             return amount > 0 ? amount : -1;
-        } catch (NumberFormatException notANumberOrTooLarge) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

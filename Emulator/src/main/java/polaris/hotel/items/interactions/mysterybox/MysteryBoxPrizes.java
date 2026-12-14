@@ -113,6 +113,6 @@ public class MysteryBoxPrizes {
             if (roll < 0) return prize;
         }
 
-        return pool.get(pool.size() - 1);
+        return pool.getLast();
     }
 }

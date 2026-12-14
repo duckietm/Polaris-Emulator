@@ -76,7 +76,7 @@ public class HousekeepingUserNoteEvent extends HousekeepingHandler {
                     return HousekeepingResult.fail("housekeeping.error.invalid_input");
                 }
             }
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return HousekeepingResult.fail("housekeeping.error.note_failed");
         }
 

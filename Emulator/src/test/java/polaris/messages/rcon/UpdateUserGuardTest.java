@@ -47,4 +47,15 @@ class UpdateUserGuardTest {
                 source.contains("rcon.updateuser.max_achievement_score_delta"),
                 "Achievement score deltas must have a configurable RCON ceiling");
     }
+
+    @Test
+    void anOnlineUserWithoutAClientDoesNotCrashTheUpdate() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/polaris/messages/rcon/UpdateUser.java"));
+
+        int send = source.indexOf("sendResponse(new MeMenuSettingsComposer(user))");
+        assertTrue(send > 0);
+        assertTrue(
+                source.lastIndexOf("if (user.getClient() != null)", send) > source.indexOf("getUserStats().run();"),
+                "the me-menu settings must only be sent to a user with a client");
+    }
 }

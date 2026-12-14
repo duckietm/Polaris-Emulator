@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredTrigger;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.rooms.MockRoomTiles;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
@@ -34,7 +35,8 @@ class WiredSelectorWiredBoxesAndWallTest {
     void furniInAreaSelectsTheWiredBoxesInIt() throws Exception {
         UserItem trigger = mock(InteractionWiredTrigger.class);
         UserItem block = mock(UserItem.class);
-        when(this.room.getItemsAt(1, 1)).thenReturn(new LinkedHashSet<>(List.of(trigger, block)));
+        MockRoomTiles.install(this.room);
+        MockRoomTiles.itemsAt(this.room, 1, 1, new LinkedHashSet<>(List.of(trigger, block)));
         WiredEffectFurniArea area = new WiredEffectFurniArea(1, 1, mock(Item.class), "", 0, 0);
         area.saveData(new WiredSettings(new int[] {1, 1, 1, 1}, "", new int[0], 0), null);
         WiredContext ctx = this.context();

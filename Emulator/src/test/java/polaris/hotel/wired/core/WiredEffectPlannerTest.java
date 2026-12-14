@@ -23,7 +23,7 @@ class WiredEffectPlannerTest {
         IWiredEffect selector = new TestEffect(0, false, true, false);
         InteractionWiredEffect negative = interactionEffect(WiredEffectType.NEG_SHOW_MESSAGE);
         InteractionWiredEffect positive = interactionEffect(WiredEffectType.SHOW_MESSAGE);
-        IWiredCondition condition = context -> true;
+        IWiredCondition condition = _ -> true;
         WiredStack withCondition =
                 new WiredStack(null, null, List.of(condition), List.of(selector, negative, regular, positive));
         WiredStack withoutCondition =
@@ -42,7 +42,7 @@ class WiredEffectPlannerTest {
         WiredEffectNegativeLog negativeLog = mock(WiredEffectNegativeLog.class);
         when(negativeLog.getType()).thenReturn(WiredEffectType.WRITE_TO_LOGS);
         InteractionWiredEffect positiveLog = interactionEffect(WiredEffectType.WRITE_TO_LOGS);
-        IWiredCondition condition = context -> true;
+        IWiredCondition condition = _ -> true;
         WiredStack stack = new WiredStack(null, null, List.of(condition), List.of(negativeLog, positiveLog));
 
         assertEquals(List.of(positiveLog), planner.executableEffects(stack, true));
@@ -75,9 +75,10 @@ class WiredEffectPlannerTest {
 
         List<WiredEffectPlanner.DelayBatch> withoutActor = planner.orderedDelayBatches(effects, false);
         assertEquals(2, withoutActor.size());
-        assertEquals(2, withoutActor.get(0).delay());
+        assertEquals(2, withoutActor.getFirst().delay());
         assertEquals(
-                List.of(delayedTwoFirst, delayedTwoSecond), withoutActor.get(0).effects());
+                List.of(delayedTwoFirst, delayedTwoSecond),
+                withoutActor.getFirst().effects());
         assertEquals(0, withoutActor.get(1).delay());
         assertEquals(List.of(immediate), withoutActor.get(1).effects());
 
@@ -88,7 +89,7 @@ class WiredEffectPlannerTest {
         assertEquals(List.of(actorOnly), withActor.get(2).effects());
         assertThrows(
                 UnsupportedOperationException.class,
-                () -> withActor.get(0).effects().add(actorOnly));
+                () -> withActor.getFirst().effects().add(actorOnly));
     }
 
     private static InteractionWiredEffect interactionEffect(WiredEffectType type) {

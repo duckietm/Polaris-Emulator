@@ -186,7 +186,7 @@ public final class BuildersClubRecolorService {
             return false;
         }
         boolean[] admitted = {false};
-        USER_NEXT.compute(userId, (key, next) -> {
+        USER_NEXT.compute(userId, (_, next) -> {
             if (next != null && next > now) {
                 return next;
             }

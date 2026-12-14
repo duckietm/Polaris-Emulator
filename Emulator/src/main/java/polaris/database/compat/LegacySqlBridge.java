@@ -169,19 +169,19 @@ public class LegacySqlBridge {
             try {
                 if (args != null
                         && args.length > 0
-                        && args[0] instanceof String
+                        && args[0] instanceof String statementSql
                         && ("prepareStatement".equals(name)
                                 || "prepareCall".equals(name)
                                 || "nativeSQL".equals(name))) {
                     args = args.clone();
-                    args[0] = translate((String) args[0], this.delegate);
+                    args[0] = translate(statementSql, this.delegate);
                     return method.invoke(this.delegate, args);
                 }
 
                 Object result = method.invoke(this.delegate, args);
 
-                if ("createStatement".equals(name) && result instanceof Statement) {
-                    return wrapStatement((Statement) result, this.delegate);
+                if ("createStatement".equals(name) && result instanceof Statement statement) {
+                    return wrapStatement(statement, this.delegate);
                 }
 
                 return result;
@@ -210,12 +210,12 @@ public class LegacySqlBridge {
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             try {
-                if (args != null && args.length > 0 && args[0] instanceof String) {
+                if (args != null && args.length > 0 && args[0] instanceof String statementSql) {
                     String name = method.getName();
 
                     if (name.startsWith("execute") || "addBatch".equals(name)) {
                         args = args.clone();
-                        args[0] = translate((String) args[0], this.connection);
+                        args[0] = translate(statementSql, this.connection);
                     }
                 }
 

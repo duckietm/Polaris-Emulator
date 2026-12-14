@@ -18,7 +18,6 @@ import polaris.hotel.wired.api.WiredStack;
 
 public final class WiredTextInputCaptureSupport {
     private static final int MATCH_CONTAINS = 0;
-    private static final int MATCH_EXACT = 1;
     private static final int MATCH_ALL_WORDS = 2;
     // The official capture token is "#(name)"; ours, "#name#", keeps working for saved keywords.
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("#\\(([^()#]+)\\)|#([^#]+)#");
@@ -144,8 +143,8 @@ public final class WiredTextInputCaptureSupport {
         }
 
         for (InteractionWiredExtra extra : WiredExecutionOrderUtil.sort(extras)) {
-            if (extra instanceof WiredExtraTextInputVariable) {
-                capturers.add((WiredExtraTextInputVariable) extra);
+            if (extra instanceof WiredExtraTextInputVariable variable) {
+                capturers.add(variable);
             }
         }
 
@@ -281,7 +280,7 @@ public final class WiredTextInputCaptureSupport {
 
         // Each value but the last ends at the first following separator, inside an atomic group,
         // so a line full of separators cannot make the matcher try every split (that took seconds).
-        StringBuilder regex = new StringBuilder(Pattern.quote(literals.get(0)));
+        StringBuilder regex = new StringBuilder(Pattern.quote(literals.getFirst()));
         int last = placeholderNames.size() - 1;
         for (int index = 0; index < last; index++) {
             regex.append("(?>(.+?)")

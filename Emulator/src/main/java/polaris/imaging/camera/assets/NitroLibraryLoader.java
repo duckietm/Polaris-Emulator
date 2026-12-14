@@ -230,7 +230,7 @@ public final class NitroLibraryLoader {
             }
             try (InputStream in = Files.newInputStream(file)) {
                 return this.decode(in);
-            } catch (IOException e) {
+            } catch (IOException _) {
                 return null;
             }
         }

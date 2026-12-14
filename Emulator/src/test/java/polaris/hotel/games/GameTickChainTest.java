@@ -84,7 +84,7 @@ class GameTickChainTest {
             game.stop();
             game.start();
 
-            queue.remove(0).run();
+            queue.removeFirst().run();
             assertEquals(0, game.ticks, "a tick from the replaced chain must not run the game");
         }
     }
@@ -116,7 +116,7 @@ class GameTickChainTest {
 
             game.start();
             game.tick();
-            queue.remove(0).run();
+            queue.removeFirst().run();
 
             assertEquals(1, game.ticks);
             assertEquals(1, queue.size(), "the loop keeps exactly one tick in flight");

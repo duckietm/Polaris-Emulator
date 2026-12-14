@@ -124,10 +124,35 @@ public class EffectsComponent {
         }
     }
 
+    /**
+     * Shows an effect row written to the database while the user is online (an RCON grant). An effect already loaded
+     * takes the row's stack and duration and keeps its activation, so the copies are not lost when the open inventory
+     * writes it back at logout. A rank effect is left as it is: the row loads at the next login.
+     */
+    public void publishPersistedEffect(UserEffect persisted) {
+        synchronized (this.effects) {
+            UserEffect loaded = this.effects.get(persisted.effect);
+            if (loaded == null) {
+                this.addEffect(persisted);
+                return;
+            }
+            if (loaded.isRankEnable) {
+                return;
+            }
+
+            loaded.total = persisted.total;
+            loaded.duration = persisted.duration;
+            this.addEffect(loaded);
+        }
+    }
+
     public void addEffect(UserEffect effect) {
         this.effects.put(effect.effect, effect);
 
-        this.user.getClient().sendResponse(new EffectsListAddComposer(effect));
+        // A user without a client (logging out) still keeps the effect; the list is sent at the next login.
+        if (this.user.getClient() != null) {
+            this.user.getClient().sendResponse(new EffectsListAddComposer(effect));
+        }
     }
 
     public void dispose() {

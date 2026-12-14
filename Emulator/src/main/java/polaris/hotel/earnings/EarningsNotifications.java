@@ -77,7 +77,7 @@ public final class EarningsNotifications {
     public static String period(User user, EarningsCategory category) {
         try {
             return MANAGER.get().get().progressPeriod(user, category);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return null;
         }
     }

@@ -206,12 +206,12 @@ class AchievementRewardsIT {
                         AchievementRewards.persist(
                                 connection, 910020, achievement, 0, 6, levels(), List.of(operation(1, 0, 7)), 0, 0);
                         return true;
-                    } catch (SQLException staleProgress) {
+                    } catch (SQLException _) {
                         return false;
                     }
                 }));
             }
-            assertNotEquals(attempts.get(0).get(), attempts.get(1).get());
+            assertNotEquals(attempts.getFirst().get(), attempts.get(1).get());
         }
         assertEquals(51, value("SELECT achievement_score FROM users_settings WHERE user_id = 910020"));
         assertEquals(7, value("SELECT amount FROM users_currency WHERE user_id = 910020 AND type = 0"));
@@ -360,7 +360,7 @@ class AchievementRewardsIT {
         BadgesComponent badges = mock(BadgesComponent.class);
         Set<UserBadge> ownedBadges = new HashSet<>();
         Map<Achievement, Integer> progress = new HashMap<>();
-        when(stats.getAchievementScore()).thenAnswer(call -> stats.achievementScore);
+        when(stats.getAchievementScore()).thenAnswer(_ -> stats.achievementScore);
         doCallRealMethod().when(stats).addAchievementScore(anyInt());
         when(stats.getAchievementProgress(any())).thenAnswer(call -> progress.getOrDefault(call.getArgument(0), -1));
         doAnswer(call -> {
@@ -369,7 +369,7 @@ class AchievementRewardsIT {
                 })
                 .when(stats)
                 .setProgress(any(), anyInt());
-        when(badges.getBadgesSnapshot()).thenAnswer(call -> new ArrayList<>(ownedBadges));
+        when(badges.getBadgesSnapshot()).thenAnswer(_ -> new ArrayList<>(ownedBadges));
         doAnswer(call -> {
                     ownedBadges.add(call.getArgument(0));
                     return null;

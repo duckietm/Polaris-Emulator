@@ -24,7 +24,7 @@ public class InteractionTotemHead extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         if (extraData < 3) {
@@ -37,7 +37,7 @@ public class InteractionTotemHead extends InteractionDefault {
         int extraData;
         try {
             extraData = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             extraData = 0;
         }
         if (extraData < 3) {
@@ -50,7 +50,7 @@ public class InteractionTotemHead extends InteractionDefault {
         InteractionTotemLegs legs = null;
 
         for (UserItem item : room.getItemsAt(tile)) {
-            if (item instanceof InteractionTotemLegs && item.getZ() < this.getZ()) legs = (InteractionTotemLegs) item;
+            if (item instanceof InteractionTotemLegs totemLegs && item.getZ() < this.getZ()) legs = totemLegs;
         }
 
         if (legs == null) return;

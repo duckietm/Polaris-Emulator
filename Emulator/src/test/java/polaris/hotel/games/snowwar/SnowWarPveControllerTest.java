@@ -50,9 +50,9 @@ class SnowWarPveControllerTest {
         this.game = mock(SnowWarGame.class);
         this.task = mock(SnowWarGameTask.class);
         when(this.game.getMap()).thenReturn(this.map);
-        when(this.game.nextObjectId()).thenAnswer(call -> ++this.objectIds);
-        when(this.game.getActivePlayers()).thenAnswer(call -> new ArrayList<>(this.players));
-        when(this.game.getBots()).thenAnswer(call -> new ArrayList<>(this.players));
+        when(this.game.nextObjectId()).thenAnswer(_ -> ++this.objectIds);
+        when(this.game.getActivePlayers()).thenAnswer(_ -> new ArrayList<>(this.players));
+        when(this.game.getBots()).thenAnswer(_ -> new ArrayList<>(this.players));
         when(this.game.addBot(anyString(), anyString(), anyString())).thenAnswer(call -> {
             SnowWarGamePlayer bot = new SnowWarGamePlayer(
                     -(900_000 + ++this.botIds),
@@ -135,10 +135,10 @@ class SnowWarPveControllerTest {
         this.runTo(FIRST_WAVE_TURN + 6);
         // Far away: ordered to walk to a tile of the ring around the snowman, no throw.
         verify(this.game, never()).throwSnowball(any(), anyInt(), anyInt(), anyInt());
-        verify(this.game, atLeastOnce()).applyWalk(eq(this.players.get(0)), anyInt(), anyInt());
+        verify(this.game, atLeastOnce()).applyWalk(eq(this.players.getFirst()), anyInt(), anyInt());
 
         // Stand next to the snowman: the bot throws at the snowman's tile once its throw is due.
-        SnowWarGamePlayer bot = this.players.get(0);
+        SnowWarGamePlayer bot = this.players.getFirst();
         bot.getAttributes().setCurrentPosition(new SnowWarPoint(15, 18));
         bot.getAttributes().setWorldPosition(new SnowWarPoint(15 * 3200, 18 * 3200));
         this.runTo(FIRST_WAVE_TURN + 60);
@@ -148,7 +148,7 @@ class SnowWarPveControllerTest {
     @Test
     void aBotWithoutSnowballsMakesOne() {
         this.runTo(FIRST_WAVE_TURN);
-        SnowWarGamePlayer bot = this.players.get(0);
+        SnowWarGamePlayer bot = this.players.getFirst();
         bot.getAttributes().getSnowballCount().set(0);
 
         this.runTo(FIRST_WAVE_TURN + 6);
@@ -158,7 +158,7 @@ class SnowWarPveControllerTest {
     @Test
     void onlyABotsSnowballHurtsTheSnowman() {
         this.runTo(FIRST_WAVE_TURN);
-        SnowWarGamePlayer bot = this.players.get(0);
+        SnowWarGamePlayer bot = this.players.getFirst();
         SnowWarGamePlayer human = mock(SnowWarGamePlayer.class);
         when(human.isBot()).thenReturn(false);
         List<SnowWarGameEvent> events = new ArrayList<>();

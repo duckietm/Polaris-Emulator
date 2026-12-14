@@ -326,7 +326,7 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         if (rule == null || rule.isEmpty()) return null;
         List<Term> merged = mergeSameNodes(rule);
         if (merged.size() != 1) return null;
-        Term term = merged.get(0);
+        Term term = merged.getFirst();
         if (term.isFurni() || term.currencyType != CURRENCY_CREDITS) return null;
         if (term.amount < MIN_AMOUNT || term.amount > MAX_AMOUNT) return null;
         return term;

@@ -10,25 +10,14 @@ import java.util.function.IntSupplier;
 import polaris.Emulator;
 import polaris.WiredCompatibilityDiagnostics;
 import polaris.hotel.gameclients.GameClient;
-import polaris.hotel.games.Game;
-import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.GameTeamColors;
-import polaris.hotel.games.battlebanzai.BattleBanzaiGame;
-import polaris.hotel.games.freeze.FreezeGame;
-import polaris.hotel.games.wired.WiredGame;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredInputGuard;
 import polaris.hotel.items.interactions.wired.WiredSettings;
-import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
-import polaris.hotel.rooms.RoomTile;
-import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.rooms.variables.UserVariableHolders;
-import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.arrays.WiredArrayAddress;
@@ -283,7 +272,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         if (this.referenceMode == REF_CONSTANT) {
             try {
                 return Long.parseLong(this.arrayReferenceConstant);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 return (long) this.referenceConstantValue;
             }
         }
@@ -977,7 +966,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
             return snapshot.pairing().next();
         if (destinationIndex >= 0 && destinationIndex < snapshot.values.size())
             return new ArrayList<>(snapshot.values.values()).get(destinationIndex);
-        return new ArrayList<>(snapshot.values.values()).get(0);
+        return new ArrayList<>(snapshot.values.values()).getFirst();
     }
 
     private static final String HAND_ITEM_KEY = "@handitem_id";
@@ -1081,12 +1070,6 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         };
     }
 
-    private boolean isValidFurniCustomReference(Room room, int variableItemId) {
-        WiredVariableDefinitionInfo definition =
-                (room != null) ? room.getFurniVariableManager().getDefinitionInfo(variableItemId) : null;
-        return definition != null && (definition.hasValue() || definition.isArray());
-    }
-
     private Integer readUserInternalValue(Room room, RoomUnit roomUnit, String key) {
         return WiredInternalVariableSupport.readUserValue(room, roomUnit, key);
     }
@@ -1109,100 +1092,13 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
     }
 
     private boolean writeFurniInternalValue(WiredContext ctx, Room room, UserItem item, String key, int value) {
-        try (var scope = WiredInternalVariableSupport.beginWiredFurniMove(this, ctx)) {
+        try (var _ = WiredInternalVariableSupport.beginWiredFurniMove(this, ctx)) {
             return WiredInternalVariableSupport.writeFurniValue(room, item, key, value);
         }
     }
 
     private Integer readRoomInternalValue(Room room, String key) {
         return WiredInternalVariableSupport.readRoomValue(room, key);
-    }
-
-    private Integer getUserTeamScore(Room room, User user) {
-        if (room == null || user == null || user.getUserInfo().getGamePlayer() == null) return null;
-
-        Game game = this.resolveTeamGame(room, user);
-        GamePlayer gamePlayer = user.getUserInfo().getGamePlayer();
-
-        if (game == null || gamePlayer.getTeamColor() == null) return gamePlayer.getScore();
-
-        GameTeam team = game.getTeam(gamePlayer.getTeamColor());
-        return (team != null) ? team.getTotalScore() : gamePlayer.getScore();
-    }
-
-    private Integer getTeamColorId(int effectId) {
-        TeamEffectData data = this.getTeamEffectData(effectId);
-        return data == null ? null : data.colorId;
-    }
-
-    private Integer getTeamTypeId(int effectId) {
-        TeamEffectData data = this.getTeamEffectData(effectId);
-        return data == null ? null : data.typeId;
-    }
-
-    private int getTeamMetric(Room room, GameTeamColors color, boolean score) {
-        Game game = this.resolveTeamGame(room, null);
-        if (game == null || color == null) return 0;
-
-        GameTeam team = game.getTeam(color);
-        if (team == null) return 0;
-
-        return score ? team.getTotalScore() : team.getMembers().size();
-    }
-
-    private Game resolveTeamGame(Room room, User user) {
-        if (room == null) return null;
-
-        if (user != null && user.getUserInfo() != null && user.getUserInfo().getCurrentGame() != null) {
-            Game game = room.getGame(user.getUserInfo().getCurrentGame());
-            if (game != null) return game;
-        }
-
-        Game wiredGame = room.getGame(WiredGame.class);
-        if (wiredGame != null) return wiredGame;
-
-        Game freezeGame = room.getGame(FreezeGame.class);
-        if (freezeGame != null) return freezeGame;
-
-        return room.getGame(BattleBanzaiGame.class);
-    }
-
-    private TeamEffectData getTeamEffectData(int effectValue) {
-        if (effectValue <= 0) return null;
-
-        if (effectValue >= 223 && effectValue <= 226) return new TeamEffectData(effectValue - 222, 0);
-        if (effectValue >= 33 && effectValue <= 36) return new TeamEffectData(effectValue - 32, 1);
-        if (effectValue >= 40 && effectValue <= 43) return new TeamEffectData(effectValue - 39, 2);
-
-        return null;
-    }
-
-    private boolean moveUserTo(Room room, RoomUnit roomUnit, int x, int y) {
-        if (room == null || roomUnit == null || room.getLayout() == null) return false;
-
-        RoomTile targetTile = room.getLayout().getTile((short) x, (short) y);
-        if (targetTile == null || targetTile.state == RoomTileState.INVALID) return false;
-
-        double targetZ = targetTile.getStackHeight() + ((targetTile.state == RoomTileState.SIT) ? -0.5 : 0);
-        return WiredUserMovementHelper.moveUser(
-                room,
-                roomUnit,
-                targetTile,
-                targetZ,
-                roomUnit.getBodyRotation(),
-                roomUnit.getHeadRotation(),
-                WiredUserMovementHelper.DEFAULT_ANIMATION_DURATION,
-                false);
-    }
-
-    private boolean moveFurniTo(Room room, UserItem item, int x, int y, int rotation, double z) {
-        if (room == null || item == null || room.getLayout() == null) return false;
-
-        RoomTile targetTile = room.getLayout().getTile((short) x, (short) y);
-        if (targetTile == null || targetTile.state == RoomTileState.INVALID) return false;
-
-        FurnitureMovementError error = room.moveFurniTo(item, targetTile, rotation, z, null, true, true);
-        return error == FurnitureMovementError.NONE;
     }
 
     private List<UserItem> parseItems(int[] ids, Room room) throws WiredSaveException {
@@ -1253,7 +1149,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         if (json == null || json.isBlank()) return new ArrayData();
         try {
             return normalizeArrayData(WiredManager.getGson().fromJson(json, ArrayData.class));
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             throw new WiredSaveException("wiredfurni.params.variables.validation.invalid_array_address");
         }
     }
@@ -1287,7 +1183,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         if (nextReferenceMode == REF_CONSTANT) {
             try {
                 Long.parseLong(data.referenceConstant);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 throw new WiredSaveException("wiredfurni.params.variables.validation.invalid_value");
             }
             return;
@@ -1493,7 +1389,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
     private static int parseInteger(String value) {
         try {
             return (value == null || value.trim().isEmpty()) ? 0 : Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -1600,16 +1496,6 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
         WiredReferencePairing pairing() {
             if (this.pairing == null) this.pairing = new WiredReferencePairing(this.values.values());
             return this.pairing;
-        }
-    }
-
-    private static class TeamEffectData {
-        final int colorId;
-        final int typeId;
-
-        TeamEffectData(int colorId, int typeId) {
-            this.colorId = colorId;
-            this.typeId = typeId;
         }
     }
 }

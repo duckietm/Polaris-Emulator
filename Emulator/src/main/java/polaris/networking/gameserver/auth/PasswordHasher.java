@@ -17,7 +17,7 @@ public final class PasswordHasher {
 
         try {
             return BCrypt.verifyer().verify(plain.toCharArray(), stored.toCharArray()).verified;
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return false;
         }
     }

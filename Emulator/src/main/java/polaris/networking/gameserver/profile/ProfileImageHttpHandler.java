@@ -113,7 +113,7 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
         }
 
         List<String> kinds = new QueryStringDecoder(req.uri()).parameters().get("kind");
-        Kind kind = kinds == null || kinds.isEmpty() ? null : Kind.fromKey(kinds.get(0));
+        Kind kind = kinds == null || kinds.isEmpty() ? null : Kind.fromKey(kinds.getFirst());
         if (kind == null) {
             sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, result(false, "invalid"));
             return;
@@ -165,7 +165,7 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
     private static int idOf(Map<String, List<String>> parameters) {
         try {
             return Integer.parseInt(first(parameters, "id"));
-        } catch (NumberFormatException | NullPointerException e) {
+        } catch (NumberFormatException | NullPointerException _) {
             return 0;
         }
     }
@@ -307,14 +307,14 @@ public class ProfileImageHttpHandler extends ChannelInboundHandlerAdapter {
         try {
             double value = Double.parseDouble(first(parameters, key));
             return Double.isFinite(value) ? value : Double.NaN;
-        } catch (NumberFormatException | NullPointerException e) {
+        } catch (NumberFormatException | NullPointerException _) {
             return Double.NaN;
         }
     }
 
     private static String first(Map<String, List<String>> parameters, String key) {
         List<String> values = parameters.get(key);
-        return values == null || values.isEmpty() ? null : values.get(0);
+        return values == null || values.isEmpty() ? null : values.getFirst();
     }
 
     /**

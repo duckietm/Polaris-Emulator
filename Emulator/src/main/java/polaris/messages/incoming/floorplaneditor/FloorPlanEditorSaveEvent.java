@@ -232,7 +232,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
                 if (square.equalsIgnoreCase("x") && room.getTopItemAt(x, y) != null) {
                     if (plan.autoPickup()) {
-                        Set<UserItem> here = room.getItemsAt(x, y);
+                        Set<UserItem> here = room.getItemsAt(room.getLayout().getTile((short) x, (short) y));
                         if (here != null) itemsToPickup.addAll(here);
                         continue;
                     }
@@ -253,7 +253,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                         }
                         height = (short) Math.min(26, 10 + idx);
                     }
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     return null;
                 }
 
@@ -262,7 +262,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                         && height != tile.z
                         && room.getTopItemAt(x, y) != null) {
                     if (plan.autoPickup()) {
-                        Set<UserItem> here = room.getItemsAt(x, y);
+                        Set<UserItem> here = room.getItemsAt(tile);
                         if (here != null) itemsToPickup.addAll(here);
                         continue;
                     }
@@ -343,7 +343,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
     private RoomLayout applyLayout(Room room, FloorPlan plan) {
         RoomLayout layout = room.getLayout();
 
-        if (layout instanceof CustomRoomLayout) {
+        if (layout instanceof CustomRoomLayout roomLayout) {
             layout.setDoorX((short) plan.doorX());
             layout.setDoorY((short) plan.doorY());
             layout.setDoorDirection(plan.doorDirection());
@@ -352,12 +352,12 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
             if (layout.getDoorTile() == null) {
                 this.client.getUser().alert("Error");
-                ((CustomRoomLayout) layout).needsUpdate(false);
+                roomLayout.needsUpdate(false);
                 Emulator.getGameEnvironment().getRoomManager().unloadRoom(room);
                 return null;
             }
-            ((CustomRoomLayout) layout).needsUpdate(true);
-            Emulator.getThreading().run((CustomRoomLayout) layout);
+            roomLayout.needsUpdate(true);
+            Emulator.getThreading().run(roomLayout);
             return layout;
         }
 

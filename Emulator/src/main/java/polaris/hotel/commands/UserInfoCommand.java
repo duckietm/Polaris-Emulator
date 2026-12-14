@@ -1,8 +1,9 @@
 package polaris.hotel.commands;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import polaris.Emulator;
@@ -15,6 +16,9 @@ import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserManager;
 
 public class UserInfoCommand extends Command {
+    private static final DateTimeFormatter DATE_TIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+
     public UserInfoCommand() {
         super(
                 "cmd_userinfo",
@@ -165,13 +169,12 @@ public class UserInfoCommand extends Command {
                                         + "\r"
                                 : "");
 
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         List<Map.Entry<Integer, String>> nameChanges =
                 Emulator.getGameEnvironment().getUserManager().getNameChanges(user.getId(), 3);
         if (!nameChanges.isEmpty()) {
             message.append("\r<b>Latest name changes:<b><br/>");
             for (Map.Entry<Integer, String> entry : nameChanges) {
-                message.append(format.format(new Date((long) entry.getKey() * 1000L)))
+                message.append(DATE_TIME.format(Instant.ofEpochSecond(entry.getKey())))
                         .append(" : ")
                         .append(entry.getValue())
                         .append("<br/>");
@@ -199,9 +202,9 @@ public class UserInfoCommand extends Command {
                         .append(",\t")
                         .append(info.getId())
                         .append(",\t")
-                        .append(format.format(new Date((long) info.getAccountCreated() * 1000L)))
+                        .append(DATE_TIME.format(Instant.ofEpochSecond(info.getAccountCreated())))
                         .append(",\t")
-                        .append(format.format(new Date((long) info.getLastOnline() * 1000L)))
+                        .append(DATE_TIME.format(Instant.ofEpochSecond(info.getLastOnline())))
                         .append("\r");
             }
         }

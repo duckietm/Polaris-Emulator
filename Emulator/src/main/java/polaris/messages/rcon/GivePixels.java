@@ -56,7 +56,9 @@ public class GivePixels extends RCONMessage<GivePixels.JSONGivePixels> {
                         ""));
             } catch (Exception e) {
                 this.status = RCONMessage.SYSTEM_ERROR;
+                this.message = "economy ledger failed";
                 LOGGER.error("Caught SQL exception", e);
+                return;
             }
 
             this.message = "offline";

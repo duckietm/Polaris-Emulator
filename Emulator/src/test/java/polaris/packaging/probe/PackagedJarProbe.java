@@ -61,7 +61,7 @@ public final class PackagedJarProbe {
         require(type.getSuperclass() == HashMap.class, "Released Polaris THashMap superclass behavior changed");
         Object map = type.getConstructor().newInstance();
         Object value = type.getMethod("computeIfAbsent", Object.class, java.util.function.Function.class)
-                .invoke(map, "answer", (java.util.function.Function<Object, Object>) ignored -> 42);
+                .invoke(map, "answer", (java.util.function.Function<Object, Object>) _ -> 42);
         require(Objects.equals(42, value), "Released Polaris THashMap inherited Map behavior changed");
     }
 

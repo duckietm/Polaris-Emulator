@@ -39,7 +39,7 @@ class ChestStorageWireTypeTest {
 
         List<ChestFurniStoredItem> removed = storage.removeFurniByWireType(false, 9500, "", 5);
         assertEquals(2, removed.size());
-        assertEquals(1389, removed.get(0).baseItemId);
+        assertEquals(1389, removed.getFirst().baseItemId);
         assertEquals(0, storage.countFurniByWireType(false, 9500, ""));
 
         // Aggregate entries (used by wired conditions) stay keyed by the internal id and shrink too.

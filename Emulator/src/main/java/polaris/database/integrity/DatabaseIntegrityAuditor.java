@@ -177,7 +177,6 @@ public final class DatabaseIntegrityAuditor {
         } else {
             message = error.getClass().getSimpleName() + ": " + error.getMessage();
         }
-        if (message == null) message = error.getClass().getName();
         message = message.replace('\r', ' ').replace('\n', ' ').trim();
         if (message.length() > 300) message = message.substring(0, 297) + "...";
         return new IntegrityAuditError(checkId, message);

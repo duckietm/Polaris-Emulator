@@ -66,7 +66,7 @@ public class BotManager {
                 Method m = set.getValue().getMethod("initialise");
                 m.setAccessible(true);
                 m.invoke(null);
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchMethodException _) {
                 LOGGER.info(
                         "Bot Manager -> Failed to execute initialise method upon bot type '{}'. No Such Method!",
                         set.getKey());
@@ -313,7 +313,7 @@ public class BotManager {
                 Method m = set.getValue().getMethod("dispose");
                 m.setAccessible(true);
                 m.invoke(null);
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchMethodException _) {
                 LOGGER.info(
                         "Bot Manager -> Failed to execute dispose method upon bot type '{}'. No Such Method!",
                         set.getKey());

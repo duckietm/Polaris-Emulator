@@ -47,7 +47,7 @@ public final class CreditFurni {
      */
     public static Redeem namedCurrency(String name) {
         ConfigurationManager config = Emulator.getConfig();
-        if (config == null) return namedCurrency(name, "", currency -> -2);
+        if (config == null) return namedCurrency(name, "", _ -> -2);
 
         return namedCurrency(
                 name,
@@ -103,7 +103,7 @@ public final class CreditFurni {
         try {
             int value = Integer.parseInt(part);
             return value > 0 ? value : null;
-        } catch (NumberFormatException tooLarge) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

@@ -211,7 +211,7 @@ public class WiredExtraTextOutputGlobal extends InteractionWiredExtra {
         Map<Integer, SharedRoomData> rooms = new LinkedHashMap<>();
 
         for (WiredGlobalPlaceholderSupport.SharedPlaceholder shared : WiredGlobalPlaceholderSupport.loadShared(room)) {
-            rooms.computeIfAbsent(shared.roomId(), key -> new SharedRoomData(shared.roomId(), shared.roomName()))
+            rooms.computeIfAbsent(shared.roomId(), _ -> new SharedRoomData(shared.roomId(), shared.roomName()))
                     .placeholders
                     .add(shared.name());
         }

@@ -116,7 +116,7 @@ class CollectiblesServiceIT {
         assertTrue(service.claimCollection(ALICE, "toys", false, 150).isEmpty());
 
         service.mint(ALICE, "duck", "admin", 1);
-        CollectionState state = service.collectionStates(ALICE, 150).get(0);
+        CollectionState state = service.collectionStates(ALICE, 150).getFirst();
         assertTrue(state.complete());
         assertEquals(150, state.score());
         assertEquals(CollectibleData.CLAIM_AVAILABLE, state.rewardClaim().status());
@@ -141,7 +141,7 @@ class CollectiblesServiceIT {
     void levelRewardsAreClaimedUpToTheirLimit() throws Exception {
         List<OpenReward> open = service.openRewards(ALICE, 1, 10);
         assertEquals(1, open.size());
-        assertEquals("star", open.get(0).product().productCode());
+        assertEquals("star", open.getFirst().product().productCode());
 
         List<Owned> minted = service.claimLevelRewards(ALICE, 1, 10);
         assertEquals(2, minted.size());
@@ -161,7 +161,7 @@ class CollectiblesServiceIT {
         service.transferAll(ALICE, BOB);
         assertEquals(
                 CollectibleData.CLAIM_LOCKED,
-                service.collectionStates(BOB, 150).get(0).rewardClaim().status());
+                service.collectionStates(BOB, 150).getFirst().rewardClaim().status());
         assertTrue(service.claimCollection(BOB, "toys", false, 150).isEmpty());
 
         // Tokens of its own, one of each product, complete the set again for the new owner.

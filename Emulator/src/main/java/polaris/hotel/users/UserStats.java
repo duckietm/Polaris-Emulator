@@ -1072,7 +1072,7 @@ public class UserStats implements Runnable {
     public void addLtdLog(int catalogItemId, int timestamp) {
         synchronized (this) {
             this.ltdPurchaseLog
-                    .computeIfAbsent(catalogItemId, ignored -> new ArrayList<>(1))
+                    .computeIfAbsent(catalogItemId, _ -> new ArrayList<>(1))
                     .add(timestamp);
         }
     }
@@ -1406,7 +1406,7 @@ public class UserStats implements Runnable {
     private static int safeColumnInt(ResultSet set, String column, int defaultValue) {
         try {
             return set.getInt(column);
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return defaultValue;
         }
     }
@@ -1505,7 +1505,7 @@ public class UserStats implements Runnable {
         try {
             String value = set.getString(column);
             return value == null ? defaultValue : value;
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return defaultValue;
         }
     }

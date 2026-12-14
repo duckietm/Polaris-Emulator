@@ -106,7 +106,7 @@ public class WiredConditionTeamMember extends InteractionWiredCondition implemen
                 this.userSource = WiredSourceUtil.SOURCE_TRIGGER;
                 this.quantifier = QUANTIFIER_ANY;
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.teamColor = GameTeamColors.RED;
             this.userSource = WiredSourceUtil.SOURCE_TRIGGER;
             this.quantifier = QUANTIFIER_ALL;

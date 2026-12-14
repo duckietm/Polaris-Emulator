@@ -1,12 +1,16 @@
 package polaris.hotel.permissions;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 /** The text :perm shows: why a user has a key or not, and the permission audit. */
 public final class PermissionExplanation {
+    private static final DateTimeFormatter DATE_TIME =
+            DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(ZoneId.systemDefault());
+
     /** How a plugin was consulted: not needed (the rank already allows), asked, or not asked. */
     public enum PluginCheck {
         NOT_NEEDED,
@@ -99,9 +103,7 @@ public final class PermissionExplanation {
 
     /** "until 06-10-2026 20:00", or "permanent". */
     public static String until(int expiresAt) {
-        return expiresAt <= 0
-                ? "permanent"
-                : "until " + new SimpleDateFormat("dd-MM-yyyy HH:mm").format(new Date(expiresAt * 1000L));
+        return expiresAt <= 0 ? "permanent" : "until " + DATE_TIME.format(Instant.ofEpochSecond(expiresAt));
     }
 
     private static String nameOr(String name) {
@@ -110,7 +112,7 @@ public final class PermissionExplanation {
 
     /** One audit row as a line: when, who, what, old -> new, how. */
     public static String line(PermissionAuditLog.Entry entry) {
-        String when = new SimpleDateFormat("dd-MM-yyyy HH:mm").format(new Date(entry.timestamp() * 1000L));
+        String when = DATE_TIME.format(Instant.ofEpochSecond(entry.timestamp()));
         String target = PermissionAuditLog.TARGET_RANK.equals(entry.targetType())
                 ? "rank " + entry.targetId() + " " + entry.subject()
                 : "user " + entry.targetId() + " " + entry.subject();

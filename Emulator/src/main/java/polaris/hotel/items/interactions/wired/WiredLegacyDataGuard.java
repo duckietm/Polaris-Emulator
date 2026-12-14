@@ -15,7 +15,7 @@ public final class WiredLegacyDataGuard {
         try {
             int parsed = Integer.parseInt(value == null ? "" : value.trim());
             return Math.max(0, Math.min(parsed, DEFAULT_MAX_DELAY));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

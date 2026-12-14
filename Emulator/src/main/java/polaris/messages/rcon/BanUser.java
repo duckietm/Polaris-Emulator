@@ -69,7 +69,7 @@ public class BanUser extends RCONMessage<BanUser.JSON> {
                 HousekeepingOperator.SYSTEM_NAME,
                 "user.ban",
                 json.user_id,
-                "seconds=" + json.duration + " type=" + bans.get(0).type.getType() + " accounts=" + bans.size()
+                "seconds=" + json.duration + " type=" + bans.getFirst().type.getType() + " accounts=" + bans.size()
                         + " reason=" + auditValue(reason),
                 HousekeepingOperator.SYSTEM_IP);
     }

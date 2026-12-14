@@ -50,7 +50,7 @@ class PayTransactionTest {
         public synchronized EconomyMutationResult apply(Connection connection, EconomyOperation operation)
                 throws SQLException {
             if (this.failCredit != null && operation.delta() > 0) throw this.failCredit;
-            Map<Integer, Integer> pending = this.staged.computeIfAbsent(connection, ignored -> new HashMap<>());
+            Map<Integer, Integer> pending = this.staged.computeIfAbsent(connection, _ -> new HashMap<>());
             int before = pending.getOrDefault(operation.userId(), this.committed.get(operation.userId()));
             Thread.yield();
             int after = EconomyLedger.checkedBalance(before, operation.delta());
@@ -61,7 +61,7 @@ class PayTransactionTest {
 
         Connection connection() throws SQLException {
             Connection connection = mock(Connection.class);
-            Mockito.doAnswer(invocation -> {
+            Mockito.doAnswer(_ -> {
                         synchronized (this) {
                             this.committed.putAll(this.staged.getOrDefault(connection, Map.of()));
                             this.staged.remove(connection);
@@ -70,7 +70,7 @@ class PayTransactionTest {
                     })
                     .when(connection)
                     .commit();
-            Mockito.doAnswer(invocation -> {
+            Mockito.doAnswer(_ -> {
                         synchronized (this) {
                             this.staged.remove(connection);
                         }
@@ -94,7 +94,7 @@ class PayTransactionTest {
         assertEquals(45, result.receiverBalance());
         assertEquals(Map.of(SENDER, 60, RECEIVER, 45), ledger.committed);
 
-        EconomyOperation debit = ledger.applied.get(0);
+        EconomyOperation debit = ledger.applied.getFirst();
         EconomyOperation credit = ledger.applied.get(1);
         assertEquals(-40, debit.delta());
         assertEquals(SENDER, debit.userId());

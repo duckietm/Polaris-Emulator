@@ -243,7 +243,7 @@ public final class WiredConditionCheckArray extends InteractionWiredCondition
             this.selectedItems.clear();
             this.selectedItems.addAll(nextItems);
             return true;
-        } catch (WiredSaveException | RuntimeException exception) {
+        } catch (WiredSaveException | RuntimeException _) {
             LOGGER.warn("Rejected invalid Check Array settings for item {}", this.getId());
             return false;
         }
@@ -278,7 +278,7 @@ public final class WiredConditionCheckArray extends InteractionWiredCondition
             this.resultReference = WiredArrayEditorSupport.normalizeReference(data.resultReference);
             this.stateReference = WiredArrayEditorSupport.normalizeReference(data.stateReference);
             WiredArrayEditorSupport.loadItems(this.selectedItems, data.itemIds, room);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             LOGGER.warn("Rejected invalid Check Array wired_data for item {}", this.getId());
             this.onPickUp();
         }

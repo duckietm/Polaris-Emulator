@@ -90,7 +90,7 @@ public class WiredConditionUserPerformsAction extends InteractionWiredCondition 
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             this.resetSettings();
             return;
         }
@@ -225,25 +225,17 @@ public class WiredConditionUserPerformsAction extends InteractionWiredCondition 
     }
 
     protected boolean matchesCurrentState(RoomUnit roomUnit) {
-        switch (this.selectedAction) {
-            case WiredUserActionType.SIT:
-                return roomUnit.hasStatus(RoomUnitStatus.SIT);
-            case WiredUserActionType.LAY:
-                return roomUnit.hasStatus(RoomUnitStatus.LAY);
-            case WiredUserActionType.STAND:
-                return !roomUnit.hasStatus(RoomUnitStatus.SIT) && !roomUnit.hasStatus(RoomUnitStatus.LAY);
-            case WiredUserActionType.RELAX:
-                // Sleep and Awake follow the avatar's real sleep state: a sleeper passes Sleep until it wakes.
-                return roomUnit.isIdle();
-            case WiredUserActionType.AWAKE:
-                return !roomUnit.isIdle();
-            case WiredUserActionType.SIGN:
-                return this.matchesSignState(roomUnit);
-            case WiredUserActionType.DANCE:
-                return this.matchesDanceState(roomUnit);
-            default:
-                return false;
-        }
+        return switch (this.selectedAction) {
+            case WiredUserActionType.SIT -> roomUnit.hasStatus(RoomUnitStatus.SIT);
+            case WiredUserActionType.LAY -> roomUnit.hasStatus(RoomUnitStatus.LAY);
+            case WiredUserActionType.STAND ->
+                !roomUnit.hasStatus(RoomUnitStatus.SIT) && !roomUnit.hasStatus(RoomUnitStatus.LAY);
+            case WiredUserActionType.RELAX -> roomUnit.isIdle();
+            case WiredUserActionType.AWAKE -> !roomUnit.isIdle();
+            case WiredUserActionType.SIGN -> this.matchesSignState(roomUnit);
+            case WiredUserActionType.DANCE -> this.matchesDanceState(roomUnit);
+            default -> false;
+        };
     }
 
     /**
@@ -285,7 +277,7 @@ public class WiredConditionUserPerformsAction extends InteractionWiredCondition 
 
         try {
             return Integer.parseInt(signStatus) == this.signId;
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }

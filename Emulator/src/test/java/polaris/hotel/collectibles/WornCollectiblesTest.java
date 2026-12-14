@@ -45,20 +45,20 @@ class WornCollectiblesTest {
                 PRODUCTS,
                 Optional.of(new WornOutfit(4, "hd-1", "M")),
                 "hd-180-1.ha-3001-62.ch-210-66",
-                id -> null);
+                _ -> null);
 
         assertEquals(2, worn.size());
-        assertEquals(new Worn(LOOK, 2, 50, true), worn.get(0));
+        assertEquals(new Worn(LOOK, 2, 50, true), worn.getFirst());
         assertEquals(new Worn(HAT, 4, 100, false), worn.get(1));
     }
 
     @Test
     void anUnlimitedSeriesHasNoSizeAndNothingIsWornWithoutTokens() {
         List<Worn> worn = WornCollectibles.list(
-                List.of(new Owned(3, 7, "shirt", 9)), PRODUCTS, Optional.empty(), "ch-4001-1", id -> null);
+                List.of(new Owned(3, 7, "shirt", 9)), PRODUCTS, Optional.empty(), "ch-4001-1", _ -> null);
 
         assertEquals(List.of(new Worn(SHIRT, 9, 0, false)), worn);
-        assertTrue(WornCollectibles.list(List.of(), PRODUCTS, Optional.empty(), "ch-4001-1", id -> null)
+        assertTrue(WornCollectibles.list(List.of(), PRODUCTS, Optional.empty(), "ch-4001-1", _ -> null)
                 .isEmpty());
     }
 }

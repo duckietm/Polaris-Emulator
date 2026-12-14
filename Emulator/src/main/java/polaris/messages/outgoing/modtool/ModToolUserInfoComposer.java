@@ -74,7 +74,7 @@ public class ModToolUserInfoComposer extends MessageComposer {
 
                 if (modToolSanctionItems != null && modToolSanctionItems.size() > 0) // has sanction
                 {
-                    ModToolSanctionItem item = modToolSanctionItems.get(modToolSanctionItems.size() - 1);
+                    ModToolSanctionItem item = modToolSanctionItems.getLast();
                     ModToolSanctionLevelItem modToolSanctionLevelItem =
                             modToolSanctions.getSanctionLevelItem(item.sanctionLevel);
 

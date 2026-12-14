@@ -196,7 +196,7 @@ final class WiredSetupExporter {
     /** The floor furni of {@code type} whose root tile is ({@code x}, {@code y}), lowest first. */
     static List<UserItem> sameTypeOnTile(Room room, int x, int y, String type) {
         List<UserItem> items = new ArrayList<>();
-        for (UserItem item : room.getItemsAt(x, y)) {
+        for (UserItem item : room.getItemsAt(room.getLayout().getTile((short) x, (short) y))) {
             if (item.getX() == x
                     && item.getY() == y
                     && item.getBaseItem() != null
@@ -220,7 +220,7 @@ final class WiredSetupExporter {
     static int parseId(String digits) {
         try {
             return Integer.parseInt(digits);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

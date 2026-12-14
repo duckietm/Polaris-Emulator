@@ -144,7 +144,7 @@ public class QuestManager {
             dailyPool.sort(Comparator.comparingInt(Quest::getSortOrder).thenComparingInt(Quest::getId));
             return;
         }
-        List<Quest> chain = campaigns.computeIfAbsent(quest.getCampaignCode(), code -> new ArrayList<>());
+        List<Quest> chain = campaigns.computeIfAbsent(quest.getCampaignCode(), _ -> new ArrayList<>());
         chain.add(quest);
         chain.sort(Comparator.comparingInt(Quest::getSortOrder).thenComparingInt(Quest::getId));
     }
@@ -351,9 +351,7 @@ public class QuestManager {
                 entries.add(this.toWire(current, state));
             } else if (current == null && !chain.isEmpty() && isSeasonalCampaign(chain)) {
                 entries.add(completedCampaignWire(
-                        campaign.getKey(),
-                        chain.size(),
-                        chain.get(chain.size() - 1).getSortOrder()));
+                        campaign.getKey(), chain.size(), chain.getLast().getSortOrder()));
             }
         }
         return entries;

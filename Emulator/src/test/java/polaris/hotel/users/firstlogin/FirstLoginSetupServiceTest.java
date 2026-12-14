@@ -36,12 +36,12 @@ class FirstLoginSetupServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        when(this.dataSource.getConnection()).thenAnswer(call -> {
+        when(this.dataSource.getConnection()).thenAnswer(_ -> {
             Connection connection = mock(Connection.class);
             when(connection.prepareStatement(anyString())).thenAnswer(prepare -> statement(prepare.getArgument(0)));
             return connection;
         });
-        this.service = new FirstLoginSetupService(this.dataSource, (connection, templateId, userId, userName) -> {
+        this.service = new FirstLoginSetupService(this.dataSource, (_, templateId, userId, _) -> {
             this.cloned.add(templateId);
             this.roomOwners.add(userId);
             return 900 + templateId;
@@ -128,7 +128,7 @@ class FirstLoginSetupServiceTest {
                 .when(statement)
                 .setInt(anyInt(), anyInt());
 
-        when(statement.executeUpdate()).thenAnswer(call -> {
+        when(statement.executeUpdate()).thenAnswer(_ -> {
             if (sql.startsWith("INSERT IGNORE")) {
                 return this.rows.putIfAbsent(ints.get(1), ints.get(2)) == null ? 1 : 0;
             }
@@ -137,7 +137,7 @@ class FirstLoginSetupServiceTest {
             }
             throw new IllegalStateException(sql);
         });
-        when(statement.executeQuery()).thenAnswer(call -> {
+        when(statement.executeQuery()).thenAnswer(_ -> {
             boolean found;
             if (sql.contains("FROM users_first_login_setup")) {
                 found = Integer.valueOf(0).equals(this.rows.get(ints.get(1)));

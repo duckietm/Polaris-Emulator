@@ -753,7 +753,7 @@ public final class WiredEvent {
 
             try {
                 return List.copyOf(values);
-            } catch (NullPointerException containsNull) {
+            } catch (NullPointerException _) {
                 List<T> kept = new ArrayList<>(values.size());
                 for (T value : values) {
                     if (value != null) kept.add(value);

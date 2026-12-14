@@ -278,7 +278,7 @@ public class WiredTradingManager {
             // Coins are paid with credit furni, so the "wallet" a contract is judged against is the
             // value of the credit furni on the table.
             session = new WiredTradingSession(
-                    rules, multiplier, vault, type -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
+                    rules, multiplier, vault, _ -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
             // A deposit or a donation takes anything; a contract's table no more than the contract asks.
             if (depositOnly || donation) session.openTable();
             this.sessions.put(
@@ -492,14 +492,14 @@ public class WiredTradingManager {
     private static boolean acceptable(Negotiation negotiation, UserItem item) {
         boolean credit = ChestAirWire.creditValue(item) > 0;
         if (negotiation.depositOnly()) {
-            InteractionWiredChest chest = negotiation.chests().get(0);
+            InteractionWiredChest chest = negotiation.chests().getFirst();
             if (chest.chestKind() == ChestStorage.KIND_CURRENCY) return credit && InteractionWiredChest.canStore(item);
         }
         return InteractionWiredChest.canStore(item);
     }
 
     private static boolean exceedsDepositRoom(Negotiation negotiation, int count, UserItem next) {
-        InteractionWiredChest chest = negotiation.chests().get(0);
+        InteractionWiredChest chest = negotiation.chests().getFirst();
         ChestStorage storage = chest.getContents();
         if (chest.chestKind() == ChestStorage.KIND_FURNI) {
             return storage.furniItemCount() + count > storage.getCapacity();
@@ -830,7 +830,7 @@ public class WiredTradingManager {
             for (UserItem item : accepted) {
                 negotiation.vault().release(item.getId());
                 consumed.add(item.getId());
-                furniByChest.computeIfAbsent(chest, key -> new ArrayList<>()).add(item.getId());
+                furniByChest.computeIfAbsent(chest, _ -> new ArrayList<>()).add(item.getId());
             }
             remaining.removeAll(accepted);
             if (!accepted.isEmpty()) this.afterDeposit(chest, user, accepted.size(), 0, accepted);
@@ -858,7 +858,7 @@ public class WiredTradingManager {
      * into a coin chest as coins. What a full chest refuses goes back to the player.
      */
     private boolean settleDeposit(User user, Negotiation negotiation) {
-        InteractionWiredChest chest = negotiation.chests().get(0);
+        InteractionWiredChest chest = negotiation.chests().getFirst();
         if (!this.isInRoom(chest)) {
             cancelWithReason(user, ChestTransactionFailures.CHEST_NOT_IN_ROOM);
             return false;
@@ -951,7 +951,7 @@ public class WiredTradingManager {
     private int logged(Negotiation negotiation, int method, java.util.function.IntSupplier settlement) {
         String info = ChestTransactionLog.contractInfo(
                 firstOf(negotiation.contractIds()), negotiation.session().settledTimes());
-        try (ChestTransactionLog.Scope ignored = ChestTransactionLog.begin(method, info)) {
+        try (ChestTransactionLog.Scope _ = ChestTransactionLog.begin(method, info)) {
             return settlement.getAsInt();
         }
     }

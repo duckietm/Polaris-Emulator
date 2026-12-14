@@ -7,13 +7,6 @@ import java.util.Comparator;
 import java.util.List;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
-import polaris.hotel.games.Game;
-import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameTeam;
-import polaris.hotel.games.GameTeamColors;
-import polaris.hotel.games.battlebanzai.BattleBanzaiGame;
-import polaris.hotel.games.freeze.FreezeGame;
-import polaris.hotel.games.wired.WiredGame;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.WiredSettings;
@@ -21,7 +14,6 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.rooms.variables.UserVariableHolders;
-import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredContextVariableSupport;
@@ -637,68 +629,6 @@ public abstract class WiredExtraVariableFilterBase extends InteractionWiredExtra
         return WiredInternalVariableSupport.readRoomValue(room, key);
     }
 
-    private int getUserTeamScore(Room room, User user) {
-        if (room == null
-                || user == null
-                || user.getUserInfo() == null
-                || user.getUserInfo().getGamePlayer() == null) return 0;
-
-        Game game = this.resolveTeamGame(room, user);
-        if (game == null) return 0;
-
-        GamePlayer player = user.getUserInfo().getGamePlayer();
-        return player.getScore();
-    }
-
-    private int getTeamColorId(int effectValue) {
-        TeamEffectData effectData = this.getTeamEffectData(effectValue);
-        return (effectData != null) ? effectData.colorId : 0;
-    }
-
-    private int getTeamTypeId(int effectValue) {
-        TeamEffectData effectData = this.getTeamEffectData(effectValue);
-        return (effectData != null) ? effectData.typeId : 0;
-    }
-
-    private int getTeamMetric(Room room, GameTeamColors color, boolean score) {
-        Game game = room.getGame(WiredGame.class);
-        if (game == null) game = room.getGame(FreezeGame.class);
-        if (game == null) game = room.getGame(BattleBanzaiGame.class);
-        if (game == null) return 0;
-
-        GameTeam team = game.getTeam(color);
-        if (team == null) return 0;
-
-        return score ? team.getTotalScore() : team.getMembers().size();
-    }
-
-    private Game resolveTeamGame(Room room, User user) {
-        if (room == null) return null;
-
-        if (user != null && user.getUserInfo() != null && user.getUserInfo().getCurrentGame() != null) {
-            Game game = room.getGame(user.getUserInfo().getCurrentGame());
-            if (game != null) return game;
-        }
-
-        Game wiredGame = room.getGame(WiredGame.class);
-        if (wiredGame != null) return wiredGame;
-
-        Game freezeGame = room.getGame(FreezeGame.class);
-        if (freezeGame != null) return freezeGame;
-
-        return room.getGame(BattleBanzaiGame.class);
-    }
-
-    private TeamEffectData getTeamEffectData(int effectValue) {
-        if (effectValue <= 0) return null;
-
-        if (effectValue >= 223 && effectValue <= 226) return new TeamEffectData(effectValue - 222, 0);
-        if (effectValue >= 33 && effectValue <= 36) return new TeamEffectData(effectValue - 32, 1);
-        if (effectValue >= 40 && effectValue <= 43) return new TeamEffectData(effectValue - 39, 2);
-
-        return null;
-    }
-
     private static int normalizeSortBy(int value) {
         return switch (value) {
             case SORT_VALUE_LOWEST,
@@ -746,7 +676,7 @@ public abstract class WiredExtraVariableFilterBase extends InteractionWiredExtra
         try {
             int parsed = Integer.parseInt(normalized);
             return (parsed > 0) ? (CUSTOM_TOKEN_PREFIX + parsed) : "";
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return "";
         }
     }
@@ -764,7 +694,7 @@ public abstract class WiredExtraVariableFilterBase extends InteractionWiredExtra
 
         try {
             return Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -797,14 +727,6 @@ public abstract class WiredExtraVariableFilterBase extends InteractionWiredExtra
 
     private static String[] parseStringData(String value) {
         return (value == null || value.isEmpty()) ? new String[0] : value.split("\\t", -1);
-    }
-
-    private static int parseInteger(String value) {
-        try {
-            return (value == null || value.trim().isEmpty()) ? 0 : Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 
     private static int normalizeAmount(int value) {
@@ -871,16 +793,6 @@ public abstract class WiredExtraVariableFilterBase extends InteractionWiredExtra
             this.value = value;
             this.createdAt = createdAt;
             this.updatedAt = updatedAt;
-        }
-    }
-
-    private static class TeamEffectData {
-        final int colorId;
-        final int typeId;
-
-        TeamEffectData(int colorId, int typeId) {
-            this.colorId = colorId;
-            this.typeId = typeId;
         }
     }
 }

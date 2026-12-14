@@ -190,7 +190,7 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
                     fingerprint(sessionKey.getEncoded()));
         } catch (IllegalArgumentException e) {
             sendText(ctx, req, HttpResponseStatus.BAD_REQUEST, e.getMessage(), "text/plain; charset=utf-8");
-        } catch (IOException e) {
+        } catch (IOException _) {
             sendText(ctx, req, HttpResponseStatus.NOT_FOUND, "Not found.", "text/plain; charset=utf-8");
         } catch (Exception e) {
             LOGGER.error("Nitro secure asset failed kind=" + kind + " file=" + file, e);
@@ -273,7 +273,7 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
             return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8))
                     .toString()
                     .getBytes(StandardCharsets.UTF_8);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return bytes;
         }
     }
@@ -322,7 +322,7 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
                             .getParams()
                             .getOrder()
                             .equals(serverKey.getParams().getOrder());
-        } catch (Exception e) {
+        } catch (Exception _) {
             return false;
         }
     }
@@ -404,7 +404,7 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
 
     private static String queryParam(QueryStringDecoder query, String key) {
         if (!query.parameters().containsKey(key) || query.parameters().get(key).isEmpty()) return "";
-        return query.parameters().get(key).get(0);
+        return query.parameters().get(key).getFirst();
     }
 
     private static void sendText(
@@ -425,16 +425,6 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
             boolean encrypted,
             String deriveFingerprint) {
         sendBytes(ctx, req, status, text.getBytes(StandardCharsets.UTF_8), contentType, encrypted, deriveFingerprint);
-    }
-
-    private static void sendBytes(
-            ChannelHandlerContext ctx,
-            FullHttpRequest req,
-            HttpResponseStatus status,
-            byte[] bytes,
-            String contentType,
-            boolean encrypted) {
-        sendBytes(ctx, req, status, bytes, contentType, encrypted, null);
     }
 
     private static void sendBytes(
@@ -501,7 +491,7 @@ public class NitroSecureAssetHandler extends ChannelInboundHandlerAdapter {
                 builder.append(String.format("%02x", hash[i]));
             }
             return builder.toString();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return "unknown";
         }
     }

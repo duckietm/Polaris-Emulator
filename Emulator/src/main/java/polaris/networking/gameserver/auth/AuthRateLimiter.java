@@ -50,7 +50,7 @@ public final class AuthRateLimiter {
     /** Counts an account made from this client bucket. */
     public static void recordRegistration(String ip) {
         if (ip == null || ip.isEmpty()) return;
-        REGISTRATIONS.computeIfAbsent(bucket(ip), k -> new AtomicInteger()).incrementAndGet();
+        REGISTRATIONS.computeIfAbsent(bucket(ip), _ -> new AtomicInteger()).incrementAndGet();
     }
 
     private static <V> Map<String, V> bounded() {
@@ -118,7 +118,7 @@ public final class AuthRateLimiter {
         int maxAttempts = configInt("login.ratelimit.max_attempts", 5);
         long lockoutMs = configInt("login.ratelimit.lockout_sec", 120) * 1000L;
 
-        STATE.computeIfAbsent(bucket(ip), k -> new AtomicReference<>(new State(0, 0L, 0L)))
+        STATE.computeIfAbsent(bucket(ip), _ -> new AtomicReference<>(new State(0, 0L, 0L)))
                 .updateAndGet(prev -> {
                     if (prev == null || (now - prev.windowStartMillis) > windowMs) {
                         return new State(1, now, 0L);
@@ -184,7 +184,7 @@ public final class AuthRateLimiter {
         long lockoutMs = configInt("login.ratelimit.account.lockout_sec", 300) * 1000L;
 
         ACCOUNT_STATE
-                .computeIfAbsent(key, k -> new AtomicReference<>(new AccountState(0, 0L, 0L, 0)))
+                .computeIfAbsent(key, _ -> new AtomicReference<>(new AccountState(0, 0L, 0L, 0)))
                 .updateAndGet(prev -> {
                     if (prev == null) {
                         return new AccountState(1, now, 0L, 0);
@@ -281,7 +281,7 @@ public final class AuthRateLimiter {
         int maxAttempts = configInt("login.probe.max_attempts", 20);
 
         ProbeState next = PROBE_STATE
-                .computeIfAbsent(bucket(ip), k -> new AtomicReference<>(new ProbeState(0, now)))
+                .computeIfAbsent(bucket(ip), _ -> new AtomicReference<>(new ProbeState(0, now)))
                 .updateAndGet(prev -> {
                     if (prev == null || (now - prev.windowStartMillis) > windowMs) {
                         return new ProbeState(1, now);

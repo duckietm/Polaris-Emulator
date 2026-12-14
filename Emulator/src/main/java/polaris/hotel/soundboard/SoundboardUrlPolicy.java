@@ -22,7 +22,7 @@ public final class SoundboardUrlPolicy {
             URI uri = new URI(url);
             String scheme = uri.getScheme();
             return scheme == null || scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https");
-        } catch (URISyntaxException exception) {
+        } catch (URISyntaxException _) {
             return false;
         }
     }

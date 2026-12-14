@@ -17,7 +17,7 @@ class RoomManagerPersistenceBehaviorTest {
     @Test
     void customLayoutUpsertPreservesEveryCoordinateAndHeightmapParameter() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             RoomManager manager = new RoomManager(false);
             Room room = mock(Room.class);
             when(room.getId()).thenReturn(41);
@@ -47,7 +47,7 @@ class RoomManagerPersistenceBehaviorTest {
     @Test
     void entryLoggingPersistsTheRoomAndUserBeforeRecordingTheVisit() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             RoomManager manager = new RoomManager(false);
             Room room = mock(Room.class);
             User user = mock(User.class);

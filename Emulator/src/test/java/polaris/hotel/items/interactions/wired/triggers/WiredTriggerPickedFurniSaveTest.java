@@ -11,6 +11,7 @@ import org.mockito.MockedStatic;
 import polaris.Emulator;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.rooms.MockRoomTiles;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.users.UserItem;
@@ -50,8 +51,7 @@ class WiredTriggerPickedFurniSaveTest {
         // Walking onto the picked rug fires it; walking onto another furni does not.
         UserItem chair = mock(UserItem.class);
         when(chair.getId()).thenReturn(99);
-        when(room.getItemsAt(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
-                .thenReturn(java.util.Set.of());
+        MockRoomTiles.install(room);
         assertTrue(trigger.matches(trigger, walkOn(room, rug)));
         org.junit.jupiter.api.Assertions.assertFalse(trigger.matches(trigger, walkOn(room, chair)));
     }

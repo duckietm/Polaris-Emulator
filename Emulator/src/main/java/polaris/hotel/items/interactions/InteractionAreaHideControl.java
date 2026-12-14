@@ -16,7 +16,7 @@ import polaris.hotel.wired.WiredEffectType;
 import polaris.messages.ServerMessage;
 
 public class InteractionAreaHideControl extends InteractionCustomValues {
-    public static final Map<String, String> defaultValues = new HashMap<String, String>() {
+    public static final Map<String, String> defaultValues = new HashMap<>() {
         {
             this.put("state", "0");
         }
@@ -164,7 +164,7 @@ public class InteractionAreaHideControl extends InteractionCustomValues {
     private static int nonNegative(String value) {
         try {
             return Math.max(0, Integer.parseInt(value));
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return 0;
         }
     }

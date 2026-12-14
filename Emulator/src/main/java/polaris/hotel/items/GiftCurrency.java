@@ -30,7 +30,7 @@ public record GiftCurrency(int type, int amount) {
 
         try {
             return new GiftCurrency(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }
@@ -54,7 +54,7 @@ public record GiftCurrency(int type, int amount) {
             if (parts.length == 3 && parts[0].equals("points")) {
                 return new GiftCurrency(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
             }
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
 

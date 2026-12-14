@@ -42,8 +42,8 @@ public final class RoomJdbcTestSupport {
     public static final class RecordingDataSource extends HikariDataSource {
         private final List<SqlCall> calls = new CopyOnWriteArrayList<>();
         private final AtomicInteger connectionCount = new AtomicInteger();
-        private Function<String, List<Map<String, Object>>> rows = ignored -> List.of();
-        private Consumer<String> beforeExecution = ignored -> {};
+        private Function<String, List<Map<String, Object>>> rows = _ -> List.of();
+        private Consumer<String> beforeExecution = _ -> {};
         private volatile boolean failQueries;
         private volatile boolean failUpdates;
 
@@ -74,7 +74,7 @@ public final class RoomJdbcTestSupport {
         @Override
         public Connection getConnection() {
             this.connectionCount.incrementAndGet();
-            return proxy(Connection.class, (ignored, method, arguments) -> switch (method.getName()) {
+            return proxy(Connection.class, (_, method, arguments) -> switch (method.getName()) {
                 case "prepareStatement" -> statement((String) arguments[0]);
                 case "close" -> null;
                 case "isClosed" -> false;
@@ -86,7 +86,7 @@ public final class RoomJdbcTestSupport {
         private PreparedStatement statement(String sql) {
             Map<Integer, Object> parameters = new LinkedHashMap<>();
             List<Map<Integer, Object>> batches = new CopyOnWriteArrayList<>();
-            return proxy(PreparedStatement.class, (ignored, method, arguments) -> {
+            return proxy(PreparedStatement.class, (_, method, arguments) -> {
                 String name = method.getName();
                 if (name.startsWith("set") && arguments != null && arguments.length >= 2) {
                     parameters.put((Integer) arguments[0], arguments[1]);
@@ -106,7 +106,7 @@ public final class RoomJdbcTestSupport {
                         for (Map<Integer, Object> batch : batches) {
                             this.calls.add(new SqlCall(sql, batch, "batch"));
                         }
-                        yield batches.stream().mapToInt(ignoredBatch -> 1).toArray();
+                        yield batches.stream().mapToInt(_ -> 1).toArray();
                     }
                     case "executeQuery" -> {
                         this.beforeExecution.accept(sql);
@@ -161,7 +161,7 @@ public final class RoomJdbcTestSupport {
         int[] index = {-1};
         boolean[] wasNull = {false};
 
-        return proxy(ResultSet.class, (ignored, method, arguments) -> {
+        return proxy(ResultSet.class, (_, method, arguments) -> {
             String name = method.getName();
             if ("next".equals(name)) {
                 index[0]++;

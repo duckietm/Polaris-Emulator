@@ -82,8 +82,8 @@ class WiredLeaderboardServiceTest {
         service.flush(room);
         List<WiredLeaderboardDescriptor> second = service.descriptors();
         assertEquals(1, second.size());
-        assertEquals(1, second.get(0).overlayId());
-        assertEquals(4, second.get(0).revision());
+        assertEquals(1, second.getFirst().overlayId());
+        assertEquals(4, second.getFirst().revision());
     }
 
     @Test
@@ -119,7 +119,7 @@ class WiredLeaderboardServiceTest {
 
         WiredLeaderboardChunk chunk = WiredLeaderboardQuery.chunk(room, WiredLeaderboardCodec.defaults(1, 1), "901", 0);
         assertEquals(1, chunk.totalCount());
-        assertEquals("42", chunk.rows().get(0).rawValue());
+        assertEquals("42", chunk.rows().getFirst().rawValue());
         assertEquals(
                 0,
                 WiredLeaderboardQuery.chunk(room, WiredLeaderboardCodec.defaults(1, 1), "902", 0)
@@ -141,7 +141,7 @@ class WiredLeaderboardServiceTest {
 
         WiredLeaderboardRow plain = WiredLeaderboardQuery.rows(
                         room, WiredLeaderboardCodec.defaults(1, 1), coins, holders, 0)
-                .get(0);
+                .getFirst();
         assertEquals(0L, plain.creationTime());
         assertEquals(0L, plain.lastUpdateTime());
 
@@ -166,7 +166,7 @@ class WiredLeaderboardServiceTest {
                 0,
                 0);
         WiredLeaderboardRow row =
-                WiredLeaderboardQuery.rows(room, timed, coins, holders, 0).get(0);
+                WiredLeaderboardQuery.rows(room, timed, coins, holders, 0).getFirst();
         assertEquals(100_000L, row.creationTime());
         assertEquals(200_000L, row.lastUpdateTime());
     }
@@ -217,7 +217,7 @@ class WiredLeaderboardServiceTest {
         when(box.getConfig()).thenReturn(oldRow);
         WiredLeaderboardService service = new WiredLeaderboardService(1);
         service.flush(room);
-        WiredLeaderboardDescriptor before = service.descriptors().get(0);
+        WiredLeaderboardDescriptor before = service.descriptors().getFirst();
         assertEquals(List.of(new WiredLeaderboardDescriptor.Choice("user:900", "Gold")), before.choices());
         assertEquals("user:900", before.defaultVariableId());
         assertEquals("user:900", before.choiceId("900"));
@@ -227,7 +227,7 @@ class WiredLeaderboardServiceTest {
         // The row saved again with the list ids keeps the panel and its revision: nothing it ranks changed.
         when(box.getConfig()).thenReturn(newRow);
         service.flush(room);
-        assertEquals(before, service.descriptors().get(0));
+        assertEquals(before, service.descriptors().getFirst());
 
         // Both rows read the same holders.
         RoomUserVariableStore store = mock(RoomUserVariableStore.class);
@@ -256,7 +256,7 @@ class WiredLeaderboardServiceTest {
         when(store.figures(any())).thenReturn(Map.of());
         WiredLeaderboardService service = new WiredLeaderboardService(1);
         service.flush(room);
-        int revision = service.descriptors().get(0).revision();
+        int revision = service.descriptors().getFirst().revision();
 
         User user = mock(User.class);
         UserInfo info = mock(UserInfo.class);

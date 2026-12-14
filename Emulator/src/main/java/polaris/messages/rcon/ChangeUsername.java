@@ -44,11 +44,11 @@ public class ChangeUsername extends RCONMessage<ChangeUsername.JSON> {
                         statement.setInt(2, json.user_id);
 
                         success = statement.executeUpdate() >= 1;
-                    } catch (SQLException sqlException) {
-                        LOGGER.error("Caught SQL exception", sqlException);
                     }
                 } catch (SQLException sqlException) {
+                    // Nothing was written: never answer "Sent successfully." for it.
                     LOGGER.error("Caught SQL exception", sqlException);
+                    success = false;
                 }
             }
 

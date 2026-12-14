@@ -58,7 +58,7 @@ class ContractRequirementEvaluatorTest {
 
         assertFalse(match.satisfied());
         assertEquals(1, match.missing().size());
-        assertEquals(1, match.missing().get(0).amount);
+        assertEquals(1, match.missing().getFirst().amount);
     }
 
     @Test
@@ -106,7 +106,7 @@ class ContractRequirementEvaluatorTest {
 
         assertFalse(match.satisfied());
         assertEquals(1, match.missing().size());
-        assertEquals(9, match.missing().get(0).baseItemId);
+        assertEquals(9, match.missing().getFirst().baseItemId);
     }
 
     @Test
@@ -233,7 +233,7 @@ class ContractRequirementEvaluatorTest {
         Match short20 = ContractRequirementEvaluator.firstExact(rules, 20, List.of(credit(1, 20)));
         assertFalse(short20.satisfied());
         assertEquals(1, short20.missing().size(), "ten coins short of the first alternative");
-        assertEquals(10, short20.missing().get(0).amount);
+        assertEquals(10, short20.missing().getFirst().amount);
 
         assertTrue(ContractRequirementEvaluator.fitsAny(rules, 30, List.of(credit(1, 30))));
         assertFalse(ContractRequirementEvaluator.fitsAny(rules, 40, List.of(credit(1, 40))));

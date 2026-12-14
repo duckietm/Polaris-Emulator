@@ -108,7 +108,7 @@ class RoomArrayVariableRepositoryTest {
         second.put("version", 7L);
         second.put("entry_index", 1);
         second.put("entry_data", "{\"1\":30,\"2\":40}");
-        dataSource.rows(ignored -> List.of(first, second));
+        dataSource.rows(_ -> List.of(first, second));
         RoomArrayVariableRepository repository = new RoomArrayVariableRepository(dataSource);
         RoomArrayVariableManager.Key key = new RoomArrayVariableManager.Key(44, 91, 2, 7);
 
@@ -135,7 +135,7 @@ class RoomArrayVariableRepositoryTest {
 
         assertEquals(5L, nextVersion);
         assertEquals(4, dataSource.calls().size());
-        assertTrue(dataSource.calls().get(0).sql().startsWith("INSERT INTO room_wired_array_values"));
+        assertTrue(dataSource.calls().getFirst().sql().startsWith("INSERT INTO room_wired_array_values"));
         assertTrue(dataSource.calls().get(1).sql().contains("FOR UPDATE"));
         assertTrue(dataSource.calls().get(2).sql().startsWith("UPDATE room_wired_array_values"));
         assertEquals("batch", dataSource.calls().get(3).operation());

@@ -104,7 +104,7 @@ public class WiredConditionHasAltitude extends InteractionWiredCondition impleme
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             this.onPickUp();
             return;
         }
@@ -220,14 +220,11 @@ public class WiredConditionHasAltitude extends InteractionWiredCondition impleme
 
         double normalizedAltitude = this.normalizeAltitude(item.getZ());
 
-        switch (this.comparison) {
-            case COMPARISON_LESS:
-                return normalizedAltitude < this.altitude;
-            case COMPARISON_GREATER:
-                return normalizedAltitude > this.altitude;
-            default:
-                return BigDecimal.valueOf(normalizedAltitude).compareTo(BigDecimal.valueOf(this.altitude)) == 0;
-        }
+        return switch (this.comparison) {
+            case COMPARISON_LESS -> normalizedAltitude < this.altitude;
+            case COMPARISON_GREATER -> normalizedAltitude > this.altitude;
+            default -> BigDecimal.valueOf(normalizedAltitude).compareTo(BigDecimal.valueOf(this.altitude)) == 0;
+        };
     }
 
     private void refresh(Room room) {
@@ -282,7 +279,7 @@ public class WiredConditionHasAltitude extends InteractionWiredCondition impleme
 
         try {
             return this.normalizeAltitude(new BigDecimal(value.trim()).doubleValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return 0.0D;
         }
     }

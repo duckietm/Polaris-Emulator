@@ -61,9 +61,9 @@ class ModToolUserRecordsTest {
         }
 
         assertEquals(List.of(ModToolUserRecords.CAUTIONS_SQL), sql);
-        assertTrue(sql.get(0).contains("FROM user_cautions c"));
-        assertTrue(sql.get(0).contains("LEFT JOIN users staff ON staff.id = c.staff_id"));
-        assertTrue(sql.get(0).contains("WHERE c.user_id = ? ORDER BY c.id DESC LIMIT ?"));
+        assertTrue(sql.getFirst().contains("FROM user_cautions c"));
+        assertTrue(sql.getFirst().contains("LEFT JOIN users staff ON staff.id = c.staff_id"));
+        assertTrue(sql.getFirst().contains("WHERE c.user_id = ? ORDER BY c.id DESC LIMIT ?"));
     }
 
     @Test
@@ -101,8 +101,8 @@ class ModToolUserRecordsTest {
         }
 
         assertEquals(List.of(ModToolUserRecords.BANS_SQL), sql);
-        assertTrue(sql.get(0).contains("WHERE bans.user_id = ? ORDER BY bans.timestamp DESC"));
-        assertTrue(sql.get(0).contains("LEFT JOIN users staff ON staff.id = bans.user_staff_id"));
+        assertTrue(sql.getFirst().contains("WHERE bans.user_id = ? ORDER BY bans.timestamp DESC"));
+        assertTrue(sql.getFirst().contains("LEFT JOIN users staff ON staff.id = bans.user_staff_id"));
     }
 
     @Test

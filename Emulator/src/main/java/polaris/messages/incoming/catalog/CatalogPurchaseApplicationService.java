@@ -57,14 +57,12 @@ final class CatalogPurchaseApplicationService {
     private final GameClient client;
     private final GameEnvironment environment;
     private final TextsManager texts;
-    private final ThreadPooling threading;
 
     CatalogPurchaseApplicationService(
             GameClient client, GameEnvironment environment, TextsManager texts, ThreadPooling threading) {
         this.client = client;
         this.environment = environment;
         this.texts = texts;
-        this.threading = threading;
     }
 
     void purchase(CatalogPurchaseCommand command) {
@@ -164,7 +162,7 @@ final class CatalogPurchaseApplicationService {
             roomCredits =
                     CatalogPurchaseMath.requireNonNegative(roomBundleItem.getCredits(), "room bundle credit price");
             roomPoints = CatalogPurchaseMath.requireNonNegative(roomBundleItem.getPoints(), "room bundle points price");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return;
         }
@@ -172,10 +170,7 @@ final class CatalogPurchaseApplicationService {
         if (this.refusedForBalance(roomCredits, roomPoints, roomBundleItem.getPointsType())) {
             return;
         }
-        int roomCount = this.environment
-                .getRoomManager()
-                .getRoomsForUser(this.client.getUser())
-                .size();
+        int roomCount = this.environment.getRoomManager().countRoomsForUser(this.client.getUser());
         int maxRooms = RankLimits.rooms(this.client.getUser());
 
         if (roomCount >= maxRooms) { // checks if a user has the maximum rooms
@@ -322,7 +317,7 @@ final class CatalogPurchaseApplicationService {
                 totalDuckets = CatalogPurchaseMath.checkedPrice(item.getPoints(), count);
                 subscriptionSeconds =
                         item.isBuildersClubAddon() ? 0 : CatalogPurchaseMath.checkedSubscriptionSeconds(totalDays);
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException _) {
                 this.client.sendResponse(
                         new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
                 return;

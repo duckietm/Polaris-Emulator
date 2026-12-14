@@ -75,9 +75,8 @@ public abstract class TagGame extends Game {
 
             if (game != null) {
                 for (UserItem item : items) {
-                    if (item instanceof InteractionTagField
-                            && ((InteractionTagField) item).gameClazz
-                                    == event.user.getUserInfo().getCurrentGame()) {
+                    if (item instanceof InteractionTagField field
+                            && field.gameClazz == event.user.getUserInfo().getCurrentGame()) {
                         if (game.taggers.isEmpty()) {
                             game.tagged(event.user.getUserInfo().getCurrentRoom(), null, event.user);
                         }

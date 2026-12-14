@@ -21,7 +21,7 @@ public class InteractionVimeo extends InteractionCustomValues {
     public static final String VIDEO_ID_KEY = "videoId";
     public static final int MAX_VIDEO_ID_DIGITS = 12;
 
-    public static final Map<String, String> defaultValues = new HashMap<String, String>() {
+    public static final Map<String, String> defaultValues = new HashMap<>() {
         {
             this.put(VIDEO_ID_KEY, "0");
         }

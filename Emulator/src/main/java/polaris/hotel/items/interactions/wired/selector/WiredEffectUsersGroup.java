@@ -71,15 +71,13 @@ public class WiredEffectUsersGroup extends InteractionWiredEffect implements Wir
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) {
-        int[] params = settings.getIntParams();
-
         int groupId;
         try {
             String text = settings.getStringParam() == null
                     ? ""
                     : settings.getStringParam().trim();
             groupId = text.isEmpty() ? 0 : Math.max(0, Integer.parseInt(text));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             groupId = 0;
         }
         this.selectedGroupId = groupId;

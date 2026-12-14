@@ -26,7 +26,7 @@ public class EnableCommand extends Command {
             int effectId;
             try {
                 effectId = Integer.parseInt(params[1]);
-            } catch (Exception e) {
+            } catch (Exception _) {
                 sender.whisperLocalized("commands.description.cmd_enable", RoomChatMessageBubbles.ALERT);
                 return true;
             }

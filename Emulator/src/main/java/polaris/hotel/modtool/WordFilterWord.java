@@ -36,7 +36,7 @@ public class WordFilterWord {
     private static boolean readBooleanColumn(ResultSet set, String column) {
         try {
             return set.getInt(column) == 1;
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return false;
         }
     }

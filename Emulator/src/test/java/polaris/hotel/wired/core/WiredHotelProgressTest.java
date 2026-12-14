@@ -33,8 +33,8 @@ class WiredHotelProgressTest {
 
     private final AtomicLong now = new AtomicLong(1_000L);
     private final Map<Integer, Integer> progressed = new HashMap<>();
-    private final WiredHotelProgress.AchievementProgressor progressor = (user, achievement, amount) ->
-            this.progressed.merge(user.getUserInfo().getId(), amount, Integer::sum);
+    private final WiredHotelProgress.AchievementProgressor progressor =
+            (user, _, amount) -> this.progressed.merge(user.getUserInfo().getId(), amount, Integer::sum);
 
     private Room room;
     private WiredProgressLimiter limiter;

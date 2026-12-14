@@ -59,7 +59,7 @@ public class PixelCommand extends Command {
                                         text("commands.error.cmd_duckets.invalid_amount"),
                                         RoomChatMessageBubbles.ALERT);
                     }
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     gameClient
                             .getUser()
                             .whisper(text("commands.error.cmd_duckets.invalid_amount"), RoomChatMessageBubbles.ALERT);

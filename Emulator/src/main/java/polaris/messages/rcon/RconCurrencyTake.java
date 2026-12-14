@@ -114,7 +114,7 @@ final class RconCurrencyTake {
             }
             wallets.takeOffline(operation);
             return new Outcome(RCONMessage.STATUS_OK, OFFLINE);
-        } catch (EconomyInsufficientFundsException notEnough) {
+        } catch (EconomyInsufficientFundsException _) {
             return new Outcome(RCONMessage.INSUFFICIENT_FUNDS, INSUFFICIENT_FUNDS);
         } catch (SQLException | RuntimeException exception) {
             LOGGER.error("RCON {} for user {} failed and was rolled back", kind.reason(), userId, exception);

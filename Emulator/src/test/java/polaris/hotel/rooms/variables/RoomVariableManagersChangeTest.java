@@ -135,9 +135,7 @@ class RoomVariableManagersChangeTest {
         this.threadingAvailable = true;
 
         this.emulator = mockStatic(Emulator.class);
-        this.emulator
-                .when(Emulator::getThreading)
-                .thenAnswer(invocation -> this.threadingAvailable ? this.threading : null);
+        this.emulator.when(Emulator::getThreading).thenAnswer(_ -> this.threadingAvailable ? this.threading : null);
         this.emulator.when(Emulator::getIntUnixTimestamp).thenReturn(1000);
         polaris.database.Database db = mock(polaris.database.Database.class);
         when(db.getDataSource()).thenReturn(this.database);
@@ -148,7 +146,7 @@ class RoomVariableManagersChangeTest {
         this.levels =
                 mockStatic(WiredVariableLevelSystemSupport.class, withSettings().defaultAnswer(this::levelSupport));
 
-        this.composers = mockConstruction(WiredUserVariablesDataComposer.class, (composer, context) -> {
+        this.composers = mockConstruction(WiredUserVariablesDataComposer.class, (_, context) -> {
             if (this.recording) this.trace.add("compose " + this.describeSnapshots(context.arguments()));
         });
 
@@ -372,7 +370,7 @@ class RoomVariableManagersChangeTest {
                 .skip(statements)
                 .forEach(statement -> this.trace.add("sql " + statement.sql().replaceAll("\s+", " ")));
         while (!this.pending.isEmpty()) {
-            Runnable task = this.pending.remove(0);
+            Runnable task = this.pending.removeFirst();
             this.trace.add("-- the scheduled task runs");
             try {
                 task.run();
@@ -465,7 +463,7 @@ class RoomVariableManagersChangeTest {
     }
 
     private String describeSnapshots(List<?> arguments) {
-        RoomUserVariableManager.Snapshot users = (RoomUserVariableManager.Snapshot) arguments.get(0);
+        RoomUserVariableManager.Snapshot users = (RoomUserVariableManager.Snapshot) arguments.getFirst();
         RoomFurniVariableManager.Snapshot furnis = (RoomFurniVariableManager.Snapshot) arguments.get(1);
         RoomVariableManager.Snapshot rooms = (RoomVariableManager.Snapshot) arguments.get(2);
         return "WiredUserVariablesDataComposer(users " + users.getDefinitions().size() + " definitions / "

@@ -135,7 +135,7 @@ public final class WiredArrayEditorSupport {
             try {
                 Long.parseLong(reference.value.trim());
                 return true;
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 return false;
             }
         }
@@ -227,7 +227,7 @@ public final class WiredArrayEditorSupport {
             try {
                 matches = WiredArrayRuntimeSupport.compare(
                         entry.getValue(criterion.fieldId()), criterion.reference(), criterion.comparison());
-            } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException _) {
                 return false;
             }
             if (any && matches) return true;

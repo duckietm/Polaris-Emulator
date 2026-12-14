@@ -90,7 +90,6 @@ public class WiredEffectGiveHotelviewBonusRarePoints extends InteractionWiredEff
         }
         this.amount = nextAmount;
 
-        int[] params = settings.getIntParams();
         // Official: no int params; the user source is the official source slot.
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
 
@@ -155,7 +154,7 @@ public class WiredEffectGiveHotelviewBonusRarePoints extends InteractionWiredEff
                 try {
                     this.amount = Math.min(
                             Math.max(Integer.parseInt(legacy[1]), 0), WiredNumericInputGuard.maxRewardAmount());
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                     this.amount = 0;
                 }
             }

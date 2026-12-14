@@ -212,10 +212,12 @@ class PersistenceExecutorTest {
             assertEquals(0L, snapshot.activeCount());
             assertEquals(1, snapshot.recentFailures().size());
             assertEquals(
-                    "FailingPersistenceTask", snapshot.recentFailures().get(0).operationType());
+                    "FailingPersistenceTask",
+                    snapshot.recentFailures().getFirst().operationType());
             assertEquals(
-                    "IllegalStateException", snapshot.recentFailures().get(0).errorType());
-            assertTrue(snapshot.recentFailures().get(0).operationId() > 0L);
+                    "IllegalStateException",
+                    snapshot.recentFailures().getFirst().errorType());
+            assertTrue(snapshot.recentFailures().getFirst().operationId() > 0L);
         } finally {
             executor.shutDown(2, TimeUnit.SECONDS);
         }
@@ -264,7 +266,7 @@ class PersistenceExecutorTest {
     private static void await(CountDownLatch latch) {
         try {
             latch.await();
-        } catch (InterruptedException exception) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
     }

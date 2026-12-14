@@ -77,8 +77,18 @@ public class AchievementManager {
         }
     }
 
+    /**
+     * Stores progress for a user that is not online, applied with its badges and rewards on their next login. False
+     * when it could not be stored.
+     */
+    public static boolean queueProgressForNextLogin(int userId, Achievement achievement, int amount) {
+        if (achievement == null || amount <= 0 || userId <= 0) return false;
+
+        return queueOffline(userId, achievement, amount);
+    }
+
     /** Stores progress for a user that is not online; it is applied on their next login. */
-    private static void queueOffline(int userId, Achievement achievement, int amount) {
+    private static boolean queueOffline(int userId, Achievement achievement, int amount) {
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(""
                         + "INSERT INTO users_achievements_queue (user_id, achievement_id, amount) VALUES (?, ?, ?) "
@@ -88,8 +98,10 @@ public class AchievementManager {
             statement.setInt(3, amount);
             statement.setInt(4, amount);
             statement.execute();
+            return true;
         } catch (SQLException | RuntimeException e) {
             LOGGER.error("Unable to queue achievement {} for user {}", achievement.name, userId, e);
+            return false;
         }
     }
 
@@ -218,11 +230,12 @@ public class AchievementManager {
         user.getUserStats().setProgress(achievement, newProgress);
         for (int index = 0; index < rewards.size(); index++) {
             LedgerWalletMutation.applyCommitted(
-                    user,
-                    rewards.get(index).currencyType(),
-                    result.balances().get(index).balanceAfter());
+                    user, rewards.get(index).currencyType(), result.balances().get(index));
         }
-        for (EconomyOperation reward : rewards) {
+        for (int index = 0; index < rewards.size(); index++) {
+            // A replayed reward was paid when it first ran; announcing its amount again would be wrong.
+            if (!result.balances().get(index).applied()) continue;
+            EconomyOperation reward = rewards.get(index);
             if (reward.currencyType() == EconomyLedger.CREDITS)
                 user.getClient().sendResponse(new UserCreditsComposer(user));
             else if (reward.currencyType() == 0) user.getClient().sendResponse(new UserCurrencyComposer(user));

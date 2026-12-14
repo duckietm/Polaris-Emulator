@@ -1,8 +1,6 @@
 package polaris;
 
 import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.ConsoleAppender;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -112,13 +110,6 @@ public final class Emulator {
     }
 
     public static final String version = "Polaris " + resolveVersionNumber();
-    private static final String logo = "\n" + "██████╗  ██████╗ ██╗      █████╗ ██████╗ ██╗███████╗\n"
-            + "██╔══██╗██╔═══██╗██║     ██╔══██╗██╔══██╗██║██╔════╝\n"
-            + "██████╔╝██║   ██║██║     ███████║██████╔╝██║███████╗\n"
-            + "██╔═══╝ ██║   ██║██║     ██╔══██║██╔══██╗██║╚════██║\n"
-            + "██║     ╚██████╔╝███████╗██║  ██║██║  ██║██║███████║\n"
-            + "╚═╝      ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝\n"
-            + "Still Rocking in 2026.\n";
     public static String build = "";
     public static long buildTimestamp = -1L;
 
@@ -302,7 +293,7 @@ public final class Emulator {
                 for (int i = 0; i < mdbytes.length; i++)
                     sb.append(Integer.toString((mdbytes[i] & 0xff) + 0x100, 16).substring(1));
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             build = "UNKNOWN";
             buildTimestamp = -1L;
             return;
@@ -337,7 +328,7 @@ public final class Emulator {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
         }
 
         if (buildFile != null && buildFile.exists()) {
@@ -417,17 +408,10 @@ public final class Emulator {
             return;
         }
 
+        // The console appender writes through System.out on every call, so installing the ANSI console
+        // here is enough for the log output to keep its colours.
         try {
             AnsiConsole.systemInstall();
-
-            ch.qos.logback.classic.Logger root =
-                    (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
-            ConsoleAppender<ILoggingEvent> appender = (ConsoleAppender<ILoggingEvent>) root.getAppender("Console");
-            if (appender != null) {
-                appender.stop();
-                appender.setWithJansi(true);
-                appender.start();
-            }
         } catch (Throwable e) {
             LOGGER.debug("Unable to install Jansi console bridge; continuing with raw console output.", e);
         }
@@ -571,7 +555,7 @@ public final class Emulator {
         ZoneId zoneId;
         try {
             zoneId = ZoneId.of(timezoneId);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             zoneId = ZoneId.systemDefault();
         }
 
@@ -833,7 +817,7 @@ public final class Emulator {
                 if (totalSeconds >= Integer.MAX_VALUE) {
                     return Integer.MAX_VALUE;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception _) {
             }
         }
 
@@ -851,7 +835,7 @@ public final class Emulator {
                 int amount = Integer.parseInt(m.group(2));
                 String what = m.group(3);
                 c.add(CALENDAR_FIELDS.get(what), amount);
-            } catch (Exception ignored) {
+            } catch (Exception _) {
             }
         }
 

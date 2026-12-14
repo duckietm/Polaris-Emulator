@@ -42,9 +42,6 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
 
     public int executeTime;
 
-    /** Accumulated time since last reset (in milliseconds) */
-    private long accumulatedTime = 0;
-
     /** Whether the timer has fired and is waiting for reset */
     private boolean hasFired = false;
 
@@ -93,7 +90,7 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
                 // The legacy plain form predates 0 pulses, which no save could store then.
                 if (storedExecuteTime == 0) storedExecuteTime = null;
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException _) {
             storedExecuteTime = null;
         }
 
@@ -101,14 +98,12 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
                 WiredTimerInputGuard.normalizeStoredMillis(storedExecuteTime, MIN_DELAY, LEGACY_FALLBACK_DELAY);
 
         // Initialize for tick system - will be registered by RoomItemManager
-        this.accumulatedTime = 0;
         this.hasFired = false;
     }
 
     @Override
     public void onPickUp() {
         this.executeTime = 0;
-        this.accumulatedTime = 0;
         this.hasFired = false;
     }
 
@@ -152,7 +147,6 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
         this.executeTime = WiredTimerInputGuard.fromClientUnits(settings.getIntParams()[0], STEP_MS, MIN_DELAY);
 
         // A saved box counts from the room's last timer reset, not from the save (observed on AIR).
-        this.accumulatedTime = 0;
         this.hasFired = false;
         this.resetByAction = false;
         this.joinRoomTimer = true;
@@ -187,13 +181,11 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
                 }
 
                 this.hasFired = true;
-                this.accumulatedTime = 0;
                 WiredManager.triggerTimerTick(room, this);
                 return;
             }
 
             this.hasFired = true;
-            this.accumulatedTime = 0;
         }
     }
 
@@ -212,7 +204,6 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
 
     @Override
     public void resetTimer() {
-        this.accumulatedTime = 0;
         this.hasFired = false;
         this.joinRoomTimer = false;
         this.resetByAction = true;
@@ -221,7 +212,6 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
 
     @Override
     public void onRegistered(Room room, long currentTimeMillis) {
-        this.accumulatedTime = 0;
         this.hasFired = false;
         this.resetByAction = false;
         // Loaded with the room it counts from the load; placed or moved in a loaded room it joins the room timer.
@@ -231,7 +221,6 @@ public class WiredTriggerAtSetTime extends InteractionWiredTrigger implements Wi
 
     @Override
     public void onUnregistered(Room room) {
-        this.accumulatedTime = 0;
         this.hasFired = false;
     }
 

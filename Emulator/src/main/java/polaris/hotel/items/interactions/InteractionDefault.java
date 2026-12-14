@@ -84,7 +84,7 @@ public class InteractionDefault extends UserItem {
 
                         try {
                             currentState = Integer.parseInt(this.getExtradata());
-                        } catch (NumberFormatException e) {
+                        } catch (NumberFormatException _) {
                             LOGGER.error(
                                     "Incorrect extradata ({}) for item ID ({}) of type ({})",
                                     this.getExtradata(),
@@ -178,8 +178,7 @@ public class InteractionDefault extends UserItem {
                 int nextEffectF = 0;
 
                 if (objects != null && objects.length == 2) {
-                    if (objects[0] instanceof RoomTile && objects[1] instanceof RoomTile) {
-                        RoomTile goalTile = (RoomTile) objects[0];
+                    if (objects[0] instanceof RoomTile goalTile && objects[1] instanceof RoomTile) {
                         UserItem topItem =
                                 room.getTopItemAt(goalTile.x, goalTile.y, (objects[0] != objects[1]) ? this : null);
 

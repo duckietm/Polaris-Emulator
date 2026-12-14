@@ -121,7 +121,7 @@ class LegacyChestMigrationTest {
 
         assertEquals(ChestStorage.KIND_FURNI, plan.kind());
         assertEquals(3, plan.storedFurni().size());
-        assertEquals(new FurniRow(301, "2", "0:0"), plan.storedFurni().get(0));
+        assertEquals(new FurniRow(301, "2", "0:0"), plan.storedFurni().getFirst());
         assertEquals(new FurniRow(999, "1", "50:7"), plan.storedFurni().get(2));
         assertEquals(25, plan.creditsToOwner(), "credits a furni chest cannot hold go back to the owner");
 

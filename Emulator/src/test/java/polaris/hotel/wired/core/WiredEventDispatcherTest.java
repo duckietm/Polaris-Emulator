@@ -25,11 +25,11 @@ class WiredEventDispatcherTest {
         WiredExecutionGuard guard = guard();
         WiredEventDispatcher dispatcher = dispatcher(
                 guard,
-                (candidate, type) -> {
+                (_, _) -> {
                     calls.add("lookup");
                     return List.of();
                 },
-                (stack, event, time, negate) -> true,
+                (_, _, _, _) -> true,
                 calls);
 
         assertFalse(dispatcher.dispatch(null, false));
@@ -49,8 +49,8 @@ class WiredEventDispatcherTest {
         WiredExecutionGuard guard = guard();
         WiredEventDispatcher dispatcher = dispatcher(
                 guard,
-                (candidate, type) -> List.of(limited, failing, succeeding),
-                (stack, event, time, negate) -> {
+                (_, _) -> List.of(limited, failing, succeeding),
+                (stack, _, _, _) -> {
                     calls.add("stack-" + stack.triggerItem().getId());
                     if (stack == limited) {
                         throw new WiredLimitException("fixture-limit");
@@ -84,8 +84,8 @@ class WiredEventDispatcherTest {
         List<String> calls = new ArrayList<>();
         WiredEventDispatcher dispatcher = dispatcher(
                 guard(),
-                (candidate, type) -> indexed.get(),
-                (stack, event, time, negate) -> {
+                (_, _) -> indexed.get(),
+                (stack, _, _, negate) -> {
                     calls.add(stack.triggerItem().getId() + ":" + negate);
                     return true;
                 },
@@ -110,8 +110,8 @@ class WiredEventDispatcherTest {
         WiredExecutionGuard guard = guard();
         WiredEventDispatcher dispatcher = dispatcher(
                 guard,
-                (candidate, type) -> indexed.get(),
-                (stack, event, time, negate) -> {
+                (_, _) -> indexed.get(),
+                (_, _, _, _) -> {
                     calls.add("ran");
                     return true;
                 },
@@ -133,18 +133,15 @@ class WiredEventDispatcherTest {
             WiredEventDispatcher.StackProcessor processor,
             List<String> diagnostics) {
         return new WiredEventDispatcher(
-                guard,
-                new WiredStackRepository(index),
-                processor,
-                (room, format, arguments) -> diagnostics.add(format));
+                guard, new WiredStackRepository(index), processor, (_, format, _) -> diagnostics.add(format));
     }
 
     private static WiredExecutionGuard guard() {
         return new WiredExecutionGuard(
                 new WiredExecutionGuard.Limits(10, 100, 1_000L, 0L, 1_000, 100, 10, 50, 150, 70, 5, 2, 60),
                 () -> 1_000L,
-                (room, eventType, count, limits, banned) -> {},
-                (room, eventType, kind, depth, maximum) -> {});
+                (_, _, _, _, _) -> {},
+                (_, _, _, _, _) -> {});
     }
 
     private static Room room(int id, boolean loaded) {

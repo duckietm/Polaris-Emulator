@@ -169,7 +169,7 @@ class GameClientOutgoingPacketCompatibilityTest {
         ServerMessage first = new ServerMessage(100);
         ServerMessage second = new ServerMessage(101);
 
-        try (GameClientFlushBatch ignored = GameClientFlushBatch.open()) {
+        try (GameClientFlushBatch _ = GameClientFlushBatch.open()) {
             this.client.sendResponse(first);
             this.client.sendResponse(second);
 
@@ -185,7 +185,7 @@ class GameClientOutgoingPacketCompatibilityTest {
     @Test
     void flushBatchClosesAndFlushesWhenSendingFails() {
         assertThrows(IllegalStateException.class, () -> {
-            try (GameClientFlushBatch ignored = GameClientFlushBatch.open()) {
+            try (GameClientFlushBatch _ = GameClientFlushBatch.open()) {
                 this.client.sendResponse(new ServerMessage(100));
                 throw new IllegalStateException("expected");
             }

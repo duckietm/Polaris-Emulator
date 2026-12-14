@@ -297,7 +297,7 @@ public class WiredConditionVariableAgeMatch extends WiredConditionHasVariable {
             }
 
             this.setVariableToken(normalizeVariableToken(wiredData));
-        } catch (Exception e) {
+        } catch (Exception _) {
             this.onPickUp();
         }
     }

@@ -40,14 +40,19 @@ public final class RoomCycleService {
         int count = Math.max(1, Math.min(MAX_WORKERS, workerCount));
         this.workers = new ScheduledExecutorService[count];
         for (int i = 0; i < count; i++) {
-            ScheduledThreadPoolExecutor executor =
-                    new ScheduledThreadPoolExecutor(1, new DefaultThreadFactory("RoomCycle-" + i, true));
-            executor.setRemoveOnCancelPolicy(true);
-            this.workers[i] = executor;
+            this.workers[i] = worker(i);
         }
         this.slowNanos = TimeUnit.MILLISECONDS.toNanos(Math.max(1, slowMs));
         this.nanoTime = nanoTime;
         LOGGER.info("Room cycles -> {} workers", count);
+    }
+
+    /** One single-threaded worker; the service owns it and shuts it down in {@link #dispose}. */
+    private static ScheduledExecutorService worker(int index) {
+        ScheduledThreadPoolExecutor executor =
+                new ScheduledThreadPoolExecutor(1, new DefaultThreadFactory("RoomCycle-" + index, true));
+        executor.setRemoveOnCancelPolicy(true);
+        return executor;
     }
 
     public static RoomCycleService fromConfig(ConfigurationManager config) {
@@ -121,7 +126,7 @@ public final class RoomCycleService {
                 if (!worker.awaitTermination(5, TimeUnit.SECONDS)) {
                     worker.shutdownNow();
                 }
-            } catch (InterruptedException interrupted) {
+            } catch (InterruptedException _) {
                 worker.shutdownNow();
                 Thread.currentThread().interrupt();
             }

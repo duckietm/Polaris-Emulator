@@ -232,7 +232,7 @@ public final class SnowWarMapsManager {
                             Integer.parseInt(parts[3])));
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             LOGGER.warn("SnowWar map {}: no bundled machine/spawn fallback available.", mapId);
         }
 
@@ -420,7 +420,7 @@ public final class SnowWarMapsManager {
     private static int parseIntSafe(String value) {
         try {
             return Integer.parseInt(value.trim());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }
@@ -457,7 +457,7 @@ public final class SnowWarMapsManager {
                 addMachine(items, machinePositions, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
             }
             return true;
-        } catch (IOException ignored) {
+        } catch (IOException _) {
             return false;
         }
     }
@@ -510,7 +510,7 @@ public final class SnowWarMapsManager {
                             Integer.parseInt(parts[2]),
                             Integer.parseInt(parts[3])));
                 }
-            } catch (IOException ignored) {
+            } catch (IOException _) {
                 // Spawn clusters are optional; SnowWarMap spreads players over walkable tiles.
             }
 

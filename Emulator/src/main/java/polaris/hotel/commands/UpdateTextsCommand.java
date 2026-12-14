@@ -20,7 +20,7 @@ public class UpdateTextsCommand extends Command {
                     .whisper(
                             Emulator.getTexts().getValue("commands.succes.cmd_update_texts"),
                             RoomChatMessageBubbles.ALERT);
-        } catch (Exception e) {
+        } catch (Exception _) {
             gameClient
                     .getUser()
                     .whisper(

@@ -40,16 +40,16 @@ class FurniRoomsTest {
 
         assertEquals(
                 FurniRooms.DISABLED,
-                FurniRooms.pickUp(false, OWNER, 40, id -> room).code());
+                FurniRooms.pickUp(false, OWNER, 40, _ -> room).code());
         assertEquals(
                 FurniRooms.NOTHING_THERE,
-                FurniRooms.pickUp(true, OWNER, 40, id -> room).code());
+                FurniRooms.pickUp(true, OWNER, 40, _ -> room).code());
         assertEquals(
                 FurniRooms.NOTHING_THERE,
-                FurniRooms.pickUp(true, OWNER, 41, id -> null).code());
+                FurniRooms.pickUp(true, OWNER, 41, _ -> null).code());
         assertEquals(
                 FurniRooms.NOTHING_THERE,
-                FurniRooms.pickUp(true, OWNER, 0, id -> room).code());
+                FurniRooms.pickUp(true, OWNER, 0, _ -> room).code());
         verify(room, never()).ejectUserFurni(anyInt());
     }
 

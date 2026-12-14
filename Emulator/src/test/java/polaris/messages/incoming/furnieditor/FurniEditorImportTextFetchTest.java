@@ -36,7 +36,7 @@ class FurniEditorImportTextFetchTest {
             requests.incrementAndGet();
             try {
                 release.await(10, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
             }
             respond(exchange, 200, FURNIDATA);

@@ -59,7 +59,7 @@ class UserStatsLoadTest {
             String sql = call.getArgument(0);
             this.prepared.add(sql);
             PreparedStatement statement = mock(PreparedStatement.class);
-            when(statement.executeQuery()).thenAnswer(query -> rows(this.rowsFor(sql)));
+            when(statement.executeQuery()).thenAnswer(_ -> rows(this.rowsFor(sql)));
             when(statement.getConnection()).thenReturn(this.connection);
             return statement;
         });
@@ -190,7 +190,7 @@ class UserStatsLoadTest {
     private static ResultSet rows(List<Map<String, Object>> rows) throws SQLException {
         ResultSet set = mock(ResultSet.class);
         int[] cursor = {-1};
-        when(set.next()).thenAnswer(call -> ++cursor[0] < rows.size());
+        when(set.next()).thenAnswer(_ -> ++cursor[0] < rows.size());
         when(set.getInt(anyString())).thenAnswer(call -> value(rows, cursor[0], call.getArgument(0), 0));
         when(set.getString(anyString())).thenAnswer(call -> value(rows, cursor[0], call.getArgument(0), ""));
         when(set.getInt(anyInt()))

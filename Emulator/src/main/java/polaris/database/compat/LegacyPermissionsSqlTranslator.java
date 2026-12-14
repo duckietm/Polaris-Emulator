@@ -257,7 +257,7 @@ public class LegacyPermissionsSqlTranslator implements LegacySqlTranslator {
 
                 try {
                     max = Math.max(max, Integer.parseInt(cleaned));
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                 }
             }
 
@@ -321,7 +321,7 @@ public class LegacyPermissionsSqlTranslator implements LegacySqlTranslator {
 
             try {
                 values.add(Integer.parseInt(value));
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }
@@ -413,7 +413,7 @@ public class LegacyPermissionsSqlTranslator implements LegacySqlTranslator {
                     if (rankIds.contains(rankId)) {
                         matched.add(rankId);
                     }
-                } catch (NumberFormatException e) {
+                } catch (NumberFormatException _) {
                     return null;
                 }
             }

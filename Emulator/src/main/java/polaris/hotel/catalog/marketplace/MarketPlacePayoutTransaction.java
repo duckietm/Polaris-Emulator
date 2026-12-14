@@ -55,7 +55,7 @@ final class MarketPlacePayoutTransaction {
             EconomyMutationResult walletMutation = EconomyLedger.apply(
                     connection,
                     new EconomyOperation(
-                            "marketplace:payout:" + sellerId + ":" + offerIds.get(0) + ":" + offerIds.size(),
+                            "marketplace:payout:" + sellerId + ":" + offerIds.getFirst() + ":" + offerIds.size(),
                             sellerId,
                             sellerId,
                             "marketplace_payout",

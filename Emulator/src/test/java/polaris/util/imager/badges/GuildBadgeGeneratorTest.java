@@ -29,7 +29,7 @@ class GuildBadgeGeneratorTest {
         AtomicInteger drawn = new AtomicInteger();
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 this.folder::toFile,
-                code -> {
+                _ -> {
                     drawn.incrementAndGet();
                     return badge();
                 },
@@ -52,7 +52,7 @@ class GuildBadgeGeneratorTest {
 
     @Test
     void neverWritesOutsideTheFolderOrForANonCode() {
-        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, code -> badge(), 10);
+        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, _ -> badge(), 10);
 
         assertFalse(generator.submit("../b001034"));
         assertFalse(generator.submit("b001034.png"));
@@ -62,21 +62,24 @@ class GuildBadgeGeneratorTest {
 
     @Test
     void dropsWorkThatDoesNotFitTheQueue() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 this.folder::toFile,
-                code -> {
+                _ -> {
+                    started.countDown();
                     try {
                         release.await(5, TimeUnit.SECONDS);
-                    } catch (InterruptedException e) {
+                    } catch (InterruptedException _) {
                         Thread.currentThread().interrupt();
                     }
                     return badge();
                 },
                 1);
 
-        assertTrue(generator.submit("b001034")); // running
-        Thread.sleep(100);
+        assertTrue(generator.submit("b001034"));
+        // The worker has taken the first badge off the queue, so the queue has room for exactly one more.
+        assertTrue(started.await(5, TimeUnit.SECONDS), "the first badge is being drawn");
         assertTrue(generator.submit("b001044")); // queued
         assertFalse(generator.submit("b001054"), "queue full");
         assertTrue(generator.submit("b001044"), "already queued costs nothing");
@@ -90,7 +93,7 @@ class GuildBadgeGeneratorTest {
 
     @Test
     void writesNothingForABadgeThatCannotBeDrawn() throws Exception {
-        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, code -> null, 10);
+        GuildBadgeGenerator generator = new GuildBadgeGenerator(this.folder::toFile, _ -> null, 10);
 
         assertTrue(generator.submit("b001034"));
         assertTrue(generator.awaitIdle(5000));
@@ -106,7 +109,7 @@ class GuildBadgeGeneratorTest {
         File missing = this.folder.resolve("album1584").toFile();
         GuildBadgeGenerator generator = new GuildBadgeGenerator(
                 () -> missing,
-                code -> {
+                _ -> {
                     drawn.incrementAndGet();
                     return badge();
                 },

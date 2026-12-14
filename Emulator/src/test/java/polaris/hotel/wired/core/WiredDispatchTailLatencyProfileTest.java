@@ -29,16 +29,11 @@ class WiredDispatchTailLatencyProfileTest {
         Room room = mock(Room.class, withSettings().stubOnly());
         when(room.getId()).thenReturn(94_001);
         when(room.isLoaded()).thenReturn(true);
-        WiredStackIndex index = (ignoredRoom, ignoredType) -> List.of();
-        WiredExecutionGuard guard = new WiredExecutionGuard(
-                System::currentTimeMillis,
-                (ignoredRoom, eventType, count, limits, banned) -> {},
-                (ignoredRoom, eventType, kind, depth, maximum) -> {});
+        WiredStackIndex index = (_, _) -> List.of();
+        WiredExecutionGuard guard =
+                new WiredExecutionGuard(System::currentTimeMillis, (_, _, _, _, _) -> {}, (_, _, _, _, _) -> {});
         WiredEventDispatcher extracted = new WiredEventDispatcher(
-                guard,
-                new WiredStackRepository(index),
-                (stack, event, time, negate) -> false,
-                (ignoredRoom, format, arguments) -> {});
+                guard, new WiredStackRepository(index), (_, _, _, _) -> false, (_, _, _) -> {});
         LegacyEmptyDispatcher legacy = new LegacyEmptyDispatcher(index);
 
         int previousEventLimit = WiredEngine.MAX_EVENTS_PER_WINDOW;
@@ -172,15 +167,14 @@ class WiredDispatchTailLatencyProfileTest {
                 List<WiredStack> stacks = this.index.getStacks(room, event.getType());
                 return !stacks.isEmpty();
             } finally {
-                this.recursionDepth.compute(
-                        roomId, (ignored, depth) -> (depth == null || depth <= 1) ? null : depth - 1);
+                this.recursionDepth.compute(roomId, (_, depth) -> (depth == null || depth <= 1) ? null : depth - 1);
             }
         }
 
         private boolean isRateLimited(int roomId, WiredEvent.Type eventType) {
             String key = roomId + ":" + eventType.name();
             long now = System.currentTimeMillis();
-            LegacyRateTracker tracker = this.rateLimiters.compute(key, (ignored, existing) -> {
+            LegacyRateTracker tracker = this.rateLimiters.compute(key, (_, existing) -> {
                 if (existing == null) {
                     return new LegacyRateTracker(now);
                 }

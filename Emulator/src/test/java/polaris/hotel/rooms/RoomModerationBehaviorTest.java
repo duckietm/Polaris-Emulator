@@ -75,7 +75,7 @@ class RoomModerationBehaviorTest {
     @Test
     void persistsAndPublishesAnAuthorizedOnlineBan() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             RoomManager manager = new RoomManager(false);
             Room room = activeRoom(manager, 41, 7);
             onlineTarget(8, "target");

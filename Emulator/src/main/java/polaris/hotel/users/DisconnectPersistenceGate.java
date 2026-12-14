@@ -64,10 +64,10 @@ final class DisconnectPersistenceGate {
         try {
             completion.get();
             return true;
-        } catch (InterruptedException exception) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             return false;
-        } catch (java.util.concurrent.ExecutionException exception) {
+        } catch (java.util.concurrent.ExecutionException _) {
             return true;
         }
     }

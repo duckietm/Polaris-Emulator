@@ -7,22 +7,17 @@ import java.util.zip.Inflater;
 
 public class ZIP {
     public static byte[] inflate(byte[] data) {
-        try {
+        try (Inflater inflater = new Inflater();
+                ByteArrayOutputStream outputStream = new ByteArrayOutputStream(data.length)) {
             byte[] buffer = new byte[data.length * 5];
-            Inflater inflater = new Inflater();
             inflater.setInput(data);
 
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream(data.length);
             while (!inflater.finished()) {
                 int count = inflater.inflate(buffer);
                 outputStream.write(buffer, 0, count);
             }
-            outputStream.close();
-            byte[] output = outputStream.toByteArray();
-
-            inflater.end();
-            return output;
-        } catch (Exception e) {
+            return outputStream.toByteArray();
+        } catch (Exception _) {
             return new byte[0];
         }
     }
@@ -33,11 +28,11 @@ public class ZIP {
      */
     public static byte[] inflate(byte[] data, int maxInflatedBytes) throws IOException {
         byte[] buffer = new byte[8192];
-        Inflater inflater = new Inflater();
-        inflater.setInput(data);
 
-        try (ByteArrayOutputStream outputStream =
-                new ByteArrayOutputStream(Math.max(16, Math.min(data.length * 4, maxInflatedBytes)))) {
+        try (Inflater inflater = new Inflater();
+                ByteArrayOutputStream outputStream =
+                        new ByteArrayOutputStream(Math.max(16, Math.min(data.length * 4, maxInflatedBytes)))) {
+            inflater.setInput(data);
             int total = 0;
             while (!inflater.finished()) {
                 int count;
@@ -59,8 +54,6 @@ public class ZIP {
                 total += count;
             }
             return outputStream.toByteArray();
-        } finally {
-            inflater.end();
         }
     }
 }

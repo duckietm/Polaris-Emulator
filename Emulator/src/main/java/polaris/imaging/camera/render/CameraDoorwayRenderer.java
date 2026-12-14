@@ -170,7 +170,7 @@ final class CameraDoorwayRenderer {
 
     private AvatarSpriteCluster findBestPendingAvatarCluster(
             List<AvatarSpriteCluster> clusters, CameraSprite sprite, Rectangle spriteBounds) {
-        AvatarSpriteCluster bestCluster = clusters.get(0);
+        AvatarSpriteCluster bestCluster = clusters.getFirst();
         double bestScore = Double.POSITIVE_INFINITY;
 
         for (AvatarSpriteCluster cluster : clusters) {
@@ -214,7 +214,7 @@ final class CameraDoorwayRenderer {
         }
 
         Rectangle footprintBounds = cluster.doorwayFootprintBounds();
-        return clusterMaskOverlap(cluster, doorwayMask, sprite -> true, footprintBounds) > 0;
+        return clusterMaskOverlap(cluster, doorwayMask, _ -> true, footprintBounds) > 0;
     }
 
     private int clusterMaskOverlap(

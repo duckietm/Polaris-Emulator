@@ -72,7 +72,7 @@ class WiredErrorLogsWireTest {
         assertEquals(new WiredErrorLogs.Row(8, "PLACEMENT_FAILURE", "ERROR", 1, 700L), rows.get(8));
         assertEquals(new WiredErrorLogs.Row(8, "VARIABLE_FX_LIMIT", "ERROR", 0, -1L), rows.get(9));
         assertEquals(new WiredErrorLogs.Row(100, "NO_TARGETS", "WARNING", 1, 500L), rows.get(10));
-        assertEquals(0, rows.get(0).count());
+        assertEquals(0, rows.getFirst().count());
     }
 
     @Test

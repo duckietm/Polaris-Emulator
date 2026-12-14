@@ -209,7 +209,7 @@ public class WiredEffectProgressRewardTrack extends InteractionWiredEffect imple
         JsonData data;
         try {
             data = WiredManager.getGson().fromJson(wiredData, JsonData.class);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return;
         }
         if (data == null) {

@@ -52,8 +52,7 @@ class ContractMultiplierTest {
 
     private static WiredTradingSession session(ContractMultiplier multiplier, int chairs) {
         Vault vault = new Vault().chairs(chairs);
-        WiredTradingSession session =
-                new WiredTradingSession(twoChairsForATrophy(), multiplier, vault, type -> 0, 60, 0L);
+        WiredTradingSession session = new WiredTradingSession(twoChairsForATrophy(), multiplier, vault, _ -> 0, 60, 0L);
         session.offerItems(List.copyOf(vault.inventory.keySet()));
         return session;
     }
@@ -75,10 +74,11 @@ class ContractMultiplierTest {
     void timesScalesBothSidesAndKeepsTheRuleOrder() {
         ContractRules thrice = twoChairsForATrophy().times(3);
 
-        assertEquals(6, thrice.giveRules().get(0).get(0).amount);
-        assertEquals(3, thrice.getRule().get(0).amount);
-        assertEquals(TROPHY, thrice.getRule().get(0).baseItemId);
-        assertEquals(2, twoChairsForATrophy().giveRules().get(0).get(0).amount, "the contract itself is untouched");
+        assertEquals(6, thrice.giveRules().getFirst().getFirst().amount);
+        assertEquals(3, thrice.getRule().getFirst().amount);
+        assertEquals(TROPHY, thrice.getRule().getFirst().baseItemId);
+        assertEquals(
+                2, twoChairsForATrophy().giveRules().getFirst().getFirst().amount, "the contract itself is untouched");
     }
 
     @Test
@@ -105,7 +105,7 @@ class ContractMultiplierTest {
 
         WiredTradingSession six = session(upToFour, 6);
         assertEquals(3, six.timesToSettle(), "six chairs pay two chairs three times");
-        assertEquals(3, six.effectiveRules().getRule().get(0).amount);
+        assertEquals(3, six.effectiveRules().getRule().getFirst().amount);
         assertTrue(confirm(six).settled());
         assertEquals(3, six.settledTimes());
 
@@ -123,12 +123,12 @@ class ContractMultiplierTest {
     @Test
     void aNegotiationWithoutTimeoutNeverLapses() {
         WiredTradingSession session =
-                new WiredTradingSession(twoChairsForATrophy(), ContractMultiplier.NONE, new Vault(), type -> 0, 0, 0L);
+                new WiredTradingSession(twoChairsForATrophy(), ContractMultiplier.NONE, new Vault(), _ -> 0, 0, 0L);
 
         assertFalse(session.hasTimeout());
         assertFalse(session.hasExpired(Long.MAX_VALUE / 2));
 
-        WiredTradingSession timed = new WiredTradingSession(twoChairsForATrophy(), new Vault(), type -> 0, 0, 0L);
+        WiredTradingSession timed = new WiredTradingSession(twoChairsForATrophy(), new Vault(), _ -> 0, 0, 0L);
         assertTrue(timed.hasTimeout(), "the old constructor keeps its one second floor");
         assertTrue(timed.hasExpired(1_000L));
     }

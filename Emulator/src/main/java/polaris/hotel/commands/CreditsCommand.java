@@ -35,7 +35,7 @@ public class CreditsCommand extends Command {
         int credits;
         try {
             credits = Integer.parseInt(params[2]);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             staff.whisper(text("commands.error.cmd_credits.invalid_amount"), RoomChatMessageBubbles.ALERT);
             return true;
         }

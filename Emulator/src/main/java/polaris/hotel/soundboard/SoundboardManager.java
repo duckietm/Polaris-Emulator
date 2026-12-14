@@ -31,7 +31,7 @@ public class SoundboardManager {
 
     public SoundboardManager() {
         this(
-                rankId -> Rank.DEFAULT_SOUNDBOARD_COOLDOWN_SECONDS,
+                _ -> Rank.DEFAULT_SOUNDBOARD_COOLDOWN_SECONDS,
                 rankId -> rankId > 0,
                 new SoundboardCatalogRepository(Emulator.getDatabase().getDataSource()));
     }

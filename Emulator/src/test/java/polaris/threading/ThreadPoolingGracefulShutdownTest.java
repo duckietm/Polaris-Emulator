@@ -35,7 +35,7 @@ class ThreadPoolingGracefulShutdownTest {
                 started.countDown();
                 try {
                     release.await();
-                } catch (InterruptedException exception) {
+                } catch (InterruptedException _) {
                     interrupted.countDown();
                     Thread.currentThread().interrupt();
                 }
@@ -71,7 +71,7 @@ class ThreadPoolingGracefulShutdownTest {
                 started.countDown();
                 try {
                     new CountDownLatch(1).await();
-                } catch (InterruptedException exception) {
+                } catch (InterruptedException _) {
                     interrupted.countDown();
                     Thread.currentThread().interrupt();
                 }

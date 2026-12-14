@@ -19,7 +19,12 @@ public final class RankLimits {
 
     public static int rooms(User user) {
         boolean club = user.getUserStats() != null && user.getUserStats().hasActiveClub();
-        return raise(club ? RoomManager.MAXIMUM_ROOMS_HC : RoomManager.MAXIMUM_ROOMS_USER, rankOf(user), Limit.ROOMS);
+        return rooms(club, rankOf(user));
+    }
+
+    /** The room limit of a user who is not loaded: with or without Habbo Club, raised by their rank. */
+    public static int rooms(boolean club, Rank rank) {
+        return raise(club ? RoomManager.MAXIMUM_ROOMS_HC : RoomManager.MAXIMUM_ROOMS_USER, rank, Limit.ROOMS);
     }
 
     /** The user's own friend limit (set by Habbo Club), raised by the rank. */

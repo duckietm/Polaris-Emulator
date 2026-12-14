@@ -88,7 +88,7 @@ public class SnowWarManager {
     // Game2InArenaQueue positions were sent and not cleared yet.
     private volatile boolean arenaQueueActive = false;
     private volatile int countdownSeconds = 0;
-    private volatile int selectedArenaId = ARENA_IDS.get(0);
+    private volatile int selectedArenaId = ARENA_IDS.getFirst();
 
     /** Lobby modes: two teams against each other, or everyone together against bots. */
     public static final int MODE_TEAMS = 0;
@@ -326,7 +326,7 @@ public class SnowWarManager {
 
     public boolean allowPacket(int userId) {
         long now = System.currentTimeMillis();
-        long[] window = this.packetWindows.computeIfAbsent(userId, id -> new long[] {now, 0});
+        long[] window = this.packetWindows.computeIfAbsent(userId, _ -> new long[] {now, 0});
         synchronized (window) {
             if (now - window[0] > SnowWarConstants.PACKET_FLOOD_WINDOW_MS) {
                 window[0] = now;
@@ -699,7 +699,8 @@ public class SnowWarManager {
             }
         }
         // teamCount 2 matches SnowWarGame (Red / Blue).
-        int leaderUserId = roster.isEmpty() ? 0 : roster.get(0).getUserInfo().getId();
+        int leaderUserId =
+                roster.isEmpty() ? 0 : roster.getFirst().getUserInfo().getId();
         List<Integer> rosterIds = new ArrayList<>();
         for (User user : roster) {
             rosterIds.add(user.getUserInfo().getId());
@@ -1006,7 +1007,7 @@ public class SnowWarManager {
                 arenas.stream().filter(SnowWarArenaDefinition::official).toList();
         List<SnowWarArenaDefinition> pool = official.isEmpty() ? arenas : official;
         if (pool.isEmpty()) {
-            return ARENA_IDS.get(0);
+            return ARENA_IDS.getFirst();
         }
         return pool.get(ThreadLocalRandom.current().nextInt(pool.size())).id();
     }

@@ -130,6 +130,43 @@ public final class MarketplaceTokenService {
     }
 
     /**
+     * Adds {@code amount} tokens (a reward, nothing charged) and returns the tokens now held. The balance stops at
+     * the largest int.
+     */
+    public int give(int userId, int amount) throws SQLException {
+        try (Connection connection = this.dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                if (amount > 0) {
+                    try (PreparedStatement statement = connection.prepareStatement(ADD_TOKENS)) {
+                        statement.setInt(1, userId);
+                        statement.setInt(2, amount);
+                        statement.executeUpdate();
+                    }
+                }
+
+                int tokens;
+                try (PreparedStatement statement = connection.prepareStatement(READ_TOKENS)) {
+                    statement.setInt(1, userId);
+                    try (ResultSet set = statement.executeQuery()) {
+                        tokens = set.next() ? Math.max(0, set.getInt("tokens")) : 0;
+                    }
+                }
+
+                connection.commit();
+                return tokens;
+            } catch (SQLException | RuntimeException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackException) {
+                    exception.addSuppressed(rollbackException);
+                }
+                throw exception;
+            }
+        }
+    }
+
+    /**
      * Charges one batch's price in credits and adds its tokens, in one transaction: either both happen or
      * neither. Throws {@link IllegalArgumentException} when the user cannot pay.
      */

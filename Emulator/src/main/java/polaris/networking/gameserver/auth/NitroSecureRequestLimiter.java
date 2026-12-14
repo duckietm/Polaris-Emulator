@@ -25,7 +25,7 @@ final class NitroSecureRequestLimiter {
     static boolean tryAcquire(String scope, String ip, int perMinute) {
         if (perMinute <= 0) return true;
         String key = scope + "|" + ClientAddressBucket.of(ip == null ? "" : ip);
-        return REQUESTS.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet() <= perMinute;
+        return REQUESTS.computeIfAbsent(key, _ -> new AtomicInteger()).incrementAndGet() <= perMinute;
     }
 
     /** Visible for tests. */

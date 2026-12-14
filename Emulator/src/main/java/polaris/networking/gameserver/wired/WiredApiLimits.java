@@ -60,7 +60,7 @@ final class WiredApiLimits {
     void recordAuthFailure(String address, WiredApiSettings settings) {
         String ip = ClientAddressBucket.of(address);
         long now = this.clockMillis.getAsLong();
-        FixedWindow window = this.authFailures.get(ip, ignored -> new FixedWindow());
+        FixedWindow window = this.authFailures.get(ip, _ -> new FixedWindow());
         if (!window.tryAcquire(now, settings.authFailMax(), settings.authFailWindowMs(), 1)
                 .allowed()) {
             this.blockedUntil.put(ip, now + settings.authFailBlockMs());
@@ -101,7 +101,7 @@ final class WiredApiLimits {
             return null;
         }
         long now = this.clockMillis.getAsLong();
-        Outcome outcome = cache.get(key, ignored -> new FixedWindow()).tryAcquire(now, limit, windowMs, count);
+        Outcome outcome = cache.get(key, _ -> new FixedWindow()).tryAcquire(now, limit, windowMs, count);
         if (!outcome.allowed()) {
             throw WiredApiException.rateLimited(outcome.window().resetSeconds(), limit);
         }

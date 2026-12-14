@@ -26,13 +26,13 @@ class WiredEffectRollDiceTest {
     void rollsTheSelectedDiceAndNothingElse() throws Exception {
         Room room = mock(Room.class);
         when(room.getId()).thenReturn(1);
-        UserItem dice = dice(room, 301);
-        UserItem otherDice = dice(room, 302);
-        UserItem lamp = furni(room, 303);
+        dice(room, 301);
+        dice(room, 302);
+        furni(room, 303);
         List<Integer> rolled = new ArrayList<>();
 
         WiredEffectRollDice box = new WiredEffectRollDice(1, 1, base(), "", 0, 0);
-        box.roller((item, r) -> rolled.add(item.getId()));
+        box.roller((item, _) -> rolled.add(item.getId()));
         box.saveData(
                 new WiredSettings(new int[] {WiredSourceUtil.SOURCE_SELECTED}, "", new int[] {301, 302, 303}, 0), null);
 

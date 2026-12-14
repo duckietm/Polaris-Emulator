@@ -36,7 +36,7 @@ class PacketContractManifestLoaderTest {
         assertEquals(2, manifest.schemaVersion());
         assertEquals(1, manifest.contracts().size());
         assertEquals(4, manifest.contracts().getFirst().fields().size());
-        assertTrue(manifest.contracts().getFirst().fields().get(0) instanceof ScalarSchema);
+        assertTrue(manifest.contracts().getFirst().fields().getFirst() instanceof ScalarSchema);
         assertTrue(manifest.contracts().getFirst().fields().get(1) instanceof ListSchema);
         assertTrue(manifest.contracts().getFirst().fields().get(2) instanceof OptionalSchema);
         assertTrue(manifest.contracts().getFirst().fields().get(3) instanceof VariantSchema);

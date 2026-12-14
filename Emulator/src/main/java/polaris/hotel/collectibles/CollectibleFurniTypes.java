@@ -43,7 +43,7 @@ public final class CollectibleFurniTypes {
         int baseItemId;
         try {
             baseItemId = Integer.parseInt(stored.trim());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return stored;
         }
         return Integer.toString(spriteId(baseItemId, baseItems));
@@ -64,7 +64,7 @@ public final class CollectibleFurniTypes {
             item = baseItems == null
                     ? null
                     : baseItems.apply(Integer.parseInt(product.itemTypeId().trim()));
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             return product.figureSetIds();
         }
         String params = item == null || item.getCustomParams() == null

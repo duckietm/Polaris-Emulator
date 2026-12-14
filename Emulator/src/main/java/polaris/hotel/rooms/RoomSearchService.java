@@ -85,7 +85,7 @@ final class RoomSearchService {
             Map<Integer, List<Room>> grouped = new HashMap<>();
             for (Room room : this.rooms.get()) {
                 if (!room.isPublicRoom()) {
-                    grouped.computeIfAbsent(room.getCategory(), ignored -> new ArrayList<>())
+                    grouped.computeIfAbsent(room.getCategory(), _ -> new ArrayList<>())
                             .add(room);
                 }
             }

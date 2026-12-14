@@ -55,7 +55,7 @@ public class ModToolSanctionTradeLockEvent extends MessageHandler {
 
                     int sanctionLevel = 0;
                     if (modToolSanctionItems != null && !modToolSanctionItems.isEmpty()) {
-                        sanctionLevel = modToolSanctionItems.get(modToolSanctionItems.size() - 1).sanctionLevel;
+                        sanctionLevel = modToolSanctionItems.getLast().sanctionLevel;
                     }
 
                     modToolSanctions.run(

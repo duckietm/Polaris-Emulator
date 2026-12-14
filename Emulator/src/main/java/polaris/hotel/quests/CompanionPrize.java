@@ -94,7 +94,7 @@ public final class CompanionPrize {
 
             String name = parts.length > 3 && !parts[3].isBlank() ? clip(parts[3].trim()) : null;
             return new Pet(type, race, color, name);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

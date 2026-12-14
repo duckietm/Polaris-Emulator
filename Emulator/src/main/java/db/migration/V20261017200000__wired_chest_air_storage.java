@@ -96,7 +96,7 @@ public final class V20261017200000__wired_chest_air_storage extends BaseJavaMigr
     private static List<LegacyChest> legacyChests(Connection connection) throws SQLException {
         List<String> types = new ArrayList<>(LegacyChestMigration.COIN_CHEST_TYPES);
         types.addAll(LegacyChestMigration.FURNI_CHEST_TYPES);
-        String placeholders = String.join(",", types.stream().map(type -> "?").toList());
+        String placeholders = String.join(",", types.stream().map(_ -> "?").toList());
 
         List<LegacyChest> chests = new ArrayList<>();
         // An owner that no longer exists reads as 0: nothing is handed to nobody, and such a chest keeps

@@ -67,7 +67,7 @@ public class Item implements ISerialize {
                 int index = Integer.parseInt(item.getExtradata())
                         % (item.getBaseItem().getMultiHeights().length);
                 return item.getBaseItem().getMultiHeights()[(item.getExtradata().isEmpty() ? 0 : index)];
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
 
             }
         }
@@ -172,7 +172,7 @@ public class Item implements ISerialize {
 
         try {
             this.rotations = set.getInt("rotations");
-        } catch (SQLException ignored) {
+        } catch (SQLException _) {
         }
     }
 

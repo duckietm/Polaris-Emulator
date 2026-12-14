@@ -25,7 +25,7 @@ class WiredLinkServiceTest {
     private String create(int owner, String name) {
         WiredLinkService.Result result = this.service.create(owner, 1, 100, name);
         assertTrue(result.succeeded(), "create " + name);
-        return result.networks().get(0).id();
+        return result.networks().getFirst().id();
     }
 
     @Test
@@ -51,8 +51,8 @@ class WiredLinkServiceTest {
         assertTrue(first.succeeded());
         assertTrue(first.hasConfiguration());
         assertEquals(id, first.selectedNetworkId());
-        assertEquals(1, first.networks().get(0).connectionCount());
-        assertTrue(first.networks().get(0).linkedInCurrentRoom());
+        assertEquals(1, first.networks().getFirst().connectionCount());
+        assertTrue(first.networks().getFirst().linkedInCurrentRoom());
 
         assertEquals(
                 WiredLinkService.LINKED_IN_ROOM,
@@ -133,8 +133,8 @@ class WiredLinkServiceTest {
         WiredLinkService.Connections connections =
                 assertInstanceOf(WiredLinkService.Connections.class, this.service.connections(OWNER, 1, 100, id));
         assertEquals(2, connections.connections().size());
-        assertEquals("Lobby", connections.connections().get(0).roomName());
-        assertTrue(connections.connections().get(0).receiveLocal());
+        assertEquals("Lobby", connections.connections().getFirst().roomName());
+        assertTrue(connections.connections().getFirst().receiveLocal());
     }
 
     @Test

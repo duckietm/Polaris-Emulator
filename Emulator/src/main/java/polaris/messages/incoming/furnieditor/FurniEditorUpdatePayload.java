@@ -31,7 +31,7 @@ public class FurniEditorUpdatePayload {
      * validates without the interaction registry check. New callers pass the registry.
      */
     public static FurniEditorUpdatePayload validate(JsonObject json) {
-        return validate(json, type -> true);
+        return validate(json, _ -> true);
     }
 
     public static FurniEditorUpdatePayload validate(JsonObject json, Predicate<String> knownInteraction) {
@@ -128,7 +128,7 @@ public class FurniEditorUpdatePayload {
         try {
             int value = primitive.getAsInt();
             return value >= min && value <= max ? value : null;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -137,7 +137,7 @@ public class FurniEditorUpdatePayload {
         try {
             double value = primitive.getAsDouble();
             return Double.isFinite(value) && value >= min && value <= max ? value : null;
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }

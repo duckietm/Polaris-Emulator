@@ -236,7 +236,7 @@ public class ForumThread implements Runnable, ISerialize {
     private static void cacheThread(ForumThread thread) {
         forumThreadsCache.put(thread.threadId, thread);
         // Only a guild whose threads are cached gets the new one; an uncached guild loads it with the rest.
-        guildThreadsCache.computeIfPresent(thread.guildId, (guildId, threads) -> {
+        guildThreadsCache.computeIfPresent(thread.guildId, (_, threads) -> {
             threads.add(thread);
             return threads;
         });

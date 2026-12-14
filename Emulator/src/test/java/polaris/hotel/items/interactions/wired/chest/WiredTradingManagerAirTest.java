@@ -183,7 +183,7 @@ class WiredTradingManagerAirTest {
         assertEquals(2, manager.offer(this.user, List.of(101, 102, 103), false));
         assertEquals(
                 WiredTradeErrorComposer.INVALID_ITEM,
-                this.sent(WiredTradeErrorComposer.class).get(0).getErrorId(),
+                this.sent(WiredTradeErrorComposer.class).getFirst().getErrorId(),
                 "a chair is no coin");
 
         assertTrue(this.acceptAndConfirm(manager));
@@ -195,7 +195,7 @@ class WiredTradingManagerAirTest {
         assertEquals(1, this.sent(WiredTradeCompletedComposer.class).size());
         assertEquals(
                 WiredTransactionSuccessComposer.TYPE_DEPOSIT,
-                this.sent(WiredTransactionSuccessComposer.class).get(0).getType());
+                this.sent(WiredTransactionSuccessComposer.class).getFirst().getType());
     }
 
     @Test
@@ -251,7 +251,7 @@ class WiredTradingManagerAirTest {
         assertEquals(9, manager.offer(this.user, kinds, false), "AIR's offer grid has nine slots");
         assertEquals(
                 WiredTradeErrorComposer.TOO_MANY_DIFFERENT_ITEMS,
-                this.sent(WiredTradeErrorComposer.class).get(0).getErrorId());
+                this.sent(WiredTradeErrorComposer.class).getFirst().getErrorId());
         assertTrue(this.inventory.containsKey(409), "the tenth kind stays in the inventory");
 
         assertEquals(12, manager.offer(this.user, chairs, false), "more of a kind already on the table fits");
@@ -303,10 +303,10 @@ class WiredTradingManagerAirTest {
         assertEquals(1, this.store.inventoryCount(PLAYER), "the trophy is the player's now");
         List<WiredTransactionSuccessComposer> successes = this.sent(WiredTransactionSuccessComposer.class);
         assertEquals(
-                WiredTransactionSuccessComposer.TYPE_REWARD, successes.get(0).getType());
+                WiredTransactionSuccessComposer.TYPE_REWARD,
+                successes.getFirst().getType());
         assertEquals(
-                WiredTransactionSuccessComposer.TYPE_TRADE,
-                successes.get(successes.size() - 1).getType());
+                WiredTransactionSuccessComposer.TYPE_TRADE, successes.getLast().getType());
     }
 
     @Test
@@ -402,7 +402,7 @@ class WiredTradingManagerAirTest {
         WiredTradingSession session = manager.getSession(this.user);
         manager.pushState(this.user, session);
         List<WiredTradeItemsComposer> states = this.sent(WiredTradeItemsComposer.class);
-        return states.get(states.size() - 1);
+        return states.getLast();
     }
 
     /** Whether the last table state says the requirements are met (AIR's met boolean). */
@@ -582,7 +582,7 @@ class WiredTradingManagerAirTest {
         assertNull(manager.getSession(this.user));
         assertEquals(
                 ChestTransactionFailures.NO_OR_LOCKED_CHESTS,
-                this.sent(WiredTransactionFailComposer.class).get(0).getReason());
+                this.sent(WiredTransactionFailComposer.class).getFirst().getReason());
     }
 
     private UserItem givePoster(int id, String posterId) {
@@ -610,7 +610,7 @@ class WiredTradingManagerAirTest {
         assertTrue(this.acceptAndConfirm(manager));
 
         assertEquals(1, chest.getContents().furniItemCount());
-        assertEquals("501", chest.getContents().furniItems().get(0).legacyPosterId);
+        assertEquals("501", chest.getContents().furniItems().getFirst().legacyPosterId);
         assertTrue(this.inventory.containsKey(601), "the other poster went back");
     }
 
@@ -648,7 +648,7 @@ class WiredTradingManagerAirTest {
         assertEquals(0, this.store.inventoryCount(PLAYER));
         assertEquals(
                 WiredTransactionSuccessComposer.TYPE_PAYMENT,
-                this.sent(WiredTransactionSuccessComposer.class).get(0).getType());
+                this.sent(WiredTransactionSuccessComposer.class).getFirst().getType());
         assertEquals(
                 new polaris.hotel.wired.core.WiredEvent.TransactionTotals(1, 1, 50, 0, 0),
                 this.lastEvent().getTransactionTotals(),
@@ -807,7 +807,7 @@ class WiredTradingManagerAirTest {
         assertTrue(this.inventory.containsKey(301), "the offer went back");
         assertEquals(
                 ChestTransactionFailures.TRADE_CANCELLED,
-                failureId(this.sent(WiredTradeCancelledComposer.class).get(0)));
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
     }
 
     @Test
@@ -853,7 +853,7 @@ class WiredTradingManagerAirTest {
         assertTrue(this.inventory.containsKey(301), "the credit furni went back");
         assertEquals(
                 ChestTransactionFailures.TRADE_CANCELLED,
-                failureId(this.sent(WiredTradeCancelledComposer.class).get(0)));
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
         ArgumentCaptor<polaris.hotel.wired.core.WiredEvent> events =
                 ArgumentCaptor.forClass(polaris.hotel.wired.core.WiredEvent.class);
         this.wired.verify(() -> WiredManager.dispatchEffectTriggeredEvent(events.capture()), atLeastOnce());
@@ -891,7 +891,7 @@ class WiredTradingManagerAirTest {
         assertNull(manager.getSession(this.user));
         assertEquals(
                 ChestTransactionFailures.TIMEOUT,
-                failureId(this.sent(WiredTradeCancelledComposer.class).get(0)));
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
         assertFalse(manager.expire(this.user, session, opened + 60_000L), "only once");
     }
 
@@ -951,7 +951,7 @@ class WiredTradingManagerAirTest {
 
         assertTrue(this.sent(WiredTradeCancelledComposer.class).isEmpty(), "the window is never told to close");
         List<WiredTradeOpenComposer> opened = this.sent(WiredTradeOpenComposer.class);
-        assertFalse(overridesPrevious(opened.get(0)));
+        assertFalse(overridesPrevious(opened.getFirst()));
         assertTrue(overridesPrevious(opened.get(1)), "the new trade overrides the cancelled one in place");
         assertFalse(manager.awaitsReplacement(this.user));
         assertFalse(manager.flushReplacement(this.user), "nothing is left to tell");
@@ -972,7 +972,7 @@ class WiredTradingManagerAirTest {
         assertTrue(manager.flushReplacement(this.user));
         assertEquals(
                 ChestTransactionFailures.TRADE_CANCELLED,
-                failureId(this.sent(WiredTradeCancelledComposer.class).get(0)));
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
         assertFalse(manager.flushReplacement(this.user), "only once");
     }
 

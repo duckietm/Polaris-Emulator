@@ -12,7 +12,7 @@ public final class SnowWarPlayers {
     private SnowWarPlayers() {}
 
     public static SnowWarAttributes get(int userId) {
-        return ATTRIBUTES.computeIfAbsent(userId, id -> new SnowWarAttributes());
+        return ATTRIBUTES.computeIfAbsent(userId, _ -> new SnowWarAttributes());
     }
 
     public static void remove(int userId) {

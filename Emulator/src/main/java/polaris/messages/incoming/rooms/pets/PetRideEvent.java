@@ -44,7 +44,7 @@ public class PetRideEvent extends MessageHandler {
         // if cant reach it then cancel
         if (availableTiles.isEmpty()) return;
 
-        RoomTile goalTile = availableTiles.get(0);
+        RoomTile goalTile = availableTiles.getFirst();
         user.getRoomUnit().setGoalLocation(goalTile);
         Emulator.getThreading().run(new RoomUnitRidePet(rideablePet, user, goalTile));
         rideablePet.getRoomUnit().setWalkTimeOut(3 + Emulator.getIntUnixTimestamp());

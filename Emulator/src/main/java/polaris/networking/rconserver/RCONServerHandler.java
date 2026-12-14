@@ -85,7 +85,7 @@ public class RCONServerHandler extends ChannelInboundHandlerAdapter {
                             remoteAddress(ctx),
                             key);
                 }
-            } catch (ArrayIndexOutOfBoundsException e) {
+            } catch (ArrayIndexOutOfBoundsException _) {
                 LOGGER.error("Unknown RCON Message: {}", key);
             } catch (Exception e) {
                 // Only the key: the payload can carry user data and tokens.
@@ -170,7 +170,7 @@ public class RCONServerHandler extends ChannelInboundHandlerAdapter {
 
         try {
             return InetAddress.getByName(value);
-        } catch (UnknownHostException | SecurityException e) {
+        } catch (UnknownHostException | SecurityException _) {
             return null;
         }
     }

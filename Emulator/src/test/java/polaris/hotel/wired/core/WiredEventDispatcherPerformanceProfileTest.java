@@ -43,16 +43,16 @@ class WiredEventDispatcherPerformanceProfileTest {
                 .createdAtMs(500L)
                 .build();
         List<WiredStack> stacks = stacks(stackCount);
-        WiredEventDispatcher.StackProcessor processor = (stack, ignoredEvent, time, negate) -> {
+        WiredEventDispatcher.StackProcessor processor = (_, _, _, _) -> {
             blackhole++;
             return true;
         };
         WiredExecutionGuard extractedGuard = guard();
         WiredExecutionGuard legacyGuard = guard();
-        WiredStackRepository extractedRepository = new WiredStackRepository((candidate, type) -> stacks);
-        WiredStackRepository legacyRepository = new WiredStackRepository((candidate, type) -> stacks);
-        WiredEventDispatcher extracted = new WiredEventDispatcher(
-                extractedGuard, extractedRepository, processor, (candidate, format, args) -> {});
+        WiredStackRepository extractedRepository = new WiredStackRepository((_, _) -> stacks);
+        WiredStackRepository legacyRepository = new WiredStackRepository((_, _) -> stacks);
+        WiredEventDispatcher extracted =
+                new WiredEventDispatcher(extractedGuard, extractedRepository, processor, (_, _, _) -> {});
         LegacyDispatcher legacy = new LegacyDispatcher(legacyGuard, legacyRepository, processor);
 
         for (int round = 0; round < WARMUP_ROUNDS; round++) {
@@ -97,10 +97,7 @@ class WiredEventDispatcherPerformanceProfileTest {
     }
 
     private static WiredExecutionGuard guard() {
-        return new WiredExecutionGuard(
-                System::currentTimeMillis,
-                (room, eventType, count, limits, banned) -> {},
-                (room, eventType, kind, depth, maximum) -> {});
+        return new WiredExecutionGuard(System::currentTimeMillis, (_, _, _, _, _) -> {}, (_, _, _, _, _) -> {});
     }
 
     private static long runExtracted(WiredEventDispatcher dispatcher, WiredEvent event, int operations) {
@@ -178,9 +175,9 @@ class WiredEventDispatcherPerformanceProfileTest {
                         if (this.processor.process(stack, event, event.getCreatedAtMs(), negateConditions)) {
                             anyTriggered = true;
                         }
-                    } catch (WiredLimitException ignored) {
+                    } catch (WiredLimitException _) {
                         // Exact failure-isolation shape; this fixture does not throw.
-                    } catch (Exception ignored) {
+                    } catch (Exception _) {
                         // Exact failure-isolation shape; this fixture does not throw.
                     }
                 }

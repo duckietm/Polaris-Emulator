@@ -54,8 +54,7 @@ class MemoryUserVariableRepository extends RoomUserVariableRepository {
         Map<Integer, List<StoredAssignment>> found = new HashMap<>();
         this.rows.forEach((key, row) -> {
             if (key.roomId() == roomId && key.userId() < 0) {
-                found.computeIfAbsent(key.userId(), ignored -> new ArrayList<>())
-                        .add(row);
+                found.computeIfAbsent(key.userId(), _ -> new ArrayList<>()).add(row);
             }
         });
         return found;
@@ -66,7 +65,7 @@ class MemoryUserVariableRepository extends RoomUserVariableRepository {
         this.beforeUpsert.run();
         this.rows.compute(
                 new Key(roomId, userId, definitionItemId),
-                (key, old) -> new StoredAssignment(
+                (_, old) -> new StoredAssignment(
                         definitionItemId, value, old == null ? createdAt : old.createdAt(), updatedAt));
     }
 
@@ -100,7 +99,7 @@ class MemoryUserVariableRepository extends RoomUserVariableRepository {
     boolean updateValue(int roomId, int userId, int definitionItemId, Integer value, int updatedAt) {
         return this.rows.computeIfPresent(
                         new Key(roomId, userId, definitionItemId),
-                        (key, old) -> new StoredAssignment(definitionItemId, value, old.createdAt(), updatedAt))
+                        (_, old) -> new StoredAssignment(definitionItemId, value, old.createdAt(), updatedAt))
                 != null;
     }
 

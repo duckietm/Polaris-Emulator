@@ -162,7 +162,7 @@ final class RoomItemIndex {
                 result = new HashSet<>(0);
             } else if (returnOnFirst) {
                 result = new HashSet<>(1);
-                result.add(onTile.get(0));
+                result.add(onTile.getFirst());
                 return result;
             } else {
                 result = new HashSet<>(onTile);
@@ -256,7 +256,7 @@ final class RoomItemIndex {
         long[] footprint = footprint(item);
         this.indexedFootprints.put(item.getId(), footprint);
         for (long key : footprint) {
-            this.itemsByTile.computeIfAbsent(key, ignored -> new ArrayList<>(2)).add(item);
+            this.itemsByTile.computeIfAbsent(key, _ -> new ArrayList<>(2)).add(item);
         }
         return footprint;
     }

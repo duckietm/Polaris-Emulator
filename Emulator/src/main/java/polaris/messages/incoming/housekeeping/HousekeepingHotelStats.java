@@ -45,7 +45,7 @@ final class HousekeepingHotelStats {
                     sql,
                     set -> List.of(name, String.valueOf(set.getLong("bucket")), String.valueOf(set.getLong("value"))),
                     from);
-        } catch (SqlQueries.DataAccessException e) {
+        } catch (SqlQueries.DataAccessException _) {
             return List.of();
         }
     }

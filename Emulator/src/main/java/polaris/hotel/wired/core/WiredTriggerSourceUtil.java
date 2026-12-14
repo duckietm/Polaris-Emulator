@@ -61,7 +61,7 @@ public final class WiredTriggerSourceUtil {
             return true;
         }
 
-        for (UserItem item : room.getItemsAt(sourceItem.getX(), sourceItem.getY())) {
+        for (UserItem item : room.getItemsAt(room.getLayout().getTile(sourceItem.getX(), sourceItem.getY()))) {
             if (items.contains(item)) {
                 return true;
             }

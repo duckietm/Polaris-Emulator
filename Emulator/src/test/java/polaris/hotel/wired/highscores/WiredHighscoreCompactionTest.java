@@ -75,7 +75,7 @@ class WiredHighscoreCompactionTest {
                 CURRENT);
 
         assertEquals(2, kept.size());
-        assertSame(slow, kept.get(0));
+        assertSame(slow, kept.getFirst());
         assertSame(fast, kept.get(1));
     }
 }

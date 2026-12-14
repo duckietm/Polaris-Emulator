@@ -20,7 +20,6 @@ public class CatalogAdminSavePageEvent extends MessageHandler {
     private static final int MAX_TEASER_LENGTH = 64;
     private static final int MAX_TEXT_LENGTH = 8192;
     private static final int MAX_INCLUDES_LENGTH = 128;
-    private static final int ROOT_PARENT_ID = -1;
 
     @Override
     public void handle() throws Exception {
@@ -56,7 +55,7 @@ public class CatalogAdminSavePageEvent extends MessageHandler {
 
         try {
             CatalogPageLayouts.valueOf(layout);
-        } catch (IllegalArgumentException | NullPointerException e) {
+        } catch (IllegalArgumentException | NullPointerException _) {
             this.client.sendResponse(new CatalogAdminResultComposer(false, "Invalid layout: " + layout));
             return;
         }
@@ -177,7 +176,7 @@ public class CatalogAdminSavePageEvent extends MessageHandler {
                 if (includedPageId <= 0) return null;
                 if (normalized.length() > 0) normalized.append(';');
                 normalized.append(includedPageId);
-            } catch (NumberFormatException exception) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }

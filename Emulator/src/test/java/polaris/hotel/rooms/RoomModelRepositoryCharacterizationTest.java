@@ -64,26 +64,26 @@ class RoomModelRepositoryCharacterizationTest {
         assertNotSame(first, second);
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<String> modelNames(RoomManager manager) throws Exception {
-        Field field = RoomManager.class.getDeclaredField("mapNames");
+    private static RoomModelRepository repository(RoomManager manager) throws Exception {
+        Field field = RoomManager.class.getDeclaredField("roomModelRepository");
         field.setAccessible(true);
-        return (List<String>) field.get(manager);
+        return (RoomModelRepository) field.get(manager);
     }
 
-    @SuppressWarnings("unchecked")
     private static ConcurrentHashMap<String, RoomManager.RoomLayoutData> layoutCache(RoomManager manager)
             throws Exception {
-        Field field = RoomManager.class.getDeclaredField("layoutCache");
-        field.setAccessible(true);
-        return (ConcurrentHashMap<String, RoomManager.RoomLayoutData>) field.get(manager);
+        return repository(manager).layouts();
+    }
+
+    private static List<String> modelNames(RoomManager manager) throws Exception {
+        return repository(manager).modelNames();
     }
 
     private static RoomManager.RoomLayoutData layoutData(String name) throws Exception {
         ResultSet row = (ResultSet) Proxy.newProxyInstance(
                 ResultSet.class.getClassLoader(),
                 new Class<?>[] {ResultSet.class},
-                (ignored, method, arguments) -> switch (method.getName()) {
+                (_, method, arguments) -> switch (method.getName()) {
                     case "getString" -> "name".equals(arguments[0]) ? name : "0\r0";
                     case "getInt" -> 0;
                     default -> null;

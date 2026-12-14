@@ -35,7 +35,7 @@ class WiredUserVariableUpdateEventTest {
         User present = mock(User.class);
         when(present.getRoomUnit()).thenReturn(mock(RoomUnit.class));
         when(fixture.room.getUser(9)).thenReturn(present);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
                     assertEquals(WiredVariableChangeOrigin.CREATOR_TOOLS, WiredVariableChangeOrigin.current());
                     return true;
                 })

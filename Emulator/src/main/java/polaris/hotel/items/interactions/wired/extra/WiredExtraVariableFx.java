@@ -713,7 +713,7 @@ public abstract class WiredExtraVariableFx extends InteractionWiredExtra impleme
         if (token == null || !token.startsWith(CUSTOM_TOKEN_PREFIX)) return 0;
         try {
             return Math.max(0, Integer.parseInt(token.substring(CUSTOM_TOKEN_PREFIX.length())));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

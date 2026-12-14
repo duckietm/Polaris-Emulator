@@ -28,12 +28,6 @@ public class WiredConditionSelectionQuantity extends InteractionWiredCondition
 
     private static final int SOURCE_GROUP_USERS = 0;
     private static final int SOURCE_GROUP_FURNI = 1;
-    private static final int SOURCE_USER_TRIGGER = 0;
-    private static final int SOURCE_USER_SIGNAL = 1;
-    private static final int SOURCE_USER_CLICKED = 2;
-    private static final int SOURCE_FURNI_TRIGGER = 3;
-    private static final int SOURCE_FURNI_PICKED = 4;
-    private static final int SOURCE_FURNI_SIGNAL = 5;
 
     public static final WiredConditionType type = WiredConditionType.SLC_QUANTITY;
 
@@ -138,14 +132,11 @@ public class WiredConditionSelectionQuantity extends InteractionWiredCondition
     public boolean evaluate(WiredContext ctx) {
         int count = this.resolveCount(ctx);
 
-        switch (this.comparison) {
-            case COMPARISON_LESS_THAN:
-                return count < this.quantity;
-            case COMPARISON_GREATER_THAN:
-                return count > this.quantity;
-            default:
-                return count == this.quantity;
-        }
+        return switch (this.comparison) {
+            case COMPARISON_LESS_THAN -> count < this.quantity;
+            case COMPARISON_GREATER_THAN -> count > this.quantity;
+            default -> count == this.quantity;
+        };
     }
 
     @Deprecated
@@ -206,7 +197,7 @@ public class WiredConditionSelectionQuantity extends InteractionWiredCondition
             if (parts.length > 3) {
                 this.sourceType = this.normalizeSourceType(this.sourceGroup, Integer.parseInt(parts[3]));
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
             this.onPickUp();
         }
     }
@@ -280,57 +271,6 @@ public class WiredConditionSelectionQuantity extends InteractionWiredCondition
                 return value;
             default:
                 return WiredSourceUtil.SOURCE_TRIGGER;
-        }
-    }
-
-    private int getSourceSelection() {
-        if (this.sourceGroup == SOURCE_GROUP_FURNI) {
-            switch (this.sourceType) {
-                case WiredSourceUtil.SOURCE_SELECTED:
-                    return SOURCE_FURNI_PICKED;
-                case WiredSourceUtil.SOURCE_SIGNAL:
-                    return SOURCE_FURNI_SIGNAL;
-                default:
-                    return SOURCE_FURNI_TRIGGER;
-            }
-        }
-
-        switch (this.sourceType) {
-            case WiredSourceUtil.SOURCE_CLICKED_USER:
-                return SOURCE_USER_CLICKED;
-            case WiredSourceUtil.SOURCE_SIGNAL:
-                return SOURCE_USER_SIGNAL;
-            default:
-                return SOURCE_USER_TRIGGER;
-        }
-    }
-
-    private void setSourceSelection(int value) {
-        switch (value) {
-            case SOURCE_USER_SIGNAL:
-                this.sourceGroup = SOURCE_GROUP_USERS;
-                this.sourceType = WiredSourceUtil.SOURCE_SIGNAL;
-                break;
-            case SOURCE_USER_CLICKED:
-                this.sourceGroup = SOURCE_GROUP_USERS;
-                this.sourceType = WiredSourceUtil.SOURCE_CLICKED_USER;
-                break;
-            case SOURCE_FURNI_TRIGGER:
-                this.sourceGroup = SOURCE_GROUP_FURNI;
-                this.sourceType = WiredSourceUtil.SOURCE_TRIGGER;
-                break;
-            case SOURCE_FURNI_PICKED:
-                this.sourceGroup = SOURCE_GROUP_FURNI;
-                this.sourceType = WiredSourceUtil.SOURCE_SELECTED;
-                break;
-            case SOURCE_FURNI_SIGNAL:
-                this.sourceGroup = SOURCE_GROUP_FURNI;
-                this.sourceType = WiredSourceUtil.SOURCE_SIGNAL;
-                break;
-            default:
-                this.sourceGroup = SOURCE_GROUP_USERS;
-                this.sourceType = WiredSourceUtil.SOURCE_TRIGGER;
-                break;
         }
     }
 

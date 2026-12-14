@@ -164,30 +164,53 @@ public class RoomBundleLayout extends SingleBundle {
                 user, user.getUserInfo().getId(), user.getUserInfo().getUsername());
     }
 
+    /** What came of giving a room bundle. */
+    public enum RoomBundleGrant {
+        /** The copy exists. */
+        GIVEN,
+        /** The online user already has the most rooms they may have; nothing was written. */
+        ROOM_LIMIT,
+        /** The bundle's own room does not exist or did not copy; nothing was written. */
+        NO_ROOM,
+        /** The database refused the copy; the transaction was rolled back. */
+        FAILED
+    }
+
     /**
      * Copies the bundle's room to the user and says whether the copy exists. The room, its furni, its custom model and
      * its bots are written in one transaction, so a database error leaves nothing behind; before, each statement was
      * committed on its own and every error was only logged, so the buyer paid for a room that was missing or empty.
      */
     public boolean tryBuyRoom(User user, int userId, String userName) {
+        return this.giveRoom(user, userId, userName) == RoomBundleGrant.GIVEN;
+    }
+
+    /**
+     * As {@link #tryBuyRoom(User, int, String)}, but says why a copy was not made, so a database error is not
+     * taken for a refusal. {@code user} is the online user (held to their room limit and told about the room), or
+     * null for an offline one; an online user without a connection is not sent anything.
+     */
+    public RoomBundleGrant giveRoom(User user, int userId, String userName) {
         if (!this.loaded) {
-            this.loadItems(Emulator.getGameEnvironment().getRoomManager().loadRoom(this.roomId));
+            // A bundle whose room does not exist has nothing to give; loadItems(null) threw on it.
+            Room source = Emulator.getGameEnvironment().getRoomManager().loadRoom(this.roomId);
+            if (source == null) return RoomBundleGrant.NO_ROOM;
+            this.loadItems(source);
         }
 
         if (user != null) {
-            int count = Emulator.getGameEnvironment()
-                    .getRoomManager()
-                    .getRoomsForUser(user)
-                    .size();
+            int count = Emulator.getGameEnvironment().getRoomManager().countRoomsForUser(user);
             int max = RankLimits.rooms(user);
 
             if (count >= max) {
-                user.getClient().sendResponse(new CanCreateRoomComposer(count, max));
-                return false;
+                if (user.getClient() != null) {
+                    user.getClient().sendResponse(new CanCreateRoomComposer(count, max));
+                }
+                return RoomBundleGrant.ROOM_LIMIT;
             }
         }
 
-        if (this.room == null) return false;
+        if (this.room == null) return RoomBundleGrant.NO_ROOM;
 
         this.room.save();
 
@@ -208,7 +231,7 @@ public class RoomBundleLayout extends SingleBundle {
                 roomId = this.copyRoom(connection, userId, userName);
                 if (roomId == 0) {
                     connection.rollback();
-                    return false;
+                    return RoomBundleGrant.NO_ROOM;
                 }
                 connection.commit();
             } catch (SQLException e) {
@@ -219,7 +242,7 @@ public class RoomBundleLayout extends SingleBundle {
             }
         } catch (SQLException e) {
             LOGGER.error("Room bundle {} could not be copied for user {}", this.getId(), userId, e);
-            return false;
+            return RoomBundleGrant.FAILED;
         }
 
         // The copy is committed. A room that does not load now keeps its rows and loads on the next visit; only the
@@ -235,7 +258,9 @@ public class RoomBundleLayout extends SingleBundle {
             r.setNeedsUpdate(true);
         }
 
-        if (user != null && r != null) {
+        // The copy exists: an online user without a connection (a bot account, a closing session) is not told,
+        // where before the alert threw and the RCON answer said the bundle failed.
+        if (user != null && r != null && user.getClient() != null) {
             Map<String, String> keys = new HashMap<>();
             keys.put("ROOMNAME", r.getName());
             keys.put("ROOMID", r.getId() + "");
@@ -243,7 +268,7 @@ public class RoomBundleLayout extends SingleBundle {
             keys.put("image", "${image.library.url}/notifications/room_bundle_" + this.getId() + ".png");
             user.getClient().sendResponse(new BubbleAlertComposer(BubbleAlertKeys.PURCHASING_ROOM.key, keys));
         }
-        return true;
+        return RoomBundleGrant.GIVEN;
     }
 
     /** Writes the copy on {@code connection} and returns the new room id, or 0 when the room row was not created. */

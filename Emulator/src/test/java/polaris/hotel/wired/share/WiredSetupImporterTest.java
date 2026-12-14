@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyShort;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -81,10 +80,9 @@ class WiredSetupImporterTest {
         when(types.getEffects()).thenReturn(Set.of(this.action, this.strangersAction));
         when(types.getConditions()).thenReturn(Set.of());
         when(types.getExtras()).thenReturn(Set.of());
-        when(this.room.getItemsAt(anyInt(), anyInt())).thenAnswer(call -> {
-            int x = call.getArgument(0);
-            int y = call.getArgument(1);
-            return x == 12 && y == 10 ? Set.of(this.chair) : Set.of();
+        when(this.room.getItemsAt(any(RoomTile.class))).thenAnswer(call -> {
+            RoomTile tile = call.getArgument(0);
+            return tile.x == 12 && tile.y == 10 ? Set.of(this.chair) : Set.of();
         });
 
         User user = mock(User.class);
@@ -137,8 +135,8 @@ class WiredSetupImporterTest {
                 .run(WiredSetupShare.ANCHOR_ORIGINAL, false, false);
 
         assertEquals(WiredSetupShare.STATUS_OK, report.status);
-        assertEquals(WiredSetupImporter.ENTRY_CONFIGURE, report.entries.get(0).status);
-        assertEquals(100, report.entries.get(0).itemId);
+        assertEquals(WiredSetupImporter.ENTRY_CONFIGURE, report.entries.getFirst().status);
+        assertEquals(100, report.entries.getFirst().itemId);
         assertEquals(WiredSetupImporter.ENTRY_CONFIGURE, report.entries.get(1).status);
         // Another user's box on the target tile is never touched.
         assertEquals(WiredSetupImporter.ENTRY_MISSING, report.entries.get(2).status);
@@ -184,7 +182,7 @@ class WiredSetupImporterTest {
         assertEquals(20, report.anchorX);
         assertEquals(21, report.entries.get(1).x);
         assertEquals(3, report.entries.get(1).y);
-        assertEquals(WiredSetupImporter.ENTRY_MISSING, report.entries.get(0).status);
+        assertEquals(WiredSetupImporter.ENTRY_MISSING, report.entries.getFirst().status);
     }
 
     @Test

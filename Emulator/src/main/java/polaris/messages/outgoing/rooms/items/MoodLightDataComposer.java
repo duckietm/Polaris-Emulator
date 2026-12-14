@@ -45,7 +45,7 @@ public class MoodLightDataComposer extends MessageComposer {
         if (fields != 5 && fields != 6) return false;
         try {
             return RoomMoodlightData.fromString(extradata).isEnabled();
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return false;
         }
     }

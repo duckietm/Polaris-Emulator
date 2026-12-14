@@ -279,9 +279,7 @@ final class RoomItemOwnershipService {
                 : Emulator.getGameServer().getGameClientManager().getUser(item.getUserId());
         if (owner != null) {
             if (batch != null) {
-                batch.deliveries
-                        .computeIfAbsent(owner, ignored -> new ArrayList<>())
-                        .add(item);
+                batch.deliveries.computeIfAbsent(owner, _ -> new ArrayList<>()).add(item);
             } else {
                 deliver(owner, List.of(item), picker);
             }
@@ -347,7 +345,7 @@ final class RoomItemOwnershipService {
                     continue;
                 }
                 itemsByOwner
-                        .computeIfAbsent(item.getUserId(), ignored -> new HashSet<>())
+                        .computeIfAbsent(item.getUserId(), _ -> new HashSet<>())
                         .add(item);
             }
         }
@@ -359,7 +357,7 @@ final class RoomItemOwnershipService {
 
     private static boolean isDestroyedOnPickup(UserItem item) {
         // A temporary furni (wired "place furni") has nobody to go back to: picking it up removes it.
-        return item.isTemporary() || (item instanceof InteractionPlant && ((InteractionPlant) item).isDead());
+        return item.isTemporary() || (item instanceof InteractionPlant plant && plant.isDead());
     }
 
     private void addOwnerName(UserItem item, boolean trackedBuildersClub, boolean lookUp) {
@@ -428,8 +426,8 @@ final class RoomItemOwnershipService {
     private static void deliver(User owner, List<UserItem> items, User picker) {
         // One furni keeps the single-item event plugins listen to; a batch fires the batch event once.
         if (items.size() == 1) {
-            owner.getInventory().getItemsComponent().addItem(items.get(0));
-            owner.getClient().sendResponse(new AddUserItemComposer(items.get(0)));
+            owner.getInventory().getItemsComponent().addItem(items.getFirst());
+            owner.getClient().sendResponse(new AddUserItemComposer(items.getFirst()));
         } else {
             owner.getInventory().getItemsComponent().addItems(items);
             owner.getClient().sendResponse(new AddUserItemComposer(items));

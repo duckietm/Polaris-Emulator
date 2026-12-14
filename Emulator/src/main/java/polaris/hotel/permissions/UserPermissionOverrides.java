@@ -266,7 +266,7 @@ public final class UserPermissionOverrides {
             long amount = Long.parseLong(value.substring(0, value.length() - 1));
             long seconds = amount * unit;
             return amount > 0 && seconds <= Integer.MAX_VALUE / 2 ? (int) seconds : -1;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

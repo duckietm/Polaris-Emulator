@@ -73,7 +73,7 @@ public final class UserFactory {
     private UserFactory() {}
 
     public static int create(DataSource dataSource) {
-        return create(dataSource, s -> {});
+        return create(dataSource, _ -> {});
     }
 
     public static void resetSequence() {

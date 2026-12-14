@@ -206,7 +206,7 @@ public class EarningsCenterManager {
                             category, EarningsClaimResult.Status.SUCCESS, buildEntry(user, userId, category, now))
                     : new EarningsClaimResult(
                             category, EarningsClaimResult.Status.ERROR, buildEntry(user, userId, category, now));
-        } catch (SQLException e) {
+        } catch (SQLException _) {
             return new EarningsClaimResult(
                     category, EarningsClaimResult.Status.ERROR, buildEntry(user, userId, category, now));
         }
@@ -221,7 +221,7 @@ public class EarningsCenterManager {
             if (this.nativeIntegration.handles(category) && nativeEnabled(category)) {
                 try {
                     claimable = this.nativeIntegration.hasClaim(user, category);
-                } catch (SQLException e) {
+                } catch (SQLException _) {
                     claimable = false;
                 }
 
@@ -237,7 +237,7 @@ public class EarningsCenterManager {
             try {
                 claimable = !this.claims.hasClaim(userId, category.getKey(), periodKey);
                 nextClaimAt = claimable ? 0 : nextPeriodStart(now, definition.cooldownSeconds());
-            } catch (SQLException e) {
+            } catch (SQLException _) {
                 claimable = false;
                 nextClaimAt = nextPeriodStart(now, definition.cooldownSeconds());
             }
@@ -430,7 +430,7 @@ public class EarningsCenterManager {
                 statement.setString(3, periodKey);
                 statement.setInt(4, claimedAt);
                 return statement.executeUpdate() == 1;
-            } catch (SQLIntegrityConstraintViolationException duplicate) {
+            } catch (SQLIntegrityConstraintViolationException _) {
                 return false;
             }
         }
@@ -673,7 +673,7 @@ public class EarningsCenterManager {
                     try {
                         yield new EarningsReward(
                                 EarningsReward.TYPE_POINTS, amount, Math.max(0, Integer.parseInt(normalized)));
-                    } catch (NumberFormatException e) {
+                    } catch (NumberFormatException _) {
                         yield null;
                     }
                 }

@@ -26,6 +26,7 @@ final class RoomRepository {
             + "WHERE user_id = ? AND room_id = ? "
             + "ORDER BY timestamp DESC LIMIT 1";
     private static final String RECORD_VOTE_SQL = "INSERT INTO room_votes (user_id, room_id) VALUES (?, ?)";
+    static final String COUNT_OWNED_ROOMS_SQL = "SELECT COUNT(*) FROM rooms WHERE owner_id = ?";
 
     private final RoomDependencies.ConnectionProvider database;
 
@@ -106,6 +107,17 @@ final class RoomRepository {
             statement.setInt(2, userId);
             statement.setInt(3, roomId);
             statement.execute();
+        }
+    }
+
+    /** The rooms a user owns, as stored; a room given or created while the owner was away counts too. */
+    int countOwnedRooms(int ownerId) throws SQLException {
+        try (Connection connection = this.database.openConnection();
+                PreparedStatement statement = connection.prepareStatement(COUNT_OWNED_ROOMS_SQL)) {
+            statement.setInt(1, ownerId);
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next() ? set.getInt(1) : 0;
+            }
         }
     }
 

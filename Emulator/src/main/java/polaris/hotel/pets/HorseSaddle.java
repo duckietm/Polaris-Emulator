@@ -41,7 +41,7 @@ public record HorseSaddle(int partId, int paletteId, int effectId) {
             int effectId = Integer.parseInt(parts[4]);
 
             return partId > 0 && paletteId >= 0 && effectId > 0 ? new HorseSaddle(partId, paletteId, effectId) : null;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

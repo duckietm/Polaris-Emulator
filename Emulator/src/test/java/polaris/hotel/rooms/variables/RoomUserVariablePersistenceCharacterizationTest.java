@@ -17,7 +17,7 @@ class RoomUserVariablePersistenceCharacterizationTest {
     @Test
     void permanentAssignmentsKeepTheirSqlAndParameterOrder() throws Exception {
         RoomJdbcTestSupport.RecordingDataSource dataSource = new RoomJdbcTestSupport.RecordingDataSource();
-        try (RoomJdbcTestSupport.InstalledDatabase ignored = RoomJdbcTestSupport.install(dataSource)) {
+        try (RoomJdbcTestSupport.InstalledDatabase _ = RoomJdbcTestSupport.install(dataSource)) {
             Room room = mock(Room.class);
             when(room.getId()).thenReturn(44);
             RoomUserVariableManager manager = new RoomUserVariableManager(room);

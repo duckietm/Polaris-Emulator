@@ -182,7 +182,7 @@ public final class WiredLinkTransport {
     /** A one-second window counter per room. */
     private boolean acquire(Map<Integer, Window> windows, int roomId, int perSecond) {
         long now = this.clock.getAsLong();
-        Window window = windows.computeIfAbsent(roomId, id -> new Window());
+        Window window = windows.computeIfAbsent(roomId, _ -> new Window());
         synchronized (window) {
             if (now - window.start >= 1000L) {
                 window.start = now;

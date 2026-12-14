@@ -76,7 +76,7 @@ public final class RemappingPluginClassLoader extends URLClassLoader {
         }
         try (InputStream input = this.getParent().getResourceAsStream(this.names.mapType(internalName) + ".class")) {
             return input == null ? null : input.readAllBytes();
-        } catch (IOException e) {
+        } catch (IOException _) {
             return null;
         }
     }
@@ -94,7 +94,7 @@ public final class RemappingPluginClassLoader extends URLClassLoader {
             try (InputStream input = connection.getInputStream()) {
                 return input.readAllBytes();
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             return null;
         }
     }

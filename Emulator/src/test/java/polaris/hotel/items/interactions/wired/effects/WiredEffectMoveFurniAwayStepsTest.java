@@ -24,7 +24,7 @@ class WiredEffectMoveFurniAwayStepsTest {
         List<int[]> steps = WiredEffectMoveFurniAway.fleeSteps(5, 5, new int[] {2, 5}, 2, 5);
 
         assertEquals(4, steps.size());
-        assertArrayEquals(new int[] {1, 0}, steps.get(0));
+        assertArrayEquals(new int[] {1, 0}, steps.getFirst());
         assertArrayEquals(new int[] {1, 0}, steps.get(1));
         assertArrayEquals(new int[] {0, 1}, steps.get(2));
         assertArrayEquals(new int[] {0, -1}, steps.get(3));
@@ -35,7 +35,7 @@ class WiredEffectMoveFurniAwayStepsTest {
         List<int[]> steps = WiredEffectMoveFurniAway.fleeSteps(5, 5, null, 8, 3);
 
         assertEquals(3, steps.size());
-        assertArrayEquals(new int[] {1, 0}, steps.get(0));
+        assertArrayEquals(new int[] {1, 0}, steps.getFirst());
         // The furni is south of the user (higher y), so it keeps going south first.
         assertArrayEquals(new int[] {0, 1}, steps.get(1));
         assertArrayEquals(new int[] {0, -1}, steps.get(2));

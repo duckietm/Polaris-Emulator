@@ -215,7 +215,7 @@ public class WiredEffectRemoteSelector extends InteractionWiredEffect implements
             if (!tiles.add(tile)) continue;
 
             List<InteractionWiredEffect> selectors = new ArrayList<>();
-            Set<UserItem> onTile = room.getItemsAt(picked.getX(), picked.getY());
+            Set<UserItem> onTile = room.getItemsAt(room.getLayout().getTile(picked.getX(), picked.getY()));
             if (onTile != null) {
                 for (UserItem item : WiredExecutionOrderUtil.sort(onTile)) {
                     if (item instanceof InteractionWiredEffect effect && effect.isSelector()) {

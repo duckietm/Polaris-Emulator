@@ -60,8 +60,6 @@ public class WiredEffectFurniPicks extends InteractionWiredEffect implements Wir
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) {
-        int[] params = settings.getIntParams();
-
         this.filterExisting = settings.isSelectorFilter();
         this.invert = settings.isSelectorInvert();
 

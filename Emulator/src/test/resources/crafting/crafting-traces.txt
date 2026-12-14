@@ -118,6 +118,9 @@ ann <- AlertLimitedSoldOut()
 after: inventory=[wood#11, wood#12, stone#13] remaining=0
 
 == secret / a public recipe laid on the altar
+inventory.tryRemove(wood#11) -> true
+inventory.tryRemove(wood#12) -> true
+inventory.tryRemove(stone#13) -> true
 items.craftInTransaction(throne, consumes stone#13, wood#11, wood#12) -> true
 achievement(CraftThrone)
 ann <- CraftingResult(recipe throne)
@@ -125,11 +128,8 @@ stats.addRecipe(1)
 achievement(AtcgSecret)
 inventory.addItem(throne#900)
 ann <- AddUserItem(throne#900)
-inventory.remove(wood#11)
 ann <- RemoveUserItem(11)
-inventory.remove(wood#12)
 ann <- RemoveUserItem(12)
-inventory.remove(stone#13)
 ann <- RemoveUserItem(13)
 ann <- InventoryRefresh()
 after: inventory=[throne#900] remaining=0
@@ -147,23 +147,23 @@ ann <- CraftingResult(null)
 after: inventory=[rare#21, throne#22] remaining=0
 
 == secret / its ingredients, already discovered
+inventory.tryRemove(rare#21) -> true
 items.craftInTransaction(chair, consumes rare#21) -> true
 ann <- CraftingResult(recipe chair)
 inventory.addItem(chair#900)
 ann <- AddUserItem(chair#900)
-inventory.remove(rare#21)
 ann <- RemoveUserItem(21)
 ann <- InventoryRefresh()
 after: inventory=[chair#900] remaining=0
 
 == secret / its ingredients, first time
+inventory.tryRemove(rare#21) -> true
 items.craftInTransaction(chair, consumes rare#21) -> true
 ann <- CraftingResult(recipe chair)
 stats.addRecipe(2)
 achievement(AtcgSecret)
 inventory.addItem(chair#900)
 ann <- AddUserItem(chair#900)
-inventory.remove(rare#21)
 ann <- RemoveUserItem(21)
 ann <- InventoryRefresh()
 after: inventory=[chair#900] remaining=0
@@ -181,12 +181,18 @@ ann <- CraftingResult(null)
 after: inventory=[rare#21] remaining=0
 
 == secret / the last unit, and the reward is not created
+inventory.tryRemove(wood#11) -> true
+inventory.tryRemove(wood#12) -> true
+inventory.tryRemove(stone#13) -> true
 items.craftInTransaction(throne, consumes stone#13, wood#11, wood#12) -> false
+inventory.addItems(wood#11, wood#12, stone#13)
 ann <- CraftingResult(null)
 after: inventory=[wood#11, wood#12, stone#13] remaining=1
 
 == secret / the reward is not created
+inventory.tryRemove(rare#21) -> true
 items.craftInTransaction(chair, consumes rare#21) -> false
+inventory.addItems(rare#21)
 ann <- CraftingResult(null)
 after: inventory=[rare#21] remaining=0
 

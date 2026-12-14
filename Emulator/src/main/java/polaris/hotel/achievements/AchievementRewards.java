@@ -173,7 +173,7 @@ final class AchievementRewards {
         if (!AchievementManager.isAchievementBadge(badgeCode, achievementName)) return 0;
         try {
             return Integer.parseInt(badgeCode.substring(("ACH_" + achievementName).length()));
-        } catch (NumberFormatException overflow) {
+        } catch (NumberFormatException _) {
             return 0;
         }
     }

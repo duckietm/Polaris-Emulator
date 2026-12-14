@@ -11,7 +11,7 @@ import polaris.hotel.users.User;
 import polaris.messages.outgoing.hotelway.nux.NuxAlertComposer;
 
 public class InteractionInformationTerminal extends InteractionCustomValues {
-    public static final Map<String, String> defaultValues = new HashMap<String, String>() {
+    public static final Map<String, String> defaultValues = new HashMap<>() {
         {
             this.put("internalLink", "habbopages/chat/commands");
         }

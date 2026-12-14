@@ -93,11 +93,11 @@ public final class SnowWarPathfinder {
         // Only step if it brings us strictly closer to the goal; otherwise
         // stop where we are. Without this, an unreachable goal makes the
         // greedy step oscillate between two equally-close tiles.
-        if (positions.get(0).getDistanceSquared(goal)
+        if (positions.getFirst().getDistanceSquared(goal)
                 >= attr.getCurrentPosition().getDistanceSquared(goal)) {
             return null;
         }
 
-        return positions.get(0);
+        return positions.getFirst();
     }
 }

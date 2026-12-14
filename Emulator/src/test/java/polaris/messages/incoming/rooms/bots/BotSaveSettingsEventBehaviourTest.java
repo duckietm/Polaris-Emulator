@@ -345,16 +345,16 @@ class BotSaveSettingsEventBehaviourTest {
 
         RoomUnit botUnit = this.traced(RoomUnit.class, "botUnit");
         when(botUnit.getId()).thenReturn(40);
-        when(botUnit.getDanceType()).thenAnswer(i -> this.dance);
-        when(botUnit.getBodyRotation()).thenAnswer(i -> this.rotation);
+        when(botUnit.getDanceType()).thenAnswer(_ -> this.dance);
+        when(botUnit.getBodyRotation()).thenAnswer(_ -> this.rotation);
 
         this.bot = this.traced(Bot.class, "bot");
         when(this.bot.getId()).thenReturn(BOT_ID);
         when(this.bot.getRoomUnit()).thenReturn(botUnit);
-        when(this.bot.getOwnerActionIds()).thenAnswer(i -> this.actions);
-        when(this.bot.tryAcquireOwnerActionSlot()).thenAnswer(i -> this.slotFree);
-        when(this.bot.canWalk()).thenAnswer(i -> this.walks);
-        when(this.bot.needsUpdate()).thenAnswer(i -> this.needsUpdate);
+        when(this.bot.getOwnerActionIds()).thenAnswer(_ -> this.actions);
+        when(this.bot.tryAcquireOwnerActionSlot()).thenAnswer(_ -> this.slotFree);
+        when(this.bot.canWalk()).thenAnswer(_ -> this.walks);
+        when(this.bot.needsUpdate()).thenAnswer(_ -> this.needsUpdate);
         doAnswer(i -> {
                     this.needsUpdate = i.getArgument(0);
                     return null;
@@ -363,7 +363,7 @@ class BotSaveSettingsEventBehaviourTest {
                 .needsUpdate(anyBoolean());
 
         this.room = this.traced(Room.class, "room");
-        when(this.room.getOwnerId()).thenAnswer(i -> this.roomOwner);
+        when(this.room.getOwnerId()).thenAnswer(_ -> this.roomOwner);
         when(this.room.getBot(anyInt()))
                 .thenAnswer(i -> this.botThere && i.<Integer>getArgument(0) == BOT_ID ? this.bot : null);
 
@@ -373,7 +373,7 @@ class BotSaveSettingsEventBehaviourTest {
         when(info.getId()).thenReturn(OWNER_ID);
         when(info.getGender()).thenReturn(UserGender.F);
         when(info.getLook()).thenReturn("hd-600-1");
-        when(info.getCurrentRoom()).thenAnswer(i -> this.inRoom ? this.room : null);
+        when(info.getCurrentRoom()).thenAnswer(_ -> this.inRoom ? this.room : null);
         User user = mock(User.class, withSettings().name("ann"));
         when(user.getUserInfo()).thenReturn(info);
         when(user.getRoomUnit()).thenReturn(ownerUnit);

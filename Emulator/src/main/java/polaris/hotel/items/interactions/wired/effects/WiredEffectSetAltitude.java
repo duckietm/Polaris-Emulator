@@ -76,7 +76,7 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
 
             double nextAltitude = this.computeAltitude(item.getZ());
             // AIR's range runs to 80.00, above the room's build ceiling, for this box's own moves.
-            try (RoomFurniHeightLimit.Scope ignored = RoomFurniHeightLimit.beginWiredAltitude()) {
+            try (RoomFurniHeightLimit.Scope _ = RoomFurniHeightLimit.beginWiredAltitude()) {
                 WiredMoveCarryHelper.moveFurni(
                         room, this, item, tile, item.getRotation(), nextAltitude, null, true, ctx);
             }
@@ -227,20 +227,16 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
     }
 
     private double computeAltitude(double currentAltitude) {
-        double nextAltitude;
-
-        switch (this.operator) {
-            case OPERATOR_INCREASE:
-                nextAltitude = currentAltitude + this.altitude;
-                break;
-            case OPERATOR_DECREASE:
-                nextAltitude = currentAltitude - this.altitude;
-                break;
-            case OPERATOR_SET:
-            default:
-                nextAltitude = this.altitude;
-                break;
-        }
+        double nextAltitude =
+                switch (this.operator) {
+                    case OPERATOR_INCREASE:
+                        yield currentAltitude + this.altitude;
+                    case OPERATOR_DECREASE:
+                        yield currentAltitude - this.altitude;
+                    case OPERATOR_SET:
+                    default:
+                        yield this.altitude;
+                };
 
         return this.normalizeAltitude(nextAltitude);
     }
@@ -258,7 +254,7 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
 
         try {
             return this.normalizeAltitude(new BigDecimal(normalized).doubleValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             throw new WiredSaveException("Invalid altitude value");
         }
     }
@@ -266,7 +262,7 @@ public class WiredEffectSetAltitude extends InteractionWiredEffect {
     private double parseAltitudeOrDefault(String value) {
         try {
             return this.parseAltitude(value);
-        } catch (WiredSaveException exception) {
+        } catch (WiredSaveException _) {
             return 0.0D;
         }
     }

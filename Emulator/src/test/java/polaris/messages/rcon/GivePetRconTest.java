@@ -1,6 +1,7 @@
 package polaris.messages.rcon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,7 +53,23 @@ class GivePetRconTest {
         assertTrue(source.contains("UserManager.getOfflineUserInfo(json.user_id)"), "offline users must be found");
         assertTrue(source.contains("USER_NOT_FOUND"), "a missing user must use the RCON missing-user status");
         assertTrue(source.contains("PetManager.MAXIMUM_PET_INVENTORY_SIZE"), "the pet inventory limit must hold");
-        assertTrue(source.contains("getPetData(json.type) == null"), "an unknown pet type must be refused");
+        assertTrue(source.contains("!petManager.hasPetData(json.type)"), "an unknown pet type must be refused");
         assertTrue(source.contains("getPetsComponent().addPet(pet)"), "an online user must see the pet at once");
+    }
+
+    @Test
+    void anUnknownTypeIsRefusedWithoutCreatingAPetType() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/polaris/messages/rcon/GivePet.java"));
+        String manager = Files.readString(Path.of("src/main/java/polaris/hotel/pets/PetManager.java"));
+
+        // getPetData(int) inserts a placeholder pet_actions row for an unknown type and returns it, so it never
+        // answered null and every type was "found".
+        assertFalse(source.contains("getPetData(json.type)"), "the check must not add a pet type");
+        int has = manager.indexOf("public boolean hasPetData(int type) {");
+        int end = manager.indexOf("}", manager.indexOf("}", has) + 1);
+        assertTrue(has > 0, "PetManager must say whether it knows a type without changing anything");
+        String body = manager.substring(has, end);
+        assertTrue(body.contains("this.petData.containsKey(type)"));
+        assertFalse(body.contains("INSERT"), "looking a type up must not write");
     }
 }

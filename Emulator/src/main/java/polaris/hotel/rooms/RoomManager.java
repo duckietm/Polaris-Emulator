@@ -442,6 +442,24 @@ public class RoomManager {
         return rooms;
     }
 
+    /**
+     * How many rooms the user owns, for their room limit: counted in the database, so a room given while they were
+     * online (it is not loaded) counts too. The loaded rooms are the floor, and the fallback when the database cannot
+     * be read.
+     */
+    public int countRoomsForUser(User user) {
+        int loaded = this.getRoomsForUser(user).size();
+        try {
+            return Math.max(
+                    loaded,
+                    this.roomRepository.countOwnedRooms(user.getUserInfo().getId()));
+        } catch (SQLException | RuntimeException e) {
+            LOGGER.error(
+                    "Could not count the rooms of user {}", user.getUserInfo().getId(), e);
+            return loaded;
+        }
+    }
+
     public List<Room> getOwnedRoomsForUser(User user) {
         List<Room> rooms = new ArrayList<>();
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();

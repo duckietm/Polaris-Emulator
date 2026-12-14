@@ -84,7 +84,11 @@ public class UpdateUser extends RCONMessage<UpdateUser.JSON> {
                 }
 
                 user.getUserStats().run();
-                user.getClient().sendResponse(new MeMenuSettingsComposer(user));
+                // The changes are saved: an online user without a connection (logging out) is just not told, where
+                // before the update threw here and the CMS was answered with a failure.
+                if (user.getClient() != null) {
+                    user.getClient().sendResponse(new MeMenuSettingsComposer(user));
+                }
             } else {
                 try (Connection connection =
                         Emulator.getDatabase().getDataSource().getConnection()) {

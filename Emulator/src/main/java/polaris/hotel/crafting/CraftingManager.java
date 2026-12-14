@@ -100,6 +100,19 @@ public class CraftingManager {
         return null;
     }
 
+    /** The enabled recipe with this id on any altar, or null. */
+    public CraftingRecipe getRecipeById(int recipeId) {
+        for (CraftingAltar altar : this.altars.values()) {
+            CraftingRecipe recipe = altar.getRecipe(recipeId);
+
+            if (recipe != null) {
+                return recipe;
+            }
+        }
+
+        return null;
+    }
+
     public CraftingAltar getAltar(Item item) {
         return this.altars.get(item);
     }

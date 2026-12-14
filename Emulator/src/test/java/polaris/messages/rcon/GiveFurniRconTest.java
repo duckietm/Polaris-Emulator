@@ -53,6 +53,20 @@ class GiveFurniRconTest {
     }
 
     @Test
+    void refusesPetAndBotOffersThatAreFloorItemsInItemsBase() {
+        Item pet = itemOfType(FurnitureType.FLOOR);
+        when(pet.getName()).thenReturn("a0 pet0");
+        Item bot = itemOfType(FurnitureType.FLOOR);
+        when(bot.getName()).thenReturn("bot_generic");
+        Item throne = itemOfType(FurnitureType.FLOOR);
+        when(throne.getName()).thenReturn("throne");
+
+        assertEquals("item is not furni", GiveFurni.checkFurni(pet));
+        assertEquals("item is not furni", GiveFurni.checkFurni(bot));
+        assertNull(GiveFurni.checkFurni(throne));
+    }
+
+    @Test
     void writesEveryCopyInOneTransactionForOnlineAndOfflineUsers() throws Exception {
         String source = Files.readString(Path.of("src/main/java/polaris/messages/rcon/GiveFurni.java"));
         String delivery = Files.readString(Path.of("src/main/java/polaris/messages/rcon/RconFurniDelivery.java"));

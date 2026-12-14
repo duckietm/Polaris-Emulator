@@ -8,10 +8,15 @@ import java.sql.SQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserManager;
 
+/** Makes one user ignore another, online or offline; an offline user has the ignore at the next login. */
 public class IgnoreUser extends RCONMessage<IgnoreUser.JSONIgnoreUser> {
     private static final Logger LOGGER = LoggerFactory.getLogger(IgnoreUser.class);
+    static final String CANNOT_IGNORE = "user cannot be ignored";
+    static final String FAILED = "failed to ignore user";
 
     public IgnoreUser() {
         super(JSONIgnoreUser.class);
@@ -31,7 +36,19 @@ public class IgnoreUser extends RCONMessage<IgnoreUser.JSONIgnoreUser> {
             return;
         }
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(object.user_id);
+        UserManager users = Emulator.getGameEnvironment().getUserManager();
+        // As in the hotel: staff that may not be ignored stay unignorable. Checked here, online and offline, because
+        // UserStats.ignoreUser whispers its refusal to a client an RCON call does not have.
+        User target = users.getUser(object.target_id);
+        if (target != null
+                && !Emulator.getConfig().getBoolean("hotel.allow.ignore.staffs")
+                && target.hasPermission(Permission.ACC_UNIGNORABLE)) {
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = CANNOT_IGNORE;
+            return;
+        }
+
+        User user = users.getUser(object.user_id);
 
         if (user != null) {
             user.getUserStats().ignoreUser(user.getClient(), object.target_id);
@@ -43,7 +60,10 @@ public class IgnoreUser extends RCONMessage<IgnoreUser.JSONIgnoreUser> {
                 statement.setInt(2, object.target_id);
                 statement.execute();
             } catch (SQLException e) {
-                LOGGER.error("Caught SQL exception", e);
+                LOGGER.error("Could not store an RCON ignore for user {}", object.user_id, e);
+                this.status = RCONMessage.SYSTEM_ERROR;
+                this.message = FAILED;
+                return;
             }
 
             this.message = "offline";

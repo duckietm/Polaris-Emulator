@@ -260,4 +260,48 @@ class WheelManagerTest {
             assertFalse(manager.isEnabled());
         }
     }
+
+    @Test
+    void spinsGivenToAUserNotInMemoryRaiseTheStoredRowWithoutLoadingIt() throws SQLException {
+        try (Fixture fixture = new Fixture(Map.of(), 4)) {
+            WheelManager manager = new WheelManager();
+
+            assertTrue(manager.giveExtraSpins(USER_ID, 3));
+
+            verify(fixture.connection)
+                    .prepareStatement(contains("extra_spins = LEAST(extra_spins + VALUES(extra_spins)"));
+            verify(fixture.connection, never()).prepareStatement(contains("SELECT free_spins"));
+            verify(fixture.writeStatement).executeUpdate();
+        }
+    }
+
+    @Test
+    void spinsGivenToAUserInMemoryAreAddedAndStopAtTheCap() throws SQLException {
+        try (Fixture fixture = new Fixture(Map.of(), WheelManager.MAX_EXTRA_SPINS - 2)) {
+            WheelManager manager = new WheelManager();
+            WheelUserState state = manager.getUserState(USER_ID);
+
+            assertTrue(manager.giveExtraSpins(USER_ID, 1));
+            assertEquals(WheelManager.MAX_EXTRA_SPINS - 1, state.extraSpins);
+
+            assertTrue(manager.giveExtraSpins(USER_ID, 50));
+            assertEquals(WheelManager.MAX_EXTRA_SPINS, state.extraSpins);
+        }
+    }
+
+    @Test
+    void spinsWhoseWriteFailsAreNotKept() throws SQLException {
+        try (Fixture fixture = new Fixture(Map.of(), 4)) {
+            WheelManager manager = new WheelManager();
+            WheelUserState state = manager.getUserState(USER_ID);
+            when(fixture.writeStatement.executeUpdate()).thenThrow(new SQLException("write failed"));
+
+            assertFalse(manager.giveExtraSpins(USER_ID, 3));
+            assertEquals(4, state.extraSpins);
+
+            manager.forgetUser(USER_ID);
+            assertFalse(manager.giveExtraSpins(USER_ID, 3), "a failed row update is reported too");
+            assertFalse(manager.giveExtraSpins(USER_ID, 0));
+        }
+    }
 }

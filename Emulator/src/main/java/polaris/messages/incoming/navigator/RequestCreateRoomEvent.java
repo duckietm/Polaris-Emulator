@@ -102,10 +102,7 @@ public class RequestCreateRoomEvent extends MessageHandler {
                         .filter(description, this.client.getUser())
                         .equals(description)) return;
 
-        int count = Emulator.getGameEnvironment()
-                .getRoomManager()
-                .getRoomsForUser(this.client.getUser())
-                .size();
+        int count = Emulator.getGameEnvironment().getRoomManager().countRoomsForUser(this.client.getUser());
         int max = RankLimits.rooms(this.client.getUser());
 
         if (count >= max) {

@@ -170,10 +170,7 @@ final class CatalogPurchaseApplicationService {
         if (this.refusedForBalance(roomCredits, roomPoints, roomBundleItem.getPointsType())) {
             return;
         }
-        int roomCount = this.environment
-                .getRoomManager()
-                .getRoomsForUser(this.client.getUser())
-                .size();
+        int roomCount = this.environment.getRoomManager().countRoomsForUser(this.client.getUser());
         int maxRooms = RankLimits.rooms(this.client.getUser());
 
         if (roomCount >= maxRooms) { // checks if a user has the maximum rooms

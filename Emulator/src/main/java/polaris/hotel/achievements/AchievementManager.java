@@ -77,8 +77,18 @@ public class AchievementManager {
         }
     }
 
+    /**
+     * Stores progress for a user that is not online, applied with its badges and rewards on their next login. False
+     * when it could not be stored.
+     */
+    public static boolean queueProgressForNextLogin(int userId, Achievement achievement, int amount) {
+        if (achievement == null || amount <= 0 || userId <= 0) return false;
+
+        return queueOffline(userId, achievement, amount);
+    }
+
     /** Stores progress for a user that is not online; it is applied on their next login. */
-    private static void queueOffline(int userId, Achievement achievement, int amount) {
+    private static boolean queueOffline(int userId, Achievement achievement, int amount) {
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(""
                         + "INSERT INTO users_achievements_queue (user_id, achievement_id, amount) VALUES (?, ?, ?) "
@@ -88,8 +98,10 @@ public class AchievementManager {
             statement.setInt(3, amount);
             statement.setInt(4, amount);
             statement.execute();
+            return true;
         } catch (SQLException | RuntimeException e) {
             LOGGER.error("Unable to queue achievement {} for user {}", achievement.name, userId, e);
+            return false;
         }
     }
 

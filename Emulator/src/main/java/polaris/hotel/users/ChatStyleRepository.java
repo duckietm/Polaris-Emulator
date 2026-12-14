@@ -102,16 +102,10 @@ public final class ChatStyleRepository {
     public static boolean grant(User user, int styleId) {
         if (user == null || styleId <= 0) return false;
 
-        int userId = user.getUserInfo().getId();
         boolean added;
 
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "INSERT IGNORE INTO users_chat_styles (user_id, style_id, timestamp) VALUES (?, ?, ?)")) {
-            statement.setInt(1, userId);
-            statement.setInt(2, styleId);
-            statement.setInt(3, Emulator.getIntUnixTimestamp());
-            added = statement.executeUpdate() > 0;
+        try {
+            added = grantOwnership(user.getUserInfo().getId(), styleId);
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
             return false;
@@ -122,6 +116,23 @@ public final class ChatStyleRepository {
         }
 
         return added;
+    }
+
+    /**
+     * Writes one style to an account, online or offline, without telling any client. Returns false when the
+     * account already owned it. A failed write throws, so a caller can tell it apart from an owned style.
+     */
+    public static boolean grantOwnership(int userId, int styleId) throws SQLException {
+        if (userId <= 0 || styleId <= 0) return false;
+
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "INSERT IGNORE INTO users_chat_styles (user_id, style_id, timestamp) VALUES (?, ?, ?)")) {
+            statement.setInt(1, userId);
+            statement.setInt(2, styleId);
+            statement.setInt(3, Emulator.getIntUnixTimestamp());
+            return statement.executeUpdate() > 0;
+        }
     }
 
     /** Takes one style away again and tells the client, so staff can revoke a mis-sold style. */

@@ -440,6 +440,16 @@ public class PetManager {
         return 4 - rarityLevel[0];
     }
 
+    /**
+     * Whether the hotel has a pet of this type. Unlike {@link #getPetData(int)}, which adds a placeholder row to
+     * {@code pet_actions} for a type it does not know, this changes nothing.
+     */
+    public boolean hasPetData(int type) {
+        synchronized (this.petData) {
+            return this.petData.containsKey(type);
+        }
+    }
+
     public PetData getPetData(int type) {
         synchronized (this.petData) {
             if (this.petData.containsKey(type)) {

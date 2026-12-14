@@ -218,8 +218,17 @@ public final class HabbiconService {
      * already has is rejected with code 4.
      */
     public Change grantPrize(User user, int id) throws SQLException {
-        int userId = user.getUserInfo().getId();
-        Change change = transact(userId, connection -> {
+        Change change = grantPrize(user.getUserInfo().getId(), id);
+        publish(user, change);
+        return change;
+    }
+
+    /**
+     * {@link #grantPrize(User, int)} for a user who may be offline: the same grant, nothing sent. An unknown habbicon
+     * (or user) is rejected with code 1, one the user already has with code 4.
+     */
+    public Change grantPrize(int userId, int id) throws SQLException {
+        return transact(userId, connection -> {
             Snapshot before = load(connection, userId);
             Item item = before.requireItem(id);
             if (item.owned() || item.collected()) {
@@ -228,8 +237,6 @@ public final class HabbiconService {
             save(connection, userId, id, OWNED, true);
             return changed(connection, userId, before, Map.of());
         });
-        publish(user, change);
-        return change;
     }
 
     public Change change(int userId, Action action, int id) throws SQLException {

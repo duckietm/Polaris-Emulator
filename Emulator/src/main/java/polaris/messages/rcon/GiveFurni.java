@@ -112,6 +112,12 @@ public class GiveFurni extends RCONMessage<GiveFurni.GiveFurniJSON> {
             return "item is not furni";
         }
 
+        // A pet ("a0 pet<type>") or bot ("bot_...") offer is a floor item in items_base, but the shop never puts it in
+        // an inventory as furni: it makes the pet or bot. As furni it is a broken item that cannot be placed.
+        if (Item.isPet(baseItem) || Item.isBot(baseItem)) {
+            return "item is not furni";
+        }
+
         return null;
     }
 

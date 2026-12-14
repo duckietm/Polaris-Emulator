@@ -2,8 +2,13 @@ package polaris.messages.rcon;
 
 import com.google.gson.Gson;
 import jakarta.validation.constraints.Positive;
+import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.GiftCurrency;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionGift;
@@ -11,9 +16,9 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.UserManager;
-import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 
 public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
+    private static final Logger LOGGER = LoggerFactory.getLogger(SendGift.class);
     private static final int DEFAULT_MAX_MESSAGE_LENGTH = 300;
 
     public SendGift() {
@@ -39,6 +44,7 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
             return;
         }
 
+        GameEnvironment environment = Emulator.getGameEnvironment();
         Item baseItem = null;
         if (currency == null) {
             if (json.itemid <= 0) {
@@ -47,7 +53,7 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
                 return;
             }
 
-            baseItem = Emulator.getGameEnvironment().getItemManager().getItem(json.itemid);
+            baseItem = environment.getItemManager().getItem(json.itemid);
             if (baseItem == null) {
                 this.status = RCONMessage.STATUS_ERROR;
                 this.message = Emulator.getTexts()
@@ -65,7 +71,7 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
             }
         }
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(json.user_id);
+        User user = environment.getUserManager().getUser(json.user_id);
         UserInfo userInfo = user != null ? user.getUserInfo() : UserManager.getOfflineUserInfo(json.user_id);
         if (userInfo == null) {
             this.status = RCONMessage.USER_NOT_FOUND;
@@ -75,57 +81,65 @@ public class SendGift extends RCONMessage<SendGift.SendGiftJSON> {
             return;
         }
 
-        Item giftItem = this.randomGiftItem();
-        UserItem item = currency != null || giftItem == null
-                ? null
-                : Emulator.getGameEnvironment()
-                        .getItemManager()
-                        .createGiftContent(userInfo.getId(), baseItem, 0, 0, "");
-        if (giftItem == null || (currency == null && item == null)) {
+        Item giftItem = this.randomGiftItem(environment);
+        if (giftItem == null) {
             this.status = RCONMessage.SYSTEM_ERROR;
             this.message = "gift configuration unavailable";
             return;
         }
 
-        // A gift sent over RCON is from the hotel: trusted.
-        String extraData = currency != null
-                ? currency.giftData(sanitizeGiftMessage(json.message))
-                : "1\t" + item.getId() + "\t0\t0\t0\t" + sanitizeGiftMessage(json.message) + "\t0\t0"
-                        + InteractionGift.trustedSenderField(true);
-
-        if (Emulator.getGameEnvironment().getItemManager().createGift(userInfo.getUsername(), giftItem, extraData, 0, 0)
-                == null) {
+        // A gift sent over RCON is from the hotel: trusted. The content and the wrapper are one transaction, so a
+        // failure leaves neither behind.
+        String note = sanitizeGiftMessage(json.message);
+        UserItem gift;
+        try {
+            gift = RconFurniDelivery.createGift(
+                    environment.getItemManager(),
+                    userInfo.getId(),
+                    baseItem,
+                    giftItem,
+                    contentId -> giftData(currency, contentId, note));
+        } catch (SQLException | RuntimeException e) {
+            LOGGER.error("Could not send a gift over RCON", e);
             this.status = RCONMessage.SYSTEM_ERROR;
             this.message = "failed to create gift";
+            return;
+        }
+
+        if (gift == null) {
+            // The web-api box limit, or a row the database refused: nothing was written.
+            this.status = RCONMessage.STATUS_ERROR;
+            this.message = "gift could not be given";
             return;
         }
 
         this.message = Emulator.getTexts()
                 .getValue("commands.succes.cmd_gift")
                 .replace("%username%", userInfo.getUsername())
-                .replace(
-                        "%itemname%",
-                        currency != null
-                                ? currency.describe()
-                                : item.getBaseItem().getName());
+                .replace("%itemname%", currency != null ? currency.describe() : baseItem.getName());
 
-        if (user != null) {
-            user.getClient().sendResponse(new InventoryRefreshComposer());
-        }
+        // Looked up again: a user who logged in while the gift was written gets it now; one without a connection is
+        // sent nothing (before, that threw after the gift was written and the answer said it failed).
+        RconFurniDelivery.deliver(environment, userInfo.getId(), List.of(gift));
     }
 
-    private Item randomGiftItem() {
-        Map<Integer, Integer> giftFurnis = Emulator.getGameEnvironment()
-                .getCatalogManager()
-                .getGiftWrappingSnapshot()
-                .furniture();
+    /** The gift's data: the currency it holds, or the furni {@code contentId} with the hotel's trusted mark. */
+    static String giftData(GiftCurrency currency, int contentId, String note) {
+        return currency != null
+                ? currency.giftData(note)
+                : "1\t" + contentId + "\t0\t0\t0\t" + note + "\t0\t0" + InteractionGift.trustedSenderField(true);
+    }
+
+    private Item randomGiftItem(GameEnvironment environment) {
+        Map<Integer, Integer> giftFurnis =
+                environment.getCatalogManager().getGiftWrappingSnapshot().furniture();
         int size = giftFurnis.size();
         if (size == 0) {
             return null;
         }
 
         Object[] giftIds = giftFurnis.values().toArray();
-        return Emulator.getGameEnvironment().getItemManager().getItem((Integer)
+        return environment.getItemManager().getItem((Integer)
                 giftIds[Emulator.getRandom().nextInt(size)]);
     }
 

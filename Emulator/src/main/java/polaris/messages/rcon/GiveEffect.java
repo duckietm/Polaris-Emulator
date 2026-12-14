@@ -61,8 +61,20 @@ public class GiveEffect extends RCONMessage<GiveEffect.GiveEffectJSON> {
 
         EffectsComponent.UserEffect effect = null;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            for (int i = 0; i < json.amount; i++) {
-                effect = EffectsComponent.persistEffect(connection, userInfo.getId(), json.effect_id, json.duration);
+            // All copies or none: a failed grant the CMS retries must not give some copies twice.
+            boolean autoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                for (int i = 0; i < json.amount; i++) {
+                    effect =
+                            EffectsComponent.persistEffect(connection, userInfo.getId(), json.effect_id, json.duration);
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(autoCommit);
             }
         } catch (SQLException | RuntimeException e) {
             LOGGER.error("Could not give an effect over RCON", e);
@@ -71,12 +83,11 @@ public class GiveEffect extends RCONMessage<GiveEffect.GiveEffectJSON> {
             return;
         }
 
-        // A user who logged in while the row was written gets it now instead of at the next login.
+        // A user who logged in while the row was written gets it now instead of at the next login; one who had
+        // already loaded the effect takes the new stack, or logging out would write the old one back.
         User online = environment.getUserManager().getUser(userInfo.getId());
-        if (online != null
-                && effect != null
-                && !online.getInventory().getEffectsComponent().ownsEffect(json.effect_id)) {
-            online.getInventory().getEffectsComponent().publishEffect(effect);
+        if (online != null && effect != null) {
+            online.getInventory().getEffectsComponent().publishPersistedEffect(effect);
         }
 
         this.message = online != null ? "" : "offline";

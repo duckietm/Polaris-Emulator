@@ -12,7 +12,10 @@ import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
 import polaris.messages.outgoing.friends.FriendRequestComposer;
 
+/** A friend request from one user to another, online or offline. An online target sees it at once. */
 public class FriendRequest extends RCONMessage<FriendRequest.JSON> {
+    static final String OFFLINE = "offline";
+
     public FriendRequest() {
         super(FriendRequest.JSON.class);
     }
@@ -31,12 +34,17 @@ public class FriendRequest extends RCONMessage<FriendRequest.JSON> {
             return;
         }
 
+        UserManager users = Emulator.getGameEnvironment().getUserManager();
+        User target = users.getUser(json.target_id);
+        // The request is stored either way; an offline target finds it in the messenger at the next login.
+        this.message = target != null ? "" : OFFLINE;
+
         if (!Messenger.friendRequested(json.target_id, json.user_id)) {
             Messenger.makeFriendRequest(json.user_id, json.target_id);
 
-            User target = Emulator.getGameEnvironment().getUserManager().getUser(json.target_id);
-            if (target != null) {
-                User from = Emulator.getGameEnvironment().getUserManager().getUser(json.user_id);
+            // A target without a connection (logging out) gets it from the database at the next login.
+            if (target != null && target.getClient() != null) {
+                User from = users.getUser(json.user_id);
 
                 if (from != null) {
                     target.getClient().sendResponse(new FriendRequestComposer(from));

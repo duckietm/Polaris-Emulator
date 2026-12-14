@@ -3,12 +3,20 @@ package polaris.messages.rcon;
 import com.google.gson.Gson;
 import jakarta.validation.constraints.Positive;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserManager;
 
+/**
+ * Adds achievement progress, online or offline. An online user gets it at once; for an offline user it is queued
+ * and applied, with its badges and rewards, at the next login.
+ */
 public class ProgressAchievement extends RCONMessage<ProgressAchievement.ProgressAchievementJSON> {
     static final int DEFAULT_MAX_PROGRESS = 10_000;
+    static final String OFFLINE = "offline";
+    static final String FAILED = "failed to progress achievement";
 
     public ProgressAchievement() {
         super(ProgressAchievementJSON.class);
@@ -24,19 +32,37 @@ public class ProgressAchievement extends RCONMessage<ProgressAchievement.Progres
             return;
         }
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(json.user_id);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        User user = environment.getUserManager().getUser(json.user_id);
+        Achievement achievement = environment.getAchievementManager().getAchievement(json.achievement_id);
 
         if (user != null) {
-            Achievement achievement =
-                    Emulator.getGameEnvironment().getAchievementManager().getAchievement(json.achievement_id);
             if (achievement != null) {
                 AchievementManager.progressAchievement(user, achievement, json.progress);
             } else {
                 this.status = RCONMessage.STATUS_ERROR;
             }
-        } else {
-            this.status = RCONMessage.USER_NOT_FOUND;
+            return;
         }
+
+        // An offline user: the progress is queued and applied, with its badges and rewards, at the next login.
+        if (UserManager.getOfflineUserInfo(json.user_id) == null) {
+            this.status = RCONMessage.USER_NOT_FOUND;
+            return;
+        }
+
+        if (achievement == null) {
+            this.status = RCONMessage.STATUS_ERROR;
+            return;
+        }
+
+        if (!AchievementManager.queueProgressForNextLogin(json.user_id, achievement, json.progress)) {
+            this.status = RCONMessage.SYSTEM_ERROR;
+            this.message = FAILED;
+            return;
+        }
+
+        this.message = OFFLINE;
     }
 
     static int parseMaxProgress(String configured) {

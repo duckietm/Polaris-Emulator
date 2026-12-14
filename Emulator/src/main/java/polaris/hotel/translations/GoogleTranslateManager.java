@@ -2,6 +2,7 @@ package polaris.hotel.translations;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.BufferedReader;
@@ -30,6 +31,7 @@ import polaris.core.ConfigurationManager;
 public class GoogleTranslateManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(GoogleTranslateManager.class);
     private static final int DEFAULT_TIMEOUT_MS = 5000;
+    private static final int MAX_ERROR_BODY_BYTES = 64 * 1024;
     private static final long CACHE_TTL_MS = 1000L * 60L * 60L * 6L;
     private static final int MAX_TRANSLATION_CACHE_SIZE = 2048;
     private static final int MAX_LANGUAGE_CACHE_SIZE = 32;
@@ -194,11 +196,25 @@ public class GoogleTranslateManager {
         return connection;
     }
 
-    private JsonObject readJson(InputStream inputStream) throws IOException {
-        try (InputStreamReader inputStreamReader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
-                BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
-            return JsonParser.parseReader(bufferedReader).getAsJsonObject();
+    /** The message of a Google JSON error body ({"error":{"message":...}}), or null for any other body. */
+    static String errorMessageFromBody(String body) {
+        if (body == null || body.isBlank()) {
+            return null;
         }
+        try {
+            JsonElement parsed = JsonParser.parseString(body);
+            if (parsed.isJsonObject()
+                    && parsed.getAsJsonObject().has("error")
+                    && parsed.getAsJsonObject().get("error").isJsonObject()) {
+                JsonObject error = parsed.getAsJsonObject().getAsJsonObject("error");
+                if (error.has("message") && error.get("message").isJsonPrimitive()) {
+                    return error.get("message").getAsString();
+                }
+            }
+        } catch (RuntimeException _) {
+            // Not JSON (an HTML error page): the caller uses the status code instead.
+        }
+        return null;
     }
 
     private JsonArray readJsonArray(InputStream inputStream) throws IOException {
@@ -209,40 +225,19 @@ public class GoogleTranslateManager {
     }
 
     private String readErrorMessage(HttpsURLConnection connection) {
-        try {
-            InputStream errorStream = connection.getErrorStream();
-
-            if (errorStream == null) {
-                return "Google Translate request failed with HTTP " + connection.getResponseCode() + '.';
-            }
-
-            try {
-                JsonObject errorResponse = this.readJson(errorStream);
-
-                if (errorResponse.has("error") && errorResponse.get("error").isJsonObject()) {
-                    JsonObject errorObject = errorResponse.getAsJsonObject("error");
-
-                    if (errorObject.has("message")) {
-                        return errorObject.get("message").getAsString();
-                    }
-                }
-            } catch (Exception _) {
-                try (InputStreamReader inputStreamReader = new InputStreamReader(errorStream, StandardCharsets.UTF_8);
-                        BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
-                    StringBuilder responseText = new StringBuilder();
-                    String line;
-
-                    while ((line = bufferedReader.readLine()) != null) {
-                        responseText.append(line);
-                    }
-
-                    if (responseText.length() > 0) {
-                        return responseText.toString();
-                    }
+        // The error body is read once as text: parsing it straight from the stream closed that stream when the body
+        // was not JSON (Google answers a 429 with an HTML page), and the second read then failed with "stream is
+        // closed". Only a JSON error message is passed on; anything else falls back to the status code.
+        try (InputStream errorStream = connection.getErrorStream()) {
+            if (errorStream != null) {
+                String message = errorMessageFromBody(
+                        new String(errorStream.readNBytes(MAX_ERROR_BODY_BYTES), StandardCharsets.UTF_8));
+                if (message != null) {
+                    return message;
                 }
             }
-        } catch (Exception e) {
-            LOGGER.warn("Failed to parse Google Translate error response", e);
+        } catch (IOException e) {
+            LOGGER.debug("Could not read the Google Translate error response", e);
         }
 
         try {

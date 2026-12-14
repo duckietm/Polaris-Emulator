@@ -53,7 +53,9 @@ public class GivePet extends RCONMessage<GivePet.GivePetJSON> {
 
         GameEnvironment environment = Emulator.getGameEnvironment();
         PetManager petManager = environment.getPetManager();
-        if (petManager.getPetData(json.type) == null) {
+        // Not getPetData(type): for a type the hotel does not know it inserts a placeholder pet_actions row and
+        // returns it, so every type passed this check and an unknown one created a new pet type.
+        if (!petManager.hasPetData(json.type)) {
             this.status = RCONMessage.STATUS_ERROR;
             this.message = "pet type not found";
             return;

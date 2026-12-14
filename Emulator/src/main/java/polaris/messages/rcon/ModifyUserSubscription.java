@@ -54,7 +54,12 @@ public class ModifyUserSubscription extends RCONMessage<ModifyUserSubscription.J
                     return;
                 }
 
-                user.getUserStats().createSubscription(json.type, json.duration);
+                // Null when nothing was added (a database failure, or a plugin cancelled it): never answer success.
+                if (user.getUserStats().createSubscription(json.type, json.duration) == null) {
+                    this.status = RCONMessage.SYSTEM_ERROR;
+                    this.message = "failed to add subscription";
+                    return;
+                }
                 this.status = RCONMessage.STATUS_OK;
                 this.message = "Successfully added %time% seconds to %subscription% on %user%"
                         .replace("%time%", json.duration + "")

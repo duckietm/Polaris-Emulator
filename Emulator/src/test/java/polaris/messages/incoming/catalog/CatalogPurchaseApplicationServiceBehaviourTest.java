@@ -208,6 +208,7 @@ class CatalogPurchaseApplicationServiceBehaviourTest {
             for (int n = 0; n < this.roomsOwned; n++) owned.add(mock(Room.class));
             return owned;
         });
+        when(this.rooms.countRoomsForUser(any(User.class))).thenAnswer(_ -> this.roomsOwned);
         GameEnvironment environment = mock(GameEnvironment.class);
         when(environment.getCatalogManager()).thenReturn(this.catalog);
         when(environment.getRoomManager()).thenReturn(this.rooms);

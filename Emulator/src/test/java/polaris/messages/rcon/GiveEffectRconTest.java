@@ -49,4 +49,15 @@ class GiveEffectRconTest {
         assertTrue(source.contains("UserManager.getOfflineUserInfo(json.user_id)"), "offline users must be found");
         assertTrue(source.contains("USER_NOT_FOUND"), "a missing user must use the RCON missing-user status");
     }
+
+    @Test
+    void givesAllOfflineCopiesOrNoneAndKeepsThemForAUserWhoJustLoggedIn() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/polaris/messages/rcon/GiveEffect.java"));
+
+        assertTrue(source.contains("connection.setAutoCommit(false)"), "the copies are one transaction");
+        assertTrue(source.contains("connection.rollback()"), "a failed copy undoes the others");
+        assertTrue(
+                source.contains("publishPersistedEffect(effect)"),
+                "a user who already loaded the effect must take the new stack");
+    }
 }

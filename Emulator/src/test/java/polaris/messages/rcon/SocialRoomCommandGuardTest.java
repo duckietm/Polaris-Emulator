@@ -70,4 +70,19 @@ class SocialRoomCommandGuardTest {
                 "StalkUser must reject invalid target ids before execution");
         assertTrue(stalk.contains("this.status = USER_NOT_FOUND"), "StalkUser must report missing source users");
     }
+
+    @Test
+    void friendAndIgnoreRequestsWorkForOfflineUsersWithoutCrashing() throws Exception {
+        String friend = Files.readString(Path.of("src/main/java/polaris/messages/rcon/FriendRequest.java"));
+        String ignore = Files.readString(Path.of("src/main/java/polaris/messages/rcon/IgnoreUser.java"));
+
+        assertTrue(friend.contains("this.message = target != null ? \"\" : OFFLINE;"), "the CMS must see offline");
+        assertTrue(
+                friend.contains("target != null && target.getClient() != null"),
+                "a target without a connection must not be sent anything");
+        assertTrue(
+                ignore.contains("target.hasPermission(Permission.ACC_UNIGNORABLE)"),
+                "unignorable staff must be refused before UserStats.ignoreUser whispers to a missing client");
+        assertTrue(ignore.contains("this.message = FAILED;"), "a failed offline write must not answer success");
+    }
 }

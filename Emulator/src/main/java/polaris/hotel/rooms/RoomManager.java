@@ -431,7 +431,10 @@ public class RoomManager {
         return rooms;
     }
 
-    // TODO Move to UserInfo class.
+    /**
+     * The loaded rooms the user owns. Part of the plugin surface, so it stays on the manager: use
+     * {@link #countRoomsForUser(User)} when the rooms a user owns while offline have to count too.
+     */
     public List<Room> getRoomsForUser(User user) {
         List<Room> rooms = new ArrayList<>();
         for (Room room : this.activeRooms.values()) {

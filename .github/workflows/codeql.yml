@@ -37,7 +37,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      # Keyed by job, the way ci.yml does it: setup-java's own `cache: maven` keys on the pom alone and
+      # shares one entry with every other workflow, so this job inherited a repository filled by a job that
+      # never ran `package` and went to Maven Central for the rest - which is what answers a burst with 429.
+      - name: Cache Maven repository
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ github.job }}-${{ hashFiles('Emulator/pom.xml', 'Emulator/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4

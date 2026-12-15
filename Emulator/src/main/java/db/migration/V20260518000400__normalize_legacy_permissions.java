@@ -1,11 +1,5 @@
 package db.migration;
 
-import org.flywaydb.core.api.FlywayException;
-import org.flywaydb.core.api.migration.BaseJavaMigration;
-import org.flywaydb.core.api.migration.Context;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,6 +11,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.flywaydb.core.api.FlywayException;
+import org.flywaydb.core.api.migration.BaseJavaMigration;
+import org.flywaydb.core.api.migration.Context;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Converts Arcturus' wide {@code permissions} table into Polaris'
@@ -30,19 +29,31 @@ import java.util.regex.Pattern;
  */
 public final class V20260518000400__normalize_legacy_permissions extends BaseJavaMigration {
 
-    private static final Logger LOGGER =
-            LoggerFactory.getLogger(V20260518000400__normalize_legacy_permissions.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(V20260518000400__normalize_legacy_permissions.class);
 
     private static final Pattern SAFE_IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     /** Legacy permission values are 0/1/2 flags: enum or integer columns only. */
     private static final Pattern PERMISSION_VALUE_TYPE = Pattern.compile(
             "enum\\(.*\\)|(?:tiny|small|medium|big)?int(?:\\(\\d+\\))?(?:\\s+unsigned)?(?:\\s+zerofill)?",
             Pattern.CASE_INSENSITIVE);
+
     private static final Set<String> METADATA_COLUMNS = Set.of(
-            "id", "rank_name", "hidden_rank", "badge", "job_description",
-            "staff_color", "staff_background", "level", "room_effect", "log_commands",
-            "prefix", "prefix_color", "auto_credits_amount", "auto_pixels_amount",
-            "auto_gotw_amount", "auto_points_amount");
+            "id",
+            "rank_name",
+            "hidden_rank",
+            "badge",
+            "job_description",
+            "staff_color",
+            "staff_background",
+            "level",
+            "room_effect",
+            "log_commands",
+            "prefix",
+            "prefix_color",
+            "auto_credits_amount",
+            "auto_pixels_amount",
+            "auto_gotw_amount",
+            "auto_points_amount");
 
     @Override
     public boolean canExecuteInTransaction() {
@@ -62,16 +73,16 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
         }
 
         if (rankCount != 0 || definitionCount != 0) {
-            throw new FlywayException(
-                    "Refusing to guess how to repair partially normalized permissions: "
-                            + "permission_ranks has " + rankCount + " rows and permission_definitions has "
-                            + definitionCount + " rows. Restore both tables from backup or empty both after inspection.");
+            throw new FlywayException("Refusing to guess how to repair partially normalized permissions: "
+                    + "permission_ranks has " + rankCount + " rows and permission_definitions has "
+                    + definitionCount + " rows. Restore both tables from backup or empty both after inspection.");
         }
 
         ensureLegacyMetadataColumns(connection);
         List<Integer> ranks = rankIds(connection, "permissions");
         if (ranks.isEmpty()) {
-            throw new FlywayException("The legacy permissions table has no ranks; Polaris cannot build its permission model.");
+            throw new FlywayException(
+                    "The legacy permissions table has no ranks; Polaris cannot build its permission model.");
         }
 
         copyRankMetadata(connection);
@@ -124,7 +135,7 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
                 FROM information_schema.COLUMNS
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'permission_definitions'
                 """);
-             ResultSet result = statement.executeQuery()) {
+                ResultSet result = statement.executeQuery()) {
             while (result.next()) {
                 existing.add(result.getString(1).toLowerCase(Locale.ROOT));
             }
@@ -149,7 +160,7 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'permissions'
                 ORDER BY ORDINAL_POSITION
                 """);
-             ResultSet result = statement.executeQuery()) {
+                ResultSet result = statement.executeQuery()) {
             while (result.next()) {
                 String name = result.getString("COLUMN_NAME");
                 if (METADATA_COLUMNS.contains(name.toLowerCase(Locale.ROOT))) {
@@ -160,9 +171,11 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
                     // A plugin may have attached non-permission data (varchar notes,
                     // timestamps) to the legacy table; copying those as 0/1/2 flags
                     // would fail or corrupt them. They stay behind in `permissions`.
-                    LOGGER.warn("[migrate] Skipping legacy permissions column `{}` of type {} — "
-                            + "not a 0/1/2 permission flag, so it is not copied into permission_definitions.",
-                            name, type);
+                    LOGGER.warn(
+                            "[migrate] Skipping legacy permissions column `{}` of type {} — "
+                                    + "not a 0/1/2 permission flag, so it is not copied into permission_definitions.",
+                            name,
+                            type);
                     continue;
                 }
                 requireSafeIdentifier(name);
@@ -177,9 +190,8 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
         return permissions;
     }
 
-    private static void insertDefinitions(
-            Connection connection,
-            List<LegacyPermission> permissions) throws SQLException {
+    private static void insertDefinitions(Connection connection, List<LegacyPermission> permissions)
+            throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO `permission_definitions` (`permission_key`, `max_value`, `comment`)
                 VALUES (?, ?, ?)
@@ -195,20 +207,16 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
     }
 
     private static void copyPermissionValues(
-            Connection connection,
-            List<Integer> ranks,
-            List<LegacyPermission> permissions) throws SQLException {
+            Connection connection, List<Integer> ranks, List<LegacyPermission> permissions) throws SQLException {
         for (int rank : ranks) {
-            try (PreparedStatement read = connection.prepareStatement(
-                    "SELECT * FROM `permissions` WHERE `id` = ?")) {
+            try (PreparedStatement read = connection.prepareStatement("SELECT * FROM `permissions` WHERE `id` = ?")) {
                 read.setInt(1, rank);
                 try (ResultSet row = read.executeQuery()) {
                     if (!row.next()) {
                         throw new FlywayException("Legacy permission rank " + rank + " disappeared during migration.");
                     }
                     try (PreparedStatement write = connection.prepareStatement(
-                            "UPDATE `permission_definitions` SET `rank_" + rank
-                                    + "` = ? WHERE `permission_key` = ?")) {
+                            "UPDATE `permission_definitions` SET `rank_" + rank + "` = ? WHERE `permission_key` = ?")) {
                         for (LegacyPermission permission : permissions) {
                             int value = row.getInt(permission.name());
                             if (row.wasNull()) {
@@ -229,7 +237,7 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
         requireSafeIdentifier(table);
         List<Integer> ranks = new ArrayList<>();
         try (Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery("SELECT `id` FROM `" + table + "` ORDER BY `id`")) {
+                ResultSet result = statement.executeQuery("SELECT `id` FROM `" + table + "` ORDER BY `id`")) {
             while (result.next()) {
                 ranks.add(result.getInt(1));
             }
@@ -240,7 +248,7 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
     private static int rowCount(Connection connection, String table) throws SQLException {
         requireSafeIdentifier(table);
         try (Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery("SELECT COUNT(*) FROM `" + table + "`")) {
+                ResultSet result = statement.executeQuery("SELECT COUNT(*) FROM `" + table + "`")) {
             return result.next() ? result.getInt(1) : 0;
         }
     }
@@ -264,6 +272,5 @@ public final class V20260518000400__normalize_legacy_permissions extends BaseJav
         }
     }
 
-    private record LegacyPermission(String name, int maxValue, String comment) {
-    }
+    private record LegacyPermission(String name, int maxValue, String comment) {}
 }

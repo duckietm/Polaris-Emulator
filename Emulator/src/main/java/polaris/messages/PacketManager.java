@@ -1231,7 +1231,7 @@ public class PacketManager {
         this.registerHandler(Incoming.ToggleWallItemEvent, ToggleWallItemEvent.class);
         // AIR chest model: deposits only go through the wired trade (ChestStartDepositEvent), and the
         // Wired upgrade is part of the settings save, so the wallet/inventory deposit messages and
-        // ChestEnableWiredEvent are no longer registered.
+        // the enable-wired message are no longer handled.
         this.registerHandler(Incoming.ChestWithdrawEvent, ChestWithdrawEvent.class);
         this.registerHandler(Incoming.ChestWithdrawFurniEvent, ChestWithdrawFurniEvent.class);
         this.registerHandler(Incoming.ChestStartDepositEvent, ChestStartDepositEvent.class);

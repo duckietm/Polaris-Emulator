@@ -9,6 +9,7 @@ import polaris.hotel.rooms.RoomCategory;
 import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.messages.outgoing.navigator.CanCreateRoomComposer;
 import polaris.messages.outgoing.navigator.RoomCreatedComposer;
 import polaris.messages.outgoing.rooms.ShowEnforceRoomCategoryDialogComposer;
@@ -17,6 +18,11 @@ public class RequestCreateRoomEvent extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(RequestCreateRoomEvent.class);
 
     static final String STAFF_MODELS = "acc_navigator_staff";
+
+    /** Notification types; the client reads notification.<type>.title / .message from its texts. */
+    static final String UNACCEPTABLE_NAME = "room.create.unacceptable_name";
+
+    static final String UNACCEPTABLE_DESCRIPTION = "room.create.unacceptable_description";
 
     @Override
     public int getRatelimit() {
@@ -89,18 +95,27 @@ public class RequestCreateRoomEvent extends MessageHandler {
 
         if (tradeType < 0 || tradeType > 2) return;
 
-        if (name.trim().length() < 3
-                || name.length() > 25
-                || !Emulator.getGameEnvironment()
-                        .getWordFilter()
-                        .filter(name, this.client.getUser())
-                        .equals(name)) return;
+        if (name.trim().length() < 3 || name.length() > 25) return;
 
-        if (description.length() > 128
-                || !Emulator.getGameEnvironment()
-                        .getWordFilter()
-                        .filter(description, this.client.getUser())
-                        .equals(description)) return;
+        if (description.length() > 128) return;
+
+        // A name or description the word filter changes is refused with a notice; it used to be dropped without a
+        // reply, so the room creator only unlocked after its timeout with nothing said.
+        if (!Emulator.getGameEnvironment()
+                .getWordFilter()
+                .filter(name, this.client.getUser())
+                .equals(name)) {
+            this.client.sendResponse(new BubbleAlertComposer(UNACCEPTABLE_NAME));
+            return;
+        }
+
+        if (!Emulator.getGameEnvironment()
+                .getWordFilter()
+                .filter(description, this.client.getUser())
+                .equals(description)) {
+            this.client.sendResponse(new BubbleAlertComposer(UNACCEPTABLE_DESCRIPTION));
+            return;
+        }
 
         int count = Emulator.getGameEnvironment().getRoomManager().countRoomsForUser(this.client.getUser());
         int max = RankLimits.rooms(this.client.getUser());

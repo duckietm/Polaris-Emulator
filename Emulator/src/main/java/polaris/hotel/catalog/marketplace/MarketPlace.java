@@ -589,11 +589,8 @@ public class MarketPlace {
                             new MarketplaceBuyErrorComposer(MarketplaceBuyErrorComposer.SOLD_OUT, 0, offerId, 0));
                 else {
                     countSet.first();
-                    client.sendResponse(new MarketplaceBuyErrorComposer(
-                            MarketplaceBuyErrorComposer.UPDATES,
-                            countSet.getInt("count"),
-                            countSet.getInt("id"),
-                            MarketPlace.calculateCommision(countSet.getInt("price"))));
+                    client.sendResponse(MarketplaceBuyErrorComposer.updated(
+                            countSet.getInt("id"), MarketPlace.calculateCommision(countSet.getInt("price")), offerId));
                 }
             }
         } catch (SQLException e) {

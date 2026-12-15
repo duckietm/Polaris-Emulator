@@ -760,6 +760,19 @@ class RoomPlayTestEnforcementTest {
         verify(playTest.unit).setRightsLevel(RoomRightLevels.RIGHTS);
     }
 
+    @Test
+    void takenRightsAreGoneAfterTheRefreshThoughTheAvatarStillHoldsThem() {
+        Room room = new Room(1, OWNER);
+        Actor former = new Actor(false, false, room);
+        // The level the avatar was given before "remove all rights" cleared the list.
+        when(former.unit.getRightsLevel()).thenReturn(RoomRightLevels.RIGHTS);
+
+        room.refreshRightsForUser(former.user);
+
+        assertEquals(RoomRightLevels.NONE, sentLevel(former));
+        verify(former.unit).setRightsLevel(RoomRightLevels.NONE);
+    }
+
     private static Actor ownerOf(Room room, boolean playTest, boolean freeMovements) {
         Actor owner = new Actor(playTest, freeMovements, room);
         when(owner.info.getId()).thenReturn(OWNER);

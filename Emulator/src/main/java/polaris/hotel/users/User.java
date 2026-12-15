@@ -437,6 +437,25 @@ public class User implements Runnable {
         return true;
     }
 
+    public static final String MARKETPLACE_DISABLED_BUY_TEXT = "hotel.marketplace.buy_disabled";
+
+    public static final String TRADE_LOCK_MARKETPLACE_BUY_TEXT = "hotel.trade_lock.marketplace_buy_blocked";
+
+    /**
+     * Whether a marketplace purchase must be refused because the account is trade locked; the player is told why. The
+     * buy answer itself has no "not allowed" result, so without this the refusal looked like a plain list refresh.
+     */
+    public boolean refusesMarketplaceBuyWhileTradeLocked() {
+        if (this.userStats == null || !this.userStats.isTradeLocked()) return false;
+
+        if (this.client != null) {
+            this.alert(this.getText(
+                    TRADE_LOCK_MARKETPLACE_BUY_TEXT,
+                    "Your account is trade locked, so you cannot buy from the marketplace right now."));
+        }
+        return true;
+    }
+
     public boolean tryTakeCredits(int credits) {
         return this.tryTakeCredits(
                 credits,
@@ -669,6 +688,11 @@ public class User implements Runnable {
 
     public void alertLocalized(String textKey) {
         this.alert(this.getText(textKey));
+    }
+
+    /** Alerts the hotel's text for the key, or the fallback when the hotel has none. */
+    public void alertText(String textKey, String fallback) {
+        this.alert(this.getText(textKey, fallback));
     }
 
     public void alert(String[] messages) {

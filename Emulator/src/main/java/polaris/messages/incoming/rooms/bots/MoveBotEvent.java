@@ -37,10 +37,15 @@ public class MoveBotEvent extends MessageHandler {
         if (tile == null || !tile.isWalkable()) return;
 
         RoomUnit unit = bot.getRoomUnit();
+        // Turning in place keeps the tile; a move needs a free one, as placing a bot does: the bot used to be set on
+        // top of a player or another bot, and at floor height under the furni on the tile.
+        boolean sameTile = unit.getCurrentLocation() == tile;
+        if (!sameTile && (room.hasUsersAt(tile.x, tile.y) || room.hasBotsAt(tile.x, tile.y))) return;
+
         unit.stopWalking();
         unit.setLocation(tile);
         unit.setPreviousLocation(tile);
-        unit.setZ(tile.z);
+        unit.setZ(room.getTopHeightAt(tile.x, tile.y));
         unit.setPreviousLocationZ(unit.getZ());
         unit.setRotation(RoomUserRotation.fromValue(direction));
         room.sendComposer(new RoomUserStatusComposer(unit).compose());

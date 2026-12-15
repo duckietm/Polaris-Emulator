@@ -16,6 +16,11 @@ buyer <- AlertPurchaseUnavailable(0)
 returned
 purchasing flag false
 
+== atomic / a badge the buyer has
+buyer <- AlertPurchaseFailed(1)
+returned
+purchasing flag false
+
 == atomic / a bot
 CatalogPurchaseTransaction.execute(catalog:7:42:<op>) -> stubbed failure
 buyer <- AlertPurchaseFailed(0)
@@ -111,6 +116,7 @@ returned
 purchasing flag false
 
 == gate / chat style already owned
+buyer <- BubbleAlert(admin.transient, {display=BUBBLE, message=You already own this chat bubble.})
 buyer <- AlertPurchaseUnavailable(0)
 returned
 purchasing flag false

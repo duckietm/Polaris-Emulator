@@ -61,6 +61,14 @@ public class SellMultipleItemsEvent extends MessageHandler {
             return;
         }
 
+        // A trade-locked player is refused here as by the single-item sell.
+        if (this.client.getUser().getUserStats() != null
+                && this.client.getUser().getUserStats().isTradeLocked()) {
+            this.client.sendResponse(
+                    new MarketplaceItemPostedComposer(MarketplaceItemPostedComposer.FAILED_TECHNICAL_ERROR));
+            return;
+        }
+
         if (furniType != 1 && furniType != 2) return;
 
         List<UserItem> items = new ArrayList<>();

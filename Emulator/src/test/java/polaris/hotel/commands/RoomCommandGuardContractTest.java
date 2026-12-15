@@ -12,7 +12,8 @@ class RoomCommandGuardContractTest {
 
     @Test
     void everyRoomCommandIsGuarded() {
-        assertEquals(14, CommandHandler.ROOM_COMMANDS.size());
+        assertEquals(15, CommandHandler.ROOM_COMMANDS.size());
+        assertTrue(CommandHandler.ROOM_COMMANDS.contains(RoomBadgeCommand.class));
         assertTrue(CommandHandler.ROOM_COMMANDS.contains(FreezeCommand.class));
         assertTrue(CommandHandler.ROOM_COMMANDS.contains(WordQuizCommand.class));
     }

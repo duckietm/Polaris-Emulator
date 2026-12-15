@@ -4,6 +4,11 @@ import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
 
+/**
+ * The answer to a marketplace purchase, in the order clients read it: result, new offer id, new price, requested offer
+ * id. The constructor keeps its old arguments (result, new offer id, requested offer id, price); it used to write the
+ * requested offer id where clients read the new price, so a sold-out or re-priced offer was matched to the wrong row.
+ */
 public class MarketplaceBuyErrorComposer extends MessageComposer {
     public static final int REFRESH = 1;
     public static final int SOLD_OUT = 2;
@@ -22,13 +27,18 @@ public class MarketplaceBuyErrorComposer extends MessageComposer {
         this.price = price;
     }
 
+    /** The cheapest offer of the same furni now stands in for the requested one, at its own price. */
+    public static MarketplaceBuyErrorComposer updated(int newOfferId, int newPrice, int requestedOfferId) {
+        return new MarketplaceBuyErrorComposer(UPDATES, newOfferId, requestedOfferId, newPrice);
+    }
+
     @Override
     protected ServerMessage composeInternal() {
         this.response.init(Outgoing.MarketplaceBuyErrorComposer);
         this.response.appendInt(this.errorCode); // result
         this.response.appendInt(this.unknown); // newOfferId
-        this.response.appendInt(this.offerId); // newPrice
-        this.response.appendInt(this.price); // requestedOfferId
+        this.response.appendInt(this.price); // newPrice
+        this.response.appendInt(this.offerId); // requestedOfferId
         return this.response;
     }
 

@@ -435,7 +435,8 @@ public class RoomSettingsSaveEvent extends MessageHandler {
             this.client.sendResponse(new ShowEnforceRoomCategoryDialogComposer(
                     ShowEnforceRoomCategoryDialogComposer.SELECTION_ROOM_SETTINGS));
         }
-        // TODO Find packet for update room name.
+        // A new name needs no packet of its own: RoomSettingsUpdatedComposer is AIR's RoomInfoUpdated, on which every
+        // client in the room asks for the room data again and shows the new name.
     }
 
     /** First tag the predicate rejects, or "" when none does on its own. */

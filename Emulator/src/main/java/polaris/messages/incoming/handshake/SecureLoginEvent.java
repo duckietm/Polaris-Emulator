@@ -69,6 +69,8 @@ import polaris.messages.outgoing.users.UserHomeRoomComposer;
 import polaris.messages.outgoing.users.UserPermissionsComposer;
 import polaris.networking.gameserver.GameServerAttributes;
 import polaris.networking.gameserver.auth.GameConnectionLimits;
+import polaris.plugin.Event;
+import polaris.plugin.events.emulator.SSOAuthenticationEvent;
 import polaris.plugin.events.users.UserLoginEvent;
 import polaris.resilience.RuntimeResilienceController;
 import polaris.resilience.RuntimeResilienceRuntime;
@@ -171,6 +173,12 @@ public class SecureLoginEvent extends MessageHandler {
         if (limits.isLoginBlocked(visitor, System.currentTimeMillis())) {
             clients().disposeClient(this.client);
             LOGGER.warn("Refused a ticket login from {}: too many failed logins", visitor);
+            return;
+        }
+
+        if (firePluginEvent(new SSOAuthenticationEvent(sso)).isCancelled()) {
+            clients().disposeClient(this.client);
+            LOGGER.debug("A plugin refused a ticket login. Closed connection...");
             return;
         }
 
@@ -582,7 +590,7 @@ public class SecureLoginEvent extends MessageHandler {
 
         UserLoginEvent userLoginEvent =
                 new UserLoginEvent(user, user.getUserInfo().getIpLogin());
-        Emulator.getPluginManager().fireEvent(userLoginEvent);
+        firePluginEvent(userLoginEvent);
 
         if (userLoginEvent.isCancelled()) {
             clients().forceDisposeClient(this.client);
@@ -633,5 +641,9 @@ public class SecureLoginEvent extends MessageHandler {
 
         this.client.sendResponse(
                 new NewNavigatorSavedSearchesComposer(user.getUserInfo().getSavedSearches()));
+    }
+
+    private static <T extends Event> T firePluginEvent(T event) {
+        return Emulator.getPluginManager().fireEvent(event);
     }
 }

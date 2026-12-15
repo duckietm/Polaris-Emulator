@@ -90,6 +90,7 @@ public class RoomPointsCommand extends Command {
                     .replace("%type%", Emulator.getTexts().getValue("seasonal.name." + type));
 
             for (User user : gameClient.getUser().getUserInfo().getCurrentRoom().getUsers()) {
+                if (!CommandTargetGuard.mayChangeAmount(gameClient.getUser(), user, amount)) continue;
                 if (!CommandEconomy.points(user, type, amount, "cmd_roompoints", staffId)) continue;
                 user.whisper(message, RoomChatMessageBubbles.ALERT);
             }

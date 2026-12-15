@@ -788,16 +788,30 @@ public class UserStats implements Runnable {
         return getSubscriptionExpireTimestamp(Subscription.CLUB);
     }
 
+    /**
+     * Moves the end of the club subscription to {@code clubExpireTimestamp}. An active club is lengthened or
+     * shortened by the difference to its current end; it used to be extended by its whole length up to the new end,
+     * so a day added to a club with sixty days left gave about sixty-one more.
+     */
     public void setClubExpireTimestamp(int clubExpireTimestamp) {
         Subscription subscription = getSubscription(Subscription.CLUB);
-        int duration = clubExpireTimestamp - Emulator.getIntUnixTimestamp();
+        int now = Emulator.getIntUnixTimestamp();
 
-        if (subscription != null) {
-            duration = clubExpireTimestamp - subscription.getTimestampStart();
+        if (subscription == null) {
+            int duration = clubExpireTimestamp - now;
+            if (duration > 0) {
+                createSubscription(Subscription.CLUB, duration);
+            }
+            return;
         }
 
-        if (duration > 0) {
-            createSubscription(Subscription.CLUB, duration);
+        long delta = (long) clubExpireTimestamp - subscription.getTimestampEnd();
+
+        if (delta > 0) {
+            createSubscription(Subscription.CLUB, (int) Math.min(delta, Integer.MAX_VALUE));
+        } else if (delta < 0) {
+            removeSubscription(
+                    Subscription.CLUB, clubExpireTimestamp <= now ? -1 : (int) Math.min(-delta, Integer.MAX_VALUE));
         }
     }
 

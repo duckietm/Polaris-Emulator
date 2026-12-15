@@ -53,42 +53,32 @@ public class ModToolSanctionMuteEvent extends MessageHandler {
                     ArrayList<ModToolSanctionItem> modToolSanctionItems =
                             modToolSanctionItemsHashMap.get(user.getUserInfo().getId());
 
-                    if (modToolSanctionItems != null && !modToolSanctionItemsHashMap.isEmpty()) {
-                        ModToolSanctionItem item = modToolSanctionItems.getLast();
-                        ModToolSanctionLevelItem modToolSanctionLevelItem =
-                                modToolSanctions.getSanctionLevelItem(item.sanctionLevel);
+                    boolean hasHistory = modToolSanctionItems != null && !modToolSanctionItemsHashMap.isEmpty();
+                    int lastLevel = hasHistory ? modToolSanctionItems.getLast().sanctionLevel : 0;
 
-                        // The mute ends this many hours from now, as a unix timestamp in seconds.
-                        // Hours used to be turned into seconds and added to milliseconds, so a
-                        // one-hour mute ended after about three and a half seconds.
-                        int muteDurationTimestamp = modToolSanctionLevelItem == null
-                                ? 0
-                                : ModToolManager.banExpiry(
-                                        Emulator.getIntUnixTimestamp(),
-                                        ModToolManager.hoursToSeconds(modToolSanctionLevelItem.sanctionHourLength));
+                    // The mute lasts as long as the level that is applied now says. It used to take the length of
+                    // the user's previous level: a mute after a 720-hour ban lasted 30 days, one after an alert
+                    // (0 hours) or without any history one hour, and the mute level's own length was never used.
+                    ModToolSanctionLevelItem applied = modToolSanctions.levelAfter(lastLevel);
+                    int muteHours = ModToolSanctions.muteHours(applied);
+                    cautionType = applied == null ? "MUTE" : applied.sanctionType;
+                    cautionHours = ModToolSanctions.appliedHours(applied, muteHours);
 
-                        ModToolSanctionLevelItem applied = modToolSanctions.levelAfter(item.sanctionLevel);
-                        cautionType = applied == null ? "MUTE" : applied.sanctionType;
-                        cautionHours = ModToolSanctions.appliedHours(
-                                applied,
-                                modToolSanctionLevelItem == null ? 0 : modToolSanctionLevelItem.sanctionHourLength);
+                    // The mute ends this many hours from now, as a unix timestamp in seconds.
+                    int muteDurationTimestamp = muteHours <= 0
+                            ? 0
+                            : ModToolManager.banExpiry(
+                                    Emulator.getIntUnixTimestamp(), ModToolManager.hoursToSeconds(muteHours));
 
-                        modToolSanctions.run(
-                                userId,
-                                this.client.getUser(),
-                                item.sanctionLevel,
-                                cfhTopic,
-                                message,
-                                0,
-                                true,
-                                muteDurationTimestamp);
-                    } else {
-                        ModToolSanctionLevelItem applied = modToolSanctions.levelAfter(0);
-                        cautionType = applied == null ? "MUTE" : applied.sanctionType;
-                        cautionHours = ModToolSanctions.appliedHours(applied, 0);
-
-                        modToolSanctions.run(userId, this.client.getUser(), 0, cfhTopic, message, 0, false, 0);
-                    }
+                    modToolSanctions.run(
+                            userId,
+                            this.client.getUser(),
+                            lastLevel,
+                            cfhTopic,
+                            message,
+                            0,
+                            hasHistory,
+                            muteDurationTimestamp);
                 } else {
                     user.mute(60 * 60, false);
                     user.alert(message);

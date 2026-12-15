@@ -22,14 +22,17 @@ class FriendReviewContractTest {
 
     @Test
     void acceptingCountsOnlyTheIncomingRequest() throws Exception {
-        String accept = method(
-                source("hotel/messenger/Messenger"), "public void acceptFriendRequest(int userFrom, int userTo)");
+        String messenger = source("hotel/messenger/Messenger");
+        assertTrue(method(messenger, "public void acceptFriendRequest(int userFrom, int userTo)")
+                .contains("if (!writeAcceptedFriendship(userFrom, userTo, Emulator.getIntUnixTimestamp())) return;"));
+        // The request and the friendship are written in one transaction.
+        String accept = method(messenger, "static boolean writeAcceptedFriendship(int userFrom, int userTo, int now)");
 
         int incoming = accept.indexOf("DELETE FROM messenger_friendrequests WHERE user_to_id = ? AND user_from_id = ?");
         int insert = accept.indexOf("INSERT IGNORE INTO messenger_friendships");
 
         assertTrue(incoming > -1, "accept must delete the request sent to the accepting user");
-        assertTrue(accept.indexOf("executeUpdate() <= 0) return;") > incoming, "no incoming request, no friendship");
+        assertTrue(accept.indexOf("executeUpdate() <= 0) {") > incoming, "no incoming request, no friendship");
         assertTrue(insert > incoming, "the friendship is stored only after the incoming request was found");
         assertFalse(accept.contains("deleteFriendRequests("), "the two-way delete let users accept their own requests");
     }

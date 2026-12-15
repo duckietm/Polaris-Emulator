@@ -28,7 +28,7 @@ class BotPickupOwnershipContractTest {
                 source.contains("Room botRoom = bot.getRoom();"),
                 "pickup should remove the bot from the bot's current room, not the receiver's current room");
         assertTrue(
-                source.contains("botRoom.removeBot(bot);"),
-                "bot removal should work even when the original owner is offline");
+                source.contains("if (!botRoom.removeBot(bot)) return;"),
+                "bot removal should work even when the original owner is offline, and only once");
     }
 }

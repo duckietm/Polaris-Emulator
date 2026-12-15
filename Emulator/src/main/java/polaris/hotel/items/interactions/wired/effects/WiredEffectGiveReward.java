@@ -193,6 +193,14 @@ public class WiredEffectGiveReward extends InteractionWiredEffect {
         }
     }
 
+    private static List<String> rewardContent(List<WiredGiveRewardItem> items) {
+        List<String> content = new ArrayList<>(items.size());
+
+        for (WiredGiveRewardItem item : items) content.add(item.wiredString());
+
+        return content;
+    }
+
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
         if (gameClient.getUser().hasPermission(Permission.ACC_SUPERWIRED)) {
@@ -221,6 +229,9 @@ public class WiredEffectGiveReward extends InteractionWiredEffect {
                         try {
                             newRewardItems.add(new WiredGiveRewardItem(
                                     i, d[0].equalsIgnoreCase("0"), d[1], Integer.parseInt(d[2].trim())));
+                            // Each row its own id: the unique-reward check and wired_rewards_given tell rows apart by
+                            // it, and with every row id 1 the first claim marked them all as given.
+                            i++;
                             continue;
                         } catch (IllegalArgumentException ignored) {
                             WiredCompatibilityDiagnostics.record(
@@ -239,8 +250,9 @@ public class WiredEffectGiveReward extends InteractionWiredEffect {
 
             // The rewards already given count against the limit unless the limit or the rewards themselves change:
             // saving the box with nothing changed used to hand everything out again.
-            boolean rewardsChanged = newLimit != this.limit
-                    || !newRewardItems.toString().equals(new ArrayList<>(this.rewardItems).toString());
+            // The rows are compared by content, not id: a box saved before every row had its own id keeps its count.
+            boolean rewardsChanged =
+                    newLimit != this.limit || !rewardContent(newRewardItems).equals(rewardContent(this.rewardItems));
 
             this.rewardTime = newRewardTime;
             this.uniqueRewards = newUniqueRewards;

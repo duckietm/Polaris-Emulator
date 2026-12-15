@@ -8,6 +8,9 @@ public class TradeUnAcceptEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
         User user = this.client.getUser();
+
+        if (user == null || user.getUserInfo() == null || user.getUserInfo().getCurrentRoom() == null) return;
+
         RoomTrade trade = user.getUserInfo().getCurrentRoom().getActiveTradeForUser(user);
 
         if (trade == null) return;

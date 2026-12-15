@@ -49,6 +49,10 @@ public class PointsCommand extends Command {
                         return true;
                     }
 
+                    if (CommandTargetGuard.refuseTaking(gameClient.getUser(), user.getUserInfo(), amount)) {
+                        return true;
+                    }
+
                     if (amount != 0) {
                         // Recorded as done by the staff member, and reported only when the ledger took it.
                         if (!CommandEconomy.points(

@@ -80,11 +80,13 @@ public class GuildRemoveMemberEvent extends MessageHandler {
                     && !wasRequest
                     && userId != this.client.getUser().getUserInfo().getId()) {
                 Emulator.getGameEnvironment().getGuildManager().blockMember(guild, userId);
-            } else {
-                Emulator.getGameEnvironment().getGuildManager().removeMember(guild, userId);
+                guild.decreaseMemberCount();
+            } else if (Emulator.getGameEnvironment().getGuildManager().removeMemberRow(guild, userId)) {
+                // A withdrawn or kicked request lowers the pending requests, a member the members; only for the
+                // call that really removed the row.
+                if (wasRequest) guild.decreaseRequestCount();
+                else guild.decreaseMemberCount();
             }
-
-            if (!wasRequest) guild.decreaseMemberCount();
 
             if (userId != this.client.getUser().getUserInfo().getId()) {
                 this.client.sendResponse(new GuildRefreshMembersListComposer(guild));

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.users.User;
@@ -28,6 +29,7 @@ public class GuideTour {
     private int startTime;
     private int endTime;
     private boolean ended;
+    private final AtomicBoolean finished = new AtomicBoolean();
     private GuideRecommendStatus wouldRecommend = GuideRecommendStatus.UNKNOWN;
 
     public GuideTour(User noob, String helpRequest) {
@@ -39,9 +41,14 @@ public class GuideTour {
                 Emulator.getGameEnvironment().getAchievementManager().getAchievement("GuideAdvertisementReader"));
     }
 
+    /**
+     * Writes the tour to the guide tour history, once: when the newcomer gave the recommendation, or when the
+     * cleanup drops an ended tour they never answered for.
+     */
     public void finish() {
-        // TODO Insert recommendation.
-        // TODO Query messages.
+        if (this.finished.compareAndSet(false, true)) {
+            GuideTourLog.save(this);
+        }
     }
 
     public User getNoob() {

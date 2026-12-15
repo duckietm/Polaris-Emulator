@@ -16,7 +16,7 @@ class GuildMemberRemovalPermissionContractTest {
         int peerAdminGuard = source.indexOf("targetMember.getRank().equals(GuildRank.ADMIN)", targetLookup);
         int ownerCheck = source.indexOf("!actorIsGuildOwner", peerAdminGuard);
         int globalCheck = source.indexOf("!actorIsGlobalGuildAdmin", ownerCheck);
-        int removeMember = source.indexOf("removeMember(guild, userId)", globalCheck);
+        int removeMember = source.indexOf("removeMemberRow(guild, userId)", globalCheck);
 
         assertTrue(targetLookup > -1, "member removal should load the target membership row");
         assertTrue(peerAdminGuard > targetLookup, "member removal should detect admin targets");
@@ -32,10 +32,10 @@ class GuildMemberRemovalPermissionContractTest {
 
         int wasRequest = source.indexOf("boolean wasRequest = targetMember.getRank().equals(GuildRank.REQUESTED);");
         int block = source.indexOf("&& !wasRequest", wasRequest);
-        int decrease = source.indexOf("if (!wasRequest) guild.decreaseMemberCount();", block);
+        int decrease = source.indexOf("if (wasRequest) guild.decreaseRequestCount();", block);
 
         assertTrue(wasRequest > -1, "removal should know whether the target is a pending request");
         assertTrue(block > wasRequest, "only members can be blocked");
-        assertTrue(decrease > block, "removing a request must not lower the member count");
+        assertTrue(decrease > block, "removing a request lowers the requests, not the members");
     }
 }

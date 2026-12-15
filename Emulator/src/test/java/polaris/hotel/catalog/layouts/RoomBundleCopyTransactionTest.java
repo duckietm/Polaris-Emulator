@@ -21,13 +21,17 @@ class RoomBundleCopyTransactionTest {
     void theCopyIsOneTransactionThatSaysWhetherItExists() throws Exception {
         String layout = source();
         int method = layout.indexOf("public RoomBundleGrant giveRoom(User user, int userId, String userName) {");
-        int autoCommit = layout.indexOf("connection.setAutoCommit(false);", method);
-        int copy = layout.indexOf("roomId = this.copyRoom(connection, userId, userName);", autoCommit);
+        int give = layout.indexOf("roomId = copyRoomTo(this.room, userId, userName);", method);
+        assertTrue(method > 0 && give > method);
+        assertTrue(layout.indexOf("return RoomBundleGrant.FAILED;", give) > give);
+
+        int shared = layout.indexOf("public static int copyRoomTo(Room source, int userId, String userName)");
+        int autoCommit = layout.indexOf("connection.setAutoCommit(false);", shared);
+        int copy = layout.indexOf("int roomId = copyRoom(connection, source, userId, userName);", autoCommit);
         int commit = layout.indexOf("connection.commit();", copy);
 
-        assertTrue(method > 0 && autoCommit > method && copy > autoCommit && commit > copy);
+        assertTrue(shared > 0 && autoCommit > shared && copy > autoCommit && commit > copy);
         assertTrue(layout.indexOf("connection.rollback();", copy) > copy);
-        assertTrue(layout.indexOf("return RoomBundleGrant.FAILED;", copy) > copy);
         assertTrue(layout.contains("return this.giveRoom(user, userId, userName) == RoomBundleGrant.GIVEN;"));
     }
 
@@ -60,7 +64,7 @@ class RoomBundleCopyTransactionTest {
     void anOnlineUserWithoutAConnectionAndABundleWithoutARoomDoNotThrow() throws Exception {
         String layout = source();
         int method = layout.indexOf("public RoomBundleGrant giveRoom(User user, int userId, String userName) {");
-        String body = layout.substring(method, layout.indexOf("private int copyRoom(", method));
+        String body = layout.substring(method, layout.indexOf("public static int copyRoomTo(", method));
 
         // Both sends used to throw on a null client; the second one after the copy was committed.
         assertEquals(2, count(body, "user.getClient().sendResponse"));

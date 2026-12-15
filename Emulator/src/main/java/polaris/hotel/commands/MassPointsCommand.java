@@ -95,6 +95,7 @@ public class MassPointsCommand extends Command {
                     .getOnlineUsers()
                     .entrySet()) {
                 User user = set.getValue();
+                if (!CommandTargetGuard.mayChangeAmount(gameClient.getUser(), user, amount)) continue;
                 if (!CommandEconomy.points(user, type, amount, "cmd_masspoints", staffId)) continue;
 
                 if (user.getUserInfo().getCurrentRoom() != null) user.whisper(message, RoomChatMessageBubbles.ALERT);

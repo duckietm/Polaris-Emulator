@@ -220,7 +220,14 @@ public class FreezeGame extends Game {
         player.addScore(-FREEZE_LOOSE_POINTS);
 
         User user = player.getUser();
+        GameTeam team = this.getTeamForUser(user);
+        int earned = player.getScore();
         this.removeUser(user);
+        // The team total counts its current members only: the points a knocked-out player earned stay with
+        // the team instead of leaving with them.
+        if (team != null && !team.isMember(user)) {
+            team.addTeamScore(earned);
+        }
         this.sendOffTheField(user);
     }
 

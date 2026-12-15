@@ -37,6 +37,7 @@ public class MassCreditsCommand extends Command {
                         .entrySet()) {
                     User user = set.getValue();
 
+                    if (!CommandTargetGuard.mayChangeAmount(gameClient.getUser(), user, amount)) continue;
                     if (!CommandEconomy.credits(user, amount, "cmd_masscredits", staffId)) continue;
 
                     if (user.getUserInfo().getCurrentRoom() != null)

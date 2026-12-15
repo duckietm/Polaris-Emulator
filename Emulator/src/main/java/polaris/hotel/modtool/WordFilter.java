@@ -8,6 +8,7 @@ import java.text.Normalizer;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
@@ -40,13 +41,6 @@ public class WordFilter {
         long start = System.currentTimeMillis();
         this.reload();
         LOGGER.info("WordFilter -> Loaded! ({} MS)", System.currentTimeMillis() - start);
-    }
-
-    @SuppressWarnings("unused")
-    private static String stripDiacritics(String str) {
-        str = Normalizer.normalize(str, Normalizer.Form.NFD);
-        str = DIACRITICS_AND_FRIENDS.matcher(str).replaceAll("");
-        return str;
     }
 
     public synchronized void reload() {
@@ -185,7 +179,7 @@ public class WordFilter {
                             .fireEvent(new UserTriggerWordFilterEvent(user, word))
                             .isCancelled()) continue;
                 }
-                filteredMessage = filteredMessage.replace("(?i)" + word.key, word.replacement);
+                filteredMessage = replaceIgnoringCase(filteredMessage, word.key, word.replacement);
                 foundShit = true;
 
                 if (user != null && word.muteTime > 0) {
@@ -226,6 +220,14 @@ public class WordFilter {
         if (roomChatMessage.filtered) {
             roomChatMessage.setMessage(message);
         }
+    }
+
+    /** Swaps every case-insensitive hit of a filtered word; the word and replacement are taken literally. */
+    static String replaceIgnoringCase(String message, String key, String replacement) {
+        if (message == null || key == null || key.isEmpty()) return message;
+        return Pattern.compile(Pattern.quote(key), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+                .matcher(message)
+                .replaceAll(Matcher.quoteReplacement(replacement == null ? "" : replacement));
     }
 
     public Set<WordFilterWord> getWords() {

@@ -68,7 +68,8 @@ public class PetUseItemEvent extends MessageHandler {
             this.fromInventory = item != null;
         }
 
-        if (item == null) return;
+        // A rented product is only lent: used on a pet it became a lasting look (and a saddle a new saddle on removal).
+        if (item == null || item.hasRentPeriod()) return;
 
         int petId = this.packet.readInt();
         Pet pet = this.client.getUser().getUserInfo().getCurrentRoom().getPet(petId);
@@ -90,12 +91,15 @@ public class PetUseItemEvent extends MessageHandler {
     private void useOnHorse(Room room, UserItem item, HorsePet horse) {
         // needsUpdate also means "not saved yet": a horse that was scratched or fed carries it, and any furni used on
         // it was then taken and deleted. Only a horse item that changed the horse is used up.
-        int replacedSaddleId = replacedSaddle(item, horse);
-        if (!applyHorseItem(item, horse)) return;
+        if (!isHorseItem(item)) return;
 
-        // The item is claimed before the room hears about it: a pickup that won the race keeps the item, and the
-        // horse keeps the look it was just given, so the item is never both used and back in an inventory.
+        // The item is claimed before the horse changes: a pickup that won the race keeps the item and the horse keeps
+        // its look. Changing the horse first left a saddle both on the horse (where Remove Saddle makes a new one) and
+        // back in the inventory.
         if (!this.claim(room, item)) return;
+
+        int replacedSaddleId = replacedSaddle(item, horse);
+        applyHorseItem(item, horse);
 
         Emulator.getThreading().run(horse);
         room.sendComposer(new RoomPetHorseFigureComposer(horse).compose());
@@ -133,6 +137,17 @@ public class PetUseItemEvent extends MessageHandler {
         this.client.getUser().getInventory().getItemsComponent().addItem(saddle);
         this.client.sendResponse(new AddUserItemComposer(saddle));
         this.client.sendResponse(new InventoryRefreshComposer());
+    }
+
+    /** Whether the furni is a horse item {@link #applyHorseItem} applies, checked without changing the horse. */
+    static boolean isHorseItem(UserItem item) {
+        String name = item.getBaseItem().getName().toLowerCase();
+
+        if (name.startsWith("horse_dye") || name.startsWith("horse_hairdye") || name.startsWith("horse_hairstyle")) {
+            return numberSuffix(name) != null;
+        }
+
+        return name.startsWith("horse_saddle");
     }
 
     /** Applies a horse item to the horse; false when the furni is not one. */

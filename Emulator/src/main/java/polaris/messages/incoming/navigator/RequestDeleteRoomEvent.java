@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomDeleter;
@@ -24,10 +25,16 @@ public class RequestDeleteRoomEvent extends MessageHandler {
     public void handle() throws Exception {
         int roomId = this.packet.readInt();
 
-        Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(roomId);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        // A room nobody is in may be known only by its details (the owner's rooms are listed at login without
+        // their contents) or not be in memory at all: deleting it from there gave no furni, bots or pets back.
+        Room room = environment.getRoomManager().loadRoom(roomId, false);
 
         if (room != null) {
             if (room.isOwner(this.client.getUser())) {
+                // RoomDeleter gives back what the room holds, so its contents must be loaded first.
+                room = environment.getRoomManager().loadRoom(roomId, true);
+
                 if (Emulator.getPluginManager()
                         .fireEvent(new NavigatorRoomDeletedEvent(this.client.getUser(), room))
                         .isCancelled()) {
@@ -43,7 +50,7 @@ public class RequestDeleteRoomEvent extends MessageHandler {
 
                 try (Connection connection =
                         Emulator.getDatabase().getDataSource().getConnection()) {
-                    RoomDeleter.delete(room, Emulator.getGameEnvironment(), connection, Emulator.getThreading()::run);
+                    RoomDeleter.delete(room, environment, connection, Emulator.getThreading()::run);
                 } catch (SQLException e) {
                     LOGGER.error("Caught SQL exception", e);
                 }

@@ -19,6 +19,7 @@ import polaris.hotel.wired.core.WiredDisablerPauses;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.rooms.RoomAccessDeniedComposer;
+import polaris.messages.outgoing.rooms.RoomMutedComposer;
 import polaris.messages.outgoing.rooms.items.ItemsDataUpdateComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
 import polaris.plugin.events.users.UserExitRoomEvent;
@@ -69,6 +70,7 @@ public class RoomCycleManager {
             processScheduledTasks();
             processCycleTasks();
             processDecoHosting();
+            processTimedMute(this.cycleTimestamp);
 
             if (!this.room.getCurrentUsers().isEmpty()) {
                 this.advanceIdleUnload(false);
@@ -133,6 +135,15 @@ public class RoomCycleManager {
 
         processUserQueue(foundRightHolder[0]);
         processScheduledComposers();
+    }
+
+    /** Ends a timed room mute (housekeeping or RCON) once its time is up and tells the room. */
+    void processTimedMute(long nowMillis) {
+        long endsAt = this.room.getMuteEndsAtMillis();
+        if (endsAt <= 0 || nowMillis < endsAt || !this.room.isMuted()) return;
+
+        this.room.setMuted(false);
+        this.room.sendComposer(new RoomMutedComposer(this.room).compose());
     }
 
     boolean advanceIdleUnload(boolean empty) {

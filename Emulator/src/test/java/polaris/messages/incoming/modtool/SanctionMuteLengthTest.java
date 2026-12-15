@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolSanctions;
 
 /**
  * A sanctioned mute added its length in seconds to the current time in milliseconds, then
@@ -23,7 +24,7 @@ class SanctionMuteLengthTest {
         String source = Files.readString(SOURCE);
 
         assertTrue(
-                source.contains("ModToolManager.hoursToSeconds(modToolSanctionLevelItem.sanctionHourLength)"),
+                source.contains("ModToolManager.hoursToSeconds(muteHours)"),
                 "the length is converted to seconds once:\n" + source);
         assertFalse(source.contains("System.currentTimeMillis()"), "and never mixed with milliseconds");
     }
@@ -41,7 +42,8 @@ class SanctionMuteLengthTest {
     void aMissingSanctionLevelDoesNotThrow() throws Exception {
         String source = Files.readString(SOURCE);
 
-        assertTrue(
-                source.contains("modToolSanctionLevelItem == null"), "an unknown level is handled, not dereferenced");
+        assertTrue(source.contains("applied == null ?"), "an unknown level is handled, not dereferenced");
+        assertEquals(0, ModToolSanctions.muteHours(null));
+        assertEquals(0, ModToolSanctions.appliedHours(null, 0));
     }
 }

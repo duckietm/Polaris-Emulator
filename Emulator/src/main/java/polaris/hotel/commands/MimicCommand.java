@@ -56,7 +56,7 @@ public class MimicCommand extends Command {
                                                         : Emulator.getTexts().getValue("gender.her"))),
                                 RoomChatMessageBubbles.ALERT);
                 return true;
-            } else if (!user.hasPermission("acc_mimic_unredeemed")
+            } else if (!gameClient.getUser().hasPermission("acc_mimic_unredeemed")
                     && FigureUtil.hasBlacklistedClothing(
                             user.getUserInfo().getLook(), gameClient.getUser().getForbiddenClothing())) {
                 gameClient

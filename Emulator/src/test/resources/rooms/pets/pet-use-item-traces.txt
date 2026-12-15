@@ -26,8 +26,8 @@
 horse waits to be saved
 
 == horse / horse_dye_0
-horse.setRace(0)
 room.claimItem(item)
+horse.setRace(0)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -37,8 +37,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_dye_15
-horse.setRace(69)
 room.claimItem(item)
+horse.setRace(69)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -48,8 +48,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_dye_3
-horse.setRace(10)
 room.claimItem(item)
+horse.setRace(10)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -59,8 +59,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_hairdye_0
-horse.setHairColor(-1)
 room.claimItem(item)
+horse.setHairColor(-1)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -70,8 +70,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_hairdye_1
-horse.setHairColor(1)
 room.claimItem(item)
+horse.setHairColor(1)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -81,8 +81,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_hairdye_14
-horse.setHairColor(82)
 room.claimItem(item)
+horse.setHairColor(82)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -92,8 +92,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_hairdye_5
-horse.setHairColor(53)
 room.claimItem(item)
+horse.setHairColor(53)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -103,8 +103,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_hairstyle_0
-horse.setHairStyle(-1)
 room.claimItem(item)
+horse.setHairStyle(-1)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -114,8 +114,8 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_hairstyle_7
-horse.setHairStyle(107)
 room.claimItem(item)
+horse.setHairStyle(107)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))
@@ -125,9 +125,9 @@ items.deleteItem(item)
 horse waits to be saved
 
 == horse / horse_saddle1
+room.claimItem(item)
 horse.hasSaddle(true)
 horse.setSaddleItemId(4000)
-room.claimItem(item)
 threading.run(horse)
 room.sendComposer(RoomPetHorseFigure(horse))
 room.sendComposer(RemoveFloorItem(item, true))

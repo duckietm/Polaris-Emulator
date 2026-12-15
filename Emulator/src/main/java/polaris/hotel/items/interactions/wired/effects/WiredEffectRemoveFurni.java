@@ -14,7 +14,6 @@ import polaris.hotel.items.interactions.InteractionWired;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredInputGuard;
 import polaris.hotel.items.interactions.wired.WiredSettings;
-import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
@@ -25,8 +24,6 @@ import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.messages.ServerMessage;
 import polaris.messages.incoming.wired.WiredSaveException;
-import polaris.messages.outgoing.inventory.AddUserItemComposer;
-import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 
 /**
  * Ours ({@code wf_act_pickup_furni}, custom code 1156; formerly "remove furni", which is now the official
@@ -84,17 +81,12 @@ public class WiredEffectRemoveFurni extends InteractionWiredEffect {
 
             // Habbo's remove furni never destroys anything: both modes hand the furni back to whoever owns
             // it, so a wired builder with modify rights cannot wipe the room owner's furni for good.
+            // The pick-up itself returns the furni to its owner (and destroys temporary furni, dead plants and
+            // Builders Club furni); adding it here as well gave the owner a second copy, or a ghost of a deleted one.
             int ownerId = target.getUserId();
             User ownerUser = Emulator.getGameEnvironment().getUserManager().getUser(ownerId);
-            boolean tracked = BuildersClubRoomSupport.isTrackedItem(target.getId());
 
             room.pickUpItem(target, ownerUser);
-
-            if (ownerUser != null && ownerUser.getClient() != null && !tracked) {
-                ownerUser.getInventory().getItemsComponent().addItem(target);
-                ownerUser.getClient().sendResponse(new AddUserItemComposer(target));
-                ownerUser.getClient().sendResponse(new InventoryRefreshComposer());
-            }
 
             removed++;
         }

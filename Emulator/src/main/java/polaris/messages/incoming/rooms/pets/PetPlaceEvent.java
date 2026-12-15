@@ -17,6 +17,14 @@ import polaris.messages.outgoing.inventory.RemovePetComposer;
 import polaris.messages.outgoing.rooms.pets.RoomPetComposer;
 
 public class PetPlaceEvent extends MessageHandler {
+    /** Whether this user may bring a pet into the room: the owner and staff always, others while pets are allowed. */
+    static boolean mayHavePets(Room room, User user) {
+        return user.getUserInfo().getId() == room.getOwnerId()
+                || room.isAllowPets()
+                || user.hasPermission(Permission.ACC_ANYROOMOWNER)
+                || user.hasPermission(Permission.ACC_PLACEFURNI);
+    }
+
     @Override
     public void handle() throws Exception {
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
@@ -29,10 +37,7 @@ public class PetPlaceEvent extends MessageHandler {
             return;
         }
 
-        if (this.client.getUser().getUserInfo().getId() != room.getOwnerId()
-                && !room.isAllowPets()
-                && !(this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER)
-                        || this.client.getUser().hasPermission(Permission.ACC_PLACEFURNI))) {
+        if (!mayHavePets(room, this.client.getUser())) {
             this.client.sendResponse(new PetErrorComposer(PetErrorComposer.ROOM_ERROR_PETS_FORBIDDEN_IN_FLAT));
             return;
         }

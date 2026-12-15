@@ -37,6 +37,7 @@ public class MassPixelsCommand extends Command {
                         .entrySet()) {
                     User user = set.getValue();
 
+                    if (!CommandTargetGuard.mayChangeAmount(gameClient.getUser(), user, amount)) continue;
                     if (!CommandEconomy.points(user, 0, amount, "cmd_massduckets", staffId)) continue;
 
                     if (user.getUserInfo().getCurrentRoom() != null)

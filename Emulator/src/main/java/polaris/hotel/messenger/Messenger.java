@@ -390,45 +390,16 @@ public class Messenger {
         return 0;
     }
 
-    // TODO Needs redesign. userFrom is redundant.
     /**
      * userTo accepts the request userFrom sent. Only that incoming request counts: deleting in both directions let a
      * user "accept" their own outgoing request and become friends with someone who never agreed. A reverse request
      * (both asked each other) goes too, once the incoming one is found.
+     *
+     * <p>Both ids are needed: a Messenger does not know whose it is. The request is taken and the friendship written in
+     * one transaction, so a failed write keeps the request instead of losing it without a friendship.
      */
     public void acceptFriendRequest(int userFrom, int userTo) {
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            try (PreparedStatement incoming = connection.prepareStatement(
-                    "DELETE FROM messenger_friendrequests WHERE user_to_id = ? AND user_from_id = ?")) {
-                incoming.setInt(1, userTo);
-                incoming.setInt(2, userFrom);
-
-                if (incoming.executeUpdate() <= 0) return;
-            }
-
-            try (PreparedStatement reverse = connection.prepareStatement(
-                    "DELETE FROM messenger_friendrequests WHERE user_to_id = ? AND user_from_id = ?")) {
-                reverse.setInt(1, userFrom);
-                reverse.setInt(2, userTo);
-                reverse.executeUpdate();
-            }
-
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT IGNORE INTO messenger_friendships (user_one_id, user_two_id, friends_since) VALUES (?, ?, ?)")) {
-                statement.setInt(1, userFrom);
-                statement.setInt(2, userTo);
-                statement.setInt(3, Emulator.getIntUnixTimestamp());
-                statement.execute();
-
-                statement.setInt(1, userTo);
-                statement.setInt(2, userFrom);
-                statement.setInt(3, Emulator.getIntUnixTimestamp());
-                statement.execute();
-            }
-        } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
-            return;
-        }
+        if (!writeAcceptedFriendship(userFrom, userTo, Emulator.getIntUnixTimestamp())) return;
 
         User recipient = Emulator.getGameServer().getGameClientManager().getUser(userTo);
         User sender = Emulator.getGameServer().getGameClientManager().getUser(userFrom);
@@ -460,6 +431,57 @@ public class Messenger {
                     .sendResponse(new UpdateFriendComposer(recipient, this.loadFriend(recipient, userFrom), 1));
         } else if (sender != null) {
             sender.getClient().sendResponse(new UpdateFriendComposer(sender, this.loadFriend(sender, userTo), 1));
+        }
+    }
+
+    /** Takes the request and writes both friendship rows in one transaction; false when nothing was accepted. */
+    static boolean writeAcceptedFriendship(int userFrom, int userTo, int now) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+            boolean autoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement incoming = connection.prepareStatement(
+                        "DELETE FROM messenger_friendrequests WHERE user_to_id = ? AND user_from_id = ?")) {
+                    incoming.setInt(1, userTo);
+                    incoming.setInt(2, userFrom);
+
+                    if (incoming.executeUpdate() <= 0) {
+                        connection.rollback();
+                        return false;
+                    }
+                }
+
+                try (PreparedStatement reverse = connection.prepareStatement(
+                        "DELETE FROM messenger_friendrequests WHERE user_to_id = ? AND user_from_id = ?")) {
+                    reverse.setInt(1, userFrom);
+                    reverse.setInt(2, userTo);
+                    reverse.executeUpdate();
+                }
+
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "INSERT IGNORE INTO messenger_friendships (user_one_id, user_two_id, friends_since) VALUES (?, ?, ?)")) {
+                    statement.setInt(1, userFrom);
+                    statement.setInt(2, userTo);
+                    statement.setInt(3, now);
+                    statement.execute();
+
+                    statement.setInt(1, userTo);
+                    statement.setInt(2, userFrom);
+                    statement.setInt(3, now);
+                    statement.execute();
+                }
+
+                connection.commit();
+                return true;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(autoCommit);
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Caught SQL exception", e);
+            return false;
         }
     }
 

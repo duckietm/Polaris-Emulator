@@ -212,50 +212,24 @@ public class RoomBundleLayout extends SingleBundle {
 
         if (this.room == null) return RoomBundleGrant.NO_ROOM;
 
-        this.room.save();
-
-        for (UserItem item : this.room.getFloorItems()) {
-            item.run();
-        }
-
-        for (UserItem item : this.room.getWallItems()) {
-            item.run();
-        }
-
         this.getCatalogItems();
-        int roomId = 0;
+        int roomId;
 
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            connection.setAutoCommit(false);
-            try {
-                roomId = this.copyRoom(connection, userId, userName);
-                if (roomId == 0) {
-                    connection.rollback();
-                    return RoomBundleGrant.NO_ROOM;
-                }
-                connection.commit();
-            } catch (SQLException e) {
-                connection.rollback();
-                throw e;
-            } finally {
-                connection.setAutoCommit(true);
-            }
+        try {
+            roomId = copyRoomTo(this.room, userId, userName);
         } catch (SQLException e) {
             LOGGER.error("Room bundle {} could not be copied for user {}", this.getId(), userId, e);
             return RoomBundleGrant.FAILED;
         }
+
+        if (roomId == 0) return RoomBundleGrant.NO_ROOM;
 
         // The copy is committed. A room that does not load now keeps its rows and loads on the next visit; only the
         // wall and floor settings below are skipped. Before, a null room here threw and the buyer was refunded for a
         // room that existed.
         Room r = Emulator.getGameEnvironment().getRoomManager().loadRoom(roomId);
         if (r != null) {
-            r.setWallHeight(this.room.getWallHeight());
-            r.setFloorSize(this.room.getFloorSize());
-            r.setWallPaint(this.room.getWallPaint());
-            r.setFloorPaint(this.room.getFloorPaint());
-            r.setScore(0);
-            r.setNeedsUpdate(true);
+            copyLookTo(this.room, r);
         }
 
         // The copy exists: an online user without a connection (a bot account, a closing session) is not told,
@@ -271,15 +245,62 @@ public class RoomBundleLayout extends SingleBundle {
         return RoomBundleGrant.GIVEN;
     }
 
+    /**
+     * Copies {@code source} to the user: the room, its furni, its custom model and (with {@code bundle.bots.enabled})
+     * its bots, in one transaction, so a database error leaves nothing behind. The source and its furni are saved
+     * first so the copy has what is in the room now. Returns the new room id, or 0 (nothing written) when the source
+     * room row does not exist. Used by room bundles and by the new-user room gift; the caller holds the user to their
+     * room limit and loads the copy.
+     */
+    public static int copyRoomTo(Room source, int userId, String userName) throws SQLException {
+        source.save();
+
+        for (UserItem item : source.getFloorItems()) {
+            item.run();
+        }
+
+        for (UserItem item : source.getWallItems()) {
+            item.run();
+        }
+
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                int roomId = copyRoom(connection, source, userId, userName);
+                if (roomId == 0) {
+                    connection.rollback();
+                    return 0;
+                }
+                connection.commit();
+                return roomId;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        }
+    }
+
+    /** Gives a loaded copy the walls, floor and paint of the room it was copied from, and a fresh score. */
+    public static void copyLookTo(Room source, Room copy) {
+        copy.setWallHeight(source.getWallHeight());
+        copy.setFloorSize(source.getFloorSize());
+        copy.setWallPaint(source.getWallPaint());
+        copy.setFloorPaint(source.getFloorPaint());
+        copy.setScore(0);
+        copy.setNeedsUpdate(true);
+    }
+
     /** Writes the copy on {@code connection} and returns the new room id, or 0 when the room row was not created. */
-    private int copyRoom(Connection connection, int userId, String userName) throws SQLException {
+    private static int copyRoom(Connection connection, Room source, int userId, String userName) throws SQLException {
         int roomId = 0;
         try (PreparedStatement statement = connection.prepareStatement(
                 "INSERT INTO rooms (owner_id, owner_name, name, description, model, password, state, users_max, category, paper_floor, paper_wall, paper_landscape, thickness_wall, thickness_floor, moodlight_data, override_model)  (SELECT ?, ?, name, description, model, password, state, users_max, category, paper_floor, paper_wall, paper_landscape, thickness_wall, thickness_floor, moodlight_data, override_model FROM rooms WHERE id = ?)",
                 Statement.RETURN_GENERATED_KEYS)) {
             statement.setInt(1, userId);
             statement.setString(2, userName);
-            statement.setInt(3, this.room.getId());
+            statement.setInt(3, source.getId());
             statement.execute();
             try (ResultSet set = statement.getGeneratedKeys()) {
                 if (set.next()) {
@@ -298,17 +319,17 @@ public class RoomBundleLayout extends SingleBundle {
             statement.setInt(2, roomId);
             statement.setString(3, "0:0");
             statement.setInt(4, 0);
-            statement.setInt(5, this.room.getId());
+            statement.setInt(5, source.getId());
             statement.execute();
         }
 
-        if (this.room.hasCustomLayout()) {
+        if (source.hasCustomLayout()) {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO room_models_custom (id, name, door_x, door_y, door_dir, heightmap) (SELECT ?, ?, door_x, door_y, door_dir, heightmap FROM room_models_custom WHERE id = ? LIMIT 1)",
                     Statement.RETURN_GENERATED_KEYS)) {
                 statement.setInt(1, roomId);
                 statement.setString(2, "custom_" + roomId);
-                statement.setInt(3, this.room.getId());
+                statement.setInt(3, source.getId());
                 statement.execute();
             }
         }
@@ -317,10 +338,10 @@ public class RoomBundleLayout extends SingleBundle {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO bots (user_id, room_id, name, motto, figure, gender, x, y, z, chat_lines, chat_auto, chat_random, chat_delay, dance, type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS)) {
-                synchronized (this.room.getCurrentBots()) {
+                synchronized (source.getCurrentBots()) {
                     statement.setInt(1, userId);
                     statement.setInt(2, roomId);
-                    for (Bot bot : this.room.getCurrentBots().values()) {
+                    for (Bot bot : source.getCurrentBots().values()) {
                         statement.setString(3, bot.getName());
                         statement.setString(4, bot.getMotto());
                         statement.setString(5, bot.getFigure());

@@ -13,6 +13,14 @@ public class CraftingAddRecipeEvent extends MessageHandler {
         CraftingRecipe recipe =
                 Emulator.getGameEnvironment().getCraftingManager().getRecipe(recipeName);
 
+        // A secret recipe stays secret until it was discovered on the altar, as when crafting it by name: the
+        // ingredients of any recipe could be asked for by its name.
+        if (recipe != null
+                && recipe.isSecret()
+                && !this.client.getUser().getUserStats().hasRecipe(recipe.getId())) {
+            return;
+        }
+
         if (recipe != null) {
             if (!recipe.canBeCrafted()) {
                 this.client.sendResponse(new AlertLimitedSoldOutComposer());

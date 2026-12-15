@@ -39,7 +39,11 @@ final class WiredConditionEvaluator {
      * Whether the stack runs, and the conditions that passed. Those are committed (see {@link IWiredCondition#commit})
      * only by the stack that actually runs; a negated stack commits none, its conditions only say when it must not.
      */
-    record Outcome(boolean execute, List<IWiredCondition> passed) {}
+    record Outcome(boolean execute, List<IWiredCondition> passed, IWiredCondition firstFailed) {
+        Outcome(boolean execute, List<IWiredCondition> passed) {
+            this(execute, passed, null);
+        }
+    }
 
     boolean outcomeForExecution(WiredStack stack, WiredContext context, boolean negateConditions) {
         return evaluateForExecution(stack, context, negateConditions).execute();
@@ -56,7 +60,14 @@ final class WiredConditionEvaluator {
         if (negateConditions) {
             return new Outcome(!conditionsPassed, List.of());
         }
-        return new Outcome(conditionsPassed, conditionsPassed ? List.copyOf(passed) : List.of());
+        if (conditionsPassed) {
+            return new Outcome(true, List.copyOf(passed));
+        }
+        IWiredCondition firstFailed = stack.conditions().stream()
+                .filter(condition -> !passed.contains(condition))
+                .findFirst()
+                .orElse(null);
+        return new Outcome(false, List.of(), firstFailed);
     }
 
     /** Records the passes of the conditions of a stack that runs; one failing condition does not stop the others. */

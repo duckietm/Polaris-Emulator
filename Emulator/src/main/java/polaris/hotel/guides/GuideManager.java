@@ -139,8 +139,16 @@ public class GuideManager {
         }
     }
 
+    /**
+     * The newcomer's answer after the tour ended. A tour still going on is left alone: it used to drop the tour while
+     * the helper was still attached to it.
+     */
     public void recommend(GuideTour tour, boolean recommend) {
+        if (!tour.isEnded()) return;
+
         synchronized (this.activeTours) {
+            if (!this.activeTours.contains(tour)) return;
+
             tour.setWouldRecommend(recommend ? GuideRecommendStatus.YES : GuideRecommendStatus.NO);
             tour.getNoob().getClient().sendResponse(new GuideSessionDetachedComposer());
             AchievementManager.progressAchievement(
@@ -148,6 +156,7 @@ public class GuideManager {
                     Emulator.getGameEnvironment().getAchievementManager().getAchievement("GuideFeedbackGiver"));
 
             this.activeTours.remove(tour);
+            tour.finish();
         }
     }
 
@@ -406,6 +415,7 @@ public class GuideManager {
 
             for (GuideTour tour : tours) {
                 this.activeTours.remove(tour);
+                tour.finish();
             }
         }
 

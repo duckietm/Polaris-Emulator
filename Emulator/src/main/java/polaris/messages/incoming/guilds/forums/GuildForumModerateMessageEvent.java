@@ -4,6 +4,7 @@ import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.SettingsState;
 import polaris.hotel.guilds.forums.ForumThread;
 import polaris.hotel.guilds.forums.ForumThreadComment;
 import polaris.hotel.guilds.forums.ForumThreadState;
@@ -69,6 +70,14 @@ public class GuildForumModerateMessageEvent extends MessageHandler {
                         || (member != null && member.getRank().equals(GuildRank.ADMIN)));
 
         if (!isGuildAdministrator && !hasStaffPermissions) {
+            this.client.sendResponse(new ConnectionErrorComposer(403));
+            return;
+        }
+
+        // The owner can keep moderation to themselves ("owner only"), as pinning and locking already honour.
+        if (guild.canModForum() == SettingsState.OWNER
+                && guild.getOwnerId() != this.client.getUser().getUserInfo().getId()
+                && !hasStaffPermissions) {
             this.client.sendResponse(new ConnectionErrorComposer(403));
             return;
         }

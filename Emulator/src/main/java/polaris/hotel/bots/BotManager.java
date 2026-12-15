@@ -254,8 +254,12 @@ public class BotManager {
                     return;
                 }
 
+                // Two pickups at the same moment both got past the checks: only the one that takes the bot out of
+                // the room goes on, or the bot was handed over (and its thread started) twice. A place reserved
+                // above is the same bot id, already put there by the pickup that won.
+                if (!botRoom.removeBot(bot)) return;
+
                 bot.onPickUp(user, botRoom);
-                botRoom.removeBot(bot);
                 bot.stopFollowingUser();
                 bot.setOwnerId(receiverInfo.getId());
                 bot.setOwnerName(receiverInfo.getUsername());

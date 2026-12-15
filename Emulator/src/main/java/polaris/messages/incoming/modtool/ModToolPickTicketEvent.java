@@ -49,15 +49,15 @@ public class ModToolPickTicketEvent extends MessageHandler {
             return;
         }
 
-        if (!ModToolTicketGuard.canPick(issue)) {
+        if (!Emulator.getGameEnvironment()
+                .getModToolManager()
+                .tryPickTicket(issue, this.client.getUser(), ModToolTicketGuard::canPick)) {
             // Somebody else got there first: the window says who, instead of a bare alert.
             this.client.sendResponse(new ModToolIssueInfoComposer(issue));
             this.client.sendResponse(new ModToolIssuePickFailedComposer(issue));
 
             return;
         }
-
-        Emulator.getGameEnvironment().getModToolManager().pickTicket(issue, this.client.getUser());
 
         // IssueHandler.initialize() asks for the sanction preview as soon as the ticket
         // window opens, so send it unprompted instead of leaving the field blank.

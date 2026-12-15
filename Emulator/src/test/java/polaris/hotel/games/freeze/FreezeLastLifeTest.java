@@ -100,4 +100,25 @@ class FreezeLastLifeTest {
         // Nobody stays frozen once the game is over.
         assertTrue(game.contains("p.getUser().getRoomUnit().setCanWalk(true);"));
     }
+
+    @Test
+    void aKnockedOutPlayersPointsStayWithTheTeam() throws Exception {
+        String game = Files.readString(Path.of("src/main/java/polaris/hotel/games/freeze/FreezeGame.java"));
+
+        int earned = game.indexOf("int earned = player.getScore();");
+        int removed = game.indexOf("this.removeUser(user);", earned);
+        int kept = game.indexOf("team.addTeamScore(earned);", removed);
+        assertTrue(earned > 0 && removed > earned && kept > removed, "the score is read before leaving, kept after");
+
+        polaris.hotel.games.GamePlayer player = mock(polaris.hotel.games.GamePlayer.class);
+        org.mockito.Mockito.when(player.getScore()).thenReturn(50);
+        polaris.hotel.games.GameTeam team = new polaris.hotel.games.GameTeam(GameTeamColors.RED);
+        team.addMember(player);
+        int before = team.getTotalScore();
+
+        team.removeMember(player);
+        team.addTeamScore(50);
+
+        assertEquals(before, team.getTotalScore());
+    }
 }

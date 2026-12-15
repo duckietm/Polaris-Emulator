@@ -27,7 +27,6 @@ CREATE TABLE `emulator_settings` (
 
 - `allowed` (1)
 - `apollyon` (1)
-- `basejump` (2)
 - `bots` (1)
 - `bubblealerts` (6)
 - `bundle` (2)
@@ -46,13 +45,13 @@ CREATE TABLE `emulator_settings` (
 - `flood` (1)
 - `ftp` (4)
 - `furniture` (1)
-- `gamecenter` (16)
+- `gamecenter` (10)
 - `gamedata` (1)
 - `guardians` (5)
 - `hotel` (169)
 - `hotelview` (5)
 - `imager` (6)
-- `images` (2)
+- `images` (1)
 - `info` (1)
 - `invisible` (1)
 - `io` (3)
@@ -94,15 +93,6 @@ Custom project-specific behaviour switches.
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
 | `apollyon.cooldown.amount` | `250` | `integer` | Cooldown in milliseconds used by the Apollyon-specific behaviour or command flow. |
-
-## `basejump`
-
-BaseJump or FastFood launcher URLs.
-
-| Key | Default value | Type | Purpose |
-|---|---|---|---|
-| `basejump.assets.url` | `http://localhost/gamecenter/gamecenter_basejump/BasicAssets.swf` | `url` | Asset URL used by the BaseJump or FastFood game client. |
-| `basejump.url` | `http://localhost/game/BaseJump.swf` | `url` | SWF URL used to launch the BaseJump or FastFood game client. |
 
 ## `bots`
 
@@ -295,16 +285,10 @@ General furniture interaction behaviour.
 
 ## `gamecenter`
 
-Gamecenter launchers and theme settings.
+Gamecenter launchers and theme settings (FastFood is played from the CMS and has no settings here).
 
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
-| `gamecenter.fastfood.apiKey` | `` | `string` | API key used by the FastFood or BaseJump integration. |
-| `gamecenter.fastfood.assets` | `http://localhost/swf/c_images/gamecenter_basejump/` | `url` | Asset base URL used by the FastFood or BaseJump game client. |
-| `gamecenter.fastfood.background.color` | `68bbd2` | `string` | Background color used by the FastFood launcher UI. |
-| `gamecenter.fastfood.enabled` | `true` | `boolean` | Enable the FastFood or BaseJump gamecenter integration. |
-| `gamecenter.fastfood.text.color` | `ffffff` | `string` | Text color used by the FastFood launcher UI. |
-| `gamecenter.fastfood.theme` | `default` | `string` | Theme name used by the FastFood launcher. |
 | `gamecenter.snowwar.artic.bg` | `http://localhost/swf/c_images/gamecenter_snowwar/snst_bg_1_a_big.png` | `url` | Background image used for the SnowWar Arctic map. |
 | `gamecenter.snowwar.assets` | `http://localhost/swf/c_images/gamecenter_snowwar/` | `url` | Asset base URL used by the SnowWar game client. |
 | `gamecenter.snowwar.dragoncave.bg` | `http://localhost/swf/c_images/gamecenter_snowwar/snst_bg_2_big.png` | `url` | Background image used for the SnowWar Dragon Cave map. |
@@ -567,7 +551,6 @@ Static client image path helpers.
 
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
-| `images.gamecenter.basejump` | `c_images/gamecenter_basejump/` | `string` | Client asset path used for the basejump gamecenter images. |
 | `images.gamecenter.snowwar` | `c_images/gamecenter_snowwar/` | `string` | Client asset path used for the snowwar gamecenter images. |
 
 ## `info`

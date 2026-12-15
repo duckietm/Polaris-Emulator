@@ -1,6 +1,7 @@
 package polaris.hotel.catalog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -151,6 +152,7 @@ class CatalogPurchaseItemBehaviourTest {
         TextsManager texts = mock(TextsManager.class);
         when(texts.getValue(anyString()))
                 .thenAnswer(i -> "<" + i.getArgument(0) + " %username% %itemname% %limit% %badge% %pagename%>");
+        when(texts.getValueQuietly(anyString(), anyString())).thenAnswer(i -> i.getArgument(1));
         PluginManager plugins = mock(PluginManager.class);
         when(plugins.fireEvent(any())).thenAnswer(i -> {
             Event event = i.getArgument(0);
@@ -453,6 +455,14 @@ class CatalogPurchaseItemBehaviourTest {
                 1,
                 "",
                 false);
+        this.ownedBadges.add("ACH_1");
+        this.buy(
+                "atomic / a badge the buyer has",
+                this.offer(45, "badge_only", 5, 0, base(4, "ACH_1", FurnitureType.BADGE)),
+                1,
+                "",
+                false);
+        this.ownedBadges.clear();
         this.buy(
                 "atomic / a bot",
                 this.offer(42, "bot_generic", 5, 0, base(5, "bot_generic", FurnitureType.FLOOR)),
@@ -640,6 +650,15 @@ class CatalogPurchaseItemBehaviourTest {
 
         this.createItemFails = true;
         this.buy("delivery / furniture that cannot be created", bundle, 1, "", false);
+    }
+
+    @Test
+    void aRefusedBadgeIsNotReportedAsDelivered() {
+        // A voucher that paid for the offer is only given back when the purchase says it was not delivered.
+        this.ownedBadges.add("ACH_1");
+        CatalogItem offer = this.offer(45, "badge_only", 5, 0, base(4, "ACH_1", FurnitureType.BADGE));
+
+        assertFalse(this.manager.purchaseItemDelivered(this.page(), offer, this.user, 1, "", false));
     }
 
     // ---------------------------------------------------------------- the driver

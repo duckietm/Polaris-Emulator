@@ -21,6 +21,7 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserBadge;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.inventory.BadgesComponent;
+import polaris.hotel.users.subscriptions.Subscription;
 import polaris.hotel.users.subscriptions.SubscriptionClub;
 import polaris.messages.outgoing.inventory.AddUserItemComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
@@ -521,20 +522,12 @@ public class EarningsCenterManager {
             }
         }
 
+        /** Adds the days to the club subscription (or starts one), where club status is kept. */
         private void grantHcDays(User user, int days) throws SQLException {
-            int now = Emulator.getIntUnixTimestamp();
-            int current = user.getUserStats().getClubExpireTimestamp();
-            int newExpire = (current > now ? current : now) + (days * 86400);
+            if (days <= 0) return;
 
-            user.getUserStats().setClubExpireTimestamp(newExpire);
-
-            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                    PreparedStatement statement = connection.prepareStatement(
-                            "UPDATE users_settings SET club_expire_timestamp = ? WHERE user_id = ? LIMIT 1")) {
-                statement.setInt(1, newExpire);
-                statement.setInt(2, user.getUserInfo().getId());
-                statement.executeUpdate();
-            }
+            user.getUserStats()
+                    .createSubscription(Subscription.CLUB, (int) Math.min((long) days * 86400, Integer.MAX_VALUE));
         }
     }
 

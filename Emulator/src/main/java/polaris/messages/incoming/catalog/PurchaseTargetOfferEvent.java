@@ -27,6 +27,8 @@ public class PurchaseTargetOfferEvent extends MessageHandler {
         int amount = this.packet.readInt();
 
         if (amount <= 0 || offerId <= 0) return;
+        // Only the offer the hotel shows can be bought: any other one could be bought by its id at its own price.
+        if (offerId != TargetOffer.ACTIVE_TARGET_OFFER_ID) return;
 
         if (Emulator.getIntUnixTimestamp() - this.client.getUser().getUserStats().lastPurchaseTimestamp
                 >= CatalogManager.PURCHASE_COOLDOWN) {

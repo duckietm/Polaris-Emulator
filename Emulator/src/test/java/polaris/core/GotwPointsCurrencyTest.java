@@ -49,7 +49,12 @@ class GotwPointsCurrencyTest {
 
     /** Runs one tick with the currency key resolving to {@code currencyType}. */
     private static User tickWith(int currencyType) {
+        return tickWith(currencyType, -1, 5);
+    }
+
+    private static User tickWith(int currencyType, int fallbackType, int rankAmount) {
         User user = onlineUser();
+        when(user.getUserInfo().getRank().getGotwTimerAmount()).thenReturn(rankAmount);
         ConcurrentHashMap<Integer, User> online = new ConcurrentHashMap<>();
         online.put(1, user);
 
@@ -60,6 +65,7 @@ class GotwPointsCurrencyTest {
         when(config.getInt(anyString())).thenReturn(10);
         when(config.getInt(anyString(), anyInt())).thenAnswer(i -> i.getArgument(1));
         when(config.getInt(eq("seasonal.currency.gotw"), anyInt())).thenReturn(currencyType);
+        when(config.getInt(eq("hotel.auto.gotwpoints.type"), anyInt())).thenReturn(fallbackType);
         when(config.getDouble(anyString(), org.mockito.ArgumentMatchers.anyDouble()))
                 .thenAnswer(i -> i.getArgument(1));
         when(config.getValue(anyString())).thenReturn("gotw");
@@ -93,5 +99,19 @@ class GotwPointsCurrencyTest {
         User user = tickWith(5);
 
         verify(user).givePoints(5, 5);
+    }
+
+    @Test
+    void theOwnTypeSettingIsUsedWhenTheSeasonalCurrencyIsMissing() {
+        User user = tickWith(-1, 4, 5);
+
+        verify(user).givePoints(4, 5);
+    }
+
+    @Test
+    void aRankThatEarnsNothingGetsNoPayout() {
+        User user = tickWith(5, -1, 0);
+
+        verify(user, never()).givePoints(anyInt(), anyInt());
     }
 }

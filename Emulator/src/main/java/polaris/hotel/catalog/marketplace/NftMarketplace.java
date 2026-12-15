@@ -111,6 +111,11 @@ public final class NftMarketplace {
             int lowestCurrentPrice,
             int suggestedPrice) {}
 
+    /** A trade lock keeps a player off this market as it does off the ordinary one. */
+    static boolean isTradeLocked(User user) {
+        return user.getUserStats() != null && user.getUserStats().isTradeLocked();
+    }
+
     /**
      * Posts one collectible for sale. Returns a {@link MarketplaceItemPostedComposer} result: posted, a technical
      * error (not a collectible, not owned, wrong kind, price out of range, too many open offers) or disabled.
@@ -127,6 +132,8 @@ public final class NftMarketplace {
         }
 
         User user = client.getUser();
+        if (isTradeLocked(user)) return MarketplaceItemPostedComposer.FAILED_TECHNICAL_ERROR;
+
         UserItem item = user.getInventory().getItemsComponent().getUserItem(itemId);
         if (item == null
                 || !NftMarketplaceSettings.isProduct(item.getBaseItem().getName())
@@ -156,6 +163,8 @@ public final class NftMarketplace {
         if (!NftMarketplaceSettings.isProduct(productCode) || expectedPrice <= 0) return BuyResult.of(RESULT_FAILED);
 
         User buyer = client.getUser();
+        if (isTradeLocked(buyer)) return BuyResult.of(RESULT_FAILED);
+
         int buyerId = buyer.getUserInfo().getId();
         RequestOffersEvent.cachedResults.clear();
 

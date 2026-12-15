@@ -29,6 +29,8 @@ import polaris.hotel.guilds.forums.ForumView;
 import polaris.hotel.items.interactions.InteractionGuildFurni;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
+import polaris.hotel.users.subscriptions.Subscription;
+import polaris.messages.outgoing.guilds.GuildAcceptMemberErrorComposer;
 import polaris.messages.outgoing.guilds.GuildJoinErrorComposer;
 import polaris.messages.outgoing.guilds.forums.GuildForumDataComposer;
 
@@ -301,6 +303,7 @@ public class GuildManager {
      */
     public boolean tryJoinGuild(Guild guild, GameClient client, int userId, boolean acceptRequest) {
         boolean error = false;
+        int now = Emulator.getIntUnixTimestamp();
         if (userId == 0 && this.isBlocked(guild, client.getUser().getUserInfo().getId())) {
             client.sendResponse(new GuildJoinErrorComposer(GuildJoinErrorComposer.GROUP_CLOSED));
             return false;
@@ -317,13 +320,14 @@ public class GuildManager {
                 try (ResultSet set = statement.executeQuery()) {
                     if (set.next()) {
                         if (set.getInt(1) >= 100) {
-                            // TODO Add non acceptRequest errors. See Outgoing.GroupEditFailComposer
+                            // The joiner hears that they reached the limit; the admin accepting a request hears
+                            // that the member did, with the club text when that member has Habbo Club.
                             if (userId == 0)
                                 client.sendResponse(
                                         new GuildJoinErrorComposer(GuildJoinErrorComposer.GROUP_LIMIT_EXCEED));
                             else
-                                client.sendResponse(new GuildJoinErrorComposer(
-                                        GuildJoinErrorComposer.MEMBER_FAIL_JOIN_LIMIT_EXCEED_NON_HC));
+                                client.sendResponse(
+                                        new GuildJoinErrorComposer(memberLimitErrorCode(connection, userId, now)));
 
                             error = true;
                         }
@@ -382,7 +386,7 @@ public class GuildManager {
                                 "INSERT INTO guilds_members (guild_id, user_id, member_since, level_id) VALUES (?, ?, ?, ?)")) {
                             statement.setInt(1, guild.getId());
                             statement.setInt(2, client.getUser().getUserInfo().getId());
-                            statement.setInt(3, Emulator.getIntUnixTimestamp());
+                            statement.setInt(3, now);
                             statement.setInt(
                                     4,
                                     guild.getState() == GuildState.EXCLUSIVE
@@ -395,11 +399,14 @@ public class GuildManager {
                     try (PreparedStatement statement = connection.prepareStatement(
                             "UPDATE guilds_members SET level_id = ?, member_since = ? WHERE user_id = ? AND guild_id = ? AND level_id = ?")) {
                         statement.setInt(1, GuildRank.MEMBER.type);
-                        statement.setInt(2, Emulator.getIntUnixTimestamp());
+                        statement.setInt(2, now);
                         statement.setInt(3, userId);
                         statement.setInt(4, guild.getId());
                         statement.setInt(5, GuildRank.REQUESTED.type);
                         if (statement.executeUpdate() != 1) {
+                            // The request was withdrawn, rejected or accepted by someone else meanwhile.
+                            client.sendResponse(new GuildAcceptMemberErrorComposer(
+                                    guild.getId(), GuildAcceptMemberErrorComposer.NO_LONGER_MEMBER));
                             error = true;
                         }
                     }
@@ -418,6 +425,22 @@ public class GuildManager {
             return false;
         }
         return !error;
+    }
+
+    /** The join error for a member that reached the group limit: the club text when that member has Habbo Club. */
+    static int memberLimitErrorCode(Connection connection, int userId, int now) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT 1 FROM users_subscriptions WHERE user_id = ? AND subscription_type = ? AND active = 1"
+                        + " AND timestamp_start + duration > ? LIMIT 1")) {
+            statement.setInt(1, userId);
+            statement.setString(2, Subscription.CLUB);
+            statement.setInt(3, now);
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next()
+                        ? GuildJoinErrorComposer.MEMBER_FAIL_JOIN_LIMIT_EXCEED_HC
+                        : GuildJoinErrorComposer.MEMBER_FAIL_JOIN_LIMIT_EXCEED_NON_HC;
+            }
+        }
     }
 
     /** Makes an accepted member an admin; the owner and a user who only asked to join are left as they are. */
@@ -456,7 +479,15 @@ public class GuildManager {
     }
 
     public void removeMember(Guild guild, int userId) {
-        if (guild.getOwnerId() == userId) return;
+        this.removeMemberRow(guild, userId);
+    }
+
+    /**
+     * Removes a member or a pending request; true when this call removed the row. Two staff members declining or
+     * kicking the same user at once both used to lower the guild's counts, which then drifted below the truth.
+     */
+    public boolean removeMemberRow(Guild guild, int userId) {
+        if (guild.getOwnerId() == userId) return false;
 
         User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
 
@@ -471,9 +502,10 @@ public class GuildManager {
                         "DELETE FROM guilds_members WHERE user_id = ? AND guild_id = ? LIMIT 1")) {
             statement.setInt(1, userId);
             statement.setInt(2, guild.getId());
-            statement.execute();
+            return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
+            return false;
         }
     }
 

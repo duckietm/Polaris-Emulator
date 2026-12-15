@@ -30,6 +30,25 @@ public final class CommandTargetGuard {
         return true;
     }
 
+    /**
+     * For a command that changes a user's currency or subscription: answers true, after whispering the shared refusal,
+     * when it would take something away ({@code amount < 0}) from a user the issuer may not act on. Giving stays open to
+     * every target; taking from a higher (or equal, below the top) rank would let any staff member empty their wallet.
+     */
+    static boolean refuseTaking(User issuer, UserInfo target, long amount) {
+        return amount < 0 && refuse(issuer, target);
+    }
+
+    /**
+     * For a command that changes the currency of many users at once: whether it may change this one. Giving always may;
+     * taking only from oneself and from users the issuer may act on. The others are skipped without a whisper each.
+     */
+    static boolean mayChangeAmount(User issuer, User target, long amount) {
+        if (amount >= 0) return true;
+        if (issuer == null || target == null) return false;
+        return issuer.getUserInfo().getId() == target.getUserInfo().getId() || canTarget(issuer, target);
+    }
+
     public static boolean canTarget(User moderator, User target) {
         return target != null && canTarget(moderator, target.getUserInfo());
     }

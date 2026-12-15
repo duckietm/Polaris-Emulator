@@ -338,6 +338,16 @@ public class WiredEffectRemoveVariable extends InteractionWiredEffect
             nextInternalKey = "";
         }
 
+        // Rights reach past WIRED: only who manages the room's WIRED settings (the owner, staff) may save a box that
+        // gives or takes them, or a WIRED editor could give themselves or anyone lasting room rights. A save with no
+        // player behind it (the server itself) is allowed.
+        if ("@has_rights".equals(nextInternalKey)
+                && gameClient != null
+                && gameClient.getUser() != null
+                && !room.canManageWiredSettings(gameClient.getUser())) {
+            throw new WiredSaveException("Only the room owner may give or take rights with WIRED");
+        }
+
         this.selectedFurni.clear();
 
         if (nextTargetType == TARGET_FURNI && nextFurniSource == WiredSourceUtil.SOURCE_SELECTED) {

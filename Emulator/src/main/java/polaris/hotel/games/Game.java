@@ -73,6 +73,22 @@ public abstract class Game implements Runnable {
 
     public abstract void initialise();
 
+    /**
+     * Takes {@code user} out of the game of another kind they are playing in this room, so a team gate of one game
+     * cannot leave them a member of two games at once.
+     */
+    public static void leaveOtherGame(Room room, User user, Class<? extends Game> target) {
+        if (room == null || user == null) return;
+
+        Class<? extends Game> current = user.getUserInfo().getCurrentGame();
+        if (current == null || current == target) return;
+
+        Game other = room.getGame(current);
+        if (other != null) {
+            other.removeUser(user);
+        }
+    }
+
     public boolean addUser(User user, GameTeamColors teamColor) {
         try {
             if (user != null) {

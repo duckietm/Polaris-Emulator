@@ -22,6 +22,7 @@ import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.api.IWiredCondition;
 import polaris.hotel.wired.api.IWiredEffect;
 import polaris.hotel.wired.api.WiredStack;
+import polaris.plugin.events.furniture.wired.WiredConditionFailedEvent;
 import polaris.plugin.events.furniture.wired.WiredStackExecutedEvent;
 import polaris.plugin.events.furniture.wired.WiredStackTriggeredEvent;
 
@@ -184,6 +185,9 @@ final class WiredStackExecutor {
         WiredConditionEvaluator.Outcome conditionOutcome =
                 this.conditionEvaluator.evaluateForExecution(stack, context, negateConditions);
         boolean conditionsPassed = conditionOutcome.execute();
+        if (!conditionsPassed) {
+            fireConditionFailedEvent(stack, event, conditionOutcome.firstFailed());
+        }
         List<IWiredEffect> executableEffects = this.effectPlanner.executableEffects(stack, conditionsPassed);
         boolean hasSpecialOutcome = conditionsPassed && hasSpecialTriggerOutcome(stack, event);
         if (!shouldContinueAfterConditionCheck(stack, room, conditionsPassed, executableEffects, hasSpecialOutcome)) {
@@ -501,6 +505,16 @@ final class WiredStackExecutor {
         WiredStackTriggeredEvent pluginEvent = new WiredStackTriggeredEvent(
                 event.getRoom(), event.getActor().orElse(null), trigger, legacyEffects(stack), legacyConditions(stack));
         return !WiredPlatform.pluginManager().fireEvent(pluginEvent).isCancelled();
+    }
+
+    /** Tells plugins which condition stopped a stack; a negated stack has no failing condition to name. */
+    private static void fireConditionFailedEvent(WiredStack stack, WiredEvent event, IWiredCondition failed) {
+        if (stack.triggerItem() instanceof InteractionWiredTrigger trigger
+                && failed instanceof InteractionWiredCondition condition) {
+            WiredPlatform.pluginManager()
+                    .fireEvent(new WiredConditionFailedEvent(
+                            event.getRoom(), event.getActor().orElse(null), trigger, condition));
+        }
     }
 
     private static void fireExecutedEvent(WiredStack stack, WiredEvent event) {

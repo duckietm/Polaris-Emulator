@@ -4,11 +4,15 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.commons.lang3.Strings;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 
 public abstract class NavigatorFilter {
+    private static final Logger LOGGER = LoggerFactory.getLogger(NavigatorFilter.class);
+
     public final String viewName;
 
     public NavigatorFilter(String viewName) {
@@ -84,7 +88,8 @@ public abstract class NavigatorFilter {
                     }
                 }
             }
-        } catch (Exception _) {
+        } catch (Exception e) {
+            LOGGER.warn("Navigator filter '{}' on {} stopped early", this.viewName, method.getName(), e);
         }
 
         result.removeAll(toRemove);

@@ -200,8 +200,8 @@ class CatalogPurchaseItemBehaviourTest {
             Bot bot = mock(Bot.class, withSettings().name("bot#" + this.nextCompanionId));
             when(bot.getId()).thenReturn(this.nextCompanionId++);
             this.labels.put(bot, "bot(" + i.getArgument(1) + ")");
-            this.record("bots.createBot(" + new TreeMap<>((Map<String, String>) i.getArgument(0)) + ", "
-                    + i.getArgument(1) + ")");
+            Map<String, String> botData = i.getArgument(0);
+            this.record("bots.createBot(" + new TreeMap<>(botData) + ", " + i.getArgument(1) + ")");
             return bot;
         });
         doAnswer(i -> this.record("bots.deleteBot(" + this.label(i.getArgument(0)) + ")"))

@@ -16,7 +16,6 @@ import org.apache.commons.math3.util.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
-import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.bots.Bot;
 import polaris.hotel.gameclients.GameClient;
@@ -582,47 +581,17 @@ public abstract class UserItem implements Runnable, IEventTriggers {
     public abstract void onWalk(RoomUnit roomUnit, Room room, Object[] objects) throws Exception;
 
     public void onPlace(Room room) {
-        // TODO: IMPORTANT: MAKE THIS GENERIC. (HOLES, ICE SKATE PATCHES, BLACK HOLE, BUNNY RUN FIELD, FOOTBALL FIELD)
-        Achievement roomDecoAchievement =
-                Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoFurniCount");
-        User owner = room.getUser(this.getUserId());
+        AchievementManager achievements = Emulator.getGameEnvironment().getAchievementManager();
 
-        int furniCollecterProgress;
-        if (owner == null) {
-            furniCollecterProgress =
-                    AchievementManager.getAchievementProgressForUser(this.getUserId(), roomDecoAchievement);
-        } else {
-            furniCollecterProgress = owner.getUserStats().getAchievementProgress(roomDecoAchievement);
-        }
+        AchievementManager.progressCountAchievement(
+                this.getUserId(),
+                achievements.getAchievement("RoomDecoFurniCount"),
+                room.getUserFurniCount(this.getUserId()));
 
-        int difference = room.getUserFurniCount(this.getUserId()) - furniCollecterProgress;
-        if (difference > 0) {
-            if (owner != null) {
-                AchievementManager.progressAchievement(owner, roomDecoAchievement, difference);
-            } else {
-                AchievementManager.progressAchievement(this.getUserId(), roomDecoAchievement, difference);
-            }
-        }
-
-        Achievement roomDecoUniqueAchievement =
-                Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoFurniTypeCount");
-
-        int uniqueFurniCollecterProgress;
-        if (owner == null) {
-            uniqueFurniCollecterProgress =
-                    AchievementManager.getAchievementProgressForUser(this.getUserId(), roomDecoUniqueAchievement);
-        } else {
-            uniqueFurniCollecterProgress = owner.getUserStats().getAchievementProgress(roomDecoUniqueAchievement);
-        }
-
-        int uniqueDifference = room.getUserUniqueFurniCount(this.getUserId()) - uniqueFurniCollecterProgress;
-        if (uniqueDifference > 0) {
-            if (owner != null) {
-                AchievementManager.progressAchievement(owner, roomDecoUniqueAchievement, uniqueDifference);
-            } else {
-                AchievementManager.progressAchievement(this.getUserId(), roomDecoUniqueAchievement, uniqueDifference);
-            }
-        }
+        AchievementManager.progressCountAchievement(
+                this.getUserId(),
+                achievements.getAchievement("RoomDecoFurniTypeCount"),
+                room.getUserUniqueFurniCount(this.getUserId()));
     }
 
     public void onPickUp(Room room) {

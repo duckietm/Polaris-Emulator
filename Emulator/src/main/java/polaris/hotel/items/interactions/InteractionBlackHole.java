@@ -7,7 +7,6 @@ import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
-import polaris.hotel.users.User;
 
 public class InteractionBlackHole extends InteractionGate {
     public InteractionBlackHole(ResultSet set, Item baseItem) throws SQLException {
@@ -23,27 +22,12 @@ public class InteractionBlackHole extends InteractionGate {
         Achievement holeCountAchievement =
                 Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoHoleFurniCount");
 
-        int holesCountProgress = 0;
-        User owner = room.getUser(this.getUserId());
-
-        if (owner == null) {
-            holesCountProgress =
-                    AchievementManager.getAchievementProgressForUser(this.getUserId(), holeCountAchievement);
-        } else {
-            holesCountProgress = owner.getUserStats().getAchievementProgress(holeCountAchievement);
-        }
-        int holeDifference = room.getRoomSpecialTypes()
+        AchievementManager.progressCountAchievement(
+                this.getUserId(),
+                holeCountAchievement,
+                room.getRoomSpecialTypes()
                         .getItemsOfType(InteractionBlackHole.class)
-                        .size()
-                - holesCountProgress;
-
-        if (holeDifference > 0) {
-            if (owner != null) {
-                AchievementManager.progressAchievement(owner, holeCountAchievement, holeDifference);
-            } else {
-                AchievementManager.progressAchievement(this.getUserId(), holeCountAchievement, holeDifference);
-            }
-        }
+                        .size());
 
         super.onPlace(room);
     }

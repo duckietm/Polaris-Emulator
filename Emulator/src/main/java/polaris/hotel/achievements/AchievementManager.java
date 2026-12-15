@@ -420,6 +420,39 @@ public class AchievementManager {
         return 0;
     }
 
+    /**
+     * The progress a user has for an achievement: from memory when they are online, from the database otherwise. An
+     * online user's in-memory stats are the authoritative copy, because they are only written back on save.
+     */
+    public static int getAchievementProgress(int userId, Achievement achievement) {
+        if (achievement == null || userId <= 0) {
+            return 0;
+        }
+
+        User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+
+        if (user != null && user.getUserStats() != null) {
+            return user.getUserStats().getAchievementProgress(achievement);
+        }
+
+        return getAchievementProgressForUser(userId, achievement);
+    }
+
+    /**
+     * Advances a counting achievement to {@code total}, the number of qualifying items the user now owns. Only the
+     * difference with the progress already recorded is awarded, so re-placing an item does not count it twice.
+     *
+     * <p>Progress queued for an offline user is not part of that comparison, so a room loaded repeatedly before the
+     * owner logs in can still queue the same furni more than once.
+     */
+    public static void progressCountAchievement(int userId, Achievement achievement, int total) {
+        int difference = total - getAchievementProgress(userId, achievement);
+
+        if (difference > 0) {
+            progressAchievement(userId, achievement, difference);
+        }
+    }
+
     public void reload() {
         long millis = System.currentTimeMillis();
         synchronized (this.reloadLock) {

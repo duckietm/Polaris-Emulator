@@ -198,7 +198,6 @@ public class BattleBanzaiGame extends Game {
 
     @Override
     public void onEnd() {
-        GameTeam winningTeam = null;
 
         boolean singleTeamGame = this.teams.values().stream()
                         .filter(t -> t.getMembers().size() > 0)
@@ -217,13 +216,11 @@ public class BattleBanzaiGame extends Game {
                     }
                 }
             }
-
-            if (winningTeam == null || team.getTotalScore() > winningTeam.getTotalScore()) {
-                winningTeam = team;
-            }
         }
 
-        if (winningTeam != null) {
+        Set<GameTeam> winningTeams = winningTeams(this.teams.values());
+
+        for (GameTeam winningTeam : winningTeams) {
             if (!singleTeamGame) {
                 for (GamePlayer player : winningTeam.getMembers()) {
                     if (player.getScoreAchievementValue() > 0) {
@@ -239,9 +236,13 @@ public class BattleBanzaiGame extends Game {
                 }
             }
 
-            for (UserItem item : this.room.getRoomSpecialTypes().getItemsOfType(InteractionBattleBanzaiSphere.class)) {
-                item.setExtradata((6 + winningTeam.teamColor.type) + "");
-                this.room.updateItemState(item);
+            // The sphere shows one colour: a tie leaves it as it is.
+            if (winningTeams.size() == 1) {
+                for (UserItem item :
+                        this.room.getRoomSpecialTypes().getItemsOfType(InteractionBattleBanzaiSphere.class)) {
+                    item.setExtradata((6 + winningTeam.teamColor.type) + "");
+                    this.room.updateItemState(item);
+                }
             }
             synchronized (this.lockedTiles) {
                 Emulator.getThreading()

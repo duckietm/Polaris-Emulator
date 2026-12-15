@@ -103,12 +103,16 @@ class FreezeLastLifeTest {
 
     @Test
     void aKnockedOutPlayersPointsStayWithTheTeam() throws Exception {
-        String game = Files.readString(Path.of("src/main/java/polaris/hotel/games/freeze/FreezeGame.java"));
+        // Every player who leaves a running game keeps their points with the team (Game.removeUser), the
+        // knocked-out freeze player too; FreezeGame no longer adds them a second time.
+        String freeze = Files.readString(Path.of("src/main/java/polaris/hotel/games/freeze/FreezeGame.java"));
+        String game = Files.readString(Path.of("src/main/java/polaris/hotel/games/Game.java"));
 
-        int earned = game.indexOf("int earned = player.getScore();");
-        int removed = game.indexOf("this.removeUser(user);", earned);
-        int kept = game.indexOf("team.addTeamScore(earned);", removed);
-        assertTrue(earned > 0 && removed > earned && kept > removed, "the score is read before leaving, kept after");
+        assertTrue(!freeze.contains("team.addTeamScore(earned);"), "not counted twice");
+        int removed = game.indexOf("team.removeMember(leaving);");
+        int kept = game.indexOf("team.addTeamScore(leaving.getScore());", removed);
+        int reset = game.indexOf("getGamePlayer().reset();", kept);
+        assertTrue(removed > 0 && kept > removed && reset > kept, "the score is kept before the player is reset");
 
         polaris.hotel.games.GamePlayer player = mock(polaris.hotel.games.GamePlayer.class);
         org.mockito.Mockito.when(player.getScore()).thenReturn(50);

@@ -473,16 +473,24 @@ class CatalogBuyItemAsGiftEventBehaviourTest {
     }
 
     @Test
-    void aBadgeDisplayWithABadgeTheRecipientLacksIsReportedAndRewritten() {
+    void aBadgeDisplayWithABadgeTheSenderLacksIsReportedAndRewritten() {
         chair = baseItem(304, "badge_display", FurnitureType.FLOOR, InteractionBadgeDisplay.class);
 
         assertGift(giftWithExtraData("ADM", FREE_WRAP_SPRITE, true, "display"));
 
         trace.clear();
         resetStats();
-        when(recipientBadges.hasBadge("ADM")).thenReturn(true);
+        when(senderBadges.hasBadge("ADM")).thenReturn(true);
 
         assertGift(giftWithExtraData("ADM", FREE_WRAP_SPRITE, true, "display, owned"));
+
+        // An offline recipient skipped the check: any badge code went through.
+        trace.clear();
+        resetStats();
+        when(senderBadges.hasBadge("ADM")).thenReturn(false);
+        recipientOnline = false;
+
+        assertGift(giftWithExtraData("ADM", FREE_WRAP_SPRITE, true, "display, offline recipient"));
     }
 
     @Test

@@ -106,7 +106,30 @@ public class InteractionPetBreedingNest extends UserItem {
     }
 
     public boolean boxFull() {
+        this.forgetGonePets();
         return this.petOne != null && this.petTwo != null;
+    }
+
+    /**
+     * A parent that left the nest without walking off it (picked up, moved by someone with rights, gone with the
+     * room) stays out of it: the nest stayed full for good, and breeding threw on its missing room unit after the
+     * nest row was deleted, which left the nest in the room as a ghost.
+     */
+    private void forgetGonePets() {
+        if (!this.isInNest(this.petOne)) this.petOne = null;
+        if (!this.isInNest(this.petTwo)) this.petTwo = null;
+    }
+
+    private boolean isInNest(Pet pet) {
+        if (pet == null) return true;
+
+        RoomUnit unit = pet.getRoomUnit();
+        Room room = pet.getRoom();
+        if (unit == null || room == null || room.getId() != this.getRoomId() || room.getPet(unit) != pet) return false;
+
+        // On or next to the nest: a pet stepping on is still on the tile before it when the nest takes it in.
+        RoomTile tile = unit.getCurrentLocation();
+        return tile != null && Math.abs(tile.x - this.getX()) <= 1 && Math.abs(tile.y - this.getY()) <= 1;
     }
 
     @Override
@@ -168,13 +191,13 @@ public class InteractionPetBreedingNest extends UserItem {
 
     private void freePets() {
         if (this.petOne != null) {
-            this.petOne.getRoomUnit().setCanWalk(true);
+            if (this.petOne.getRoomUnit() != null) this.petOne.getRoomUnit().setCanWalk(true);
             this.petOne.setTask(PetTasks.FREE);
             this.petOne = null;
         }
 
         if (this.petTwo != null) {
-            this.petTwo.getRoomUnit().setCanWalk(true);
+            if (this.petTwo.getRoomUnit() != null) this.petTwo.getRoomUnit().setCanWalk(true);
             this.petTwo.setTask(PetTasks.FREE);
             this.petTwo = null;
         }
@@ -228,6 +251,8 @@ public class InteractionPetBreedingNest extends UserItem {
         if (user == null || user.getUserInfo().getCurrentRoom() == null) {
             return;
         }
+
+        this.forgetGonePets();
 
         if (this.petOne == null || this.petTwo == null) {
             user.getClient().sendResponse(new PetBreedingFailedComposer(this.getId(), CONFIRM_RESULT_PETS_MISSING));

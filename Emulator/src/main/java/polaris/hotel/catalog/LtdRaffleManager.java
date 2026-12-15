@@ -109,15 +109,11 @@ public final class LtdRaffleManager {
 
             try {
                 if (copies > 0) {
-                    // purchaseItem reports nothing: when the buyer cannot pay, or their
-                    // inventory is full, it answers them itself and returns. A winner was
-                    // announced regardless and the copy was lost to the draw. A copy that
-                    // was really sold is gone from the limited pool, so the pool says
-                    // whether this entrant won - and a failed purchase hands the copy on
-                    // to the next entrant instead of wasting it.
-                    int before = configuration.available();
-                    catalogManager.purchaseItem(raffle.page, raffle.item, user, 1, "", false);
-                    won = configuration.available() < before;
+                    // The purchase says whether it delivered: when the buyer cannot pay, or
+                    // their inventory is full, it answers them itself and the copy goes on to
+                    // the next entrant. Reading the pool before and after counted a copy
+                    // another buyer took in between (a direct or voucher purchase) as won.
+                    won = catalogManager.purchaseItemDelivered(raffle.page, raffle.item, user, 1, "", false);
 
                     if (won) copies--;
                 }

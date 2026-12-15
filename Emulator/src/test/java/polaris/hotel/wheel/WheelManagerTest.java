@@ -277,7 +277,7 @@ class WheelManagerTest {
 
     @Test
     void spinsGivenToAUserInMemoryAreAddedAndStopAtTheCap() throws SQLException {
-        try (Fixture fixture = new Fixture(Map.of(), WheelManager.MAX_EXTRA_SPINS - 2)) {
+        try (Fixture _ = new Fixture(Map.of(), WheelManager.MAX_EXTRA_SPINS - 2)) {
             WheelManager manager = new WheelManager();
             WheelUserState state = manager.getUserState(USER_ID);
 

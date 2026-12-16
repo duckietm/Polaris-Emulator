@@ -46,6 +46,7 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemInteraction;
@@ -230,8 +231,13 @@ class CatalogPurchaseItemBehaviourTest {
                 .setForum(anyBoolean());
         doAnswer(_ -> this.record("guild.run()")).when(guild).run();
         when(guilds.getGuild(33)).thenReturn(guild);
-        when(guilds.getGuildMember(any(Guild.class), any(User.class)))
-                .thenAnswer(_ -> this.guildMember ? mock(GuildMember.class) : null);
+        when(guilds.getGuildMember(any(Guild.class), any(User.class))).thenAnswer(_ -> {
+            if (!this.guildMember) return null;
+
+            GuildMember member = mock(GuildMember.class);
+            when(member.getMembershipStatus()).thenReturn(GuildMembershipStatus.MEMBER);
+            return member;
+        });
         doAnswer(i -> this.record("guilds.setGuild(" + this.label(i.getArgument(0)) + ", " + i.getArgument(1) + ")"))
                 .when(guilds)
                 .setGuild(any(), anyInt());

@@ -34,7 +34,8 @@ class HopperActionTwo implements Runnable {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
                         // Only hoppers in open rooms: a locked, password or invisible room is no destination.
-                        "SELECT items.id, items.room_id FROM items_hoppers INNER JOIN items ON items_hoppers.item_id = items.id INNER JOIN rooms ON rooms.id = items.room_id WHERE items.base_item = ? AND items.id != ? AND items.room_id > 0 AND rooms.state = 'open' ORDER BY RAND() LIMIT 1")) {
+                        // base_item lives in items_hoppers: items has no such column, so every hopper failed.
+                        "SELECT items.id, items.room_id FROM items_hoppers INNER JOIN items ON items_hoppers.item_id = items.id INNER JOIN rooms ON rooms.id = items.room_id WHERE items_hoppers.base_item = ? AND items.id != ? AND items.room_id > 0 AND rooms.state = 'open' ORDER BY RAND() LIMIT 1")) {
             statement.setInt(1, this.teleportOne.getBaseItem().getId());
             statement.setInt(2, this.teleportOne.getId());
 

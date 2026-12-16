@@ -104,4 +104,12 @@ class AchievementCountProgressTest {
         // Two reads, no award: re-placing furni must not count the same item twice.
         verify(userManager, times(2)).getUser(USER_ID);
     }
+
+    @Test
+    void theFirstFurniOfAUserWithoutARowCountsOnce() {
+        // An online user without a row reads -1: the first furni counted as two.
+        assertEquals(1, AchievementManager.countDifference(1, -1));
+        assertEquals(0, AchievementManager.countDifference(3, 3));
+        assertEquals(3, AchievementManager.countDifference(5, 2));
+    }
 }

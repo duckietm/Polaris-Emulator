@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolRoomVisit;
+import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessage;
 import polaris.hotel.users.User;
 
@@ -35,6 +36,9 @@ public class VisitorBot extends Bot {
 
     @Override
     public void onUserSay(final RoomChatMessage message) {
+        // Only the room owner's "yes" answers the bot: a visitor's used up the owner's visit report.
+        if (!isRoomOwner(message, this.getRoom())) return;
+
         if (!this.showedLog) {
             if (message.getMessage().equalsIgnoreCase(Emulator.getTexts().getValue("generic.yes"))) {
                 this.showedLog = true;
@@ -82,6 +86,13 @@ public class VisitorBot extends Bot {
                 }
             }
         }
+    }
+
+    static boolean isRoomOwner(RoomChatMessage message, Room room) {
+        return message != null
+                && message.getUser() != null
+                && room != null
+                && message.getUser().getUserInfo().getId() == room.getOwnerId();
     }
 
     static String formatTimestamp(int timestamp) {

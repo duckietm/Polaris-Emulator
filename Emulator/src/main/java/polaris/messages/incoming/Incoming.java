@@ -45,6 +45,8 @@ public class Incoming {
     public static final int RequestCreateRoomEvent = 2752;
     public static final int SaveMottoEvent = 2228;
     public static final int ModToolAlertEvent = 1840;
+    public static final int RoomUsersClassificationEvent = 2285;
+    public static final int PeerUsersClassificationEvent = 1160;
     public static final int TradeAcceptEvent = 3863;
     public static final int RequestCatalogModeEvent = 1195;
     public static final int MarkCatalogNewAdditionsPageOpenedEvent = 2150;

@@ -2,6 +2,7 @@ package polaris.hotel.commands;
 
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 
 public class SetMaxCommand extends Command {
@@ -33,7 +34,13 @@ public class SetMaxCommand extends Command {
             }
 
             if (max > 0 && max < 9999) {
-                gameClient.getUser().getUserInfo().getCurrentRoom().setUsersMax(max);
+                Room room = gameClient.getUser().getUserInfo().getCurrentRoom();
+                boolean raised = max > room.getUsersMax();
+                room.setUsersMax(max);
+                // Saved with the room (it was lost on the next load), and a higher limit lets the waiters in, as
+                // the room settings do.
+                room.setNeedsUpdate(true);
+                if (raised) room.gameEnvironment().getRoomManager().admitNextQueuedUser(room);
                 gameClient
                         .getUser()
                         .whisper(

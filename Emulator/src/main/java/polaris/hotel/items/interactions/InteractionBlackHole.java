@@ -22,8 +22,9 @@ public class InteractionBlackHole extends InteractionGate {
         Achievement holeCountAchievement =
                 Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoHoleFurniCount");
 
+        // The room's holes are counted, so the room owner earns them (as the snowboard slope does).
         AchievementManager.progressCountAchievement(
-                this.getUserId(),
+                room.getOwnerId(),
                 holeCountAchievement,
                 room.getRoomSpecialTypes()
                         .getItemsOfType(InteractionBlackHole.class)

@@ -446,11 +446,16 @@ public class AchievementManager {
      * owner logs in can still queue the same furni more than once.
      */
     public static void progressCountAchievement(int userId, Achievement achievement, int total) {
-        int difference = total - getAchievementProgress(userId, achievement);
+        int difference = countDifference(total, getAchievementProgress(userId, achievement));
 
         if (difference > 0) {
             progressAchievement(userId, achievement, difference);
         }
+    }
+
+    /** The furni not counted yet. An online user without a row reads -1, which counted the first furni twice. */
+    static int countDifference(int total, int recorded) {
+        return total - Math.max(0, recorded);
     }
 
     public void reload() {

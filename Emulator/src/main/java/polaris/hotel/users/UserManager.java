@@ -26,8 +26,8 @@ import polaris.hotel.permissions.Permission;
 import polaris.hotel.permissions.PermissionAuditLog;
 import polaris.hotel.permissions.Rank;
 import polaris.hotel.permissions.TemporaryRanks;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.messages.ServerMessage;
-import polaris.messages.outgoing.catalog.CatalogModeComposer;
 import polaris.messages.outgoing.catalog.CatalogUpdatedComposer;
 import polaris.messages.outgoing.catalog.DiscountComposer;
 import polaris.messages.outgoing.catalog.GiftConfigurationComposer;
@@ -398,7 +398,8 @@ public class UserManager {
             user.getUserInfo().run();
 
             user.getClient().sendResponse(new CatalogUpdatedComposer());
-            user.getClient().sendResponse(new CatalogModeComposer(0));
+            // 3828 is the Builders Club furni count for the client: mode 0 showed 0 placed furni.
+            BuildersClubRoomSupport.sendPlacementStatus(user);
             user.getClient().sendResponse(new DiscountComposer());
             user.getClient().sendResponse(new MarketplaceConfigComposer());
             user.getClient().sendResponse(new GiftConfigurationComposer());

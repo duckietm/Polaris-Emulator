@@ -220,15 +220,30 @@ public class RoomCycleManager {
         }
     }
 
+    /**
+     * The idle cycles before a kick. Without the room's own kick timer the hotel's kick comes the hotel's usual gap after
+     * falling asleep: a room whose custom sleep time was longer than the hotel's kick time kicked its visitors before
+     * they ever fell asleep.
+     */
+    static int kickCycles(
+            int sleepCycles, boolean autokickEnabled, int autokickSeconds, int hotelSleepCycles, int hotelKickCycles) {
+        if (autokickEnabled) return autokickSeconds * 2;
+
+        return Math.max(hotelKickCycles, sleepCycles + Math.max(0, hotelKickCycles - hotelSleepCycles));
+    }
+
     private void processUserIdle(User user, ArrayList<User> toKick) {
         boolean roomIdleBehaviorEnabled = this.room.isIdleSleepEnabled() || this.room.isIdleAutokickEnabled();
 
         if (Emulator.getConfig().getBoolean("hotel.rooms.auto.idle") || roomIdleBehaviorEnabled) {
             int sleepCycles =
                     this.room.isIdleSleepEnabled() ? this.room.getIdleSleepTimeoutSeconds() * 2 : Room.IDLE_CYCLES;
-            int kickCycles = this.room.isIdleAutokickEnabled()
-                    ? this.room.getIdleAutokickTimeoutSeconds() * 2
-                    : Room.IDLE_CYCLES_KICK;
+            int kickCycles = kickCycles(
+                    sleepCycles,
+                    this.room.isIdleAutokickEnabled(),
+                    this.room.getIdleAutokickTimeoutSeconds(),
+                    Room.IDLE_CYCLES,
+                    Room.IDLE_CYCLES_KICK);
             int previousIdleCycles = user.getRoomUnit().getIdleTimer();
             user.getRoomUnit().increaseIdleTimer();
 

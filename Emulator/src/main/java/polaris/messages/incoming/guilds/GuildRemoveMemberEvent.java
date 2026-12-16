@@ -76,6 +76,9 @@ public class GuildRemoveMemberEvent extends MessageHandler {
             Emulator.getPluginManager().fireEvent(removedMemberEvent);
             if (removedMemberEvent.isCancelled()) return;
 
+            // Read before the row goes: removing it already clears a favourite that was this group.
+            boolean wasFavourite = user != null && user.getUserStats().guild == guildId;
+
             // A pending request was never counted as a member, and only members can be blocked.
             boolean wasRequest = targetMember.getRank().equals(GuildRank.REQUESTED);
 
@@ -103,7 +106,8 @@ public class GuildRemoveMemberEvent extends MessageHandler {
                 if (user.getUserStats().guild == guildId) user.getUserStats().guild = 0;
 
                 if (room != null) {
-                    if (user.getUserInfo().getCurrentRoom() != null && user.getRoomUnit() != null)
+                    // Only this group's badge goes; a favourite of another group stays on show.
+                    if (wasFavourite && user.getUserInfo().getCurrentRoom() != null && user.getRoomUnit() != null)
                         user.getUserInfo()
                                 .getCurrentRoom()
                                 .sendComposer(

@@ -62,10 +62,27 @@ class OwnerRoomCommandsTest {
     @Test
     void theOwnerChangesTheRoomLimit() throws Exception {
         when(this.room.isOwner(this.user)).thenReturn(true);
+        when(this.room.getUsersMax()).thenReturn(100);
 
         new SetMaxCommand().handle(this.client, new String[] {"setmax", "50"});
 
         verify(this.room).setUsersMax(50);
+        // Saved with the room: the limit used to be lost on the next load.
+        verify(this.room).setNeedsUpdate(true);
+    }
+
+    @Test
+    void aHigherLimitLetsTheWaitersIn() throws Exception {
+        polaris.hotel.GameEnvironment environment = mock(polaris.hotel.GameEnvironment.class);
+        polaris.hotel.rooms.RoomManager rooms = mock(polaris.hotel.rooms.RoomManager.class);
+        when(this.room.isOwner(this.user)).thenReturn(true);
+        when(this.room.getUsersMax()).thenReturn(25);
+        when(this.room.gameEnvironment()).thenReturn(environment);
+        when(environment.getRoomManager()).thenReturn(rooms);
+
+        new SetMaxCommand().handle(this.client, new String[] {"setmax", "50"});
+
+        verify(rooms).admitNextQueuedUser(this.room);
     }
 
     @Test

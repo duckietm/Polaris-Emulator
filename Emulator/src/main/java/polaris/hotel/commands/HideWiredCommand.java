@@ -18,6 +18,7 @@ public class HideWiredCommand extends Command {
         if (room != null) {
             if (room.isOwner(gameClient.getUser())) {
                 room.setHideWired(!room.isHideWired());
+                room.setNeedsUpdate(true); // saved with the room: it was lost on the next load
                 gameClient
                         .getUser()
                         .whisper(Emulator.getTexts()

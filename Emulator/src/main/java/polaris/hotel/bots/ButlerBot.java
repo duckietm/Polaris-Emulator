@@ -89,7 +89,8 @@ public class ButlerBot extends Bot {
                 String unfilteredLower = message.getUnfilteredMessage().toLowerCase();
                 for (Map.Entry<Pattern, Integer> entry : serveItemsCompiled.entrySet()) {
                     Pattern pattern = entry.getKey();
-                    if (pattern.matcher(unfilteredLower).matches()) {
+                    // find: the keyword anywhere in the sentence, as a word ("a coffee please"), not only on its own.
+                    if (pattern.matcher(unfilteredLower).find()) {
                         int itemId = entry.getValue();
                         String keyword = pattern.pattern()
                                 .replace("\\b", "")

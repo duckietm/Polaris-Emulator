@@ -80,6 +80,8 @@ import polaris.hotel.catalog.layouts.VipBuyLayout;
 import polaris.hotel.economy.EconomyOperationId;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.habbicons.HabbiconService;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
@@ -438,6 +440,11 @@ public class CatalogManager {
             }
             throw lastFailure;
         }
+    }
+
+    /** A full member: getGuildMember also returns a pending join request. */
+    private static boolean isGuildMember(GuildMember member) {
+        return member != null && member.getMembershipStatus() == GuildMembershipStatus.MEMBER;
     }
 
     private static boolean isCurrent(CatalogReadIndex index, long version) {
@@ -2214,7 +2221,10 @@ public class CatalogManager {
 
         Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
 
-        if (guild == null || Emulator.getGameEnvironment().getGuildManager().getGuildMember(guild, user) == null) {
+        // A pending join request is no membership: the catalogue never offers that group's furni.
+        if (guild == null
+                || !isGuildMember(
+                        Emulator.getGameEnvironment().getGuildManager().getGuildMember(guild, user))) {
             // Guild furniture is sold to members of its guild only, as on the atomic furniture path.
             logRefusal(user, "guild item " + baseItem.getName(), "not a member of guild " + guildId);
             user.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
@@ -2807,10 +2817,9 @@ public class CatalogManager {
                                         .getGuildManager()
                                         .getGuild(guildId);
                                 if (guild == null
-                                        || Emulator.getGameEnvironment()
-                                                        .getGuildManager()
-                                                        .getGuildMember(guild, user)
-                                                == null) {
+                                        || !isGuildMember(Emulator.getGameEnvironment()
+                                                .getGuildManager()
+                                                .getGuildMember(guild, user))) {
                                     throw new SQLException("User cannot purchase furniture for guild " + guildId);
                                 }
                                 if (GuildForumPurchasePolicy.isForumTerminal(baseItem.getName())

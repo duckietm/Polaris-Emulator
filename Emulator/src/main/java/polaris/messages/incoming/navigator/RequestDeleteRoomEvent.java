@@ -10,7 +10,6 @@ import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomDeleter;
 import polaris.messages.incoming.MessageHandler;
-import polaris.messages.outgoing.users.UserHomeRoomComposer;
 import polaris.plugin.events.navigator.NavigatorRoomDeletedEvent;
 
 public class RequestDeleteRoomEvent extends MessageHandler {
@@ -41,13 +40,8 @@ public class RequestDeleteRoomEvent extends MessageHandler {
                     return;
                 }
 
-                // Deleting the home room (a starter room is one) leaves the user without a home room, so the
-                // next login does not send them to a room that is gone.
-                if (room.getId() == this.client.getUser().getUserInfo().getHomeRoom()) {
-                    this.client.getUser().getUserInfo().setHomeRoom(0);
-                    this.client.sendResponse(new UserHomeRoomComposer(0, 0));
-                }
-
+                // RoomDeleter also clears the home room of everybody who had this room as theirs (a starter room
+                // is the owner's), so the next login does not send them to a room that is gone.
                 try (Connection connection =
                         Emulator.getDatabase().getDataSource().getConnection()) {
                     RoomDeleter.delete(room, environment, connection, Emulator.getThreading()::run);

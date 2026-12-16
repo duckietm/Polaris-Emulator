@@ -122,6 +122,23 @@ class RoomEntryPolicyBehaviorTest {
         assertSame(door, manager.openedDoor);
     }
 
+    @Test
+    void enteringAnotherRoomTakesTheUserOutOfTheDoorbellLineTheyWereIn() {
+        RecordingRoomManager manager = new RecordingRoomManager();
+        Room rang = room(30, RoomState.LOCKED);
+        Room target = room(41, RoomState.OPEN);
+        User user = user(30);
+        manager.registerActiveRoom(rang);
+        manager.registerActiveRoom(target);
+
+        manager.enterRoom(user, 41, "");
+
+        verify(rang).removeFromQueue(user);
+        verify(target, never()).removeFromQueue(user);
+        verify(user.getUserInfo()).setRoomQueueId(0);
+        assertSame(target, manager.openedRoom);
+    }
+
     private static Room room(int id, RoomState state) {
         Room room = mock(Room.class);
         when(room.getId()).thenReturn(id);

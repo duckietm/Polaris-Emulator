@@ -661,7 +661,10 @@ public class MarketPlace {
 
         event.item.setFromGift(false);
 
-        MarketPlaceOffer offer = new MarketPlaceOffer(event.item, event.price, client.getUser(), nft, recipientId);
+        // The offer and its item's cleared owner are saved together; a later background save of the item used to
+        // overwrite a take-back made before it.
+        MarketPlaceOffer offer =
+                new MarketPlaceOffer(event.item, event.price, client.getUser(), nft, recipientId, true);
         if (!offer.isPersisted()) {
             event.item.setFromGift(fromGift);
             inventory.addItem(event.item);
@@ -676,9 +679,7 @@ public class MarketPlace {
         client.sendResponse(new InventoryRefreshComposer());
 
         client.getUser().getInventory().addMarketplaceOffer(offer);
-        item.setUserId(-1);
-        item.needsUpdate(true);
-        Emulator.getThreading().run(item);
+        item.setUserId(MarketPlaceOffer.LISTED_OWNER);
 
         return true;
     }

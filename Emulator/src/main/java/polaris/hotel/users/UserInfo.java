@@ -756,17 +756,20 @@ public class UserInfo implements Runnable {
     public void dismountPet(boolean isRemoving) {
         if (this.getRiding() == null) return;
 
-        User user = this.getCurrentRoom().getUser(this.getId());
-        if (user == null) return;
-
         RideablePet riding = this.getRiding();
 
+        // Freed first: a rider who is no longer in the room (or in none) used to keep the pet taken for good.
         riding.setRider(null);
         riding.setTask(PetTasks.FREE);
         this.setRiding(null);
 
         Room room = this.getCurrentRoom();
-        if (room != null) room.giveEffect(user, 0, -1);
+        if (room == null) return;
+
+        User user = room.getUser(this.getId());
+        if (user == null) return;
+
+        room.giveEffect(user, 0, -1);
 
         RoomUnit roomUnit = user.getRoomUnit();
         if (roomUnit == null) return;

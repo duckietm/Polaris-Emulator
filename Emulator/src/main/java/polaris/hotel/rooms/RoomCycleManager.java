@@ -361,6 +361,8 @@ public class RoomCycleManager {
                     if (queuedUser.isOnline()) {
                         if (queuedUser.getUserInfo().getRoomQueueId() == room.getId()) {
                             queuedUser.getClient().sendResponse(new RoomAccessDeniedComposer(room.getId(), ""));
+                            // Turned away: a rights holder entering later could otherwise still let them in.
+                            queuedUser.getUserInfo().setRoomQueueId(0);
                         }
                     }
                 }

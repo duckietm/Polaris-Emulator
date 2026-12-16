@@ -1,6 +1,7 @@
 package polaris.threading.runnables;
 
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import polaris.Emulator;
 import polaris.hotel.games.GameTeamColors;
 import polaris.hotel.items.interactions.games.battlebanzai.InteractionBattleBanzaiSphere;
@@ -16,15 +17,28 @@ public class BattleBanzaiTilesFlicker implements Runnable {
     private boolean on = false;
     private int count = 0;
 
+    private final BooleanSupplier stillCurrent;
+
     public BattleBanzaiTilesFlicker(Set<UserItem> items, GameTeamColors color, Room room) {
+        this(items, color, room, () -> true);
+    }
+
+    /**
+     * {@code stillCurrent} says whether the game that ended is still the last one: a game started again during the
+     * five seconds of flicker had its fresh tiles overwritten, the last run leaving the old winner's tiles locked.
+     */
+    public BattleBanzaiTilesFlicker(
+            Set<UserItem> items, GameTeamColors color, Room room, BooleanSupplier stillCurrent) {
         this.items = items;
         this.color = color;
         this.room = room;
+        this.stillCurrent = stillCurrent == null ? () -> true : stillCurrent;
     }
 
     @Override
     public void run() {
         if (this.items == null || this.room == null) return;
+        if (!this.stillCurrent.getAsBoolean()) return;
 
         int state = 0;
         if (this.on) {

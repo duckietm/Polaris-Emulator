@@ -33,7 +33,8 @@ public class HorseRemoveSaddleEvent extends MessageHandler {
 
         HorsePet horse = (HorsePet) pet;
 
-        if (!horse.hasSaddle()) return;
+        // Riding needs the saddle: taken off under a rider, the rider stayed on a horse without one.
+        if (!horse.hasSaddle() || horse.getRider() != null) return;
 
         int saddleItemId = horse.getSaddleItemId();
 

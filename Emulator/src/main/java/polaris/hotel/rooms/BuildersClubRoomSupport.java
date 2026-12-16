@@ -118,6 +118,33 @@ public class BuildersClubRoomSupport {
         }
     }
 
+    /**
+     * Undoes {@link #raisePackageFurniLimit(User, int)} for a membership purchase that failed after it: the limit is
+     * raised first so the membership notice shows it, and a failed subscription used to leave the higher limit unpaid.
+     * {@code previous} is the limit read before the raise.
+     */
+    public static void restorePackageFurniLimit(User user, int previous) {
+        if (user == null || user.getUserInfo() == null || user.getUserStats() == null) {
+            return;
+        }
+
+        int raised = user.getUserStats().getBuildersClubPackageFurniLimit();
+        if (!user.getUserStats().restoreBuildersClubPackageFurniLimit(raised, previous)) {
+            return;
+        }
+
+        try (Connection connection = openConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE users_settings SET builders_club_furni_limit = ? WHERE user_id = ? AND builders_club_furni_limit = ? LIMIT 1")) {
+            statement.setInt(1, previous);
+            statement.setInt(2, user.getUserInfo().getId());
+            statement.setInt(3, raised);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Caught SQL exception restoring the Builders Club package furni limit", e);
+        }
+    }
+
     public static int getMembershipSecondsLeft(int userId) {
         UserInfo userInfo = userInfo(userId);
 

@@ -158,9 +158,18 @@ public class FreezeGame extends Game {
             powerUp += Emulator.getRandom().nextInt(6) + 1;
         }
 
-        block.setExtradata((powerUp + 1) + String.format("%3d", delay));
+        block.setExtradata(explodedBlockState(powerUp, delay));
 
         this.room.updateItemState(block);
+    }
+
+    /**
+     * The state of an exploded block: the power-up (1 for none) and the explosion delay in three digits. The delay was
+     * padded with spaces, so a block hit at the centre of the blast (delay 0) read "4  0" and its power-up could never
+     * be picked up.
+     */
+    static String explodedBlockState(int powerUp, int delay) {
+        return (powerUp + 1) + String.format("%03d", delay);
     }
 
     public synchronized void givePowerUp(FreezeGamePlayer player, int powerUpId) {

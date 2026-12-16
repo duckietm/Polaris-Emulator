@@ -11,6 +11,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -69,6 +70,9 @@ public class BattleBanzaiGame extends Game {
     private final Map<Integer, UserItem> gameTiles;
     private volatile long lastFloodFillTime = 0;
     private int tileCount;
+    /** Counts the field resets, so the end-of-game flicker of a round stops once the next round has begun. */
+    private final AtomicInteger rounds = new AtomicInteger();
+
     private int countDown;
     private int countDown2;
 
@@ -245,9 +249,14 @@ public class BattleBanzaiGame extends Game {
                 }
             }
             synchronized (this.lockedTiles) {
+                int round = this.rounds.get();
+                Set<UserItem> winnerTiles = this.lockedTiles.get(winningTeam.teamColor);
                 Emulator.getThreading()
                         .run(new BattleBanzaiTilesFlicker(
-                                this.lockedTiles.get(winningTeam.teamColor), winningTeam.teamColor, this.room));
+                                winnerTiles == null ? null : new HashSet<>(winnerTiles),
+                                winningTeam.teamColor,
+                                this.room,
+                                () -> this.rounds.get() == round));
             }
         }
 
@@ -276,6 +285,7 @@ public class BattleBanzaiGame extends Game {
 
     /** Takes the field from the tiles in the room now; the tiles of an earlier game that left the room go. */
     synchronized void resetMap() {
+        this.rounds.incrementAndGet();
         this.tileCount = 0;
         this.gameTiles.clear();
         for (UserItem item : this.room.getFloorItems()) {

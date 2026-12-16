@@ -9,6 +9,7 @@ import polaris.Emulator;
 import polaris.hotel.catalog.ClothItem;
 import polaris.hotel.items.interactions.InteractionClothing;
 import polaris.hotel.rooms.BuildersClubItemIds;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.UserItem;
@@ -39,8 +40,11 @@ public class RedeemClothingEvent extends MessageHandler {
                 && this.client.getUser().getUserInfo().getCurrentRoom().hasRights(this.client.getUser())) {
             UserItem item = this.client.getUser().getUserInfo().getCurrentRoom().getUserItem(itemId);
 
+            // A rented furni is not the owner's to use up, and a Builders Club furni was never paid for.
             if (item != null
-                    && item.getUserId() == this.client.getUser().getUserInfo().getId()) {
+                    && item.getUserId() == this.client.getUser().getUserInfo().getId()
+                    && !item.hasRentPeriod()
+                    && !BuildersClubRoomSupport.isTrackedItem(item.getId())) {
                 // Clothing is any furni with a clothing definition (catalog_clothing, filled from the furnidata), not
                 // only those with interaction "clothing": new companions often come with another interaction type.
                 ClothItem clothing = item.getBaseItem() == null

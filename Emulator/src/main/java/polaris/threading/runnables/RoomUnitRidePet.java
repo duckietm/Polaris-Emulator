@@ -31,7 +31,10 @@ public class RoomUnitRidePet implements Runnable {
                 || this.user.getRoomUnit().getGoal() != this.goalTile) return;
 
         if (user.getRoomUnit().getCurrentLocation().distance(pet.getRoomUnit().getCurrentLocation()) <= 1) {
-            if (user.getUserInfo().getRiding() != null || !pet.claimRider(user)) {
+            // Checked again on arrival: the owner may have closed the horse to others while the rider walked to it.
+            if (user.getUserInfo().getRiding() != null
+                    || (!pet.anyoneCanRide() && user.getUserInfo().getId() != pet.getUserId())
+                    || !pet.claimRider(user)) {
                 user.getRoomUnit().stopWalking();
                 return;
             }

@@ -338,10 +338,11 @@ public class TraxManager implements Disposable {
 
             deleteSongFromPlaylist(this.jukeBox.getId(), itemId);
 
-            this.totalLength -= Emulator.getGameEnvironment()
-                    .getItemManager()
-                    .getSoundTrack(musicDisc.getSongId())
-                    .getLength();
+            // A disc whose song was deleted has no track: it still comes out of the jukebox.
+            SoundTrack track = Emulator.getGameEnvironment().getItemManager().getSoundTrack(musicDisc.getSongId());
+            if (track != null) {
+                this.totalLength -= track.getLength();
+            }
             if (this.currentlyPlaying == musicDisc) {
                 this.play(this.playingIndex);
             }

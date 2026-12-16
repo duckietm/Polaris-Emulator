@@ -14,7 +14,6 @@ import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.UserItem;
-import polaris.hotel.users.subscriptions.SubscriptionClub;
 import polaris.messages.ServerMessage;
 import polaris.threading.ThreadPooling;
 import polaris.threading.runnables.CrackableExplode;
@@ -186,20 +185,8 @@ public class InteractionCrackable extends UserItem {
                                         .getAchievement(rewardData.achievementCracked));
                     }
 
-                    if (rewardData.subscriptionType != null && rewardData.subscriptionDuration > 0) {
-                        // subscriptions are given immediately upon cracking
-                        switch (rewardData.subscriptionType) {
-                            case CLUB:
-                                user.getUserStats()
-                                        .createSubscription(
-                                                SubscriptionClub.CLUB, rewardData.subscriptionDuration * 86400);
-                                break;
-                            case BUILDERS_CLUB:
-                                user.getUserStats()
-                                        .createSubscription("BUILDERS_CLUB", rewardData.subscriptionDuration * 86400);
-                                break;
-                        }
-                    }
+                    // The HC or Builders Club subscription comes with the reward in CrackableExplode, once the box
+                    // is really used up: given here, a box picked up in the 1.5 s before that kept both.
                 }
             }
         }

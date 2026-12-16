@@ -13,11 +13,13 @@ import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.RideablePet;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.inventory.AddPetComposer;
+import polaris.messages.outgoing.users.UserHomeRoomComposer;
 
 /**
  * Deletes a room the way its owner does from the navigator: everyone leaves,
  * furni, bots and pets go back to their owners, the room's group is removed,
- * and the room with its custom model, rights, votes and word filter is dropped.
+ * and the room with its custom model, rights, votes, word filter, bans, favourites, home rooms and waiting
+ * line is dropped.
  *
  * <p>The room must be loaded with its data, otherwise there are no items to
  * give back. Callers pass the services they already hold, so this class needs
@@ -68,6 +70,27 @@ public final class RoomDeleter {
             }
         }
 
+        // The waiting line goes with the room: its waiters used to keep a queue id for a room that no longer exists.
+        for (int queuedUserId : RoomVisitorQueueSupport.queuedUserIds(room)) {
+            User queued = environment.getUserManager().getUser(queuedUserId);
+
+            if (queued != null && queued.getUserInfo().getRoomQueueId() == roomId) {
+                queued.getUserInfo().setRoomQueueId(0);
+            }
+        }
+        RoomVisitorQueueSupport.clear(room);
+
+        // Whoever is online and had the room as home room or favourite loses it now; the rows of the players who
+        // are offline are changed below. The owner's home room used to be reset only when the owner deleted it.
+        for (User online : environment.getUserManager().getOnlineUsers().values()) {
+            if (online.getUserInfo().getHomeRoom() == roomId) {
+                online.getUserInfo().setHomeRoom(0);
+                online.getClient().sendResponse(new UserHomeRoomComposer(0, 0));
+            }
+
+            online.getUserStats().getFavoriteRooms().rem(roomId);
+        }
+
         room.preventUnloading = false;
         room.dispose();
         environment.getRoomManager().uncacheRoom(room);
@@ -87,7 +110,14 @@ public final class RoomDeleter {
 
         environment.getRoomManager().unloadRoom(room);
 
-        for (String table : new String[] {"room_rights", "room_votes", "room_wordfilter"}) {
+        try (PreparedStatement statement =
+                connection.prepareStatement("UPDATE users SET home_room = 0 WHERE home_room = ?")) {
+            statement.setInt(1, roomId);
+            statement.execute();
+        }
+
+        for (String table :
+                new String[] {"room_rights", "room_votes", "room_wordfilter", "room_bans", "users_favorite_rooms"}) {
             try (PreparedStatement statement =
                     connection.prepareStatement("DELETE FROM " + table + " WHERE room_id = ?")) {
                 statement.setInt(1, roomId);

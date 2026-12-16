@@ -306,6 +306,18 @@ class ReportEventBehaviourTest {
         this.report("guardians / no chat in the room", "bully", TOPIC_GUARDIANS, REPORTED_ID, ROOM_ID, "", "");
 
         this.fresh();
+        this.guardiansActive = true;
+        this.reportedRoomId = ROOM_ID + 1;
+        this.report(
+                "guardians / the reported user is in another room",
+                "bully",
+                TOPIC_GUARDIANS,
+                REPORTED_ID,
+                ROOM_ID,
+                "",
+                "");
+
+        this.fresh();
         this.report("guardians / none on duty", "bully", TOPIC_GUARDIANS, REPORTED_ID, ROOM_ID, "", "");
     }
 
@@ -352,6 +364,12 @@ class ReportEventBehaviourTest {
         this.roomChat = true;
         this.closeBeforeTimer = false;
         this.reporterLeftBeforeTimer = false;
+        this.reportedRoomId = ROOM_ID;
+
+        Room here = mock(Room.class, withSettings().name("ann's room"));
+        when(here.getId()).thenReturn(ROOM_ID);
+        Room elsewhere = mock(Room.class, withSettings().name("another room"));
+        when(elsewhere.getId()).thenReturn(ROOM_ID + 1);
 
         UserStats stats = mock(UserStats.class);
         when(stats.allowTalk()).thenAnswer(_ -> this.allowTalk);
@@ -362,6 +380,7 @@ class ReportEventBehaviourTest {
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(REPORTER_ID);
         when(info.getUsername()).thenReturn("ann");
+        when(info.getCurrentRoom()).thenReturn(here);
         this.reporter = mock(User.class, withSettings().name("ann"));
         when(this.reporter.getUserInfo()).thenReturn(info);
         when(this.reporter.getUserStats()).thenReturn(stats);
@@ -369,6 +388,7 @@ class ReportEventBehaviourTest {
         UserInfo reportedInfo = mock(UserInfo.class);
         when(reportedInfo.getId()).thenReturn(REPORTED_ID);
         when(reportedInfo.getUsername()).thenReturn("bob");
+        when(reportedInfo.getCurrentRoom()).thenAnswer(_ -> this.reportedRoomId == ROOM_ID ? here : elsewhere);
         this.reported = mock(User.class, withSettings().name("bob"));
         when(this.reported.getUserInfo()).thenReturn(reportedInfo);
 
@@ -385,6 +405,8 @@ class ReportEventBehaviourTest {
     }
 
     private Runnable leave;
+
+    private int reportedRoomId;
 
     private void report(
             String name, String message, int topic, int userId, int roomId, String contactName, String contactEmail) {

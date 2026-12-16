@@ -34,6 +34,11 @@ public class GuildDeleteEvent extends MessageHandler {
                 Set<GuildMember> members =
                         Emulator.getGameEnvironment().getGuildManager().getGuildMembers(guild.getId());
 
+                // A delete that failed in the database used to go on as if the group were gone.
+                if (!Emulator.getGameEnvironment().getGuildManager().tryDeleteGuild(guild)) {
+                    return;
+                }
+
                 for (GuildMember member : members) {
                     User user = Emulator.getGameServer().getGameClientManager().getUser(member.getUserId());
                     if (user != null)
@@ -44,7 +49,6 @@ public class GuildDeleteEvent extends MessageHandler {
                                             .compose());
                 }
 
-                Emulator.getGameEnvironment().getGuildManager().deleteGuild(guild);
                 Emulator.getPluginManager().fireEvent(new GuildDeletedEvent(guild, this.client.getUser()));
                 polaris.hotel.rooms.Room guildRoom =
                         Emulator.getGameEnvironment().getRoomManager().getRoom(guild.getRoomId());

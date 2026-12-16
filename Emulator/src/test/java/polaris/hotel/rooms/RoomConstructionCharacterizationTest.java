@@ -101,7 +101,7 @@ class RoomConstructionCharacterizationTest {
         assertEquals(
                 "SELECT users.username, users.id, room_bans.* FROM room_bans "
                         + "INNER JOIN users ON room_bans.user_id = users.id "
-                        + "WHERE ends > ? AND room_bans.room_id = ?",
+                        + "WHERE ends > ? AND room_bans.room_id = ? ORDER BY room_bans.ends DESC",
                 this.dataSource.sql);
         assertEquals(41, this.dataSource.parameters.get(2));
         assertTrue(((Integer) this.dataSource.parameters.get(1)) > 0);
@@ -190,7 +190,7 @@ class RoomConstructionCharacterizationTest {
         assertEquals(
                 "SELECT users.username, users.id, room_bans.* FROM room_bans "
                         + "INNER JOIN users ON room_bans.user_id = users.id "
-                        + "WHERE ends > ? AND room_bans.room_id = ?",
+                        + "WHERE ends > ? AND room_bans.room_id = ? ORDER BY room_bans.ends DESC",
                 this.dataSource.sql);
         assertEquals(41, this.dataSource.parameters.get(2));
     }

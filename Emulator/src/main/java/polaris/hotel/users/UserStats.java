@@ -871,6 +871,21 @@ public class UserStats implements Runnable {
         return true;
     }
 
+    /**
+     * Puts the package furni limit back to {@code previous} when it is still the {@code raised} one: the purchase that
+     * raised it failed. A limit raised again since then is kept.
+     *
+     * @return true when the limit was put back
+     */
+    public synchronized boolean restoreBuildersClubPackageFurniLimit(int raised, int previous) {
+        if (this.buildersClubPackageFurniLimit != raised || previous >= raised) {
+            return false;
+        }
+
+        this.buildersClubPackageFurniLimit = previous;
+        return true;
+    }
+
     public void addBuildersClubBonusFurni(int amount) {
         if (amount <= 0) {
             return;

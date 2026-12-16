@@ -516,7 +516,15 @@ public class GuildManager {
 
     /** AIR 13 block: the member leaves the group like a kick but the row stays with the blocked rank. */
     public void blockMember(Guild guild, int userId) {
-        if (guild.getOwnerId() == userId) return;
+        this.blockMemberRow(guild, userId);
+    }
+
+    /**
+     * Blocks a member (an admin or a member row, never the owner) and says whether this call did it: two admins
+     * blocking the same member at once lowered the member count twice.
+     */
+    public boolean blockMemberRow(Guild guild, int userId) {
+        if (guild.getOwnerId() == userId) return false;
 
         User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
 
@@ -528,13 +536,16 @@ public class GuildManager {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE guilds_members SET level_id = ? WHERE user_id = ? AND guild_id = ? LIMIT 1")) {
+                        "UPDATE guilds_members SET level_id = ? WHERE user_id = ? AND guild_id = ? AND level_id < ?"
+                                + " LIMIT 1")) {
             statement.setInt(1, GuildRank.DELETED.type);
             statement.setInt(2, userId);
             statement.setInt(3, guild.getId());
-            statement.execute();
+            statement.setInt(4, GuildRank.REQUESTED.type);
+            return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
+            return false;
         }
     }
 

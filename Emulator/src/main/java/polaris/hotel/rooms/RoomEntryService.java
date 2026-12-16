@@ -122,10 +122,17 @@ final class RoomEntryService {
             return;
         }
 
-        if (user.getUserInfo().getRoomQueueId() != roomId) {
-            Room queuedRoom = this.activeRooms.apply(roomId);
+        // Waiting at another room's doorbell: out of that room's line (it used to look in this room's line, so the
+        // other room's rights holders kept a request they could not answer).
+        int queuedRoomId = user.getUserInfo().getRoomQueueId();
+        if (queuedRoomId > 0 && queuedRoomId != roomId) {
+            Room queuedRoom = this.activeRooms.apply(queuedRoomId);
             if (queuedRoom != null) {
                 queuedRoom.removeFromQueue(user);
+            }
+            // Still waiting for a place in that full room: that line keeps them (and their queue id).
+            if (queuedRoom == null || !RoomVisitorQueueSupport.isQueued(queuedRoom, user)) {
+                user.getUserInfo().setRoomQueueId(0);
             }
         }
 

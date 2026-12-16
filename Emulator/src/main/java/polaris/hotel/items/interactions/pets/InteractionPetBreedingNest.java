@@ -141,6 +141,14 @@ public class InteractionPetBreedingNest extends UserItem {
         room.updateItem(this);
     }
 
+    /** Picked up while it asked the owners to confirm: the pets it held could not walk again. */
+    @Override
+    public void onPickUp(Room room) {
+        super.onPickUp(room);
+        this.freePets();
+        this.setExtradata("0");
+    }
+
     @Override
     public boolean allowWiredResetState() {
         return false;

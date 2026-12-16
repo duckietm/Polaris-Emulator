@@ -5,6 +5,7 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.interactions.InteractionTeleport;
 import polaris.hotel.items.interactions.InteractionTeleportTile;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnitStatus;
 import polaris.hotel.rooms.RoomUserRotation;
@@ -97,14 +98,19 @@ class TeleportActionThree implements Runnable {
 
         if (targetRoom != this.room) {
             this.room.removeUser(this.user, false);
-            Emulator.getGameEnvironment()
-                    .getRoomManager()
-                    .enterRoom(
-                            this.user,
-                            targetRoom.getId(),
-                            "",
-                            Emulator.getConfig().getBoolean("hotel.teleport.locked.allowed"),
-                            teleportLocation);
+            RoomManager roomManager = Emulator.getGameEnvironment().getRoomManager();
+            roomManager.enterRoom(
+                    this.user,
+                    targetRoom.getId(),
+                    "",
+                    Emulator.getConfig().getBoolean("hotel.teleport.locked.allowed"),
+                    teleportLocation);
+
+            if (!TeleportEntryRules.entered(this.user, targetRoom)) {
+                TeleportEntryRules.leaveAfterRefusal(this.user, this.room, roomManager);
+                TeleportChain.abort(this.user, this.currentTeleport, this.room);
+                return;
+            }
         }
 
         this.user.getRoomUnit().setRotation(RoomUserRotation.values()[targetTeleport.getRotation() % 8]);

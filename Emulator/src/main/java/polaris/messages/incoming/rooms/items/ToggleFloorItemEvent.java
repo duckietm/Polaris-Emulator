@@ -129,6 +129,11 @@ public class ToggleFloorItemEvent extends MessageHandler {
                     return;
                 }
 
+                // A rented seed is on loan: planting it would turn the rent into a permanent plant.
+                if (item.hasRentPeriod()) {
+                    return;
+                }
+
                 if (PetPlaceEvent.isFullFor(room, this.client.getUser())) {
                     this.client.sendResponse(new PetErrorComposer(PetErrorComposer.ROOM_ERROR_MAX_PETS));
                     return;

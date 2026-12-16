@@ -32,6 +32,7 @@ import polaris.hotel.soundboard.SoundboardRoomMode;
 import polaris.hotel.soundboard.SoundboardSound;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
+import polaris.hotel.users.UserStats;
 import polaris.messages.ClientMessage;
 import polaris.messages.ServerMessage;
 import polaris.messages.incoming.MessageHandler;
@@ -218,6 +219,35 @@ class SoundboardHandlerBehaviourTest {
     }
 
     @Test
+    void aPlayerMutedInTheRoomIsDeniedWithoutSpendingACooldown() throws Exception {
+        Fixture fixture = new Fixture();
+        fixture.inRoomOwnedBy(7, true);
+        when(fixture.room.isMuted(fixture.user)).thenReturn(true);
+
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
+            fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
+        }
+
+        assertEquals(List.of(Outgoing.SoundboardPlayDeniedComposer), fixture.headersSentTo(fixture.client));
+        verify(fixture.manager, never()).tryPlay(anyInt(), anyInt(), anyInt(), anyLong());
+        verify(fixture.room, never()).sendComposer(any(ServerMessage.class));
+    }
+
+    @Test
+    void aPlayerMutedByAModeratorIsDenied() throws Exception {
+        Fixture fixture = new Fixture();
+        fixture.inRoomOwnedBy(7, true);
+        when(fixture.stats.allowTalk()).thenReturn(false);
+
+        try (MockedStatic<Emulator> _ = fixture.serving()) {
+            fixture.handle(new SoundboardPlayEvent(), packet(9306, 3));
+        }
+
+        verify(fixture.manager, never()).tryPlay(anyInt(), anyInt(), anyInt(), anyLong());
+        verify(fixture.room, never()).sendComposer(any(ServerMessage.class));
+    }
+
+    @Test
     void anAllowedPadIsBroadcastToTheWholeRoomAndNotAnsweredSeparately() throws Exception {
         Fixture fixture = new Fixture();
         fixture.inRoomOwnedBy(7, true);
@@ -264,6 +294,7 @@ class SoundboardHandlerBehaviourTest {
         final UserInfo info = mock(UserInfo.class);
         final Rank rank = mock(Rank.class);
         final RoomUnit roomUnit = mock(RoomUnit.class);
+        final UserStats stats = mock(UserStats.class);
         final Room room = mock(Room.class);
         final SoundboardManager manager = mock(SoundboardManager.class);
         final GameEnvironment environment = mock(GameEnvironment.class);
@@ -276,6 +307,8 @@ class SoundboardHandlerBehaviourTest {
             when(this.user.getClient()).thenReturn(this.client);
             when(this.user.getUserInfo()).thenReturn(this.info);
             when(this.user.getRoomUnit()).thenReturn(this.roomUnit);
+            when(this.user.getUserStats()).thenReturn(this.stats);
+            when(this.stats.allowTalk()).thenReturn(true);
             when(this.info.getId()).thenReturn(this.actorId);
             when(this.info.getUsername()).thenReturn("actor");
             when(this.info.getRank()).thenReturn(this.rank);

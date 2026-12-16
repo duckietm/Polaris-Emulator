@@ -51,7 +51,8 @@ public class RoomPickupChooserEvent extends MessageHandler {
                 if (item.getUserId() == this.client.getUser().getUserInfo().getId()) {
                     room.pickUpItem(item, this.client.getUser());
                 } else {
-                    if (room.hasRights(this.client.getUser())) {
+                    // Another user's furni: only with rights that reach other people, as the single pick-up.
+                    if (room.hasModerationRights(this.client.getUser())) {
                         if (this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER)
                                 && !WiredWebApiOwnership.isWebApiItem(item)) {
                             item.setUserId(this.client.getUser().getUserInfo().getId());

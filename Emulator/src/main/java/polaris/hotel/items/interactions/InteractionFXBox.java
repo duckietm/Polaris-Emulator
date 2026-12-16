@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.UserItem;
@@ -26,6 +27,8 @@ public class InteractionFXBox extends InteractionDefault {
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
         if (client != null && this.getUserId() == client.getUser().getUserInfo().getId()) {
             if (this.getExtradata().equals("1")) return;
+            // A rented box is not the owner's to use up, and a Builders Club box was never paid for.
+            if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) return;
 
             int effectId = -1;
 

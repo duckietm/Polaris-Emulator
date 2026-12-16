@@ -14,7 +14,7 @@ final class RoomBanLoader {
     private static final Logger LOGGER = LoggerFactory.getLogger(RoomBanLoader.class);
     private static final String ACTIVE_BANS_QUERY = "SELECT users.username, users.id, room_bans.* FROM room_bans "
             + "INNER JOIN users ON room_bans.user_id = users.id "
-            + "WHERE ends > ? AND room_bans.room_id = ?";
+            + "WHERE ends > ? AND room_bans.room_id = ? ORDER BY room_bans.ends DESC";
 
     private RoomBanLoader() {}
 
@@ -32,6 +32,7 @@ final class RoomBanLoader {
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
                     int userId = set.getInt("user_id");
+                    // The longest ban first: with no order a reload kept whichever row came back first.
                     if (!loaded.containsKey(userId)) {
                         loaded.put(userId, new RoomBan(set));
                     }

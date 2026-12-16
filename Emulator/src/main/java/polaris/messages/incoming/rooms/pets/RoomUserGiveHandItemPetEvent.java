@@ -37,7 +37,9 @@ public class RoomUserGiveHandItemPetEvent extends MessageHandler {
 
         List<Runnable> executable = new ArrayList<>();
         executable.add(new UserGiveHandItemToPet(user, pet));
+        // Only a walk that reaches the target hands the item over: a blocked walk used to give it from afar.
         Emulator.getThreading()
-                .run(new RoomUnitWalkToRoomUnit(user.getRoomUnit(), pet.getRoomUnit(), room, executable, executable));
+                .run(new RoomUnitWalkToRoomUnit(
+                        user.getRoomUnit(), pet.getRoomUnit(), room, executable, new ArrayList<>()));
     }
 }

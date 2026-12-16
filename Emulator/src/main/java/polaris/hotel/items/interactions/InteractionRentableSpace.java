@@ -127,6 +127,16 @@ public class InteractionRentableSpace extends UserItem {
     @Override
     public void onWalk(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {}
 
+    /**
+     * A space picked up while rented ends the rent here, while it still knows its room: afterwards the renter's furni
+     * stayed in the room and the renter kept a rent on a space in an inventory.
+     */
+    @Override
+    public void onPickUp(Room room) {
+        super.onPickUp(room);
+        if (this.renterId > 0) this.endRent();
+    }
+
     @Override
     public void serializeExtradata(ServerMessage serverMessage) {
         if (this.getExtradata().isEmpty()) this.setExtradata("0:0");

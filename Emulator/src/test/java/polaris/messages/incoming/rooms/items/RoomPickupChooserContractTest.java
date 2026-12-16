@@ -34,4 +34,12 @@ class RoomPickupChooserContractTest {
         assertTrue(source.contains("item instanceof InteractionPostIt"));
         assertTrue(source.contains("continue;"));
     }
+
+    @Test
+    void anotherUsersFurniNeedsModerationRightsLikeSinglePickup() throws Exception {
+        String source = source();
+
+        assertTrue(source.contains("room.hasModerationRights(this.client.getUser())"));
+        assertTrue(!source.contains("room.hasRights(this.client.getUser())"), "decorating rights reach only own furni");
+    }
 }

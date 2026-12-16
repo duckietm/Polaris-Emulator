@@ -204,7 +204,8 @@ public class RoomManager {
                 userId -> Emulator.getGameEnvironment().getUserManager().getUser(userId),
                 UserManager::getOfflineUserInfo,
                 () -> Emulator.getIntUnixTimestamp(),
-                RoomBan::insert);
+                RoomBan::insert,
+                this::leaveRoom);
         this.roomEntryService = new RoomEntryService(
                 roomId -> this.loadRoom(roomId),
                 Room::loadAccessData,
@@ -1306,9 +1307,10 @@ public class RoomManager {
         }
 
         if (room.hasActiveWordQuiz()) {
+            // The time left, not the (negative) time since the end: a user entering during a quiz saw it end at once.
             user.getClient()
                     .sendResponse(new SimplePollStartComposer(
-                            (Emulator.getIntUnixTimestamp() - room.wordQuizEnd) * 1000, room.wordQuiz));
+                            (room.wordQuizEnd - Emulator.getIntUnixTimestamp()) * 1000, room.wordQuiz));
 
             if (room.hasVotedInWordQuiz(user)) {
                 user.getClient().sendResponse(new SimplePollAnswersComposer(room.noVotes, room.yesVotes));

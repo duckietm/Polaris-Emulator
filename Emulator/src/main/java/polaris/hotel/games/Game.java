@@ -34,6 +34,9 @@ public abstract class Game implements Runnable {
     // Concurrent: several paths iterate the teams without the lock while players join and leave.
     protected final Map<GameTeamColors, GameTeam> teams = new ConcurrentHashMap<>();
     protected final Room room;
+    /** Who was on a team when the round began: only they played it, and each counts it once. */
+    private final Set<Integer> roundPlayers = ConcurrentHashMap.newKeySet();
+
     private final Class<? extends GameTeam> gameTeamClazz;
     private final Class<? extends GamePlayer> gamePlayerClazz;
     private final boolean countsAchievements;
@@ -153,7 +156,10 @@ public abstract class Game implements Runnable {
                 user.getUserInfo().setCurrentGame(null);
                 user.getUserInfo().setGamePlayer(null);
                 user.getClient().sendResponse(new GuideSessionPartnerIsPlayingComposer(false));
-                if (this.countsAchievements && this.endTime > this.startTime) {
+                // Stepping off and on a team gate after a round used to count "GamePlayed" every time.
+                boolean playedRound =
+                        this.roundPlayers.remove(user.getUserInfo().getId());
+                if (this.countsAchievements && this.endTime > this.startTime && playedRound) {
                     AchievementManager.progressAchievement(
                             user,
                             Emulator.getGameEnvironment()
@@ -179,8 +185,14 @@ public abstract class Game implements Runnable {
             ((WiredBlob) item).onGameStart(this.room);
         }
 
+        this.roundPlayers.clear();
         for (GameTeam team : this.teams.values()) {
             team.resetScores();
+            for (GamePlayer player : team.getMembers()) {
+                if (player.getUser() != null) {
+                    this.roundPlayers.add(player.getUser().getUserInfo().getId());
+                }
+            }
         }
     }
 

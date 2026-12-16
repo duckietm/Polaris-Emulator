@@ -348,6 +348,8 @@ final class CatalogPurchaseApplicationService {
                     String subscriptionType =
                             item.isBuildersClubSubscription() ? Subscription.BUILDERS_CLUB : Subscription.CLUB;
 
+                    int previousPackageLimit =
+                            this.client.getUser().getUserStats().getBuildersClubPackageFurniLimit();
                     if (item.isBuildersClubSubscription()) {
                         // Raised before the subscription so its made/extended notice shows the new limit.
                         BuildersClubRoomSupport.raisePackageFurniLimit(this.client.getUser(), item.getDays());
@@ -355,6 +357,10 @@ final class CatalogPurchaseApplicationService {
 
                     if (this.client.getUser().getUserStats().createSubscription(subscriptionType, subscriptionSeconds)
                             == null) {
+                        if (item.isBuildersClubSubscription()) {
+                            BuildersClubRoomSupport.restorePackageFurniLimit(
+                                    this.client.getUser(), previousPackageLimit);
+                        }
                         CatalogPaymentService.refund(
                                 this.client.getUser(), paidCredits, item.getPointsType(), paidPoints);
                         this.client.sendResponse(

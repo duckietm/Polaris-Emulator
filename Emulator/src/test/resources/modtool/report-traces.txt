@@ -42,6 +42,16 @@ threading.run(answer, 30000 ms)
 ann <- ModToolIssueHandled(The guardians are on it)
 modtools.closeTicketAsHandled(ticket NORMAL ann->bob#8 room 50 topic 4 "bully")
 
+== guardians / the reported user is in another room
+InsertModToolIssue(ticket NORMAL ann->bob#8 room 50 topic 4 "bully").run()
+modtools.addTicket(ticket NORMAL ann->bob#8 room 50 topic 4 "bully")
+modtools.updateTicketToMods(ticket NORMAL ann->bob#8 room 50 topic 4 "bully")
+ann <- ModToolReportReceivedAlert(0, The guardians are on it)
+threading.run(answer, 30000 ms)
+-- 30 seconds later
+ann <- ModToolIssueHandled(The guardians are on it)
+modtools.closeTicketAsHandled(ticket NORMAL ann->bob#8 room 50 topic 4 "bully")
+
 == room / automatically ignored
 InsertModToolIssue(ticket ROOM ann->bob#8 room 50 topic 3 "bad room").run()
 ann <- ModToolReportReceivedAlert(0, We ignored them for you)

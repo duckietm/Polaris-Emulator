@@ -172,6 +172,12 @@ public class WheelManager {
             }
         } catch (SQLException e) {
             LOGGER.error("Failed to read wheel state for user {}", userId, e);
+            // A read that failed is not a new player: writing a fresh row here wiped the bought spins and handed out
+            // a new day's free spins. Until the row can be read the player has no spins, and nothing is stored.
+            WheelUserState unread = new WheelUserState();
+            unread.lastReset = today;
+            unread.unread = true;
+            return unread;
         }
 
         if (!exists) {
@@ -388,7 +394,7 @@ public class WheelManager {
 
         int userId = user.getUserInfo().getId();
         WheelUserState state = this.getUserState(userId);
-        if (state.extraSpins >= MAX_EXTRA_SPINS) return false;
+        if (state.unread || state.extraSpins >= MAX_EXTRA_SPINS) return false;
 
         // The spin is granted only for a payment that went through: the void give* calls did not say when a plugin
         // or the ledger refused the debit, and the spin was added anyway.

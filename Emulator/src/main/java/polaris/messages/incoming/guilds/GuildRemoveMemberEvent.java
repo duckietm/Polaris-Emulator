@@ -56,7 +56,10 @@ public class GuildRemoveMemberEvent extends MessageHandler {
                 guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
                         || member.getRank().equals(GuildRank.OWNER);
         boolean actorIsGlobalGuildAdmin = this.client.getUser().hasPermission(Permission.ACC_GUILD_ADMIN);
-        if ((targetMember.getRank().equals(GuildRank.ADMIN)
+        // Leaving is the same packet with the user's own id: an admin may always leave, only others' admin rows are
+        // for the owner.
+        if (userId != this.client.getUser().getUserInfo().getId()
+                && (targetMember.getRank().equals(GuildRank.ADMIN)
                         || targetMember.getRank().equals(GuildRank.OWNER))
                 && !actorIsGuildOwner
                 && !actorIsGlobalGuildAdmin) {
@@ -79,8 +82,9 @@ public class GuildRemoveMemberEvent extends MessageHandler {
             if (block
                     && !wasRequest
                     && userId != this.client.getUser().getUserInfo().getId()) {
-                Emulator.getGameEnvironment().getGuildManager().blockMember(guild, userId);
-                guild.decreaseMemberCount();
+                if (Emulator.getGameEnvironment().getGuildManager().blockMemberRow(guild, userId)) {
+                    guild.decreaseMemberCount();
+                }
             } else if (Emulator.getGameEnvironment().getGuildManager().removeMemberRow(guild, userId)) {
                 // A withdrawn or kicked request lowers the pending requests, a member the members; only for the
                 // call that really removed the row.

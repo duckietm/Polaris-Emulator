@@ -7,6 +7,7 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.games.GameTeamColors;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.games.InteractionGameScoreboard;
+import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.wired.WiredEffectType;
@@ -101,6 +102,12 @@ public class InteractionFootballScoreboard extends InteractionGameScoreboard {
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
         super.onClick(client, room, objects);
 
+        boolean byWired = objects.length >= 2 && objects[1] instanceof WiredEffectType;
+        // Any visitor could change or clear the score by clicking the board; wired still may.
+        if (client != null && !byWired && !mayChangeScore(client, room)) {
+            return;
+        }
+
         if (objects.length >= 1
                 && objects[0] instanceof Integer
                 && client != null
@@ -127,6 +134,12 @@ public class InteractionFootballScoreboard extends InteractionGameScoreboard {
         } else {
             this.changeScore(1);
         }
+    }
+
+    static boolean mayChangeScore(GameClient client, Room room) {
+        return client.getUser() != null
+                && room != null
+                && (room.hasRights(client.getUser()) || client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER));
     }
 
     @Override

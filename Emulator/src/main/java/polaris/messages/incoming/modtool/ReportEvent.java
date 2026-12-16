@@ -94,6 +94,8 @@ public class ReportEvent extends MessageHandler {
 
         if (reported != null
                 && cfhTopic.action == CfhActionType.GUARDIANS
+                && ModToolReportInputGuard.isGuardianReportRoom(
+                        roomId, currentRoomId(this.client.getUser()), currentRoomId(reported))
                 && Emulator.getGameEnvironment().getGuideManager().activeGuardians()) {
             this.reportToGuardians(reported, roomId);
             return;
@@ -116,6 +118,11 @@ public class ReportEvent extends MessageHandler {
                 ModToolReportReceivedAlertComposer.REPORT_RECEIVED, cfhTopic.reply));
 
         this.scheduleAutomaticAnswer(cfhTopic, issue);
+    }
+
+    private static int currentRoomId(User user) {
+        Room room = user.getUserInfo().getCurrentRoom();
+        return room != null ? room.getId() : 0;
     }
 
     /** Opens a guardian case with the room's chat, unless one is open for the user or there is no chat. */

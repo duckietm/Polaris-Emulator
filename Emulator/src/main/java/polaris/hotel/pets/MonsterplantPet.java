@@ -461,6 +461,11 @@ public class MonsterplantPet extends Pet implements IPetLook {
     }
 
     private boolean mayScratch() {
+        // A dead plant is brought back only by the revival potion: a treatment used to revive it for free.
+        if (this.isDead()) {
+            return false;
+        }
+
         // Monsterplant petting is available when:
         //   ((energy / max_energy) < 0.98) = true
         // You can find the minimum deathTimestamp by solving (insert a timestamp for timestamp, solve for

@@ -27,9 +27,10 @@ public class ReportBullyEvent extends MessageHandler {
             return;
         }
 
-        Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(roomId);
+        // The reporter's own room: a report naming another room would hand the guardians that room's chat.
+        Room room = this.client.getUser().getUserInfo().getCurrentRoom();
 
-        if (room != null) {
+        if (room != null && room.getId() == roomId) {
             User user = room.getUser(userId);
 
             if (user != null) {

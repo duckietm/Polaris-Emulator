@@ -48,7 +48,11 @@ final class MarketPlacePurchaseTransaction {
 
             connection.commit();
             return walletMutation;
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
+            // The ledger refuses a debit the balance cannot take by throwing EconomyInsufficientFundsException, an
+            // IllegalArgumentException. Caught as a SQLException only, it escaped to the caller and the finally below
+            // restored auto-commit on an open transaction, which commits it: the offer was sold and the item moved
+            // without the buyer paying, and the seller could still claim the price.
             if (connection != null) {
                 try {
                     connection.rollback();

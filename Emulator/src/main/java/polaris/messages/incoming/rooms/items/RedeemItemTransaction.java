@@ -54,7 +54,10 @@ public final class RedeemItemTransaction {
 
             connection.commit();
             return walletMutation;
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
+            // The ledger throws an IllegalArgumentException when the credit would push the balance past
+            // Integer.MAX_VALUE. Caught as a SQLException only, the finally below restored auto-commit on an open
+            // transaction, which commits it: the furni row was deleted and nothing was paid for it.
             if (connection != null) {
                 try {
                     connection.rollback();

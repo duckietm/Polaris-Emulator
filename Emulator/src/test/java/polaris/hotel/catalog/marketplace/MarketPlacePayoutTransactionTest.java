@@ -84,4 +84,23 @@ class MarketPlacePayoutTransactionTest {
         verify(this.connection).rollback();
         verify(this.connection, never()).commit();
     }
+
+    @Test
+    void anUncheckedRefusalTakesTheFlagsBackToo() throws Exception {
+        // How the ledger really refuses: a balance that cannot take the mutation raises
+        // EconomyInsufficientFundsException, and a credit past Integer.MAX_VALUE an IllegalArgumentException. Both are
+        // unchecked, so a catch of SQLException alone let them past, and restoring auto-commit on the open transaction
+        // committed the claim flags with nothing paid for them.
+        when(this.claim.executeUpdate()).thenReturn(1);
+
+        try (MockedStatic<EconomyLedger> ledger = mockStatic(EconomyLedger.class)) {
+            ledger.when(() -> EconomyLedger.apply(any(Connection.class), any(EconomyOperation.class)))
+                    .thenThrow(new IllegalArgumentException("economy mutation would produce an invalid balance"));
+
+            assertNull(MarketPlacePayoutTransaction.commit(this.connection, 7, List.of(11), -1, 300));
+        }
+
+        verify(this.connection).rollback();
+        verify(this.connection, never()).commit();
+    }
 }

@@ -95,6 +95,17 @@ class RewardTrackSafetyTest {
     }
 
     @Test
+    void premiumIsNotSoldForASeasonThatIsNotRunning() {
+        Fixture manager = new Fixture();
+        RewardTrack ended = new RewardTrack("season_0", "blue", 1, 1, 2, true, 1.5, 50, 25, 10);
+        manager.register(ended);
+        User user = user(7);
+
+        assertEquals(RewardTrackManager.PREMIUM_TRACK_NOT_FOUND, manager.purchasePremium(user, "season_0"));
+        assertTrue(manager.payments.isEmpty(), "nothing is paid for a season that has ended");
+    }
+
+    @Test
     void premiumIsNotGrantedWhenTheLedgerRefusesThePayment() {
         Fixture manager = new Fixture();
         User user = user(7);

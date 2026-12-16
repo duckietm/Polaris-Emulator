@@ -64,6 +64,8 @@ public class UserStats implements Runnable {
     private final IntArrayList blockedUsers;
     /** A script could block hundreds of thousands of ids, one row each. */
     static final int MAX_BLOCKED_USERS = 500;
+    /** The same cap for the ignore list: one row per ignored id, loaded at every login. */
+    static final int MAX_IGNORED_USERS = 500;
 
     private final UserWordFilter customWordFilter;
     private IntArrayList roomsVists;
@@ -788,16 +790,30 @@ public class UserStats implements Runnable {
         return getSubscriptionExpireTimestamp(Subscription.CLUB);
     }
 
+    /**
+     * Moves the end of the club subscription to {@code clubExpireTimestamp}. An active club is lengthened or
+     * shortened by the difference to its current end; it used to be extended by its whole length up to the new end,
+     * so a day added to a club with sixty days left gave about sixty-one more.
+     */
     public void setClubExpireTimestamp(int clubExpireTimestamp) {
         Subscription subscription = getSubscription(Subscription.CLUB);
-        int duration = clubExpireTimestamp - Emulator.getIntUnixTimestamp();
+        int now = Emulator.getIntUnixTimestamp();
 
-        if (subscription != null) {
-            duration = clubExpireTimestamp - subscription.getTimestampStart();
+        if (subscription == null) {
+            int duration = clubExpireTimestamp - now;
+            if (duration > 0) {
+                createSubscription(Subscription.CLUB, duration);
+            }
+            return;
         }
 
-        if (duration > 0) {
-            createSubscription(Subscription.CLUB, duration);
+        long delta = (long) clubExpireTimestamp - subscription.getTimestampEnd();
+
+        if (delta > 0) {
+            createSubscription(Subscription.CLUB, (int) Math.min(delta, Integer.MAX_VALUE));
+        } else if (delta < 0) {
+            removeSubscription(
+                    Subscription.CLUB, clubExpireTimestamp <= now ? -1 : (int) Math.min(-delta, Integer.MAX_VALUE));
         }
     }
 
@@ -854,6 +870,21 @@ public class UserStats implements Runnable {
         }
 
         this.buildersClubPackageFurniLimit = limit;
+        return true;
+    }
+
+    /**
+     * Puts the package furni limit back to {@code previous} when it is still the {@code raised} one: the purchase that
+     * raised it failed. A limit raised again since then is kept.
+     *
+     * @return true when the limit was put back
+     */
+    public synchronized boolean restoreBuildersClubPackageFurniLimit(int raised, int previous) {
+        if (this.buildersClubPackageFurniLimit != raised || previous >= raised) {
+            return false;
+        }
+
+        this.buildersClubPackageFurniLimit = previous;
         return true;
     }
 
@@ -1120,6 +1151,8 @@ public class UserStats implements Runnable {
         }
 
         if (!this.userIgnored(userId)) {
+            if (this.ignoredUsers.size() >= MAX_IGNORED_USERS) return false;
+
             this.ignoredUsers.add(userId);
 
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();

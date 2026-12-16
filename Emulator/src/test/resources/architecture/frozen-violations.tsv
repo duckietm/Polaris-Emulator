@@ -30,7 +30,7 @@ U|polaris/core/CleanerThread.java|CALL|getConfig|7
 U|polaris/core/CleanerThread.java|CALL|getDatabase|2
 U|polaris/core/CleanerThread.java|CALL|getDatabaseLogger|1
 U|polaris/core/CleanerThread.java|CALL|getGameEnvironment|7
-U|polaris/core/CleanerThread.java|CALL|getIntUnixTimestamp|13
+U|polaris/core/CleanerThread.java|CALL|getIntUnixTimestamp|12
 U|polaris/core/CleanerThread.java|CALL|getThreading|3
 U|polaris/core/CleanerThread.java|FIELD|isReady|1
 U|polaris/core/CommandLog.java|CALL|getIntUnixTimestamp|1
@@ -429,8 +429,7 @@ U|polaris/hotel/crafting/CraftingManager.java|CALL|getDatabase|2
 U|polaris/hotel/crafting/CraftingManager.java|CALL|getGameEnvironment|2
 U|polaris/hotel/crafting/CraftingRecipe.java|CALL|getGameEnvironment|1
 U|polaris/hotel/earnings/EarningsCenterManager.java|CALL|getConfig|3
-U|polaris/hotel/earnings/EarningsCenterManager.java|CALL|getDatabase|6
-U|polaris/hotel/earnings/EarningsCenterManager.java|CALL|getIntUnixTimestamp|1
+U|polaris/hotel/earnings/EarningsCenterManager.java|CALL|getDatabase|5
 U|polaris/hotel/economy/EconomyAuditLogger.java|CALL|getDatabase|1
 U|polaris/hotel/economy/EconomyLedger.java|CALL|getDatabase|1
 U|polaris/hotel/gameclients/GameClient.java|CALL|getCrypto|4
@@ -479,7 +478,7 @@ U|polaris/hotel/guilds/Guild.java|CALL|getDatabase|2
 U|polaris/hotel/guilds/Guild.java|CALL|getIntUnixTimestamp|2
 U|polaris/hotel/guilds/GuildManager.java|CALL|getDatabase|22
 U|polaris/hotel/guilds/GuildManager.java|CALL|getGameEnvironment|4
-U|polaris/hotel/guilds/GuildManager.java|CALL|getIntUnixTimestamp|10
+U|polaris/hotel/guilds/GuildManager.java|CALL|getIntUnixTimestamp|9
 U|polaris/hotel/guilds/forums/ForumThread.java|CALL|getDatabase|5
 U|polaris/hotel/guilds/forums/ForumThread.java|CALL|getGameEnvironment|2
 U|polaris/hotel/guilds/forums/ForumThread.java|CALL|getIntUnixTimestamp|2
@@ -509,7 +508,7 @@ U|polaris/hotel/items/ItemManager.java|CALL|getDatabase|14
 U|polaris/hotel/items/ItemManager.java|CALL|getGameEnvironment|6
 U|polaris/hotel/items/ItemManager.java|CALL|getPluginManager|1
 U|polaris/hotel/items/ItemManager.java|CALL|getThreading|1
-U|polaris/hotel/items/NewUserGift.java|CALL|getGameEnvironment|2
+U|polaris/hotel/items/NewUserGift.java|CALL|getGameEnvironment|1
 U|polaris/hotel/items/PostItColor.java|CALL|getRandom|1
 U|polaris/hotel/items/YoutubeManager.java|CALL|getConfig|1
 U|polaris/hotel/items/YoutubeManager.java|CALL|getDatabase|1
@@ -753,7 +752,7 @@ U|polaris/hotel/items/interactions/wired/effects/WiredEffectQuickBopper.java|CAL
 U|polaris/hotel/items/interactions/wired/effects/WiredEffectRelativeMove.java|CALL|getConfig|2
 U|polaris/hotel/items/interactions/wired/effects/WiredEffectRelativeMove.java|CALL|getGameEnvironment|1
 U|polaris/hotel/items/interactions/wired/effects/WiredEffectRemoveFurni.java|CALL|getConfig|2
-U|polaris/hotel/items/interactions/wired/effects/WiredEffectRemoveFurni.java|CALL|getGameEnvironment|3
+U|polaris/hotel/items/interactions/wired/effects/WiredEffectRemoveFurni.java|CALL|getGameEnvironment|2
 U|polaris/hotel/items/interactions/wired/effects/WiredEffectRemoveVariable.java|CALL|getConfig|1
 U|polaris/hotel/items/interactions/wired/effects/WiredEffectRemoveVariable.java|CALL|getGameEnvironment|1
 U|polaris/hotel/items/interactions/wired/effects/WiredEffectResetHighscores.java|CALL|getGameEnvironment|1
@@ -838,7 +837,7 @@ U|polaris/hotel/messenger/Messenger.java|CALL|getConfig|1
 U|polaris/hotel/messenger/Messenger.java|CALL|getDatabase|15
 U|polaris/hotel/messenger/Messenger.java|CALL|getGameEnvironment|3
 U|polaris/hotel/messenger/Messenger.java|CALL|getGameServer|4
-U|polaris/hotel/messenger/Messenger.java|CALL|getIntUnixTimestamp|2
+U|polaris/hotel/messenger/Messenger.java|CALL|getIntUnixTimestamp|1
 U|polaris/hotel/messenger/Messenger.java|CALL|getPluginManager|1
 U|polaris/hotel/messenger/MessengerBuddy.java|CALL|getDatabase|2
 U|polaris/hotel/messenger/MessengerBuddy.java|CALL|getGameEnvironment|1
@@ -912,7 +911,7 @@ U|polaris/hotel/pets/PetCommand.java|CALL|getRandom|2
 U|polaris/hotel/pets/PetData.java|CALL|getRandom|1
 U|polaris/hotel/pets/PetManager.java|CALL|getDatabase|3
 U|polaris/hotel/pets/PetManager.java|CALL|getGameEnvironment|1
-U|polaris/hotel/pets/PetManager.java|CALL|getRandom|13
+U|polaris/hotel/pets/PetManager.java|CALL|getRandom|12
 U|polaris/hotel/pets/PetStatsManager.java|CALL|getConfig|10
 U|polaris/hotel/pets/RideablePet.java|CALL|getGameEnvironment|1
 U|polaris/hotel/pets/actions/ActionBounce.java|CALL|getThreading|1
@@ -1006,7 +1005,7 @@ U|polaris/hotel/rooms/RoomManager.java|CALL|getDatabase|15
 U|polaris/hotel/rooms/RoomManager.java|CALL|getGameEnvironment|15
 U|polaris/hotel/rooms/RoomManager.java|CALL|getGameServer|1
 U|polaris/hotel/rooms/RoomManager.java|CALL|getIntUnixTimestamp|7
-U|polaris/hotel/rooms/RoomManager.java|CALL|getPluginManager|9
+U|polaris/hotel/rooms/RoomManager.java|CALL|getPluginManager|1
 U|polaris/hotel/rooms/RoomPromotion.java|CALL|getDatabase|1
 U|polaris/hotel/rooms/RoomPromotionManager.java|CALL|getDatabase|1
 U|polaris/hotel/rooms/RoomPromotionManager.java|CALL|getIntUnixTimestamp|5
@@ -1421,9 +1420,7 @@ U|polaris/messages/incoming/housekeeping/HousekeepingSaveRoomSettingsEvent.java|
 U|polaris/messages/incoming/housekeeping/HousekeepingSearchRoomsEvent.java|CALL|getDatabase|1
 U|polaris/messages/incoming/housekeeping/HousekeepingSearchRoomsEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/housekeeping/HousekeepingSendHotelAlertEvent.java|CALL|getGameEnvironment|1
-U|polaris/messages/incoming/housekeeping/HousekeepingSetHcSubscriptionEvent.java|CALL|getDatabase|1
 U|polaris/messages/incoming/housekeeping/HousekeepingSetHcSubscriptionEvent.java|CALL|getGameEnvironment|1
-U|polaris/messages/incoming/housekeeping/HousekeepingSetHcSubscriptionEvent.java|CALL|getIntUnixTimestamp|1
 U|polaris/messages/incoming/housekeeping/HousekeepingSetUserRankEvent.java|CALL|getDatabase|2
 U|polaris/messages/incoming/housekeeping/HousekeepingSetUserRankEvent.java|CALL|getGameEnvironment|2
 U|polaris/messages/incoming/housekeeping/HousekeepingTargetRankGuard.java|CALL|getGameEnvironment|2
@@ -1513,7 +1510,7 @@ U|polaris/messages/incoming/navigator/NewNavigatorActionEvent.java|CALL|getGameE
 U|polaris/messages/incoming/navigator/RequestCanCreateRoomEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/navigator/RequestCreateRoomEvent.java|CALL|getGameEnvironment|7
 U|polaris/messages/incoming/navigator/RequestDeleteRoomEvent.java|CALL|getDatabase|1
-U|polaris/messages/incoming/navigator/RequestDeleteRoomEvent.java|CALL|getGameEnvironment|7
+U|polaris/messages/incoming/navigator/RequestDeleteRoomEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/navigator/RequestDeleteRoomEvent.java|CALL|getPluginManager|1
 U|polaris/messages/incoming/navigator/RequestDeleteRoomEvent.java|CALL|getTexts|1
 U|polaris/messages/incoming/navigator/RequestDeleteRoomEvent.java|CALL|getThreading|1
@@ -2131,7 +2128,6 @@ M|polaris.Emulator#stopped
 M|polaris.Emulator#texts
 M|polaris.Emulator#threading
 M|polaris.Emulator#timeStarted
-M|polaris.core.CleanerThread#LAST_CALLBACK
 M|polaris.core.CleanerThread#LAST_DAILY_REFILL
 M|polaris.core.CleanerThread#LAST_ERROR_LOGS_SAVED
 M|polaris.core.CleanerThread#LAST_USER_CACHE_CLEARED
@@ -2417,7 +2413,6 @@ M|polaris.threading.runnables.ShutdownEmulator#instantiated
 M|polaris.threading.runnables.ShutdownEmulator#timestamp
 M|polaris.threading.runnables.YouAreAPirate#iamapirate
 M|polaris.util.HotelDateTimeUtil#lastInvalidTimezoneId
-P|polaris/util/callback/HTTPPostStatus.java
 P|gnu/trove/map/hash/THashMap.java
 D|polaris/messages/incoming/camera/CameraPublishToWebEvent.java|1
 D|polaris/messages/incoming/catalog/CatalogBuyItemAsGiftEvent.java|3
@@ -2437,7 +2432,6 @@ D|polaris/messages/incoming/housekeeping/HousekeepingListActionLogEvent.java|1
 D|polaris/messages/incoming/housekeeping/HousekeepingMutationGuard.java|1
 D|polaris/messages/incoming/housekeeping/HousekeepingResetUserPasswordEvent.java|1
 D|polaris/messages/incoming/housekeeping/HousekeepingSearchRoomsEvent.java|1
-D|polaris/messages/incoming/housekeeping/HousekeepingSetHcSubscriptionEvent.java|1
 D|polaris/messages/incoming/housekeeping/HousekeepingSetUserRankEvent.java|2
 D|polaris/messages/incoming/housekeeping/HousekeepingTradeLockUserEvent.java|1
 D|polaris/messages/incoming/housekeeping/HousekeepingTransferRoomOwnershipEvent.java|1

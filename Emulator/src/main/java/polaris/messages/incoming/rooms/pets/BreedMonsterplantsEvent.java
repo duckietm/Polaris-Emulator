@@ -57,9 +57,13 @@ public class BreedMonsterplantsEvent extends MessageHandler {
 
         if (!ownsOne && !ownsTwo) return;
 
-        if (!ownsOne && !plantOne.isPubliclyBreedable()) return;
+        // The answer to a request needs no public plant: the asker's plant is usually private, and the asker opened
+        // the request with it. Refusing that answer left the asker waiting for a reply that never came.
+        boolean answersRequest = state != STATE_START && requestStandsBetween(plantOne, plantTwo);
 
-        if (!ownsTwo && !plantTwo.isPubliclyBreedable()) return;
+        if (!answersRequest && !ownsOne && !plantOne.isPubliclyBreedable()) return;
+
+        if (!answersRequest && !ownsTwo && !plantTwo.isPubliclyBreedable()) return;
 
         // The sender always speaks about their own plant first.
         MonsterplantPet mine = ownsOne ? plantOne : plantTwo;
@@ -82,11 +86,25 @@ public class BreedMonsterplantsEvent extends MessageHandler {
 
         User other = room.getUser(theirs.getUserId());
 
-        if (other == null || other.getClient() == null) return;
+        if (other == null || other.getClient() == null) {
+            // The owner of the other plant has left: the asker hears so instead of waiting.
+            this.client.sendResponse(new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0));
+            return;
+        }
 
         MonsterplantBreedingRequests.getInstance().open(mine.getUserId(), mine.getId(), theirs.getId());
 
         other.getClient().sendResponse(new PetBreedingStartComposer(ANSWER_ASKED, theirs.getId(), mine.getId()));
+    }
+
+    /** Whether one of the two plants asked the other and the request is still open. */
+    static boolean requestStandsBetween(MonsterplantPet one, MonsterplantPet two) {
+        MonsterplantBreedingRequests requests = MonsterplantBreedingRequests.getInstance();
+        MonsterplantBreedingRequests.Request onOne = requests.on(one.getId());
+        MonsterplantBreedingRequests.Request onTwo = requests.on(two.getId());
+
+        return (onOne != null && onOne.requesterPetId() == two.getId())
+                || (onTwo != null && onTwo.requesterPetId() == one.getId());
     }
 
     /**

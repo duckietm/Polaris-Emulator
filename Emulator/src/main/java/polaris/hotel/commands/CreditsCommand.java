@@ -45,6 +45,10 @@ public class CreditsCommand extends Command {
             return true;
         }
 
+        if (CommandTargetGuard.refuseTaking(staff, info, credits)) {
+            return true;
+        }
+
         User user = Emulator.getGameServer().getGameClientManager().getUser(params[1]);
         int staffId = staff.getUserInfo().getId();
 

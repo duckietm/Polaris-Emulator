@@ -36,8 +36,9 @@ class MysteryBoxContractTest {
     void aBoxOnlyOpensAWaitOnSomebodyElsesKey() throws Exception {
         String manager = mysteryBox("MysteryBoxManager");
 
-        assertTrue(manager.contains("if (box.getUserId() != owner) return;"));
-        assertTrue(manager.contains("if (item.getUserId() == boxOwnerId) continue;"));
+        // Rented boxes and keys are on loan and never open a wait (RoomPart15GuardsTest).
+        assertTrue(manager.contains("if (box.getUserId() != owner || box.hasRentPeriod()) return;"));
+        assertTrue(manager.contains("if (item.getUserId() == boxOwnerId || item.hasRentPeriod()) continue;"));
         assertTrue(
                 manager.contains("if (!MysteryBoxColour.of(item.getBaseItem().getName()).equals(colour)) continue;"));
     }

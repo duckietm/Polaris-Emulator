@@ -98,7 +98,12 @@ public class GuildForumThreadUpdateEvent extends MessageHandler {
                 new ThreadUpdatedMessageComposer(guild, thread, this.client.getUser(), isPinned, isLocked));
 
         if (pinChanged) {
-            this.client.sendResponse(new GuildForumThreadsComposer(guild, 0));
+            this.client.sendResponse(new GuildForumThreadsComposer(
+                    guild,
+                    0,
+                    isStaff,
+                    isAdmin,
+                    this.client.getUser().getUserInfo().getId()));
         }
     }
 

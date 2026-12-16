@@ -10,7 +10,9 @@ public class RoomFavoriteEvent extends MessageHandler {
     public void handle() throws Exception {
         int roomId = this.packet.readInt();
 
-        Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(roomId);
+        // loadRoom: a room nobody is in (and whose owner is offline) is not held in memory, and getRoom would leave
+        // the star dead for it.
+        Room room = Emulator.getGameEnvironment().getRoomManager().loadRoom(roomId);
 
         boolean added = true;
         if (room != null) {

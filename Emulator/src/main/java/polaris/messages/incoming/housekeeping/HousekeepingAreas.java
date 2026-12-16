@@ -24,6 +24,7 @@ final class HousekeepingAreas {
 
         return switch (listKey) {
             case "hotel.bans" -> BANS;
+            case "hotel.guide_tours" -> USERS;
             case "hotel.permissions" -> PERMISSIONS;
             case "hotel.wordfilter", "hotel.security" -> HOTEL;
             case "hotel.profile_images" -> PROFILE_IMAGES;

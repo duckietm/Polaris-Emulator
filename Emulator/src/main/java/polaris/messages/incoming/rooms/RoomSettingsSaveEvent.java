@@ -10,6 +10,7 @@ import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomCategory;
+import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.rooms.RoomState;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.RoomChatSettingsComposer;
@@ -239,7 +240,13 @@ public class RoomSettingsSaveEvent extends MessageHandler {
         room.setDescription(basics.description());
         room.setState(basics.state());
         if (!basics.password().isEmpty()) room.setPassword(basics.password());
+        boolean raisedUsersMax = basics.usersMax() > room.getUsersMax();
         room.setUsersMax(basics.usersMax());
+
+        RoomManager roomManager = Emulator.getGameEnvironment().getRoomManager();
+
+        // A higher limit lets the waiters of a full room in: they used to wait until somebody left.
+        if (raisedUsersMax) roomManager.admitNextQueuedUser(room);
 
         int categoryId = basics.categoryId();
 
@@ -247,11 +254,9 @@ public class RoomSettingsSaveEvent extends MessageHandler {
         // its old one and the client is told to pick a valid category
         // (RoomCategoryUpdateMessage 3896 -> enforce category dialog).
         boolean enforceCategory = false;
-        if (Emulator.getGameEnvironment().getRoomManager().hasCategory(categoryId, this.client.getUser()))
-            room.setCategory(categoryId);
+        if (roomManager.hasCategory(categoryId, this.client.getUser())) room.setCategory(categoryId);
         else {
-            RoomCategory category =
-                    Emulator.getGameEnvironment().getRoomManager().getCategory(categoryId);
+            RoomCategory category = roomManager.getCategory(categoryId);
             enforceCategory = true;
 
             if (category == null) {
@@ -266,9 +271,7 @@ public class RoomSettingsSaveEvent extends MessageHandler {
                         .replace(
                                 "%username%",
                                 this.client.getUser().getUserInfo().getUsername())
-                        .replace(
-                                "%category%",
-                                Emulator.getGameEnvironment().getRoomManager().getCategory(categoryId) + "");
+                        .replace("%category%", category + "");
                 ScripterManager.scripterDetected(this.client, message);
                 LOGGER.info(message);
             }
@@ -435,7 +438,8 @@ public class RoomSettingsSaveEvent extends MessageHandler {
             this.client.sendResponse(new ShowEnforceRoomCategoryDialogComposer(
                     ShowEnforceRoomCategoryDialogComposer.SELECTION_ROOM_SETTINGS));
         }
-        // TODO Find packet for update room name.
+        // A new name needs no packet of its own: RoomSettingsUpdatedComposer is AIR's RoomInfoUpdated, on which every
+        // client in the room asks for the room data again and shows the new name.
     }
 
     /** First tag the predicate rejects, or "" when none does on its own. */

@@ -14,7 +14,6 @@ import polaris.hotel.games.freeze.FreezeGame;
 import polaris.hotel.games.wired.WiredGame;
 import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.permissions.Permission;
-import polaris.hotel.users.ChatStyleRepository;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserCustomizationData;
 import polaris.hotel.users.UserInfo;
@@ -22,6 +21,7 @@ import polaris.messages.ISerialize;
 import polaris.messages.ServerMessage;
 import polaris.messages.incoming.Incoming;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.incoming.users.ChangeChatBubbleEvent;
 
 public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
 
@@ -82,10 +82,12 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
                 }
             }
 
-            // A catalog-sold style only for its owners; the ownership lookup only runs for those styles.
-            if (ChatStyleRepository.isPurchasable(this.bubble.getType())
-                    && !ChatStyleRepository.owns(
-                            message.client.getUser().getUserInfo().getId(), this.bubble.getType())) {
+            // The packet names its own bubble: the rule of the bubble chooser applies to it as well (a catalog-sold
+            // style
+            // only for its owners, Habbo Club styles only during HC, never a system / bot / wired style). Before, only
+            // the sold styles were checked, so anyone could speak in an HC or alert bubble, and an HC bubble chosen
+            // during HC stayed after it ran out.
+            if (!ChangeChatBubbleEvent.canUse(message.client.getUser(), this.bubble.getType())) {
                 this.bubble = RoomChatMessageBubbles.NORMAL;
             }
         }

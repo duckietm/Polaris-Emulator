@@ -25,11 +25,16 @@ class LtdRaffleDrawContractTest {
     }
 
     @Test
-    void aWinIsWhatTheLimitedPoolSays() throws Exception {
+    void aWinIsWhatThePurchaseDelivered() throws Exception {
         String draw = draw();
 
-        assertTrue(draw.contains("int before = configuration.available();"), draw);
-        assertTrue(draw.contains("won = configuration.available() < before;"), "a win is a copy that left the pool");
+        assertTrue(
+                draw.contains(
+                        "won = catalogManager.purchaseItemDelivered(raffle.page, raffle.item, user, 1, \"\", false);"),
+                draw);
+        assertFalse(
+                draw.contains("won = configuration.available() < before;"),
+                "a copy another buyer took in between is not this entrant's win");
         assertFalse(draw.contains("boolean won = index < copies;"), "position alone no longer decides a win");
     }
 
@@ -37,7 +42,7 @@ class LtdRaffleDrawContractTest {
     void aFailedPurchaseHandsTheCopyOn() throws Exception {
         String draw = draw();
 
-        int purchase = draw.indexOf("catalogManager.purchaseItem(");
+        int purchase = draw.indexOf("catalogManager.purchaseItemDelivered(");
         int decrement = draw.indexOf("if (won) copies--;");
 
         assertTrue(purchase > 0 && decrement > purchase, "a copy is only counted as gone once it is sold:\n" + draw);

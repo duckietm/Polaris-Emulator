@@ -1,6 +1,7 @@
 package polaris.messages.incoming.rooms;
 
 import polaris.Emulator;
+import polaris.hotel.rooms.RoomVisitorQueueSupport;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.hotelview.HotelViewComposer;
@@ -56,6 +57,10 @@ public class HandleDoorbellEvent extends MessageHandler {
                                             .getId(),
                                     ""));
                     user.getClient().sendResponse(new HotelViewComposer());
+                    // A visitor waiting for a place in the full room leaves that line too, or they were still let in
+                    // later.
+                    RoomVisitorQueueSupport.remove(
+                            this.client.getUser().getUserInfo().getCurrentRoom(), user);
                 }
                 user.getUserInfo().setRoomQueueId(0);
             }

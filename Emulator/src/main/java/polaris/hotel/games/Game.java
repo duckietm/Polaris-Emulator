@@ -2,8 +2,10 @@ package polaris.hotel.games;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -32,6 +34,9 @@ public abstract class Game implements Runnable {
     // Concurrent: several paths iterate the teams without the lock while players join and leave.
     protected final Map<GameTeamColors, GameTeam> teams = new ConcurrentHashMap<>();
     protected final Room room;
+    /** Who was on a team when the round began: only they played it, and each counts it once. */
+    private final Set<Integer> roundPlayers = ConcurrentHashMap.newKeySet();
+
     private final Class<? extends GameTeam> gameTeamClazz;
     private final Class<? extends GamePlayer> gamePlayerClazz;
     private final boolean countsAchievements;
@@ -72,6 +77,22 @@ public abstract class Game implements Runnable {
     }
 
     public abstract void initialise();
+
+    /**
+     * Takes {@code user} out of the game of another kind they are playing in this room, so a team gate of one game
+     * cannot leave them a member of two games at once.
+     */
+    public static void leaveOtherGame(Room room, User user, Class<? extends Game> target) {
+        if (room == null || user == null) return;
+
+        Class<? extends Game> current = user.getUserInfo().getCurrentGame();
+        if (current == null || current == target) return;
+
+        Game other = room.getGame(current);
+        if (other != null) {
+            other.removeUser(user);
+        }
+    }
 
     public boolean addUser(User user, GameTeamColors teamColor) {
         try {
@@ -119,7 +140,14 @@ public abstract class Game implements Runnable {
             GameTeam team = this.getTeamForUser(user);
             if (team != null && team.isMember(user)) {
                 if (user.getUserInfo().getGamePlayer() != null) {
-                    team.removeMember(user.getUserInfo().getGamePlayer());
+                    GamePlayer leaving = user.getUserInfo().getGamePlayer();
+                    team.removeMember(leaving);
+                    // The team total counts its current members only: what a player earned in a running game
+                    // stays with the team when they leave, as their locked tiles do (it used to drop from the
+                    // scoreboard and could hand the win to the other team).
+                    if (this.state != GameState.IDLE) {
+                        team.addTeamScore(leaving.getScore());
+                    }
                     if (user.getUserInfo().getGamePlayer() != null) {
                         user.getUserInfo().getGamePlayer().reset();
                     }
@@ -128,7 +156,10 @@ public abstract class Game implements Runnable {
                 user.getUserInfo().setCurrentGame(null);
                 user.getUserInfo().setGamePlayer(null);
                 user.getClient().sendResponse(new GuideSessionPartnerIsPlayingComposer(false));
-                if (this.countsAchievements && this.endTime > this.startTime) {
+                // Stepping off and on a team gate after a round used to count "GamePlayed" every time.
+                boolean playedRound =
+                        this.roundPlayers.remove(user.getUserInfo().getId());
+                if (this.countsAchievements && this.endTime > this.startTime && playedRound) {
                     AchievementManager.progressAchievement(
                             user,
                             Emulator.getGameEnvironment()
@@ -154,8 +185,14 @@ public abstract class Game implements Runnable {
             ((WiredBlob) item).onGameStart(this.room);
         }
 
+        this.roundPlayers.clear();
         for (GameTeam team : this.teams.values()) {
             team.resetScores();
+            for (GamePlayer player : team.getMembers()) {
+                if (player.getUser() != null) {
+                    this.roundPlayers.add(player.getUser().getUserInfo().getId());
+                }
+            }
         }
     }
 
@@ -190,16 +227,9 @@ public abstract class Game implements Runnable {
                     playedPoints);
         }
 
-        GameTeam winningTeam = null;
-        if (totalPointsGained > 0) {
-            for (GameTeam team : this.teams.values()) {
-                if (winningTeam == null || team.getTotalScore() > winningTeam.getTotalScore()) {
-                    winningTeam = team;
-                }
-            }
-        }
+        Set<GameTeam> winningTeams = totalPointsGained > 0 ? winningTeams(this.teams.values()) : Set.of();
 
-        if (winningTeam != null) {
+        for (GameTeam winningTeam : winningTeams) {
             for (GamePlayer player : winningTeam.getMembers()) {
                 WiredManager.triggerTeamWins(this.room, player.getUser().getRoomUnit());
 
@@ -213,9 +243,11 @@ public abstract class Game implements Runnable {
                                     .getAchievement("GamePlayerExperience"));
                 }
             }
+        }
 
+        if (!winningTeams.isEmpty()) {
             for (GameTeam team : this.teams.values()) {
-                if (team == winningTeam) continue;
+                if (winningTeams.contains(team)) continue;
 
                 for (GamePlayer player : team.getMembers()) {
                     WiredManager.triggerTeamLoses(this.room, player.getUser().getRoomUnit());
@@ -233,6 +265,27 @@ public abstract class Game implements Runnable {
         for (UserItem item : this.room.getRoomSpecialTypes().getItemsOfType(WiredBlob.class)) {
             ((WiredBlob) item).onGameEnd(this.room);
         }
+    }
+
+    /**
+     * The teams with the top score, all of them on a tie, none when nobody scored. A strict "higher than" over the
+     * teams map handed a tie to whichever team the map gave first (its wired "team wins" and winner achievement),
+     * while the high score boards counted every tied team as a winner.
+     */
+    protected static Set<GameTeam> winningTeams(Collection<GameTeam> teams) {
+        int topScore = 0;
+        for (GameTeam team : teams) {
+            topScore = Math.max(topScore, team.getTotalScore());
+        }
+
+        Set<GameTeam> winners = new HashSet<>();
+        if (topScore <= 0) return winners;
+
+        for (GameTeam team : teams) {
+            if (team.getTotalScore() == topScore) winners.add(team);
+        }
+
+        return winners;
     }
 
     public abstract void run();

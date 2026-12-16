@@ -1,5 +1,6 @@
 package polaris.messages.incoming.rooms.users;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -47,5 +48,16 @@ class RoomUserMuteGuardContractTest {
                 source.contains(
                         "moderator.hasPermission(\"cmd_mute\") || moderator.hasPermission(Permission.ACC_AMBASSADOR)"),
                 "Only cmd_mute and ambassadors get the longer cap");
+    }
+
+    @Test
+    void ownerAndRightsHoldersAreNotMutedAndTheTargetIsToldOnce() throws Exception {
+        String source = source();
+
+        int rightsGuard = source.indexOf("if (room.isOwner(user) || room.hasRights(user)) return;");
+        int muteCall = source.indexOf("room.muteUser(user, minutes)");
+
+        assertTrue(rightsGuard > -1 && rightsGuard < muteCall, "Owner and rights holders cannot be muted");
+        assertFalse(source.contains("new MutedWhisperComposer(minutes * 60)"), "muteUser already tells the target");
     }
 }

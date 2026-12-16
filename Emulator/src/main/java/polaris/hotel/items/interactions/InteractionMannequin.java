@@ -2,6 +2,8 @@ package polaris.hotel.items.interactions;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
@@ -63,6 +65,32 @@ public class InteractionMannequin extends UserItem {
         return false;
     }
 
+    /**
+     * The player's look dressed in the mannequin's clothes: each part type the mannequin wears replaces the player's
+     * part of that type, and the player's shirt and trousers always go (AIR). The head (hd) is never taken from the
+     * mannequin. Appending the parts without replacing them used to add another shoe, belt, jacket... on every click,
+     * until the look outgrew what may be saved. Null when the mannequin wears nothing.
+     */
+    static String mannequinLook(String playerLook, String mannequinFigure) {
+        Map<String, String> worn = new LinkedHashMap<>();
+        for (String part : mannequinFigure.split("\\.")) {
+            String type = part.split("-", 2)[0];
+            if (part.isEmpty() || type.equals("hd")) continue;
+            worn.put(type, part);
+        }
+
+        if (worn.isEmpty()) return null;
+
+        StringBuilder look = new StringBuilder();
+        for (String part : playerLook.split("\\.")) {
+            String type = part.split("-", 2)[0];
+            if (part.isEmpty() || type.equals("ch") || type.equals("lg") || worn.containsKey(type)) continue;
+            look.append(part).append('.');
+        }
+
+        return look.append(String.join(".", worn.values())).toString();
+    }
+
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
         String[] data = this.getExtradata().split(":");
@@ -77,22 +105,9 @@ public class InteractionMannequin extends UserItem {
                 || (!gender.equalsIgnoreCase("m") && !gender.equalsIgnoreCase("f"))
                 || !client.getUser().getUserInfo().getGender().name().equalsIgnoreCase(gender)) return;
 
-        String newFigure = "";
+        String newLook = mannequinLook(client.getUser().getUserInfo().getLook(), figure);
 
-        for (String playerFigurePart : client.getUser().getUserInfo().getLook().split("\\.")) {
-            if (!playerFigurePart.startsWith("ch") && !playerFigurePart.startsWith("lg"))
-                newFigure += playerFigurePart + ".";
-        }
-
-        String newFigureParts = figure;
-
-        for (String newFigurePart : newFigureParts.split("\\.")) {
-            if (newFigurePart.startsWith("hd")) newFigureParts = newFigureParts.replace(newFigurePart, "");
-        }
-
-        if (newFigureParts.equals("")) return;
-
-        String newLook = newFigure + newFigureParts;
+        if (newLook == null) return;
 
         if (newLook.length() > 512) return;
 

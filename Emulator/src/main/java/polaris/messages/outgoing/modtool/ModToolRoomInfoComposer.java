@@ -1,5 +1,6 @@
 package polaris.messages.outgoing.modtool;
 
+import java.util.Arrays;
 import polaris.hotel.rooms.Room;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
@@ -23,14 +24,25 @@ public class ModToolRoomInfoComposer extends MessageComposer {
         this.response.appendBoolean(true);
         this.response.appendString(this.room.getName());
         this.response.appendString(this.room.getDescription());
-        this.response.appendInt(this.room.getTags().split(";").length);
-        for (int i = 0; i < this.room.getTags().split(";").length; i++) {
-            this.response.appendString(this.room.getTags().split(";")[i]);
+        // A room without tags used to send one empty tag (split of "").
+        String[] tags = roomTags(this.room.getTags());
+        this.response.appendInt(tags.length);
+        for (int i = 0; i < tags.length; i++) {
+            this.response.appendString(tags[i]);
         }
         return this.response;
     }
 
     public Room getRoom() {
         return room;
+    }
+
+    static String[] roomTags(String tags) {
+        if (tags == null || tags.isBlank()) return new String[0];
+
+        return Arrays.stream(tags.split(";"))
+                .map(String::trim)
+                .filter(tag -> !tag.isEmpty())
+                .toArray(String[]::new);
     }
 }

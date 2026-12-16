@@ -90,6 +90,15 @@ public class ModToolSanctions {
         return nextLevel(this.sanctionLevelsHashmap, lastLevel);
     }
 
+    /** The hours a mute at {@code level} lasts, or 0 when that level is no mute (or has no length of its own). */
+    public static int muteHours(ModToolSanctionLevelItem level) {
+        if (level == null || !"MUTE".equals(level.sanctionType)) {
+            return 0;
+        }
+
+        return Math.max(0, level.sanctionHourLength);
+    }
+
     /**
      * How many hours the sanction {@link #run} applies at {@code level} lasts: a ban its configured length, a mute
      * the hours of {@code muteHours} or the one hour {@link #run} falls back to, an alert none.

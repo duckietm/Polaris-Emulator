@@ -3,7 +3,6 @@ package polaris.hotel.items.interactions;
 import java.awt.Rectangle;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementManager;
@@ -13,7 +12,6 @@ import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
-import polaris.hotel.users.UserItem;
 
 public class InteractionSnowboardSlope extends InteractionMultiHeight {
     public InteractionSnowboardSlope(
@@ -27,6 +25,7 @@ public class InteractionSnowboardSlope extends InteractionMultiHeight {
 
     @Override
     public void onWalkOn(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
+        super.onWalkOn(roomUnit, room, objects);
         room.giveEffect(roomUnit, 97, -1);
     }
 
@@ -42,27 +41,16 @@ public class InteractionSnowboardSlope extends InteractionMultiHeight {
     @Override
     public void onPlace(Room room) {
         super.onPlace(room);
-        Set<UserItem> items = room.getRoomSpecialTypes().getItemsOfType(InteractionSnowboardSlope.class);
 
         Achievement snowboardBuild =
                 Emulator.getGameEnvironment().getAchievementManager().getAchievement("snowBoardBuild");
 
-        if (snowboardBuild == null) return;
-        int progress;
-        User user = room.getUser(room.getOwnerId());
-
-        if (user != null) {
-            progress = user.getUserStats().getAchievementProgress(snowboardBuild);
-
-        } else {
-            progress = AchievementManager.getAchievementProgressForUser(room.getOwnerId(), snowboardBuild);
-        }
-
-        progress = Math.max(items.size() - progress, 0);
-
-        if (progress > 0) {
-            AchievementManager.progressAchievement(room.getOwnerId(), snowboardBuild);
-        }
+        AchievementManager.progressCountAchievement(
+                room.getOwnerId(),
+                snowboardBuild,
+                room.getRoomSpecialTypes()
+                        .getItemsOfType(InteractionSnowboardSlope.class)
+                        .size());
     }
 
     @Override

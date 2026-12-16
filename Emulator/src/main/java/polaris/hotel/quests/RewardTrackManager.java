@@ -850,6 +850,10 @@ public class RewardTrackManager {
     /** PurchaseRewardTrackPremium(trackId): pays the diamonds and/or credits, unlocks the premium tier. */
     public int purchasePremium(User user, String trackId) {
         RewardTrack track = this.tracks.get(trackId);
+        // Premium is sold for a running season only: not for one that has not started or has already ended.
+        if (track != null && !this.activeTracks().contains(track)) {
+            track = null;
+        }
         UserRewardTrackState state = track == null || !track.hasPremium() ? null : this.stateFor(user, track);
         int result;
         int points = 0;

@@ -8,13 +8,13 @@ import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.CrackableReward;
 import polaris.hotel.items.Item;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.UserItem;
-import polaris.hotel.users.subscriptions.SubscriptionClub;
 import polaris.messages.ServerMessage;
 import polaris.threading.ThreadPooling;
 import polaris.threading.runnables.CrackableExplode;
@@ -139,6 +139,8 @@ public class InteractionCrackable extends UserItem {
         // owner: cracking one handed out the reward furni and, on the way, the HC or
         // Builders Club subscription below.
         if (this.isTemporary()) return;
+        // A rented crackable is not the renter's to crack, and a Builders Club one was never paid for.
+        if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) return;
 
         if (this.allowAnyone() || this.getUserId() == user.getUserInfo().getId()) {
             CrackableReward rewardData = Emulator.getGameEnvironment()
@@ -186,20 +188,8 @@ public class InteractionCrackable extends UserItem {
                                         .getAchievement(rewardData.achievementCracked));
                     }
 
-                    if (rewardData.subscriptionType != null && rewardData.subscriptionDuration > 0) {
-                        // subscriptions are given immediately upon cracking
-                        switch (rewardData.subscriptionType) {
-                            case CLUB:
-                                user.getUserStats()
-                                        .createSubscription(
-                                                SubscriptionClub.CLUB, rewardData.subscriptionDuration * 86400);
-                                break;
-                            case BUILDERS_CLUB:
-                                user.getUserStats()
-                                        .createSubscription("BUILDERS_CLUB", rewardData.subscriptionDuration * 86400);
-                                break;
-                        }
-                    }
+                    // The HC or Builders Club subscription comes with the reward in CrackableExplode, once the box
+                    // is really used up: given here, a box picked up in the 1.5 s before that kept both.
                 }
             }
         }

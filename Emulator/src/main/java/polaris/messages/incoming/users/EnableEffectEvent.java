@@ -12,6 +12,9 @@ public class EnableEffectEvent extends MessageHandler {
     public void handle() throws Exception {
         int effectId = this.packet.readInt();
 
+        // In a Banzai / Freeze game the team colour is the effect: wearing another one (or none) hid the player's team.
+        if (this.client.getUser().getUserInfo().getGamePlayer() != null) return;
+
         if (effectId > 0) {
             if (this.client.getUser().getInventory().getEffectsComponent().ownsEffect(effectId)) {
                 this.client.getUser().getInventory().getEffectsComponent().enableEffect(effectId);

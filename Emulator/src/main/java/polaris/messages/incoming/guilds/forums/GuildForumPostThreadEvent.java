@@ -4,6 +4,7 @@ import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.SettingsState;
 import polaris.hotel.guilds.forums.ForumThread;
 import polaris.hotel.guilds.forums.ForumThreadComment;
 import polaris.hotel.guilds.forums.ForumThreadState;
@@ -116,7 +117,12 @@ public class GuildForumPostThreadEvent extends MessageHandler {
             return;
         }
 
-        if (thread.isLocked() && !isStaff) {
+        // A locked thread takes replies from whoever may moderate the forum (GuildForumDataComposer shows them
+        // no moderate error), as the client offers them the reply box.
+        boolean canModerate = isStaff
+                || (isGuildAdministrator
+                        && (guild.canModForum() != SettingsState.OWNER || guild.getOwnerId() == userId));
+        if (thread.isLocked() && !canModerate) {
             this.client.sendResponse(new ConnectionErrorComposer(403));
             return;
         }

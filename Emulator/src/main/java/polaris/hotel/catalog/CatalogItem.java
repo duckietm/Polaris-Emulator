@@ -383,7 +383,8 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
                 if (item != null) {
                     this.allowGift = item.allowGift();
                 }
-            } catch (Exception _) {
+            } catch (Exception e) {
+                LOGGER.debug("Catalog item {} has an unreadable item id '{}'", this.id, content, e);
             }
         }
     }

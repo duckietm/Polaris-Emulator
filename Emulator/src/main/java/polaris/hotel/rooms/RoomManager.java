@@ -96,6 +96,8 @@ import polaris.messages.outgoing.rooms.users.RoomUsersGuildBadgesComposer;
 import polaris.messages.outgoing.users.MutedWhisperComposer;
 import polaris.messages.outgoing.users.UserBadgesComposer;
 import polaris.messages.outgoing.wired.WiredEnvironmentComposer;
+import polaris.plugin.PluginManager;
+import polaris.plugin.events.navigator.NavigatorPopularRoomsEvent;
 import polaris.plugin.events.navigator.NavigatorRoomCreatedEvent;
 import polaris.plugin.events.rooms.RoomFloorItemsLoadEvent;
 import polaris.plugin.events.rooms.RoomUncachedEvent;
@@ -195,24 +197,22 @@ public class RoomManager {
                 this.roomDirectory,
                 this.roomCategories,
                 ownerId -> Emulator.getGameServer().getGameClientManager().containsUser(ownerId),
-                room -> !Emulator.getPluginManager()
-                        .fireEvent(new RoomUncachedEvent(room))
-                        .isCancelled(),
+                room -> !plugins().fireEvent(new RoomUncachedEvent(room)).isCancelled(),
                 this.roomSearchService::invalidate);
         this.roomModerationService = new RoomModerationService(
                 this::getRoom,
                 userId -> Emulator.getGameEnvironment().getUserManager().getUser(userId),
                 UserManager::getOfflineUserInfo,
                 () -> Emulator.getIntUnixTimestamp(),
-                RoomBan::insert);
+                RoomBan::insert,
+                this::leaveRoom);
         this.roomEntryService = new RoomEntryService(
                 roomId -> this.loadRoom(roomId),
                 Room::loadAccessData,
                 this::ensureRoomDataLoaded,
                 this::getRoom,
-                (user, room) -> !Emulator.getPluginManager()
-                        .fireEvent(new UserEnterRoomEvent(user, room))
-                        .isCancelled(),
+                (user, room) ->
+                        !plugins().fireEvent(new UserEnterRoomEvent(user, room)).isCancelled(),
                 this::openRoom,
                 this.roomOwnerBlocks::refusesEntry);
 
@@ -432,7 +432,10 @@ public class RoomManager {
         return rooms;
     }
 
-    // TODO Move to UserInfo class.
+    /**
+     * The loaded rooms the user owns. Part of the plugin surface, so it stays on the manager: use
+     * {@link #countRoomsForUser(User)} when the rooms a user owns while offline have to count too.
+     */
     public List<Room> getRoomsForUser(User user) {
         List<Room> rooms = new ArrayList<>();
         for (Room room : this.activeRooms.values()) {
@@ -636,7 +639,7 @@ public class RoomManager {
                 categoryId,
                 tradeType);
 
-        Emulator.getPluginManager().fireEvent(new NavigatorRoomCreatedEvent(user, room));
+        plugins().fireEvent(new NavigatorRoomCreatedEvent(user, room));
         if (room != null) {
             polaris.hotel.quests.QuestProgressEvents.progress(user, polaris.hotel.quests.QuestGoalType.CREATE_ROOM, 1);
         }
@@ -702,7 +705,7 @@ public class RoomManager {
             if (this.hasVotedForRoom(user, room)) return;
 
             UserVoteRoomEvent event = new UserVoteRoomEvent(room, user);
-            if (Emulator.getPluginManager().fireEvent(event).isCancelled()) return;
+            if (plugins().fireEvent(event).isCancelled()) return;
 
             room.setScore(room.getScore() + 1);
             room.setNeedsUpdate(true);
@@ -1077,9 +1080,9 @@ public class RoomManager {
             Collection<User> usersToSendEnter = room.getCurrentUsers().values();
             Collection<User> visibleUsers = room.getUsers();
 
-            if (Emulator.getPluginManager().isRegistered(UserAddedToRoomEvent.class, false)) {
-                UserAddedToRoomEvent event = Emulator.getPluginManager()
-                        .fireEvent(new UserAddedToRoomEvent(user, room, usersToSendEnter, visibleUsers));
+            if (plugins().isRegistered(UserAddedToRoomEvent.class, false)) {
+                UserAddedToRoomEvent event =
+                        plugins().fireEvent(new UserAddedToRoomEvent(user, room, usersToSendEnter, visibleUsers));
                 usersToSendEnter = event.usersToSendEnter;
                 visibleUsers = event.visibleUsers;
             }
@@ -1151,9 +1154,9 @@ public class RoomManager {
 
             Set<UserItem> allFloorItems = new HashSet<>(room.getFloorItems());
 
-            if (Emulator.getPluginManager().isRegistered(RoomFloorItemsLoadEvent.class, true)) {
+            if (plugins().isRegistered(RoomFloorItemsLoadEvent.class, true)) {
                 RoomFloorItemsLoadEvent roomFloorItemsLoadEvent =
-                        Emulator.getPluginManager().fireEvent(new RoomFloorItemsLoadEvent(user, allFloorItems));
+                        plugins().fireEvent(new RoomFloorItemsLoadEvent(user, allFloorItems));
                 if (roomFloorItemsLoadEvent.hasChangedFloorItems()) {
                     allFloorItems = roomFloorItemsLoadEvent.getFloorItems();
                 }
@@ -1265,8 +1268,12 @@ public class RoomManager {
                                         (Integer) roomUser.getUserStats().cache.get("pet_race"),
                                         (String) roomUser.getUserStats().cache.get("pet_color"),
                                         roomUser));
-                    } catch (Exception _) {
-
+                    } catch (Exception e) {
+                        LOGGER.warn(
+                                "Failed to send the figure of pet {} to user {}",
+                                roomUser.getRoomUnit().getId(),
+                                user.getUserInfo().getId(),
+                                e);
                     }
                 }
             }
@@ -1300,9 +1307,10 @@ public class RoomManager {
         }
 
         if (room.hasActiveWordQuiz()) {
+            // The time left, not the (negative) time since the end: a user entering during a quiz saw it end at once.
             user.getClient()
                     .sendResponse(new SimplePollStartComposer(
-                            (Emulator.getIntUnixTimestamp() - room.wordQuizEnd) * 1000, room.wordQuiz));
+                            (room.wordQuizEnd - Emulator.getIntUnixTimestamp()) * 1000, room.wordQuiz));
 
             if (room.hasVotedInWordQuiz(user)) {
                 user.getClient().sendResponse(new SimplePollAnswersComposer(room.noVotes, room.yesVotes));
@@ -1444,7 +1452,7 @@ public class RoomManager {
     }
 
     public void logExit(User user) {
-        Emulator.getPluginManager().fireEvent(new UserExitRoomEvent(user, UserExitRoomEvent.UserExitRoomReason.DOOR));
+        plugins().fireEvent(new UserExitRoomEvent(user, UserExitRoomEvent.UserExitRoomReason.DOOR));
         if (user.getRoomUnit().getCacheable().containsKey("control")) {
             User control = (User) user.getRoomUnit().getCacheable().remove("control");
             control.getRoomUnit().getCacheable().remove("controller");
@@ -1484,6 +1492,18 @@ public class RoomManager {
 
     public ArrayList<Room> getPopularRooms(int count) {
         return this.roomSearchService.popularRooms(count, RoomManager.SHOW_PUBLIC_IN_POPULAR_TAB);
+    }
+
+    /**
+     * The popular rooms as the navigator shows them to this user. Plugins get them through a
+     * {@link NavigatorPopularRoomsEvent}: they may change the list in place, or cancel to show none.
+     */
+    public ArrayList<Room> getPopularRooms(User user, int count) {
+        ArrayList<Room> rooms = this.getPopularRooms(count);
+        if (plugins().fireEvent(new NavigatorPopularRoomsEvent(user, rooms)).isCancelled()) {
+            rooms.clear();
+        }
+        return rooms;
     }
 
     public ArrayList<Room> getPopularRooms(int count, int category) {
@@ -1681,7 +1701,8 @@ public class RoomManager {
         final ArrayList<Room> rooms = new ArrayList<>();
 
         for (int value : user.getUserStats().getFavoriteRooms()) {
-            Room room = RoomManager.this.getRoom(value);
+            // loadRoom, not getRoom: favourites whose room is not held in memory were left out of the list.
+            Room room = RoomManager.this.loadRoom(value);
 
             if (room != null) {
                 if (room.getState() == RoomState.INVISIBLE) {
@@ -1974,5 +1995,10 @@ public class RoomManager {
                 return false;
             }
         }
+    }
+
+    /** The one place this class reaches the plugin manager. */
+    private static PluginManager plugins() {
+        return Emulator.getPluginManager();
     }
 }

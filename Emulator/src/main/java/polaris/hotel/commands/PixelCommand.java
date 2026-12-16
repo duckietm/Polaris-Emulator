@@ -17,6 +17,11 @@ public class PixelCommand extends Command {
 
             if (user != null) {
                 try {
+                    if (CommandTargetGuard.refuseTaking(
+                            gameClient.getUser(), user.getUserInfo(), Integer.parseInt(params[2]))) {
+                        return true;
+                    }
+
                     if (Integer.parseInt(params[2]) != 0) {
                         // Recorded as done by the staff member, and reported only when the ledger took it.
                         if (!CommandEconomy.points(

@@ -5,6 +5,7 @@ import polaris.hotel.items.interactions.InteractionDice;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomDiceDisableSupport;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
@@ -17,6 +18,9 @@ public class CloseDiceEvent extends MessageHandler {
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
 
         if (room == null) return;
+
+        // The room's dice are switched off: closing one must not change it either (InteractionDice.onClick).
+        if (RoomDiceDisableSupport.isActive(room)) return;
 
         UserItem item = room.getUserItem(itemId);
 

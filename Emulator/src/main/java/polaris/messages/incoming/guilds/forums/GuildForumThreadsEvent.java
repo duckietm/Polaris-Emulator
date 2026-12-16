@@ -3,6 +3,7 @@ package polaris.messages.incoming.guilds.forums;
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildRank;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
@@ -45,6 +46,14 @@ public class GuildForumThreadsEvent extends MessageHandler {
         }
 
         this.client.sendResponse(new GuildForumDataComposer(guild, this.client.getUser()));
-        this.client.sendResponse(new GuildForumThreadsComposer(guild, index));
+        boolean groupAdmin =
+                guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
+                        || (member != null && member.getRank().equals(GuildRank.ADMIN));
+        this.client.sendResponse(new GuildForumThreadsComposer(
+                guild,
+                index,
+                staff,
+                groupAdmin,
+                this.client.getUser().getUserInfo().getId()));
     }
 }

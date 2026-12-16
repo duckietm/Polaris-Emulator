@@ -56,7 +56,8 @@ public class MysteryBoxManager {
 
         int owner = user.getUserInfo().getId();
 
-        if (box.getUserId() != owner) return;
+        // A rented box or key is on loan: opening it would turn the rent into permanent prizes.
+        if (box.getUserId() != owner || box.hasRentPeriod()) return;
 
         if (this.waitOn(box.getId()) != null) return;
 
@@ -84,7 +85,7 @@ public class MysteryBoxManager {
 
             if (!(item instanceof InteractionMysteryBoxKey)) continue;
 
-            if (item.getUserId() == boxOwnerId) continue;
+            if (item.getUserId() == boxOwnerId || item.hasRentPeriod()) continue;
 
             if (!MysteryBoxColour.of(item.getBaseItem().getName()).equals(colour)) continue;
 
@@ -107,13 +108,29 @@ public class MysteryBoxManager {
 
         if (wait == null) return;
 
+        // Only the call that ends the wait opens the box: two clicks of the key at once gave the prizes twice.
+        if (!this.waits.remove(wait.boxItemId(), wait)) return;
+
         UserItem box = room.getUserItem(wait.boxItemId());
         User boxOwner = room.getUser(wait.boxOwnerId());
 
-        this.waits.remove(wait.boxItemId());
-
         if (box == null || boxOwner == null) {
             MysteryBoxSupport.sendClose(user);
+            return;
+        }
+
+        // Box and key leave the room before the prizes are drawn: picked up meanwhile, they stayed in an inventory
+        // with their rows deleted and could be used again until the next login.
+        if (!room.claimItem(box)) {
+            MysteryBoxSupport.sendClose(user);
+            MysteryBoxSupport.sendClose(boxOwner);
+            return;
+        }
+
+        if (!room.claimItem(key)) {
+            room.addUserItem(box);
+            MysteryBoxSupport.sendClose(user);
+            MysteryBoxSupport.sendClose(boxOwner);
             return;
         }
 

@@ -20,6 +20,7 @@ import polaris.hotel.catalog.CatalogLimitedConfiguration;
 import polaris.hotel.catalog.CatalogManager;
 import polaris.hotel.catalog.CatalogPage;
 import polaris.hotel.catalog.CatalogPageAccessPolicy;
+import polaris.hotel.catalog.CatalogPageLayouts;
 import polaris.hotel.catalog.CatalogPaymentService;
 import polaris.hotel.catalog.CatalogPurchaseMath;
 import polaris.hotel.catalog.ClubOffer;
@@ -542,15 +543,17 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
             return null;
         }
 
-        if (page.getRank() > this.client.getUser().getUserInfo().getRank().getId()
-                || !page.isEnabled()
-                || !page.isVisible()) {
+        // The same page rules as a normal purchase: HC-only pages need HC, and the monthly club gift page is never
+        // bought (it was, as a gift to yourself: free club gifts without HC or the monthly claim).
+        if (!this.canAccessPage(page) || !page.isVisible() || isClubGiftPage(page)) {
             LOGGER.debug(
-                    "page access denied. pageRank={}, userRank={}, enabled={}, visible={}",
+                    "page access denied. pageRank={}, userRank={}, enabled={}, visible={}, clubOnly={}, layout={}",
                     page.getRank(),
                     this.client.getUser().getUserInfo().getRank().getId(),
                     page.isEnabled(),
-                    page.isVisible());
+                    page.isVisible(),
+                    page.isClubOnly(),
+                    page.getLayout());
             this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return null;
         }
@@ -817,24 +820,21 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
         return true;
     }
 
-    /** A trophy or a badge display carries the sender and the date; a display with a badge the recipient lacks is reported. */
+    /**
+     * A trophy or a badge display carries the sender and the date. A display shows a badge the sender has, as when they
+     * buy it for themselves: checking the recipient let a gift to an offline account carry any badge code unchecked.
+     */
     private String engraveExtraData(Item baseItem, User user, String extraData) {
         if (baseItem.getInteractionType().getType() == InteractionTrophy.class
                 || baseItem.getInteractionType().getType() == InteractionBadgeDisplay.class) {
+            User sender = this.client.getUser();
             if (baseItem.getInteractionType().getType() == InteractionBadgeDisplay.class
-                    && user != null
-                    && !user.getClient()
-                            .getUser()
-                            .getInventory()
-                            .getBadgesComponent()
-                            .hasBadge(extraData)) {
+                    && !sender.getInventory().getBadgesComponent().hasBadge(extraData)) {
                 ScripterManager.scripterDetected(
-                        user.getClient(),
+                        this.client,
                         Emulator.getTexts()
                                 .getValue("scripter.warning.catalog.badge_display")
-                                .replace(
-                                        "%username%",
-                                        user.getClient().getUser().getUserInfo().getUsername())
+                                .replace("%username%", sender.getUserInfo().getUsername())
                                 .replace("%badge%", extraData));
                 extraData = "UMAD";
             }
@@ -1037,6 +1037,10 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
                 || page instanceof BuildersClubFrontPageLayout
                 || page instanceof BuildersClubAddonsLayout
                 || page instanceof BuildersClubLoyaltyLayout;
+    }
+
+    private static boolean isClubGiftPage(CatalogPage page) {
+        return page.getLayout() != null && page.getLayout().equalsIgnoreCase(CatalogPageLayouts.club_gift.name());
     }
 
     private boolean canAccessPage(CatalogPage page) {

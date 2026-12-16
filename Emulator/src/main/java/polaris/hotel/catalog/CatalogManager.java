@@ -80,6 +80,8 @@ import polaris.hotel.catalog.layouts.VipBuyLayout;
 import polaris.hotel.economy.EconomyOperationId;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.habbicons.HabbiconService;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
@@ -438,6 +440,11 @@ public class CatalogManager {
             }
             throw lastFailure;
         }
+    }
+
+    /** A full member: getGuildMember also returns a pending join request. */
+    private static boolean isGuildMember(GuildMember member) {
+        return member != null && member.getMembershipStatus() == GuildMembershipStatus.MEMBER;
     }
 
     private static boolean isCurrent(CatalogReadIndex index, long version) {
@@ -1641,6 +1648,7 @@ public class CatalogManager {
             boolean free,
             LegacyPurchase purchase) {
         if (item == null) {
+            logRefusal(user, "offer missing", "no such offer");
             user.getClient()
                     .sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
             return;
@@ -1648,6 +1656,7 @@ public class CatalogManager {
 
         synchronized (user.getUserStats()) {
             if (user.getUserStats().isPurchasingFurniture) {
+                logRefusal(user, item, "another purchase is still running");
                 user.getClient()
                         .sendResponse(
                                 new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
@@ -1693,6 +1702,7 @@ public class CatalogManager {
                 if (notEnoughCredits || notEnoughPoints) {
                     // The client checks the balance before it buys; this answers a balance that changed meanwhile
                     // the way Habbo does, instead of leaving the purchase waiting for a reply.
+                    logRefusal(user, item, "balance too low");
                     user.getClient()
                             .sendResponse(new NotEnoughPointsTypeComposer(
                                     notEnoughCredits, notEnoughPoints, item.getPointsType()));
@@ -1702,6 +1712,7 @@ public class CatalogManager {
                 if (purchase.limitedConfiguration != null) {
                     OptionalInt limitedNumberReservation = purchase.limitedConfiguration.pollNumber();
                     if (limitedNumberReservation.isEmpty()) {
+                        logRefusal(user, item, "limited edition sold out");
                         user.getClient().sendResponse(new AlertLimitedSoldOutComposer());
                         return;
                     }
@@ -1710,6 +1721,7 @@ public class CatalogManager {
 
                 if (item.getHabbiconId() > 0) {
                     if (amount != 1 || item.isLimited()) {
+                        logRefusal(user, item, "habbicon offers are bought one at a time");
                         user.getClient()
                                 .sendResponse(
                                         new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
@@ -1721,8 +1733,8 @@ public class CatalogManager {
                 }
 
                 if (this.isAtomicEntitlementPurchase(item)) {
-                    this.purchaseEntitlementsAtomically(item, user, amount, free, totalCredits, totalPoints);
-                    purchase.delivered = true;
+                    purchase.delivered =
+                            this.purchaseEntitlementsAtomically(item, user, amount, free, totalCredits, totalPoints);
                     return;
                 }
 
@@ -1815,12 +1827,14 @@ public class CatalogManager {
      */
     private boolean refusedBeforePricing(CatalogItem item, User user, int amount) {
         if (item.isClubOnly() && !user.getClient().getUser().getUserStats().hasActiveClub()) {
+            logRefusal(user, item, "club only");
             user.getClient()
                     .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.REQUIRES_CLUB));
             return true;
         }
 
         if (amount <= 0) {
+            logRefusal(user, item, "amount " + amount);
             user.getClient()
                     .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return true;
@@ -1829,6 +1843,7 @@ public class CatalogManager {
         // The catalog checks the inventory size before it gets here, but vouchers, targeted offers and the limited
         // raffle deliver through this method directly and went past it.
         if (inventoryOverCap(user)) {
+            logRefusal(user, item, "inventory full");
             user.getClient()
                     .sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
             return true;
@@ -1838,6 +1853,7 @@ public class CatalogManager {
                 item, amount, user.getUserInfo().getId());
         if (ownershipRefusal != null) {
             user.getClient().sendResponse(new BubbleAlertComposer(ownershipRefusal));
+            logRefusal(user, item, "kept by a wired web api: " + ownershipRefusal);
             user.getClient()
                     .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return true;
@@ -1848,12 +1864,38 @@ public class CatalogManager {
         if (soldChatStyle > 0
                 && item.getBaseItems().isEmpty()
                 && ChatStyleRepository.owns(user.getUserInfo().getId(), soldChatStyle)) {
+            logRefusal(user, item, "chat bubble style " + soldChatStyle + " already owned");
+            Map<String, String> keys = new HashMap<>();
+            keys.put("display", "BUBBLE");
+            keys.put(
+                    "message",
+                    Emulator.getTexts().getValueQuietly(CHAT_STYLE_OWNED_TEXT, "You already own this chat bubble."));
+            user.getClient().sendResponse(new BubbleAlertComposer(BubbleAlertKeys.ADMIN_TRANSIENT.key, keys));
             user.getClient()
                     .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return true;
         }
 
         return false;
+    }
+
+    /** Text shown when a buyer tries to buy a chat bubble style they already own; the English default needs no row. */
+    static final String CHAT_STYLE_OWNED_TEXT = "catalog.chat_style.already_owned";
+
+    /**
+     * Says in the log why a purchase was refused. Most refusals reach the client as a generic error only, so this is
+     * where a hotel owner finds the reason.
+     */
+    private static void logRefusal(User user, CatalogItem item, String reason) {
+        logRefusal(user, "offer " + item.getId() + " (" + item.getName() + ")", reason);
+    }
+
+    private static void logRefusal(User user, String what, String reason) {
+        LOGGER.info(
+                "Purchase of {} by user {} refused: {}",
+                what,
+                user.getUserInfo().getId(),
+                reason);
     }
 
     /** Whether the buyer's inventory is over its size, or cannot be read to tell. */
@@ -1872,6 +1914,7 @@ public class CatalogManager {
     /** Refuses a limited edition that is sold out or over the buyer's daily limits. */
     private boolean limitedPurchaseRefused(CatalogItem item, User user) {
         if (this.getLimitedConfig(item).available() == 0) {
+            logRefusal(user, item, "limited edition sold out");
             user.getClient().sendResponse(new AlertLimitedSoldOutComposer());
             return true;
         }
@@ -1910,6 +1953,7 @@ public class CatalogManager {
      * stays busy until the client gives up on its own.
      */
     private void refuseAfterLimitAlert(User user) {
+        logRefusal(user, "daily limited edition limit", "limit reached");
         user.getClient().sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
     }
 
@@ -1927,6 +1971,7 @@ public class CatalogManager {
                 if (requestedItems > DiscountComposer.rules().maxItems()) {
                     user.alert(
                             "Whoops! You tried to buy this " + requestedItems + " times. This must've been a mistake.");
+                    logRefusal(user, item, "too many at once: " + requestedItems);
                     user.getClient()
                             .sendResponse(
                                     new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
@@ -2019,6 +2064,7 @@ public class CatalogManager {
         if (("bot_" + polaris.hotel.bots.FrankBot.BOT_TYPE).equals(baseName)
                 || ("rentable_bot_" + polaris.hotel.bots.FrankBot.BOT_TYPE).equals(baseName)) {
             if (!user.getClient().getUser().hasPermission(polaris.hotel.bots.FrankBot.PERMISSION_USE)) {
+                logRefusal(user, item, "bot needs permission " + polaris.hotel.bots.FrankBot.PERMISSION_USE);
                 user.getClient()
                         .sendResponse(
                                 new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
@@ -2058,6 +2104,7 @@ public class CatalogManager {
         String[] data = extradata.split("\n");
 
         if (data.length < 3) {
+            logRefusal(user, "pet " + baseItem.getName(), "pet name, race or colour missing");
             user.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
             return false;
         }
@@ -2072,6 +2119,7 @@ public class CatalogManager {
         }
 
         if (pet == null) {
+            logRefusal(user, "pet " + baseItem.getName(), "pet could not be created");
             user.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
             return false;
         }
@@ -2124,6 +2172,7 @@ public class CatalogManager {
             SoundTrack track = itemManager.getSoundTrack(item.getExtradata());
 
             if (track == null) {
+                logRefusal(user, item, "unknown music disc track " + item.getExtradata());
                 user.getClient()
                         .sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
                 return false;
@@ -2165,14 +2214,19 @@ public class CatalogManager {
             guildId = Integer.parseInt(extradata);
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);
+            logRefusal(user, "guild item " + baseItem.getName(), "guild id is not a number");
             user.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
             return false;
         }
 
         Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
 
-        if (guild == null || Emulator.getGameEnvironment().getGuildManager().getGuildMember(guild, user) == null) {
+        // A pending join request is no membership: the catalogue never offers that group's furni.
+        if (guild == null
+                || !isGuildMember(
+                        Emulator.getGameEnvironment().getGuildManager().getGuildMember(guild, user))) {
             // Guild furniture is sold to members of its guild only, as on the atomic furniture path.
+            logRefusal(user, "guild item " + baseItem.getName(), "not a member of guild " + guildId);
             user.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
             return false;
         }
@@ -2183,6 +2237,7 @@ public class CatalogManager {
                         guild.getOwnerId(),
                         user.getUserInfo().getId(),
                         user.getUserInfo().getRank().getLevel())) {
+            logRefusal(user, "guild item " + baseItem.getName(), "forum terminal not allowed for guild " + guildId);
             user.getClient().sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
             return false;
         }
@@ -2220,6 +2275,7 @@ public class CatalogManager {
         // A permanent effect cannot be bought again.
         for (int[] effect : purchase.pendingEffects) {
             if (user.getInventory().getEffectsComponent().ownsPermanently(effect[0])) {
+                logRefusal(user, item, "effect " + effect[0] + " already owned for good");
                 user.getClient()
                         .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
                 return true;
@@ -2227,6 +2283,7 @@ public class CatalogManager {
         }
 
         if (purchase.badgeFound && item.getBaseItems().size() == 1) {
+            logRefusal(user, item, "badge already owned");
             user.getClient()
                     .sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.ALREADY_HAVE_BADGE));
             return true;
@@ -2250,6 +2307,7 @@ public class CatalogManager {
 
         if (purchasedEvent.totalCredits > user.getUserInfo().getCredits()
                 || purchasedEvent.totalPoints > user.getUserInfo().getCurrencyAmount(item.getPointsType())) {
+            logRefusal(user, item, "price after plugins is over the balance");
             user.getClient()
                     .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return null;
@@ -2262,6 +2320,7 @@ public class CatalogManager {
         purchase.paidPointsType = item.getPointsType();
 
         if (!CatalogPaymentService.tryTake(user, purchase.paidCredits, purchase.paidPointsType, purchase.paidPoints)) {
+            logRefusal(user, item, "payment refused");
             user.getClient()
                     .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
             return null;
@@ -2629,7 +2688,8 @@ public class CatalogManager {
         user.getClient().sendResponse(new PurchaseOKComposer(item));
     }
 
-    private void purchaseEntitlementsAtomically(
+    /** Returns false, after telling the buyer, when the offer's only badge is one they already have. */
+    private boolean purchaseEntitlementsAtomically(
             CatalogItem item, User user, int amount, boolean free, int totalCredits, int totalPoints)
             throws SQLException {
         List<String> requestedBadges = new ArrayList<>();
@@ -2640,10 +2700,11 @@ public class CatalogManager {
                 if (baseItem.getType() == FurnitureType.BADGE) {
                     if (user.getInventory().getBadgesComponent().hasBadge(baseItem.getName())) {
                         if (item.getBaseItems().size() == 1) {
+                            logRefusal(user, item, "badge already owned");
                             user.getClient()
                                     .sendResponse(new AlertPurchaseFailedComposer(
                                             AlertPurchaseFailedComposer.ALREADY_HAVE_BADGE));
-                            return;
+                            return false;
                         }
                     } else if (!requestedBadges.contains(baseItem.getName())) {
                         requestedBadges.add(baseItem.getName());
@@ -2717,6 +2778,7 @@ public class CatalogManager {
         user.getClient().sendResponse(new PurchaseOKComposer(purchase.event().catalogItem));
         ChatStyleRepository.grantForPurchase(user, purchase.event().catalogItem);
         user.getClient().sendResponse(new InventoryRefreshComposer());
+        return true;
     }
 
     private void purchaseFurnitureAtomically(
@@ -2755,10 +2817,9 @@ public class CatalogManager {
                                         .getGuildManager()
                                         .getGuild(guildId);
                                 if (guild == null
-                                        || Emulator.getGameEnvironment()
-                                                        .getGuildManager()
-                                                        .getGuildMember(guild, user)
-                                                == null) {
+                                        || !isGuildMember(Emulator.getGameEnvironment()
+                                                .getGuildManager()
+                                                .getGuildMember(guild, user))) {
                                     throw new SQLException("User cannot purchase furniture for guild " + guildId);
                                 }
                                 if (GuildForumPurchasePolicy.isForumTerminal(baseItem.getName())

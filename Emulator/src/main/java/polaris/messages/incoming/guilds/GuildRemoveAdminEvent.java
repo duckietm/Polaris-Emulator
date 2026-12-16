@@ -45,7 +45,8 @@ public class GuildRemoveAdminEvent extends MessageHandler {
                     user.getClient()
                             .sendResponse(new GuildInfoComposer(
                                     guild,
-                                    this.client,
+                                    // Built for the member it is sent to, not for the one who removed the rights.
+                                    user.getClient(),
                                     false,
                                     Emulator.getGameEnvironment()
                                             .getGuildManager()

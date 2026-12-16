@@ -229,6 +229,7 @@ import polaris.messages.incoming.guilds.RequestGuildPartsEvent;
 import polaris.messages.incoming.guilds.RequestOwnGuildsEvent;
 import polaris.messages.incoming.guilds.forums.GetUnreadForumsCountEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumDataEvent;
+import polaris.messages.incoming.guilds.forums.GuildForumGetThreadEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumListEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumMarkAsReadEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumModerateMessageEvent;
@@ -321,6 +322,7 @@ import polaris.messages.incoming.modtool.ModToolSanctionBanEvent;
 import polaris.messages.incoming.modtool.ModToolSanctionMuteEvent;
 import polaris.messages.incoming.modtool.ModToolSanctionTradeLockEvent;
 import polaris.messages.incoming.modtool.ModToolWarnEvent;
+import polaris.messages.incoming.modtool.PeerUsersClassificationEvent;
 import polaris.messages.incoming.modtool.ReportBullyEvent;
 import polaris.messages.incoming.modtool.ReportCommentEvent;
 import polaris.messages.incoming.modtool.ReportEvent;
@@ -329,6 +331,7 @@ import polaris.messages.incoming.modtool.ReportPhotoEvent;
 import polaris.messages.incoming.modtool.ReportThreadEvent;
 import polaris.messages.incoming.modtool.RequestReportRoomEvent;
 import polaris.messages.incoming.modtool.RequestReportUserBullyingEvent;
+import polaris.messages.incoming.modtool.RoomUsersClassificationEvent;
 import polaris.messages.incoming.navigator.AddSavedSearchEvent;
 import polaris.messages.incoming.navigator.ConvertGlobalRoomIdEvent;
 import polaris.messages.incoming.navigator.DeleteSavedSearchEvent;
@@ -582,6 +585,7 @@ import polaris.messages.incoming.users.RequestUserCitizinShipEvent;
 import polaris.messages.incoming.users.RequestUserClubEvent;
 import polaris.messages.incoming.users.RequestUserCreditsEvent;
 import polaris.messages.incoming.users.RequestUserDataEvent;
+import polaris.messages.incoming.users.RequestUserProfileByNameEvent;
 import polaris.messages.incoming.users.RequestUserProfileEvent;
 import polaris.messages.incoming.users.RequestUserWardrobeEvent;
 import polaris.messages.incoming.users.RequestWearingBadgesEvent;
@@ -1073,6 +1077,7 @@ public class PacketManager {
         this.registerHandler(Incoming.GetEmailStatusEvent, GetEmailStatusEvent.class);
         this.registerHandler(Incoming.ChangeEmailEvent, ChangeEmailEvent.class);
         this.registerHandler(Incoming.RequestUserProfileEvent, RequestUserProfileEvent.class);
+        this.registerHandler(Incoming.RequestUserProfileByNameEvent, RequestUserProfileByNameEvent.class);
         this.registerHandler(Incoming.RequestProfileFriendsEvent, RequestProfileFriendsEvent.class);
         this.registerHandler(Incoming.RequestUserWardrobeEvent, RequestUserWardrobeEvent.class);
         this.registerHandler(Incoming.SaveWardrobeEvent, SaveWardrobeEvent.class);
@@ -1231,7 +1236,7 @@ public class PacketManager {
         this.registerHandler(Incoming.ToggleWallItemEvent, ToggleWallItemEvent.class);
         // AIR chest model: deposits only go through the wired trade (ChestStartDepositEvent), and the
         // Wired upgrade is part of the settings save, so the wallet/inventory deposit messages and
-        // ChestEnableWiredEvent are no longer registered.
+        // the enable-wired message are no longer handled.
         this.registerHandler(Incoming.ChestWithdrawEvent, ChestWithdrawEvent.class);
         this.registerHandler(Incoming.ChestWithdrawFurniEvent, ChestWithdrawFurniEvent.class);
         this.registerHandler(Incoming.ChestStartDepositEvent, ChestStartDepositEvent.class);
@@ -1380,6 +1385,8 @@ public class PacketManager {
         this.registerHandler(Incoming.ModToolCloseTicketEvent, ModToolCloseTicketEvent.class);
         this.registerHandler(Incoming.ModToolReleaseTicketEvent, ModToolReleaseTicketEvent.class);
         this.registerHandler(Incoming.ModToolAlertEvent, ModToolAlertEvent.class);
+        this.registerHandler(Incoming.RoomUsersClassificationEvent, RoomUsersClassificationEvent.class);
+        this.registerHandler(Incoming.PeerUsersClassificationEvent, PeerUsersClassificationEvent.class);
         this.registerHandler(UnsupportedIncoming.ModToolWarnEvent, ModToolWarnEvent.class);
         this.registerHandler(Incoming.ModToolKickEvent, ModToolKickEvent.class);
         this.registerHandler(Incoming.ModToolRoomAlertEvent, ModToolRoomAlertEvent.class);
@@ -1457,6 +1464,7 @@ public class PacketManager {
         this.registerHandler(Incoming.GuildForumModerateThreadEvent, GuildForumModerateThreadEvent.class);
         this.registerHandler(Incoming.GuildForumThreadUpdateEvent, GuildForumThreadUpdateEvent.class);
         this.registerHandler(Incoming.GuildForumMarkAsReadEvent, GuildForumMarkAsReadEvent.class);
+        this.registerHandler(Incoming.GuildForumGetThreadEvent, GuildForumGetThreadEvent.class);
         this.registerHandler(Incoming.GetUserGuildBadgesMessageEvent, GetUserGuildBadgesMessageEvent.class);
 
         //        this.registerHandler(Incoming.GuildForumDataEvent,              GuildForumModerateMessageEvent.class);

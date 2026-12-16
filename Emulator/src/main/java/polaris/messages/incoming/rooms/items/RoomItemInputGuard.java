@@ -25,6 +25,15 @@ public final class RoomItemInputGuard {
         return id > 0;
     }
 
+    /**
+     * The inventory id behind an id the client sent. Furni that came out of a gift is listed with its id
+     * negated (UserItem#getGiftAdjustedId) and the client sends it back that way, as AIR does; the inventory
+     * stores it under the positive id. 0 for an id that has no positive form.
+     */
+    public static int inventoryItemId(int wireId) {
+        return wireId == Integer.MIN_VALUE ? 0 : Math.abs(wireId);
+    }
+
     public static boolean isValidFigure(String figure) {
         return figure != null
                 && !figure.isEmpty()

@@ -1,6 +1,7 @@
 package polaris.hotel.catalog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -45,6 +46,7 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemInteraction;
@@ -151,6 +153,7 @@ class CatalogPurchaseItemBehaviourTest {
         TextsManager texts = mock(TextsManager.class);
         when(texts.getValue(anyString()))
                 .thenAnswer(i -> "<" + i.getArgument(0) + " %username% %itemname% %limit% %badge% %pagename%>");
+        when(texts.getValueQuietly(anyString(), anyString())).thenAnswer(i -> i.getArgument(1));
         PluginManager plugins = mock(PluginManager.class);
         when(plugins.fireEvent(any())).thenAnswer(i -> {
             Event event = i.getArgument(0);
@@ -198,8 +201,8 @@ class CatalogPurchaseItemBehaviourTest {
             Bot bot = mock(Bot.class, withSettings().name("bot#" + this.nextCompanionId));
             when(bot.getId()).thenReturn(this.nextCompanionId++);
             this.labels.put(bot, "bot(" + i.getArgument(1) + ")");
-            this.record("bots.createBot(" + new TreeMap<>((Map<String, String>) i.getArgument(0)) + ", "
-                    + i.getArgument(1) + ")");
+            Map<String, String> botData = i.getArgument(0);
+            this.record("bots.createBot(" + new TreeMap<>(botData) + ", " + i.getArgument(1) + ")");
             return bot;
         });
         doAnswer(i -> this.record("bots.deleteBot(" + this.label(i.getArgument(0)) + ")"))
@@ -228,8 +231,13 @@ class CatalogPurchaseItemBehaviourTest {
                 .setForum(anyBoolean());
         doAnswer(_ -> this.record("guild.run()")).when(guild).run();
         when(guilds.getGuild(33)).thenReturn(guild);
-        when(guilds.getGuildMember(any(Guild.class), any(User.class)))
-                .thenAnswer(_ -> this.guildMember ? mock(GuildMember.class) : null);
+        when(guilds.getGuildMember(any(Guild.class), any(User.class))).thenAnswer(_ -> {
+            if (!this.guildMember) return null;
+
+            GuildMember member = mock(GuildMember.class);
+            when(member.getMembershipStatus()).thenReturn(GuildMembershipStatus.MEMBER);
+            return member;
+        });
         doAnswer(i -> this.record("guilds.setGuild(" + this.label(i.getArgument(0)) + ", " + i.getArgument(1) + ")"))
                 .when(guilds)
                 .setGuild(any(), anyInt());
@@ -453,6 +461,14 @@ class CatalogPurchaseItemBehaviourTest {
                 1,
                 "",
                 false);
+        this.ownedBadges.add("ACH_1");
+        this.buy(
+                "atomic / a badge the buyer has",
+                this.offer(45, "badge_only", 5, 0, base(4, "ACH_1", FurnitureType.BADGE)),
+                1,
+                "",
+                false);
+        this.ownedBadges.clear();
         this.buy(
                 "atomic / a bot",
                 this.offer(42, "bot_generic", 5, 0, base(5, "bot_generic", FurnitureType.FLOOR)),
@@ -640,6 +656,15 @@ class CatalogPurchaseItemBehaviourTest {
 
         this.createItemFails = true;
         this.buy("delivery / furniture that cannot be created", bundle, 1, "", false);
+    }
+
+    @Test
+    void aRefusedBadgeIsNotReportedAsDelivered() {
+        // A voucher that paid for the offer is only given back when the purchase says it was not delivered.
+        this.ownedBadges.add("ACH_1");
+        CatalogItem offer = this.offer(45, "badge_only", 5, 0, base(4, "ACH_1", FurnitureType.BADGE));
+
+        assertFalse(this.manager.purchaseItemDelivered(this.page(), offer, this.user, 1, "", false));
     }
 
     // ---------------------------------------------------------------- the driver

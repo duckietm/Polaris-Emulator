@@ -27,13 +27,14 @@ public class RoomUserGiveHandItemEvent extends MessageHandler {
             if (target != null) {
                 List<Runnable> executable = new ArrayList<>();
                 executable.add(new UserGiveHandItemToUser(this.client.getUser(), target));
+                // Only a walk that reaches the target hands the item over: a blocked walk used to give it from afar.
                 Emulator.getThreading()
                         .run(new RoomUnitWalkToRoomUnit(
                                 this.client.getUser().getRoomUnit(),
                                 target.getRoomUnit(),
                                 this.client.getUser().getUserInfo().getCurrentRoom(),
                                 executable,
-                                executable));
+                                new ArrayList<>()));
             }
         }
     }

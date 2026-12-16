@@ -25,6 +25,8 @@ public class SetPollCommand extends Command {
                 if (pollId >= 0) {
                     if (Emulator.getGameEnvironment().getPollManager().getPoll(pollId) != null) {
                         gameClient.getUser().getUserInfo().getCurrentRoom().setPollId(pollId);
+                        // Saved with the room: it was lost on the next load.
+                        gameClient.getUser().getUserInfo().getCurrentRoom().setNeedsUpdate(true);
                         gameClient
                                 .getUser()
                                 .whisper(

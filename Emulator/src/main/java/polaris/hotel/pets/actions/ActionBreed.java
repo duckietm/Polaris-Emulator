@@ -17,6 +17,10 @@ public class ActionBreed extends PetAction {
 
     @Override
     public boolean apply(Pet pet, User user, String[] data) {
+        // Only the owner sends a pet to breed: anyone in the room could walk someone else's pet into a nest, breed it
+        // with their own and take the offspring (rolled from the other pet's level).
+        if (user == null || pet.getUserId() != user.getUserInfo().getId()) return false;
+
         InteractionPetBreedingNest nest = null;
         for (UserItem item : pet.getRoom().getRoomSpecialTypes().getItemsOfType(InteractionPetBreedingNest.class)) {
             if (Strings.CI.contains(

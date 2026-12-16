@@ -2,6 +2,8 @@ package polaris.messages.outgoing.rooms;
 
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomPromotion;
 import polaris.hotel.users.User;
@@ -99,13 +101,15 @@ public class RoomDataComposer extends MessageComposer {
 
         this.response.appendBoolean(this.roomForward);
         this.response.appendBoolean(this.room.isStaffPromotedRoom()); // staffpicked
-        this.response.appendBoolean(this.room.hasGuild()
-                && Emulator.getGameEnvironment()
-                                .getGuildManager()
-                                .getGuildMember(
-                                        this.room.getGuildId(),
-                                        this.user.getUserInfo().getId())
-                        != null); // is group member
+        // A pending join request is no membership.
+        GuildMember groupMember = this.room.hasGuild()
+                ? Emulator.getGameEnvironment()
+                        .getGuildManager()
+                        .getGuildMember(
+                                this.room.getGuildId(), this.user.getUserInfo().getId())
+                : null;
+        this.response.appendBoolean(groupMember != null
+                && groupMember.getMembershipStatus() == GuildMembershipStatus.MEMBER); // is group member
         this.response.appendBoolean(this.room.isMuted()); // isroommuted
 
         this.response.appendInt(this.room.getMuteOption());

@@ -5,12 +5,9 @@ import polaris.Emulator;
 import polaris.hotel.rooms.Room;
 
 /**
- * Toggle room-wide mute. Habbo's Room.setMuted is boolean, not duration-
- * scoped, so the wire `minutes` arg picks the semantic: minutes==0 =>
- * unmute, minutes>0 => mute. An emulator-side scheduled unmute could
- * use the value as a timer, but for now the mute stays until the
- * operator unmutes manually — the minutes is reserved as a forward-
- * compat field on the wire.
+ * Room-wide mute from housekeeping (and RCON): minutes == 0 unmutes, minutes &gt; 0 mutes the room for that long.
+ * The room cycle lifts the mute when the time is up; an operator can still unmute earlier. The mute is kept in
+ * memory, as the owner's own mute is, so a room that unloads comes back unmuted.
  */
 public class HousekeepingMuteRoomEvent extends HousekeepingHandler {
     @Override
@@ -44,7 +41,7 @@ public class HousekeepingMuteRoomEvent extends HousekeepingHandler {
     }
 
     /**
-     * Mutes a room (minutes &gt; 0) or unmutes it (0).
+     * Mutes a room for {@code minutes} (&gt; 0) or unmutes it (0).
      *
      * @param mayManage the operator's rank guard on the room's owner
      */
@@ -64,7 +61,11 @@ public class HousekeepingMuteRoomEvent extends HousekeepingHandler {
             return HousekeepingResult.fail("housekeeping.error.rank_too_high");
         }
 
-        room.setMuted(minutes > 0);
+        if (minutes > 0) {
+            room.muteUntil(System.currentTimeMillis() + minutes * 60_000L);
+        } else {
+            room.setMuted(false);
+        }
 
         polaris.hotel.modtool.HousekeepingAuditLog.log(
                 operator.id(),

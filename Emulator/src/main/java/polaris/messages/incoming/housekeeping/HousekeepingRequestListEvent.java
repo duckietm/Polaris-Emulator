@@ -36,6 +36,8 @@ public class HousekeepingRequestListEvent extends HousekeepingHandler {
     static final String USER_SANCTIONS = "user.sanctions";
     static final String USER_NOTES = "user.notes";
     static final String USER_TEMP_RANK = "user.temp_rank";
+    /** The guide sessions the user took part in, as helper or as newcomer. */
+    static final String USER_GUIDE_TOURS = "user.guide_tours";
     /** The user's login and register IPs and e-mail in clear; needs acc_hk_view_private and is audited. */
     static final String USER_PRIVATE = "user.private";
 
@@ -52,6 +54,8 @@ public class HousekeepingRequestListEvent extends HousekeepingHandler {
     static final String HOTEL_SECURITY = "hotel.security";
     /** Pictures players uploaded to their profile and still show, newest first; the target is the page. */
     static final String HOTEL_PROFILE_IMAGES = "hotel.profile_images";
+    /** Every guide with their number of sessions and recommendations. */
+    static final String HOTEL_GUIDE_TOURS = "hotel.guide_tours";
 
     private static final int PROFILE_IMAGE_PAGE = 60;
 
@@ -135,6 +139,11 @@ public class HousekeepingRequestListEvent extends HousekeepingHandler {
             return;
         }
 
+        if (HOTEL_GUIDE_TOURS.equals(listKey)) {
+            this.client.sendResponse(HousekeepingGuideTours.helpers(listKey));
+            return;
+        }
+
         if (HOTEL_PERMISSIONS.equals(listKey)) {
             this.client.sendResponse(HousekeepingPermissionMatrix.list(listKey, this.client.getUser()));
             return;
@@ -196,6 +205,7 @@ public class HousekeepingRequestListEvent extends HousekeepingHandler {
                     case USER_NAMES ->
                         names(listKey, targetId, environment.getUserManager().getNameChanges(targetId, NAME_LIMIT));
                     case USER_NOTES -> HousekeepingUserNotes.list(listKey, targetId);
+                    case USER_GUIDE_TOURS -> HousekeepingGuideTours.user(listKey, targetId);
                     case USER_PRIVATE -> privateData(listKey, targetId, environment);
                     case USER_TEMP_RANK -> temporaryRank(listKey, targetId, environment.getPermissionsManager());
                     case USER_SANCTIONS ->

@@ -3,6 +3,7 @@ package polaris.hotel.items.interactions;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Calendar;
+import java.util.function.IntPredicate;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
@@ -81,6 +82,16 @@ public class InteractionLoveLock extends UserItem {
 
         int userId = client.getUser().getUserInfo().getId();
 
+        // A participant who left the room (or the hotel) without closing the dialog would hold the lock for good:
+        // nobody else could start or join it until the room unloaded.
+        int[] present = presentParticipants(this.userOneId, this.userTwoId, id -> room.getUser(id) != null);
+        if (present[0] != this.userOneId) {
+            this.resetSession();
+        } else if (present[1] != this.userTwoId) {
+            this.userTwoId = 0;
+            this.userTwoConfirmed = false;
+        }
+
         if (this.userOneId == 0) {
             this.userOneId = userId;
             client.sendResponse(new LoveLockFurniStartComposer(this, true));
@@ -97,6 +108,16 @@ public class InteractionLoveLock extends UserItem {
                 client.sendResponse(new LoveLockFurniStartComposer(this, false));
             }
         }
+    }
+
+    /**
+     * The two participants with anyone no longer in the room dropped: when the first one is gone the whole session
+     * is, since the second one only joined theirs.
+     */
+    static int[] presentParticipants(int userOneId, int userTwoId, IntPredicate inRoom) {
+        if (userOneId != 0 && !inRoom.test(userOneId)) return new int[] {0, 0};
+        if (userTwoId != 0 && !inRoom.test(userTwoId)) return new int[] {userOneId, 0};
+        return new int[] {userOneId, userTwoId};
     }
 
     public void cancel(User user) {

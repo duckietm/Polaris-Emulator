@@ -4,11 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import polaris.hotel.items.FurnitureDirections;
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.permissions.Permission;
+import polaris.hotel.rooms.BuildHeightPolicy;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomPlayTestSupport;
 import polaris.hotel.rooms.RoomTile;
+import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.messages.incoming.MessageHandler;
@@ -63,6 +66,15 @@ public class UpdateFurniturePositionEvent extends MessageHandler {
         RoomTile oldTile = room.getLayout().getTile(item.getX(), item.getY());
         double oldZ = item.getZ();
 
+        // A height of one's own choosing is for whoever may use the build height widget, change wired (the creator
+        // tools' @altitude) or own any room; other rights holders move the furni and the room stacks it.
+        boolean mayChooseHeight = mayChooseHeight(room, this.client.getUser());
+
+        if (!mayChooseHeight && tile == oldTile && rotation == item.getRotation()) {
+            this.client.sendResponse(new FloorItemUpdateComposer(item));
+            return;
+        }
+
         // Only the height changes (the creator tools' inspection sets @altitude this way): the furni goes through the
         // wired lift, which takes the users and bots standing or sitting on it along in the same animation. Placed
         // directly, the furni glided to its new height while the units on it stayed where they were.
@@ -80,7 +92,9 @@ public class UpdateFurniturePositionEvent extends MessageHandler {
             return;
         }
 
-        error = room.moveFurniTo(item, tile, rotation, z, this.client.getUser(), false, true);
+        error = mayChooseHeight
+                ? room.moveFurniTo(item, tile, rotation, z, this.client.getUser(), false, true)
+                : room.moveFurniTo(item, tile, rotation, this.client.getUser(), false, true);
         if (error != FurnitureMovementError.NONE) {
             this.client.sendResponse(
                     new BubbleAlertComposer(BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, error.errorCode));
@@ -106,5 +120,12 @@ public class UpdateFurniturePositionEvent extends MessageHandler {
 
             room.sendComposer(new WiredMovementsComposer(movements).compose());
         }
+    }
+
+    static boolean mayChooseHeight(Room room, User user) {
+        return user != null
+                && (BuildHeightPolicy.mayUse(user, room.hasRights(user))
+                        || room.canModifyWired(user)
+                        || user.hasPermission(Permission.ACC_ANYROOMOWNER));
     }
 }

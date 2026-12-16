@@ -159,6 +159,13 @@ public class RoomTrade {
         // in between (which clears every acceptance) could still be confirmed.
         if (user == null || !user.getAccepted()) return;
 
+        // A trade lock given while the window was open (mod tool, housekeeping, :allowtrading) ends the trade here:
+        // only starting a trade checked it, so both sides could still confirm the swap the lock was meant to stop.
+        if (this.hasTradeLockedUser()) {
+            this.stopTrade(trader);
+            return;
+        }
+
         user.confirm();
 
         this.sendMessageToUsers(new TradeAcceptedComposer(user));
@@ -341,6 +348,19 @@ public class RoomTrade {
         for (RoomTradeUser user : this.users) {
             user.putItemsIntoInventory();
         }
+    }
+
+    private boolean hasTradeLockedUser() {
+        for (RoomTradeUser roomTradeUser : this.users) {
+            User tradeUser = roomTradeUser.getUser();
+            if (tradeUser != null
+                    && tradeUser.getUserStats() != null
+                    && !tradeUser.getUserStats().allowTrade()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void closeWindow() {

@@ -7,6 +7,7 @@ import polaris.hotel.collectibles.CollectibleData.Product;
 import polaris.hotel.collectibles.CollectiblesService;
 import polaris.hotel.collectibles.CollectiblesSettings;
 import polaris.hotel.rooms.BuildersClubItemIds;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.User;
@@ -44,6 +45,11 @@ public class OpenCollectibleRewardBoxEvent extends MessageHandler {
         UserItem box = room == null ? null : room.getUserItem(itemId);
         if (box == null
                 || box.getUserId() != user.getUserInfo().getId()
+                // A rented box is not the renter's to cash in, a Builders Club one was never paid for, and a wired
+                // copy has no row: none of them mints a permanent collectible.
+                || box.hasRentPeriod()
+                || box.isTemporary()
+                || BuildersClubRoomSupport.isTrackedItem(box.getId())
                 || service.boxPrizes(box.getBaseItem().getId()).isEmpty()) {
             this.client.sendResponse(new CollectibleRewardBoxResultComposer(1));
             return;

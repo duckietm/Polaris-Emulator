@@ -9,6 +9,7 @@ import polaris.hotel.economy.EconomyMutationResult;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.CreditFurni;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
+import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.users.LedgerWalletMutation;
 import polaris.hotel.users.User;
@@ -38,7 +39,9 @@ public class RedeemCommand extends Command {
     public boolean handle(final GameClient gameClient, String[] params) throws Exception {
         User user = gameClient.getUser();
 
-        if (user.getUserInfo().getCurrentRoom().getActiveTradeForUser(user) != null) {
+        // Furni are redeemed from the inventory, so this works outside a room too; a trade only runs inside one.
+        Room room = user.getUserInfo().getCurrentRoom();
+        if (room != null && room.getActiveTradeForUser(user) != null) {
             user.whisperLocalized("generic.cannot_do_that", RoomChatMessageBubbles.ALERT);
             return true;
         }

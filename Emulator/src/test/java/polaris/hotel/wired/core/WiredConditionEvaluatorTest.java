@@ -2,6 +2,8 @@ package polaris.hotel.wired.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -142,12 +144,16 @@ class WiredConditionEvaluatorTest {
                 evaluator.evaluateForExecution(stopped, context(room, services, stopped, new WiredState(10)), false);
         assertFalse(blocked.execute());
         assertTrue(blocked.passed().isEmpty());
+        // The condition that stopped it is named for the plugin event.
+        assertSame(failing, blocked.firstFailed());
+        assertNull(ran.firstFailed());
 
         // A negated stack runs when its conditions fail and records none of them.
         WiredConditionEvaluator.Outcome negated =
                 evaluator.evaluateForExecution(stopped, context(room, services, stopped, new WiredState(10)), true);
         assertTrue(negated.execute());
         assertTrue(negated.passed().isEmpty());
+        assertNull(negated.firstFailed());
     }
 
     private static final class TestCondition implements IWiredCondition {

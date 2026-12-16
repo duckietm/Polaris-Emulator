@@ -28,6 +28,14 @@ final class ModToolReportInputGuard {
         return id > 0;
     }
 
+    /**
+     * A guardian case carries the chat of one room, so it is opened only when the reporter and the reported user are
+     * both in that room: a report naming another room used to hand the guardians that room's chat.
+     */
+    static boolean isGuardianReportRoom(int roomId, int reporterRoomId, int reportedRoomId) {
+        return roomId > 0 && reporterRoomId == roomId && reportedRoomId == roomId;
+    }
+
     static boolean isPrivateChatParticipant(int authorId, int reporterId, int reportedUserId) {
         return authorId > 0 && (authorId == reporterId || authorId == reportedUserId);
     }

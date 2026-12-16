@@ -50,4 +50,14 @@ class PollAnswerInputGuardContractTest {
         assertTrue(combinedGuard < wordQuiz, "Poll handler must bound word quiz answers before dispatching them");
         assertTrue(combinedGuard < dbWrite, "Poll handler must bound poll answers before persisting them");
     }
+
+    @Test
+    void theStoredAnswerFitsItsColumn() throws Exception {
+        String source = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/java/polaris/messages/incoming/polls/AnswerPollEvent.java"));
+        int trim = source.indexOf("answer.setLength(MAX_STORED_ANSWER_LENGTH)");
+
+        assertTrue(source.contains("MAX_STORED_ANSWER_LENGTH = 255"), "polls_answers.answer is a varchar(255)");
+        assertTrue(trim > 0 && trim < source.indexOf("INSERT INTO polls_answers"), "trimmed before it is stored");
+    }
 }

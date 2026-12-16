@@ -18,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -47,6 +48,7 @@ import polaris.plugin.events.support.SupportTicketStatusChangedEvent;
 import polaris.plugin.events.support.SupportUserAlertedEvent;
 import polaris.plugin.events.support.SupportUserAlertedReason;
 import polaris.plugin.events.support.SupportUserBannedEvent;
+import polaris.plugin.events.support.SupportUserKickEvent;
 import polaris.threading.runnables.InsertModToolIssue;
 
 public class ModToolManager {
@@ -556,12 +558,15 @@ public class ModToolManager {
             return;
         }
 
+        SupportUserKickEvent kickEvent = new SupportUserKickEvent(moderator, target, message);
+        if (Emulator.getPluginManager().fireEvent(kickEvent).isCancelled()) return;
+
         if (target.getUserInfo().getCurrentRoom() != null) {
             Emulator.getGameEnvironment()
                     .getRoomManager()
                     .leaveRoom(target, target.getUserInfo().getCurrentRoom());
         }
-        this.alert(moderator, target, message, SupportUserAlertedReason.KICKED);
+        this.alert(moderator, target, kickEvent.message, SupportUserAlertedReason.KICKED);
     }
 
     public List<ModToolBan> ban(
@@ -916,6 +921,28 @@ public class ModToolManager {
 
         this.updateTicketToMods(issue);
         issue.updateInDatabase();
+    }
+
+    /**
+     * Picks the ticket for this moderator unless it was picked already, checked and taken as one step: two
+     * moderators picking at once both passed the check, and the first was left with a ticket that was no longer theirs.
+     *
+     * @return false when the ticket is not open to picking (any more)
+     */
+    public boolean tryPickTicket(ModToolIssue issue, User user, Predicate<ModToolIssue> canPick) {
+        synchronized (issue) {
+            if (!canPick.test(issue)) {
+                return false;
+            }
+
+            issue.modId = user.getUserInfo().getId();
+            issue.modName = user.getUserInfo().getUsername();
+            issue.state = ModToolTicketState.PICKED;
+        }
+
+        this.updateTicketToMods(issue);
+        issue.updateInDatabase();
+        return true;
     }
 
     public void updateTicketToMods(ModToolIssue issue) {

@@ -1,5 +1,6 @@
 package polaris.messages.incoming.housekeeping;
 
+import java.util.function.IntPredicate;
 import polaris.hotel.modtool.HousekeepingAuditLog;
 import polaris.hotel.users.profile.ProfileImageService;
 
@@ -29,19 +30,43 @@ public class HousekeepingRemoveProfileImageEvent extends HousekeepingHandler {
         int pictureId = this.packet.readInt();
         boolean block = this.packet.readBoolean();
 
-        this.reply(ACTION_KEY, remove(this.operator(), pictureId, block, ProfileImageService.get()));
+        this.reply(
+                ACTION_KEY,
+                remove(
+                        this.operator(),
+                        pictureId,
+                        block,
+                        ProfileImageService.get(),
+                        ownerId -> HousekeepingTargetRankGuard.canTargetUser(this.client.getUser(), ownerId)));
     }
 
-    /** Removes a reviewed picture; on success the result's id is the picture id. */
+    /**
+     * Removes a reviewed picture; on success the result's id is the picture id.
+     *
+     * @param mayTargetOwner the operator's rank guard on the picture's owner: removing (and above all blocking) the
+     *     pictures of a higher rank is refused, as every other housekeeping action on a user is
+     */
     static HousekeepingResult remove(
-            HousekeepingOperator operator, int pictureId, boolean block, ProfileImageService service) {
+            HousekeepingOperator operator,
+            int pictureId,
+            boolean block,
+            ProfileImageService service,
+            IntPredicate mayTargetOwner) {
         if (pictureId <= 0) {
             return HousekeepingResult.fail("housekeeping.error.invalid_input");
         }
 
         int ownerId = service.ownerOf(pictureId);
 
-        if (ownerId <= 0 || !service.removeReviewed(pictureId, operator.id(), block)) {
+        if (ownerId <= 0) {
+            return HousekeepingResult.fail("housekeeping.error.invalid_input");
+        }
+
+        if (!mayTargetOwner.test(ownerId)) {
+            return HousekeepingResult.fail("housekeeping.error.rank_too_high");
+        }
+
+        if (!service.removeReviewed(pictureId, operator.id(), block)) {
             return HousekeepingResult.fail("housekeeping.error.invalid_input");
         }
 

@@ -21,9 +21,10 @@ class RoomFacadeArchitectureTest {
         // 2186: the soundboard room mode getter and setter, delegating to the media session.
         // 2188: claimItem, the one-line delegation an item consumer claims through.
         // 2196: hasModerationRights, the one-line delegation to the rights manager.
+        // 2209: the timed mute's end time (field, muteUntil, getter); RoomCycleManager lifts it.
         // Raise this only for delegations and plain data, never for logic.
         assertTrue(
-                source.lines().count() <= 2196,
+                source.lines().count() <= 2209,
                 "Keep Room.java below the post-extraction compatibility-facade ceiling");
         assertFalse(source.contains("prepareStatement("), "Database statements belong in collaborators");
         assertFalse(source.matches("(?s).*\"(?:SELECT|INSERT|UPDATE|DELETE) .*"));

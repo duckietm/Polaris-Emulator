@@ -19,12 +19,13 @@ class HousekeepingOfflineHcAndLogTest {
     }
 
     @Test
-    void anOfflineSubscriptionIsExtendedFromItsStoredExpiry() throws Exception {
+    void anOfflineSubscriptionIsChangedWhereClubStatusIsKept() throws Exception {
         String source = source("HousekeepingSetHcSubscriptionEvent.java");
 
-        assertTrue(source.contains("SELECT club_expire_timestamp FROM users_settings WHERE user_id = ?"));
-        assertTrue(source.contains("Math.max(storedClubExpire(connection, userId), now)"));
-        assertFalse(source.contains("best-effort offline"));
+        assertTrue(source.contains("UserManager.getOfflineUserInfo(userId)"));
+        assertTrue(source.contains("stats.createSubscription(Subscription.CLUB, extension);"));
+        assertTrue(source.contains("stats.removeSubscription(Subscription.CLUB, -1);"));
+        assertFalse(source.contains("UPDATE users_settings SET club_expire_timestamp"));
     }
 
     @Test

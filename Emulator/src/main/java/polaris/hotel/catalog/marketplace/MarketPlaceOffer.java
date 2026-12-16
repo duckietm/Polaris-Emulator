@@ -16,6 +16,11 @@ import polaris.hotel.users.UserItem;
 public class MarketPlaceOffer implements Runnable {
     private static final Logger LOGGER = LoggerFactory.getLogger(MarketPlaceOffer.class);
 
+    /** The owner of an item that is on the marketplace. */
+    static final int LISTED_OWNER = -1;
+
+    static final String LIST_ITEM = "UPDATE items SET user_id = ? WHERE id = ? LIMIT 1";
+
     public int avarage;
     public int count;
     private int offerId;
@@ -64,6 +69,16 @@ public class MarketPlaceOffer implements Runnable {
 
     /** Posts a new offer; a {@code recipientId} above 0 makes it a private offer only that user may buy. */
     public MarketPlaceOffer(UserItem item, int price, User user, boolean nft, int recipientId) {
+        this(item, price, user, nft, recipientId, false);
+    }
+
+    /**
+     * Posts a new offer; with {@code listItem} the item's owner is cleared (-1) in the same transaction, so the offer
+     * exists only with its item listed. That used to be left to a later background save of the item, which overwrote a
+     * take-back made before it (the item then left the account at the next load), and when it failed nobody could buy
+     * the offer.
+     */
+    MarketPlaceOffer(UserItem item, int price, User user, boolean nft, int recipientId, boolean listItem) {
         this.nft = nft;
         this.price = price;
         this.baseItem = item.getBaseItem();
@@ -73,24 +88,46 @@ public class MarketPlaceOffer implements Runnable {
             this.limitedStack = item.getLimitedStack();
         }
 
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+            if (listItem) connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(
                         "INSERT INTO marketplace_items (item_id, user_id, price, timestamp, state, nft, recipient_id)"
                                 + " VALUES (?, ?, ?, ?, ?, ?, ?)",
                         Statement.RETURN_GENERATED_KEYS)) {
-            statement.setInt(1, item.getId());
-            statement.setInt(2, user.getUserInfo().getId());
-            statement.setInt(3, this.price);
-            statement.setInt(4, this.timestamp);
-            statement.setString(5, this.state.getState() + "");
-            statement.setInt(6, this.nft ? 1 : 0);
-            statement.setInt(7, Math.max(0, recipientId));
-            statement.execute();
+                    statement.setInt(1, item.getId());
+                    statement.setInt(2, user.getUserInfo().getId());
+                    statement.setInt(3, this.price);
+                    statement.setInt(4, this.timestamp);
+                    statement.setString(5, this.state.getState() + "");
+                    statement.setInt(6, this.nft ? 1 : 0);
+                    statement.setInt(7, Math.max(0, recipientId));
+                    statement.execute();
 
-            try (ResultSet id = statement.getGeneratedKeys()) {
-                while (id.next()) {
-                    this.offerId = id.getInt(1);
+                    try (ResultSet id = statement.getGeneratedKeys()) {
+                        while (id.next()) {
+                            this.offerId = id.getInt(1);
+                        }
+                    }
                 }
+
+                if (listItem) {
+                    try (PreparedStatement statement = connection.prepareStatement(MarketPlaceOffer.LIST_ITEM)) {
+                        statement.setInt(1, LISTED_OWNER);
+                        statement.setInt(2, item.getId());
+                        if (this.offerId <= 0 || statement.executeUpdate() != 1) {
+                            connection.rollback();
+                            this.offerId = 0;
+                            return;
+                        }
+                    }
+
+                    connection.commit();
+                }
+            } catch (SQLException | RuntimeException e) {
+                if (listItem) connection.rollback();
+                this.offerId = 0;
+                throw e;
             }
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);

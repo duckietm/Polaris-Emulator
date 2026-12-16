@@ -64,14 +64,18 @@ public class RoomPetComposer extends MessageComposer {
         this.response.appendInt(pet.getRoomUnit().getX());
         this.response.appendInt(pet.getRoomUnit().getY());
         this.response.appendString(pet.getRoomUnit().getZ() + "");
-        this.response.appendInt(0);
+        // The body direction, as for users: a pet no longer faces the wall for players who enter the room.
+        this.response.appendInt(
+                pet.getRoomUnit().getBodyRotation() != null
+                        ? pet.getRoomUnit().getBodyRotation().getValue()
+                        : 0);
         this.response.appendInt(2);
         this.response.appendInt(pet.getPetData().getType());
         this.response.appendInt(pet.getUserId());
         this.response.appendString(pet.getRoom().getFurniOwnerNames().get(pet.getUserId()));
         this.response.appendInt(pet instanceof MonsterplantPet plant ? plant.getRarity() : 1);
         this.response.appendBoolean(pet instanceof RideablePet rideable && rideable.hasSaddle());
-        this.response.appendBoolean(false);
+        this.response.appendBoolean(pet instanceof RideablePet rideable && rideable.getRider() != null); // isRiding
         this.response.appendBoolean((pet instanceof MonsterplantPet plant && plant.canBreed())); // Has breeasasd//
         this.response.appendBoolean(!(pet instanceof MonsterplantPet plant && plant.isFullyGrown())); // unknown 1
         this.response.appendBoolean(pet instanceof MonsterplantPet plant && plant.isDead()); // Can revive

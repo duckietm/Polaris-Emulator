@@ -57,8 +57,16 @@ public class PetPackageNameEvent extends MessageHandler {
 
         if (room != null) {
             UserItem item = room.getUserItem(itemId);
-            if (item != null) {
+            // A rented box is only lent: opened it gave a pet and a nest for good.
+            if (item != null && !item.hasRentPeriod()) {
                 if (item.getUserId() == this.client.getUser().getUserInfo().getId()) {
+                    // As placing a pet: a room without pets takes no pet out of a box either.
+                    if (!PetPlaceEvent.mayHavePets(room, this.client.getUser())) {
+                        this.client.sendResponse(
+                                new PetErrorComposer(PetErrorComposer.ROOM_ERROR_PETS_FORBIDDEN_IN_FLAT));
+                        return;
+                    }
+
                     int nameError = validatePetPackageName(name);
                     if (nameError == PetPackageNameValidationComposer.CLOSE_WIDGET) {
                         RoomTile tile = room.getLayout().getTile(item.getX(), item.getY());

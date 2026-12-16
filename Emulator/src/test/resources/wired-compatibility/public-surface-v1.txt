@@ -1039,25 +1039,6 @@ METHOD public static polaris.hotel.items.interactions.wired.chest.WiredChestPayo
 METHOD public static polaris.hotel.items.interactions.wired.chest.WiredChestPayouts#preview(java.util.List<polaris.hotel.items.interactions.wired.chest.InteractionWiredChest>,java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>):java.util.List<polaris.hotel.items.interactions.wired.chest.ChestFurniStoredItem> throws -
 METHOD public static polaris.hotel.items.interactions.wired.chest.WiredChestPayouts#usable(java.util.Collection<? extends polaris.hotel.users.UserItem>):java.util.List<polaris.hotel.items.interactions.wired.chest.InteractionWiredChest> throws -
 
-TYPE public final polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement extends java.lang.Object
-METHOD public static polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement#apply(polaris.hotel.users.User,polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan,polaris.hotel.items.interactions.wired.chest.InteractionWiredChest,polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$ItemRelease):void throws -
-METHOD public static polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement#plan(java.util.function.IntUnaryOperator,java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>,java.util.List<java.lang.Integer>,java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>,polaris.hotel.items.interactions.wired.chest.ChestStorage):polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan throws -
-
-TYPE public abstract static interface polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$ItemRelease
-METHOD public abstract polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$ItemRelease#release(int,polaris.hotel.items.interactions.wired.chest.InteractionWiredChest):void throws -
-
-TYPE public static final polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan extends java.lang.Record
-RECORD polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan itemsToTake:java.util.List<java.lang.Integer>
-RECORD polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan currencyToTake:java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>
-RECORD polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan rewardToGive:java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>
-CONSTRUCTOR public polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan(java.util.List<java.lang.Integer>,java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>,java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term>) throws -
-METHOD public polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan#currencyToTake(-):java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term> throws -
-METHOD public final polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan#equals(java.lang.Object):boolean throws -
-METHOD public final polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan#hashCode(-):int throws -
-METHOD public polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan#itemsToTake(-):java.util.List<java.lang.Integer> throws -
-METHOD public polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan#rewardToGive(-):java.util.List<polaris.hotel.items.interactions.wired.contract.InteractionWiredContract$Term> throws -
-METHOD public final polaris.hotel.items.interactions.wired.chest.WiredTradeSettlement$Plan#toString(-):java.lang.String throws -
-
 TYPE public polaris.hotel.items.interactions.wired.chest.WiredTradingManager extends java.lang.Object
 FIELD public static final polaris.hotel.items.interactions.wired.chest.WiredTradingManager#CONTRACT_TYPE_CHEST_DEPOSIT:int
 CONSTRUCTOR public polaris.hotel.items.interactions.wired.chest.WiredTradingManager(polaris.hotel.rooms.Room) throws -

@@ -106,7 +106,30 @@ public class InteractionPetBreedingNest extends UserItem {
     }
 
     public boolean boxFull() {
+        this.forgetGonePets();
         return this.petOne != null && this.petTwo != null;
+    }
+
+    /**
+     * A parent that left the nest without walking off it (picked up, moved by someone with rights, gone with the
+     * room) stays out of it: the nest stayed full for good, and breeding threw on its missing room unit after the
+     * nest row was deleted, which left the nest in the room as a ghost.
+     */
+    private void forgetGonePets() {
+        if (!this.isInNest(this.petOne)) this.petOne = null;
+        if (!this.isInNest(this.petTwo)) this.petTwo = null;
+    }
+
+    private boolean isInNest(Pet pet) {
+        if (pet == null) return true;
+
+        RoomUnit unit = pet.getRoomUnit();
+        Room room = pet.getRoom();
+        if (unit == null || room == null || room.getId() != this.getRoomId() || room.getPet(unit) != pet) return false;
+
+        // On or next to the nest: a pet stepping on is still on the tile before it when the nest takes it in.
+        RoomTile tile = unit.getCurrentLocation();
+        return tile != null && Math.abs(tile.x - this.getX()) <= 1 && Math.abs(tile.y - this.getY()) <= 1;
     }
 
     @Override
@@ -116,6 +139,14 @@ public class InteractionPetBreedingNest extends UserItem {
 
         this.setExtradata("0");
         room.updateItem(this);
+    }
+
+    /** Picked up while it asked the owners to confirm: the pets it held could not walk again. */
+    @Override
+    public void onPickUp(Room room) {
+        super.onPickUp(room);
+        this.freePets();
+        this.setExtradata("0");
     }
 
     @Override
@@ -168,13 +199,13 @@ public class InteractionPetBreedingNest extends UserItem {
 
     private void freePets() {
         if (this.petOne != null) {
-            this.petOne.getRoomUnit().setCanWalk(true);
+            if (this.petOne.getRoomUnit() != null) this.petOne.getRoomUnit().setCanWalk(true);
             this.petOne.setTask(PetTasks.FREE);
             this.petOne = null;
         }
 
         if (this.petTwo != null) {
-            this.petTwo.getRoomUnit().setCanWalk(true);
+            if (this.petTwo.getRoomUnit() != null) this.petTwo.getRoomUnit().setCanWalk(true);
             this.petTwo.setTask(PetTasks.FREE);
             this.petTwo = null;
         }
@@ -229,6 +260,8 @@ public class InteractionPetBreedingNest extends UserItem {
             return;
         }
 
+        this.forgetGonePets();
+
         if (this.petOne == null || this.petTwo == null) {
             user.getClient().sendResponse(new PetBreedingFailedComposer(this.getId(), CONFIRM_RESULT_PETS_MISSING));
             return;
@@ -275,7 +308,9 @@ public class InteractionPetBreedingNest extends UserItem {
         Emulator.getThreading().runPersistence(new QueryDeleteUserItem(this.getId()));
 
         this.setExtradata("2");
-        user.getUserInfo().getCurrentRoom().updateItem(this);
+        // The room of the confirmation: the user may have left it by the time the offspring is born.
+        Room room = user.getUserInfo().getCurrentRoom();
+        room.updateItem(this);
 
         final String offspringName = trimmedName;
         UserItem box = this;
@@ -284,29 +319,43 @@ public class InteractionPetBreedingNest extends UserItem {
         Emulator.getThreading()
                 .run(
                         () -> {
-                            Pet offspring = environment
-                                    .getPetManager()
-                                    .createPet(
-                                            petOne.getPetData().getOffspringType(),
-                                            (int) Math.min(
-                                                    Math.round(Math.max(
-                                                            1d,
-                                                            PetManager.getNormalDistributionForBreeding(
-                                                                            petOne.getLevel(), petTwo.getLevel())
-                                                                    .sample())),
-                                                    20),
-                                            offspringName,
-                                            user.getClient());
+                            Pet offspring;
+                            // The parents walk again and the nest leaves the room whatever happens below:
+                            // leaving the room inside these 2 seconds used to throw before both, so the
+                            // parents stood still and the deleted nest stayed in the room, never usable again.
+                            try {
+                                offspring = environment
+                                        .getPetManager()
+                                        .createPet(
+                                                petOne.getPetData().getOffspringType(),
+                                                (int) Math.min(
+                                                        Math.round(Math.max(
+                                                                1d,
+                                                                PetManager.getNormalDistributionForBreeding(
+                                                                                petOne.getLevel(), petTwo.getLevel())
+                                                                        .sample())),
+                                                        20),
+                                                offspringName,
+                                                user.getClient());
 
-                            // user.getClient().sendResponse(new PetPackageNameValidationComposer(box.getId(),
-                            // PetPackageNameValidationComposer.CLOSE_WIDGET, ""));
-                            user.getUserInfo()
-                                    .getCurrentRoom()
-                                    .placePet(offspring, box.getX(), box.getY(), box.getZ(), box.getRotation());
-                            offspring.needsUpdate = true;
-                            offspring.run();
-                            InteractionPetBreedingNest.this.freePets();
-                            user.getUserInfo().getCurrentRoom().removeUserItem(box);
+                                if (offspring != null) {
+                                    if (user.getUserInfo().getCurrentRoom() == room) {
+                                        room.placePet(offspring, box.getX(), box.getY(), box.getZ(), box.getRotation());
+                                        offspring.needsUpdate = true;
+                                        offspring.run();
+                                    } else if (user.getClient() != null) {
+                                        // The owner has gone: the offspring waits in their inventory (an owner
+                                        // who logged out finds it there on the next login).
+                                        user.addPet(offspring);
+                                    }
+                                }
+                            } finally {
+                                InteractionPetBreedingNest.this.freePets();
+                                room.removeUserItem(box);
+                            }
+
+                            if (offspring == null || user.getClient() == null) return;
+
                             // Official `NestBreedingSuccess`: the success dialog needs the
                             // offspring and the rarity bucket its breed landed in.
                             user.getClient()

@@ -9,6 +9,7 @@ import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.incoming.rooms.items.RoomItemInputGuard;
 import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
 import polaris.messages.outgoing.catalog.marketplace.MarketplaceItemPostedComposer;
 
@@ -43,7 +44,8 @@ public class SellItemEvent extends MessageHandler {
 
         final int credits = this.packet.readInt();
         final int furniType = this.packet.readInt(); // 1 = FLOOR_TYPE, 2 = WALL_TYPE
-        final int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
+        final int itemId = RoomItemInputGuard.inventoryItemId(
+                BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt()));
 
         if (!MarketplaceInputGuard.isPositiveId(itemId)) return;
         if (furniType != 1 && furniType != 2) return;

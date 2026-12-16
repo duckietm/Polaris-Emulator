@@ -1,11 +1,18 @@
 package polaris.core;
 
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.users.User;
 
+/**
+ * Timed "game of the week" points: every {@code hotel.auto.gotwpoints.interval} seconds each online user gets their
+ * rank's GOTW amount in one currency. This is a hotel extra, not something official Habbo has, so it is off unless
+ * {@code hotel.auto.gotwpoints.enabled} is 1.
+ *
+ * <p>The currency is the type behind {@code seasonal.currency.<hotel.auto.gotwpoints.name>}, or else
+ * {@code hotel.auto.gotwpoints.type}.
+ */
 public class GotwPointsScheduler extends Scheduler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GotwPointsScheduler.class);
@@ -17,8 +24,7 @@ public class GotwPointsScheduler extends Scheduler {
 
     private volatile boolean warnedMissingCurrency;
 
-    public GotwPointsScheduler() { // TODO MOVE TO A PLUGIN. IS NOT PART OF OFFICIAL HABBO.
-
+    public GotwPointsScheduler() {
         super(Emulator.getConfig().getInt("hotel.auto.gotwpoints.interval"));
         this.reloadConfig();
     }
@@ -38,34 +44,47 @@ public class GotwPointsScheduler extends Scheduler {
 
     @Override
     protected void tick() {
+        ConfigurationManager config = Emulator.getConfig();
+        int type = currencyType(config, GOTW_POINTS_NAME);
+        if (type == -1) {
+            // A name with no seasonal.currency.<name> behind it, and no type of its own, used to pay into currency
+            // type -1, which is no currency at all. Say so once instead.
+            this.warnMissingCurrencyOnce();
+            return;
+        }
 
-        User user;
-        for (Map.Entry<Integer, User> map :
-                Emulator.getGameEnvironment().getUserManager().getOnlineUsers().entrySet()) {
-            user = map.getValue();
-
+        for (User user :
+                Emulator.getGameEnvironment().getUserManager().getOnlineUsers().values()) {
             try {
-                if (user != null) {
-                    if (user.getUserInfo().getCurrentRoom() == null && IGNORE_HOTEL_VIEW) continue;
+                if (user == null) continue;
 
-                    if (user.getRoomUnit().isIdle() && IGNORE_IDLED) continue;
+                if (user.getUserInfo().getCurrentRoom() == null && IGNORE_HOTEL_VIEW) continue;
 
-                    int type = Emulator.getConfig().getInt("seasonal.currency." + GOTW_POINTS_NAME, -1);
-                    if (type == -1) {
-                        // A name listed in seasonal.currency.names with no
-                        // seasonal.currency.<name> behind it used to pay into currency
-                        // type -1, which is no currency at all. Say so once instead.
-                        this.warnMissingCurrencyOnce();
-                        return;
-                    }
+                if (IGNORE_IDLED
+                        && user.getRoomUnit() != null
+                        && user.getRoomUnit().isIdle()) continue;
 
-                    user.givePoints(type, (int) (user.getUserInfo().getRank().getGotwTimerAmount()
-                            * (user.getUserStats().hasActiveClub() ? HC_MODIFIER : 1.0)));
-                }
+                int amount = (int) (user.getUserInfo().getRank().getGotwTimerAmount()
+                        * (user.getUserStats().hasActiveClub() ? HC_MODIFIER : 1.0));
+
+                // A rank that earns nothing is skipped: it used to get a payout of 0 every interval.
+                if (amount <= 0) continue;
+
+                user.givePoints(type, amount);
             } catch (Exception e) {
                 LOGGER.error("Caught exception", e);
             }
         }
+    }
+
+    /**
+     * The currency type to pay: the seasonal currency of that name, or else {@code hotel.auto.gotwpoints.type} (a
+     * setting every hotel has, which was never read). -1 when neither is set.
+     */
+    static int currencyType(ConfigurationManager config, String name) {
+        int type = name == null || name.isBlank() ? -1 : config.getInt("seasonal.currency." + name, -1);
+
+        return type != -1 ? type : config.getInt("hotel.auto.gotwpoints.type", -1);
     }
 
     private void warnMissingCurrencyOnce() {

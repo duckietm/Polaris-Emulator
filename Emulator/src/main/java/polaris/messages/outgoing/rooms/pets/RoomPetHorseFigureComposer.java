@@ -46,7 +46,9 @@ public class RoomPetHorseFigureComposer extends MessageComposer {
             this.response.appendInt(this.pet.getHairColor());
         }
         this.response.appendBoolean(this.pet.hasSaddle());
-        this.response.appendBoolean(this.pet.anyoneCanRide());
+        // isRiding (AIR's PetFigureUpdate): the client hides the saddle layers of a ridden horse, so sending the
+        // "anyone can ride" setting here made the saddle vanish from a horse nobody sat on.
+        this.response.appendBoolean(this.pet.getRider() != null);
         return this.response;
     }
 

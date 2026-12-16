@@ -358,38 +358,41 @@ public class Pet implements ISerialize, Runnable {
                 this.randomActionTickTimeout = time + (10 * Emulator.getRandom().nextInt(60));
             }
 
-            if (!this.muted) {
-                if (this.chatTimeout <= time) {
-                    if (this.energy <= 30) {
-                        this.say(this.petData.randomVocal(PetVocalsType.TIRED));
-                        if (this.energy <= 10) this.findNest();
-                    } else if (this.happiness > 85) {
-                        this.say(this.petData.randomVocal(PetVocalsType.GENERIC_HAPPY));
-                    } else if (this.happiness < 15) {
-                        this.say(this.petData.randomVocal(PetVocalsType.GENERIC_SAD));
-                        // When bored and has energy, try to find a toy to play with
-                        if (this.energy > 40 && this.task == null) {
-                            this.findToy();
-                        }
-                    } else if (this.happiness < 40
-                            && this.energy > 50
-                            && this.task == null
-                            && Emulator.getRandom().nextInt(100) < 30) {
-                        // 30% chance to seek toy when moderately bored
+            // A silenced pet only stops talking: it still eats, drinks, sleeps and plays when it needs to.
+            if (this.chatTimeout <= time) {
+                if (this.energy <= 30) {
+                    this.sayUnlessMuted(this.petData.randomVocal(PetVocalsType.TIRED));
+                    if (this.energy <= 10) this.findNest();
+                } else if (this.happiness > 85) {
+                    this.sayUnlessMuted(this.petData.randomVocal(PetVocalsType.GENERIC_HAPPY));
+                } else if (this.happiness < 15) {
+                    this.sayUnlessMuted(this.petData.randomVocal(PetVocalsType.GENERIC_SAD));
+                    // When bored and has energy, try to find a toy to play with
+                    if (this.energy > 40 && this.task == null) {
                         this.findToy();
-                    } else if (this.levelHunger > 50) {
-                        this.say(this.petData.randomVocal(PetVocalsType.HUNGRY));
-                        this.eat();
-                    } else if (this.levelThirst > 50) {
-                        this.say(this.petData.randomVocal(PetVocalsType.THIRSTY));
-                        this.drink();
                     }
-
-                    int timeOut = Emulator.getRandom().nextInt(30);
-                    this.chatTimeout = time + (timeOut < 3 ? 30 : timeOut);
+                } else if (this.happiness < 40
+                        && this.energy > 50
+                        && this.task == null
+                        && Emulator.getRandom().nextInt(100) < 30) {
+                    // 30% chance to seek toy when moderately bored
+                    this.findToy();
+                } else if (this.levelHunger > 50) {
+                    this.sayUnlessMuted(this.petData.randomVocal(PetVocalsType.HUNGRY));
+                    this.eat();
+                } else if (this.levelThirst > 50) {
+                    this.sayUnlessMuted(this.petData.randomVocal(PetVocalsType.THIRSTY));
+                    this.drink();
                 }
+
+                int timeOut = Emulator.getRandom().nextInt(30);
+                this.chatTimeout = time + (timeOut < 3 ? 30 : timeOut);
             }
         }
+    }
+
+    private void sayUnlessMuted(PetVocal vocal) {
+        if (!this.muted) this.say(vocal);
     }
 
     public void handleCommand(PetCommand command, User user, String[] data) {

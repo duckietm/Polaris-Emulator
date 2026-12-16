@@ -5,8 +5,6 @@ import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.interactions.InteractionBackgroundToner;
 import polaris.hotel.items.interactions.InteractionBuildArea;
 import polaris.hotel.items.interactions.InteractionCannon;
-import polaris.hotel.items.interactions.InteractionJukeBox;
-import polaris.hotel.items.interactions.InteractionMoodLight;
 import polaris.hotel.items.interactions.InteractionPostIt;
 import polaris.hotel.items.interactions.InteractionPuzzleBox;
 import polaris.hotel.items.interactions.InteractionRoller;
@@ -43,8 +41,11 @@ public class RoomPlaceItemEvent extends MessageHandler {
 
         if (values.length == 0) return;
 
-        Integer itemId = RoomItemInputGuard.parseInt(values[0]);
-        if (itemId == null || !RoomItemInputGuard.isPositiveId(itemId)) return;
+        Integer wireItemId = RoomItemInputGuard.parseInt(values[0]);
+        if (wireItemId == null) return;
+
+        int itemId = RoomItemInputGuard.inventoryItemId(wireItemId);
+        if (!RoomItemInputGuard.isPositiveId(itemId)) return;
 
         if (!this.client.getUser().getRoomUnit().isInRoom()) {
             this.client.sendResponse(new BubbleAlertComposer(
@@ -75,24 +76,7 @@ public class RoomPlaceItemEvent extends MessageHandler {
 
         if (room.getId() != item.getRoomId() && item.getRoomId() != 0) return;
 
-        // TODO move this to canStackAt() though find a way to handle the different bubble alert keys
-        if (item instanceof InteractionMoodLight
-                && !room.getRoomSpecialTypes()
-                        .getItemsOfType(InteractionMoodLight.class)
-                        .isEmpty()) {
-            this.client.sendResponse(new BubbleAlertComposer(
-                    BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, FurnitureMovementError.MAX_DIMMERS.errorCode));
-            return;
-        }
-        if (item instanceof InteractionJukeBox
-                && !room.getRoomSpecialTypes()
-                        .getItemsOfType(InteractionJukeBox.class)
-                        .isEmpty()) {
-            this.client.sendResponse(new BubbleAlertComposer(
-                    BubbleAlertKeys.FURNITURE_PLACEMENT_ERROR.key, FurnitureMovementError.MAX_SOUNDFURNI.errorCode));
-            return;
-        }
-
+        // A second dimmer or jukebox is refused by placeFloorFurniAt / placeWallFurniAt (onePerRoomLimit).
         String webApiRefusal = WiredWebApiOwnership.placementRefusal(room, item);
         if (webApiRefusal != null) {
             this.client.sendResponse(

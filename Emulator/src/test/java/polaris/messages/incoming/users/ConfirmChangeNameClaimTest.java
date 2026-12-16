@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Files;
@@ -42,6 +43,43 @@ class ConfirmChangeNameClaimTest {
         when(statement.executeUpdate()).thenReturn(1);
 
         try (MockedStatic<Emulator> _ = database(statement)) {
+            assertTrue(ConfirmChangeNameEvent.claimUsername(7, "Bob"));
+        }
+    }
+
+    @Test
+    void theUsedChangeIsStoredWithTheName() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.executeUpdate()).thenReturn(1);
+        Database database = mock(Database.class, RETURNS_DEEP_STUBS);
+        Connection connection = mock(Connection.class);
+        when(database.getDataSource().getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(anyString())).thenReturn(statement);
+
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getDatabase).thenReturn(database);
+            assertTrue(ConfirmChangeNameEvent.claimUsername(7, "Bob"));
+        }
+
+        verify(connection)
+                .prepareStatement("UPDATE users_settings SET allow_name_change = '0' WHERE user_id = ? LIMIT 1");
+    }
+
+    @Test
+    void aFailedAllowanceWriteStillKeepsTheClaimedName() throws Exception {
+        PreparedStatement claim = mock(PreparedStatement.class);
+        when(claim.executeUpdate()).thenReturn(1);
+        Database database = mock(Database.class, RETURNS_DEEP_STUBS);
+        Connection connection = mock(Connection.class);
+        when(database.getDataSource().getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(anyString())).thenAnswer(invocation -> {
+            if (((String) invocation.getArgument(0)).startsWith("UPDATE users_settings"))
+                throw new SQLException("down");
+            return claim;
+        });
+
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getDatabase).thenReturn(database);
             assertTrue(ConfirmChangeNameEvent.claimUsername(7, "Bob"));
         }
     }

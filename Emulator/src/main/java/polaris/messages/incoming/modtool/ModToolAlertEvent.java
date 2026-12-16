@@ -4,11 +4,17 @@ import polaris.Emulator;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModToolIssueResponseAlertComposer;
 import polaris.plugin.events.support.SupportUserAlertedReason;
 
 public class ModToolAlertEvent extends MessageHandler {
+    /** The hotel's users, for the moderation handlers of this package. */
+    static UserManager users() {
+        return Emulator.getGameEnvironment().getUserManager();
+    }
+
     @Override
     public void handle() throws Exception {
         if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
@@ -19,7 +25,7 @@ public class ModToolAlertEvent extends MessageHandler {
                 return;
             }
 
-            User alertedUser = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+            User alertedUser = users().getUser(userId);
 
             if (alertedUser == null) return;
 

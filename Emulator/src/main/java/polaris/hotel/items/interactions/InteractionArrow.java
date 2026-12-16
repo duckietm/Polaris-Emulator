@@ -8,6 +8,7 @@ import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.RoomUnitStatus;
@@ -163,14 +164,15 @@ public class InteractionArrow extends InteractionTeleport {
         sparkle(room, this);
         sparkle(targetRoom, partner);
         room.removeUser(user, false);
-        Emulator.getGameEnvironment()
-                .getRoomManager()
-                .enterRoom(
-                        user,
-                        targetRoom.getId(),
-                        "",
-                        Emulator.getConfig().getBoolean("hotel.teleport.locked.allowed"),
-                        tile);
+        RoomManager roomManager = Emulator.getGameEnvironment().getRoomManager();
+        roomManager.enterRoom(
+                user, targetRoom.getId(), "", Emulator.getConfig().getBoolean("hotel.teleport.locked.allowed"), tile);
+
+        if (!TeleportEntryRules.entered(user, targetRoom)) {
+            TeleportEntryRules.leaveAfterRefusal(user, room, roomManager);
+            return;
+        }
+
         polaris.hotel.quests.QuestProgressEvents.progress(user, polaris.hotel.quests.QuestGoalType.USE_TELEPORT, 1);
     }
 

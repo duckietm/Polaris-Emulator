@@ -1,6 +1,7 @@
 package polaris.messages.incoming.soundboard;
 
 import polaris.Emulator;
+import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.soundboard.SoundboardManager;
 import polaris.hotel.soundboard.SoundboardRoomMode;
@@ -33,6 +34,15 @@ public class SoundboardPlayEvent extends MessageHandler {
         }
         if (!mode.allows(room.hasRights(user))) {
             this.sendDenied(SoundboardPlayDeniedComposer.Reason.RIGHTS_REQUIRED, 0);
+            return;
+        }
+
+        // A muted player is silent on the soundboard too, as for habbicons; one without a room unit has nobody to play.
+        if (user.getRoomUnit() == null
+                || !user.getUserStats().allowTalk()
+                || (!user.hasPermission(Permission.ACC_NOMUTE)
+                        && (room.isMuted(user) || room.isMuted() && !room.hasRights(user)))) {
+            this.sendDenied(SoundboardPlayDeniedComposer.Reason.UNAVAILABLE, 0);
             return;
         }
 

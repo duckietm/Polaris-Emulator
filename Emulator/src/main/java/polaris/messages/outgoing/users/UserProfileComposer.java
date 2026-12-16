@@ -130,7 +130,8 @@ public class UserProfileComposer extends MessageComposer {
                     Emulator.getGameEnvironment().getGuildManager().getSymbolColor(guild.getColorTwo()).valueA);
             this.response.appendBoolean(this.user != null && guild.getId() == this.user.getUserStats().guild);
             this.response.appendInt(guild.getOwnerId());
-            this.response.appendBoolean(guild.getOwnerId() == this.userInfo.getId());
+            // Has forum (HabboGroupEntryData), as the group list sends it; ownership was sent here.
+            this.response.appendBoolean(guild.hasForum());
         }
 
         this.response.appendInt(

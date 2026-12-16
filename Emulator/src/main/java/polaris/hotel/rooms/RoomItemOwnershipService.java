@@ -13,9 +13,11 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.interactions.InteractionCrackable;
 import polaris.hotel.items.interactions.InteractionGift;
 import polaris.hotel.items.interactions.InteractionPlant;
 import polaris.hotel.items.interactions.InteractionPostIt;
+import polaris.hotel.items.interactions.pets.InteractionPetBreedingNest;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
@@ -234,6 +236,18 @@ final class RoomItemOwnershipService {
             return false;
         }
 
+        // A cracked box is paid out and removed 1.5 s later: picked up in between it went to the inventory unpaid
+        // and could never crack again.
+        if (item instanceof InteractionCrackable crackable && crackable.cracked) {
+            return false;
+        }
+
+        // A nest that is breeding has had its row deleted and leaves the room by itself in 2 s: picked up then, it went
+        // to the inventory without a row and never bred again.
+        if (item instanceof InteractionPetBreedingNest && "2".equals(item.getExtradata())) {
+            return false;
+        }
+
         boolean trackedBuildersClubItem = BuildersClubRoomSupport.isTrackedItem(item.getId());
         boolean destroyOnPickup = isDestroyedOnPickup(item);
 
@@ -293,9 +307,11 @@ final class RoomItemOwnershipService {
         Set<UserItem> items = new HashSet<>();
         synchronized (this.index.items()) {
             for (UserItem item : this.index.items().values()) {
-                if (item.getUserId() == userId) {
+                // pickUp clears the room id once it accepts the furni: cleared here, a furni it refused (a box
+                // that is cracking, a nest that is breeding) stayed in the room with room id 0. Post-its stay, as
+                // in ejectAll.
+                if (item.getUserId() == userId && !(item instanceof InteractionPostIt)) {
                     items.add(item);
-                    item.setRoomId(0);
                 }
             }
         }

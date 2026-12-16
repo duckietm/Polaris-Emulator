@@ -352,20 +352,31 @@ public class MonsterplantPet extends Pet implements IPetLook {
         this.needsUpdate = true;
     }
 
-    public void breed(MonsterplantPet pet) {
-        // Validate both plants can breed
-        if (!this.breedable() || !pet.breedable()) {
-            return;
+    /**
+     * Takes the breeding of both plants in one step: two breedings of the same plant at once (its owner starting one
+     * while another player accepts a request with it) both saw it ready and both handed out seeds.
+     */
+    private static final Object BREEDING_LOCK = new Object();
+
+    static boolean claimBreeding(MonsterplantPet one, MonsterplantPet two) {
+        synchronized (BREEDING_LOCK) {
+            if (one == two || !one.breedable() || !two.breedable() || !one.canBreed || !two.canBreed) return false;
+
+            one.canBreed = false;
+            one.publiclyBreedable = false;
+            one.needsUpdate = true;
+
+            two.setCanBreed(false);
+            two.setPubliclyBreedable(false);
+            // two.needsUpdate is set by setCanBreed and setPubliclyBreedable
+            return true;
         }
+    }
 
-        if (this.canBreed && pet.canBreed) {
-            this.canBreed = false;
-            this.publiclyBreedable = false;
-            this.needsUpdate = true;
+    public void breed(MonsterplantPet pet) {
+        if (pet == null) return;
 
-            pet.setCanBreed(false);
-            pet.setPubliclyBreedable(false);
-            // pet.needsUpdate is set by setCanBreed and setPubliclyBreedable
+        if (claimBreeding(this, pet)) {
 
             // Persist changes to database
             Emulator.getThreading().run(this);
@@ -450,6 +461,11 @@ public class MonsterplantPet extends Pet implements IPetLook {
     }
 
     private boolean mayScratch() {
+        // A dead plant is brought back only by the revival potion: a treatment used to revive it for free.
+        if (this.isDead()) {
+            return false;
+        }
+
         // Monsterplant petting is available when:
         //   ((energy / max_energy) < 0.98) = true
         // You can find the minimum deathTimestamp by solving (insert a timestamp for timestamp, solve for

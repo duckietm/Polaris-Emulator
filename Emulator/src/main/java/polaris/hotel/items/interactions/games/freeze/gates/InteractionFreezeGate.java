@@ -63,6 +63,7 @@ public class InteractionFreezeGate extends InteractionGameGate {
         if (team != null) {
             game.removeUser(room.getUser(roomUnit));
         } else {
+            Game.leaveOtherGame(room, room.getUser(roomUnit), FreezeGame.class);
             game.addUser(room.getUser(roomUnit), this.teamColor);
         }
 

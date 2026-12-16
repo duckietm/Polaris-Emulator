@@ -48,7 +48,7 @@ public class GuildForumDataComposer extends MessageComposer {
         unreadCache.entrySet().removeIf(entry -> entry.getKey().startsWith(guildId + ":"));
     }
 
-    private static int getLastSeenAt(int userId, int guildId) {
+    static int getLastSeenAt(int userId, int guildId) {
         String key = userId + ":" + guildId;
         long now = System.currentTimeMillis();
 
@@ -140,7 +140,7 @@ public class GuildForumDataComposer extends MessageComposer {
         response.appendInt(totalComments); // Total comments
         response.appendInt(newComments); // Unread comments
 
-        response.appendInt(lastComment != null ? lastComment.getThreadId() : -1);
+        response.appendInt(lastComment != null ? lastComment.getCommentId() : -1); // last message id
         response.appendInt(lastComment != null ? lastComment.getUserId() : -1);
         response.appendString(
                 lastComment != null && lastComment.getUser() != null

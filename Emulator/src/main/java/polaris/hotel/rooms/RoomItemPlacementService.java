@@ -10,6 +10,8 @@ import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionBackgroundToner;
 import polaris.hotel.items.interactions.InteractionBuildArea;
 import polaris.hotel.items.interactions.InteractionCannon;
+import polaris.hotel.items.interactions.InteractionJukeBox;
+import polaris.hotel.items.interactions.InteractionMoodLight;
 import polaris.hotel.items.interactions.InteractionPuzzleBox;
 import polaris.hotel.items.interactions.InteractionRoller;
 import polaris.hotel.items.interactions.InteractionRoomAds;
@@ -245,6 +247,32 @@ final class RoomItemPlacementService {
         return highest;
     }
 
+    /**
+     * A room holds one dimmer and one jukebox. Checked on every way furni comes in (inventory, Builders Club, a shared
+     * setup, Place Furni); only placing from the inventory checked it before.
+     */
+    static FurnitureMovementError onePerRoomLimit(RoomSpecialTypes specialTypes, UserItem item) {
+        if (specialTypes == null) {
+            return FurnitureMovementError.NONE;
+        }
+        if (item instanceof InteractionMoodLight
+                && hasAnother(specialTypes.getItemsOfType(InteractionMoodLight.class), item)) {
+            return FurnitureMovementError.MAX_DIMMERS;
+        }
+        if (item instanceof InteractionJukeBox
+                && hasAnother(specialTypes.getItemsOfType(InteractionJukeBox.class), item)) {
+            return FurnitureMovementError.MAX_SOUNDFURNI;
+        }
+        return FurnitureMovementError.NONE;
+    }
+
+    private static boolean hasAnother(Iterable<UserItem> placed, UserItem item) {
+        for (UserItem other : placed) {
+            if (other.getId() != item.getId()) return true;
+        }
+        return false;
+    }
+
     FurnitureMovementError placeFloorFurniture(UserItem item, RoomTile tile, int rotation, User owner) {
         // Habbo's own floor furni cap, before anything else is asked: a new wired box is refused at it like any
         // other floor furni, whichever way it comes in (inventory, Builders Club, a shared setup, Place Furni).
@@ -254,6 +282,10 @@ final class RoomItemPlacementService {
         }
 
         RoomSpecialTypes specialTypes = this.room.getRoomSpecialTypes();
+        FurnitureMovementError onePerRoom = onePerRoomLimit(specialTypes, item);
+        if (onePerRoom != FurnitureMovementError.NONE) {
+            return onePerRoom;
+        }
         if (specialTypes != null) {
             if (item instanceof WiredEffectSendSignal && specialTypes.isSignalSenderLimitReached()) {
                 return FurnitureMovementError.MAX_SIGNAL_SENDERS;
@@ -351,6 +383,11 @@ final class RoomItemPlacementService {
         // Habbo's own wall furni cap; a room already over it keeps its furni.
         if (!RoomWallItemLimit.hasRoomFor(this.room.getWallItems().size())) {
             return FurnitureMovementError.MAX_ITEMS;
+        }
+
+        FurnitureMovementError onePerRoom = onePerRoomLimit(this.room.getRoomSpecialTypes(), item);
+        if (onePerRoom != FurnitureMovementError.NONE) {
+            return onePerRoom;
         }
 
         if (Emulator.getPluginManager().isRegistered(FurniturePlacedEvent.class, true)) {

@@ -6,7 +6,6 @@ import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
-import polaris.messages.outgoing.users.MutedWhisperComposer;
 
 public class RoomUserMuteEvent extends MessageHandler {
     private static final int MIN_MUTE_MINUTES = 1;
@@ -40,8 +39,12 @@ public class RoomUserMuteEvent extends MessageHandler {
 
                 if (user.hasPermission(Permission.ACC_UNKICKABLE)) return;
 
+                // The owner and rights holders cannot be muted (RoomChatManager.isMuted), as the wired mute skips them:
+                // muting them would only tell them they are muted while they can still chat.
+                if (room.isOwner(user) || room.hasRights(user)) return;
+
+                // muteUser tells the muted user (once).
                 room.muteUser(user, minutes);
-                user.getClient().sendResponse(new MutedWhisperComposer(minutes * 60));
                 AchievementManager.progressAchievement(
                         this.client.getUser(),
                         Emulator.getGameEnvironment().getAchievementManager().getAchievement("SelfModMuteSeen"));

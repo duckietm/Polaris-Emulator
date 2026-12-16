@@ -1,5 +1,7 @@
 package polaris.messages.incoming.guilds;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
@@ -34,17 +36,26 @@ public class GuildDeleteEvent extends MessageHandler {
                 Set<GuildMember> members =
                         Emulator.getGameEnvironment().getGuildManager().getGuildMembers(guild.getId());
 
+                // Read before the delete, which clears it: only those wearing this group's badge lose it.
+                List<User> wearingBadge = new ArrayList<>();
                 for (GuildMember member : members) {
                     User user = Emulator.getGameServer().getGameClientManager().getUser(member.getUserId());
-                    if (user != null)
-                        if (user.getUserInfo().getCurrentRoom() != null && user.getRoomUnit() != null)
-                            user.getUserInfo()
-                                    .getCurrentRoom()
-                                    .sendComposer(new GuildFavoriteRoomUserUpdateComposer(user.getRoomUnit(), null)
-                                            .compose());
+                    if (user != null && user.getUserStats().guild == guild.getId()) wearingBadge.add(user);
                 }
 
-                Emulator.getGameEnvironment().getGuildManager().deleteGuild(guild);
+                // A delete that failed in the database used to go on as if the group were gone.
+                if (!Emulator.getGameEnvironment().getGuildManager().tryDeleteGuild(guild)) {
+                    return;
+                }
+
+                for (User user : wearingBadge) {
+                    if (user.getUserInfo().getCurrentRoom() != null && user.getRoomUnit() != null)
+                        user.getUserInfo()
+                                .getCurrentRoom()
+                                .sendComposer(
+                                        new GuildFavoriteRoomUserUpdateComposer(user.getRoomUnit(), null).compose());
+                }
+
                 Emulator.getPluginManager().fireEvent(new GuildDeletedEvent(guild, this.client.getUser()));
                 polaris.hotel.rooms.Room guildRoom =
                         Emulator.getGameEnvironment().getRoomManager().getRoom(guild.getRoomId());

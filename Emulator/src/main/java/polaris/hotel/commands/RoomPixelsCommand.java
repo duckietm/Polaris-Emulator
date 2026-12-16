@@ -35,6 +35,7 @@ public class RoomPixelsCommand extends Command {
                         .replace("%amount%", amount + "");
                 for (User user :
                         gameClient.getUser().getUserInfo().getCurrentRoom().getUsers()) {
+                    if (!CommandTargetGuard.mayChangeAmount(gameClient.getUser(), user, amount)) continue;
                     if (!CommandEconomy.points(user, 0, amount, "cmd_roompixels", staffId)) continue;
                     user.whisper(message, RoomChatMessageBubbles.ALERT);
                 }

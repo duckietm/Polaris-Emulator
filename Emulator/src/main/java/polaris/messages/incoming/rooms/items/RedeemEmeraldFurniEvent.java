@@ -4,7 +4,9 @@ import polaris.hotel.collectibles.CollectiblesRuntime;
 import polaris.hotel.collectibles.CollectiblesSettings;
 import polaris.hotel.collectibles.CollectorProgress;
 import polaris.hotel.economy.EconomyMutationResult;
+import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.rooms.BuildersClubItemIds;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.LedgerWalletMutation;
@@ -47,7 +49,9 @@ public class RedeemEmeraldFurniEvent extends MessageHandler {
         if (item == null) return;
 
         int amount = CollectorProgress.emeraldCreditValue(item.getBaseItem().getName());
-        if (amount <= 0) {
+        // As for credit furni: a rented furni is not the renter's to cash in, a Builders Club furni was never paid
+        // for, and a wired chest is never redeemed (its contents would be lost).
+        if (amount <= 0 || !redeemableKind(item)) {
             this.client.sendResponse(new NftEmeraldConvertResultComposer(itemId, NOT_REDEEMABLE));
             return;
         }
@@ -85,5 +89,11 @@ public class RedeemEmeraldFurniEvent extends MessageHandler {
         int balance = user.getUserInfo().getCurrencyAmount(type);
         this.client.sendResponse(new UserPointsComposer(balance, amount, type));
         this.client.sendResponse(new CollectibleEmeraldBalanceComposer(balance));
+    }
+
+    static boolean redeemableKind(UserItem item) {
+        return !(item instanceof InteractionWiredChest)
+                && !item.hasRentPeriod()
+                && !BuildersClubRoomSupport.isTrackedItem(item.getId());
     }
 }

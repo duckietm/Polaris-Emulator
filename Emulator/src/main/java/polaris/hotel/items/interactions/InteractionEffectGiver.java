@@ -9,6 +9,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wired.WiredEffectType;
 
 public class InteractionEffectGiver extends InteractionDefault {
     public InteractionEffectGiver(ResultSet set, Item baseItem) throws SQLException {
@@ -23,7 +24,14 @@ public class InteractionEffectGiver extends InteractionDefault {
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        super.onClick(client, room, objects);
+        if (client == null || (objects != null && objects.length >= 2 && objects[1] instanceof WiredEffectType)) {
+            super.onClick(client, room, objects);
+            return;
+        }
+
+        // A player's click hands out the item; the default toggle would flip the state for rights
+        // holders and leave the dispenser stuck on "1", so it never gives anything again.
+        super.onClick(client, room, new Object[0]);
 
         if (RoomLayout.tilesAdjecent(
                         client.getUser().getRoomUnit().getCurrentLocation(),

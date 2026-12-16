@@ -212,7 +212,7 @@ public class NavigatorManager {
             case "popular":
                 rooms = Emulator.getGameEnvironment()
                         .getRoomManager()
-                        .getPopularRooms(Emulator.getConfig().getInt("hotel.navigator.popular.amount"));
+                        .getPopularRooms(user, Emulator.getConfig().getInt("hotel.navigator.popular.amount"));
                 break;
             case "categories":
                 rooms = Emulator.getGameEnvironment().getRoomManager().getRoomsPromoted();

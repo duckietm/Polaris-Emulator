@@ -52,9 +52,13 @@ class RecyclerRulesTest {
         assertTrue(handler.indexOf("RecyclerRules.secondsToWait(") > 0);
         assertTrue(handler.indexOf("RecyclerRules.secondsToWait(") < take);
         assertTrue(handler.indexOf("getCurrencyAmount(RecyclerRules.DUCKETS) < cost") < take);
-        // Charged and timed only once the box exists.
+        // Charged through the checked debit before the exchange, refunded when no box came of it; timed only
+        // once the box exists.
         int consumed = handler.indexOf("consumed = true;");
-        assertTrue(handler.indexOf("givePoints(RecyclerRules.DUCKETS, -cost") > consumed);
+        assertTrue(handler.indexOf(".tryTakePoints(") > take);
+        assertTrue(handler.indexOf(".tryTakePoints(") < handler.indexOf(".handleRecycle("));
+        assertTrue(handler.indexOf("givePoints(RecyclerRules.DUCKETS, -cost") < 0);
+        assertTrue(handler.indexOf("givePoints(RecyclerRules.DUCKETS, cost, \"recycler.refund\")") > consumed);
         assertTrue(handler.indexOf("RecyclerRules.exchanged(") > consumed);
         // The furni leave in the order the client sent them, and the finished packet names the box.
         assertTrue(handler.contains("new LinkedHashSet<>()"));

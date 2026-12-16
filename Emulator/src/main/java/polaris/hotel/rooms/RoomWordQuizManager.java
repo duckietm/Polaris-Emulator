@@ -20,12 +20,16 @@ public class RoomWordQuizManager {
      */
     public void handleWordQuiz(User user, String answer) {
         synchronized (this.room.userVotes) {
-            if (!this.room.wordQuiz.isEmpty() && !this.hasVotedInWordQuiz(user)) {
-                answer = answer.replace(":", "");
-
+            // Only during the quiz and only a yes or a no: a vote after the end still counted, and any other text
+            // was sent to the room as an answer and used up the user's vote.
+            answer = answer.replace(":", "");
+            if (!this.room.wordQuiz.isEmpty()
+                    && this.hasActiveWordQuiz()
+                    && (answer.equals("0") || answer.equals("1"))
+                    && !this.hasVotedInWordQuiz(user)) {
                 if (answer.equals("0")) {
                     this.room.noVotes++;
-                } else if (answer.equals("1")) {
+                } else {
                     this.room.yesVotes++;
                 }
 

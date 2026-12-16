@@ -21,6 +21,7 @@ import java.util.function.IntUnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
 import polaris.database.SqlQueries;
 import polaris.hotel.items.Item;
 import polaris.hotel.users.User;
@@ -73,7 +74,7 @@ public class CalendarManager {
         }
 
         calendarCampaigns.set(loaded);
-        HC_MODIFIER = Emulator.getConfig().getDouble("hotel.calendar.pixels.hc_modifier", 2.0);
+        HC_MODIFIER = config().getDouble("hotel.calendar.pixels.hc_modifier", 2.0);
 
         return true;
     }
@@ -164,12 +165,35 @@ public class CalendarManager {
                         bubble -> user.getClient().sendResponse(new BubbleAlertComposer(bubble.type(), bubble.keys())));
     }
 
+    /**
+     * Whether a player may open a day of this campaign: the same rule as {@code :calendar}, which shows the default
+     * campaign while the calendar is on and any other campaign to staff only. The open packet names the campaign itself,
+     * so without this a player could open the days of a campaign that was never shown to them.
+     */
+    static boolean mayOpenCampaign(
+            boolean calendarEnabled, String defaultCampaign, String campaignName, boolean staff) {
+        if (!calendarEnabled) return false;
+        return staff || Objects.equals(defaultCampaign, campaignName);
+    }
+
+    private static ConfigurationManager config() {
+        return Emulator.getConfig();
+    }
+
     public void claimCalendarReward(User user, String campaignName, int day, boolean force) {
         CalendarCampaign campaign = calendarCampaigns.get().values().stream()
                 .filter(cc -> Objects.equals(cc.getName(), campaignName))
                 .findFirst()
                 .orElse(null);
         if (campaign == null) return;
+        ConfigurationManager config = config();
+        if (!mayOpenCampaign(
+                config.getBoolean("hotel.calendar.enabled"),
+                config.getValue("hotel.calendar.default"),
+                campaign.getName(),
+                user.hasPermission("cmd_calendar_staff"))) {
+            return;
+        }
         // The day comes straight off the packet. A negative one makes the window
         // check (daysBetween - day >= 0) pass for every day before the campaign
         // started, and every (campaign, day) pair is distinct, so the already-claimed

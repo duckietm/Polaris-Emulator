@@ -35,8 +35,11 @@ class MonsterplantBreedingContractTest {
         String handler = source("polaris/messages/incoming/rooms/pets/BreedMonsterplantsEvent.java");
 
         assertTrue(handler.contains("if (!ownsOne && !ownsTwo) return;"));
-        assertTrue(handler.contains("if (!ownsOne && !plantOne.isPubliclyBreedable()) return;"));
-        assertTrue(handler.contains("if (!ownsTwo && !plantTwo.isPubliclyBreedable()) return;"));
+        assertTrue(handler.contains("if (!answersRequest && !ownsOne && !plantOne.isPubliclyBreedable()) return;"));
+        assertTrue(handler.contains("if (!answersRequest && !ownsTwo && !plantTwo.isPubliclyBreedable()) return;"));
+        // Only an answer to an open request between the two plants skips the public check.
+        assertTrue(handler.contains(
+                "boolean answersRequest = state != STATE_START && requestStandsBetween(plantOne, plantTwo);"));
     }
 
     @Test

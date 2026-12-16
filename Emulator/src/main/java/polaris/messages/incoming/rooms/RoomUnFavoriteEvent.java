@@ -1,7 +1,5 @@
 package polaris.messages.incoming.rooms;
 
-import polaris.Emulator;
-import polaris.hotel.rooms.Room;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.FavoriteRoomChangedComposer;
 
@@ -10,14 +8,13 @@ public class RoomUnFavoriteEvent extends MessageHandler {
     public void handle() throws Exception {
         int roomId = this.packet.readInt();
 
-        Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(roomId);
+        if (roomId <= 0) return;
 
-        if (room != null) {
-            if (this.client.getUser().getUserStats().hasFavoriteRoom(roomId)) {
-                this.client.getUser().getUserStats().removeFavoriteRoom(roomId);
-            }
-
-            this.client.sendResponse(new FavoriteRoomChangedComposer(roomId, false));
+        // A favourite is removed whether or not its room is loaded (or still exists).
+        if (this.client.getUser().getUserStats().hasFavoriteRoom(roomId)) {
+            this.client.getUser().getUserStats().removeFavoriteRoom(roomId);
         }
+
+        this.client.sendResponse(new FavoriteRoomChangedComposer(roomId, false));
     }
 }

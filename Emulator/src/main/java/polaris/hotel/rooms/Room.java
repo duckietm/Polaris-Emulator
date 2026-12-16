@@ -202,6 +202,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     private volatile Integer transientRollerSpeedOverride;
     private int lastTimerReset = Emulator.getIntUnixTimestamp();
     private volatile boolean muted;
+    private volatile long muteEndsAtMillis; // epoch millis; 0 = until lifted by hand
     private volatile RoomSpecialTypes roomSpecialTypes;
     private TraxManager traxManager;
 
@@ -1494,8 +1495,20 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         return this.muted;
     }
 
+    /** Mutes or unmutes the room until changed again; a running timed mute is cancelled. */
     public void setMuted(boolean muted) {
         this.muted = muted;
+        this.muteEndsAtMillis = 0;
+    }
+
+    /** Mutes the room until {@code endsAtMillis}; RoomCycleManager lifts it then. */
+    public void muteUntil(long endsAtMillis) {
+        this.muteEndsAtMillis = endsAtMillis;
+        this.muted = true;
+    }
+
+    public long getMuteEndsAtMillis() {
+        return this.muteEndsAtMillis;
     }
 
     public TraxManager getTraxManager() {

@@ -44,6 +44,11 @@ public class ProfileImageCommand extends Command {
             return true;
         }
 
+        // The pictures of a higher rank are not this staff member's to remove or block.
+        if (CommandTargetGuard.refuse(staff, target)) {
+            return true;
+        }
+
         switch (action) {
             case "remove" ->
                 this.service.removeAll(target.getId(), null, staff.getUserInfo().getId());

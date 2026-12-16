@@ -42,4 +42,13 @@ class PurchaseTargetOfferContractTest {
     void aPurchaseWithoutAPageDoesNotThrowWhenNamingIt() throws Exception {
         assertTrue(Files.readString(CATALOG).contains("page == null ? \"\" : page.getCaption()"));
     }
+
+    @Test
+    void onlyTheActiveOfferCanBeBought() throws Exception {
+        String event = Files.readString(EVENT);
+
+        int guard = event.indexOf("if (offerId != TargetOffer.ACTIVE_TARGET_OFFER_ID) return;");
+        int lookup = event.indexOf("getTargetOffer(offerId)");
+        assertTrue(guard > 0 && lookup > guard);
+    }
 }

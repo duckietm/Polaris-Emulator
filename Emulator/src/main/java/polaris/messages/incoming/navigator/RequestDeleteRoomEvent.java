@@ -5,11 +5,11 @@ import java.sql.SQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomDeleter;
 import polaris.messages.incoming.MessageHandler;
-import polaris.messages.outgoing.users.UserHomeRoomComposer;
 import polaris.plugin.events.navigator.NavigatorRoomDeletedEvent;
 
 public class RequestDeleteRoomEvent extends MessageHandler {
@@ -24,26 +24,27 @@ public class RequestDeleteRoomEvent extends MessageHandler {
     public void handle() throws Exception {
         int roomId = this.packet.readInt();
 
-        Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(roomId);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        // A room nobody is in may be known only by its details (the owner's rooms are listed at login without
+        // their contents) or not be in memory at all: deleting it from there gave no furni, bots or pets back.
+        Room room = environment.getRoomManager().loadRoom(roomId, false);
 
         if (room != null) {
             if (room.isOwner(this.client.getUser())) {
+                // RoomDeleter gives back what the room holds, so its contents must be loaded first.
+                room = environment.getRoomManager().loadRoom(roomId, true);
+
                 if (Emulator.getPluginManager()
                         .fireEvent(new NavigatorRoomDeletedEvent(this.client.getUser(), room))
                         .isCancelled()) {
                     return;
                 }
 
-                // Deleting the home room (a starter room is one) leaves the user without a home room, so the
-                // next login does not send them to a room that is gone.
-                if (room.getId() == this.client.getUser().getUserInfo().getHomeRoom()) {
-                    this.client.getUser().getUserInfo().setHomeRoom(0);
-                    this.client.sendResponse(new UserHomeRoomComposer(0, 0));
-                }
-
+                // RoomDeleter also clears the home room of everybody who had this room as theirs (a starter room
+                // is the owner's), so the next login does not send them to a room that is gone.
                 try (Connection connection =
                         Emulator.getDatabase().getDataSource().getConnection()) {
-                    RoomDeleter.delete(room, Emulator.getGameEnvironment(), connection, Emulator.getThreading()::run);
+                    RoomDeleter.delete(room, environment, connection, Emulator.getThreading()::run);
                 } catch (SQLException e) {
                     LOGGER.error("Caught SQL exception", e);
                 }

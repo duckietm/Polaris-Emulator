@@ -24,7 +24,9 @@ public class JukeBoxAddSoundTrackEvent extends MessageHandler {
         if (user != null) {
             UserItem item = user.getInventory().getItemsComponent().getUserItem(itemId);
 
-            if (item instanceof InteractionMusicDisc disc && item.getRoomId() == 0) {
+            // A rented disc is not taken: when its rent ends it is deleted from the inventory it is not in, and the
+            // jukebox kept playing it and handed it back on removal.
+            if (item instanceof InteractionMusicDisc disc && item.getRoomId() == 0 && !item.hasRentPeriod()) {
                 room.getTraxManager().addSong(disc, user);
             }
         }

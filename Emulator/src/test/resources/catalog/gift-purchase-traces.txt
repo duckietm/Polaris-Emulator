@@ -1,4 +1,4 @@
-== aBadgeDisplayWithABadgeTheRecipientLacksIsReportedAndRewritten #0
+== aBadgeDisplayWithABadgeTheSenderLacksIsReportedAndRewritten #0
 connection.setAutoCommit(false)
 payment.takeWithin(5, 0, 0) -> true
 scripterDetected([scripter.warning.catalog.badge_display])
@@ -17,7 +17,7 @@ senderClient.sendResponse(PurchaseOKComposer{catalogItem=catalogItem})
 connection.close()
 stats purchasing=false lastGift=1000000
 
-== aBadgeDisplayWithABadgeTheRecipientLacksIsReportedAndRewritten #1
+== aBadgeDisplayWithABadgeTheSenderLacksIsReportedAndRewritten #1
 connection.setAutoCommit(false)
 payment.takeWithin(5, 0, 0) -> true
 itemManager.createGiftContent(connection, 2, item:badge_display, 0, 0, sender	<today>	ADM)
@@ -31,6 +31,24 @@ recipientItems.addItem(userItem9000:present_gen)
 recipientClient.sendResponse(InventoryRefreshComposer{})
 recipientClient.sendResponse(BubbleAlertComposer{errorKey=received.badge, keys={display=BUBBLE, image=${image.library.url}notifications/gift.gif, message=[generic.gift.received]}})
 achievement(2, achievement:GiftReceiver)
+senderClient.sendResponse(PurchaseOKComposer{catalogItem=catalogItem})
+connection.close()
+stats purchasing=false lastGift=1000000
+
+== aBadgeDisplayWithABadgeTheSenderLacksIsReportedAndRewritten #2
+connection.prepareStatement(SELECT id FROM users WHERE username = ?)
+statement.setString(1, friend)
+statement.executeQuery()
+connection.setAutoCommit(false)
+payment.takeWithin(5, 0, 0) -> true
+scripterDetected([scripter.warning.catalog.badge_display])
+itemManager.createGiftContent(connection, 3, item:badge_display, 0, 0, sender	<today>	UMAD)
+itemManager.createItem(connection, 3, item:present_gen, 0, 0, 1	1000	1	2	1	filtered:display, offline recipient	sender	hd-180	0)
+connection.commit()
+connection.setAutoCommit(true)
+payment.publishTaken
+achievement(sender, achievement:GiftGiver)
+achievement(3, achievement:GiftReceiver)
 senderClient.sendResponse(PurchaseOKComposer{catalogItem=catalogItem})
 connection.close()
 stats purchasing=false lastGift=1000000

@@ -312,7 +312,9 @@ public class RoomRightsManager {
             return;
         }
 
-        if (this.rights.remove(userId)) {
+        boolean removed = this.rights.remove(userId);
+
+        if (removed) {
             this.room.sendComposer(new RoomRemoveRightsListComposer(this.room, userId).compose());
             try {
                 SqlQueries.update(
@@ -322,7 +324,11 @@ public class RoomRightsManager {
             }
         }
         if (user != null) {
-            this.room.getItemManager().ejectUserFurni(user.getUserInfo().getId());
+            // Only rights that were really given and are now gone send the user's furni back: a remove for someone
+            // without rights (a wired "remove variable" box, a stale packet) or for the owner emptied their room.
+            if (removed && userId != this.room.getOwnerId()) {
+                this.room.getItemManager().ejectUserFurni(user.getUserInfo().getId());
+            }
             user.getRoomUnit().setRightsLevel(RoomRightLevels.NONE);
             user.getRoomUnit().removeStatus(RoomUnitStatus.FLAT_CONTROL);
             this.refreshRightsForUser(user);
@@ -374,6 +380,11 @@ public class RoomRightsManager {
             }
         }
 
+        // Only the rights given in this room count here, never the level the avatar holds now: that level is what this
+        // refresh replaces. Reading it kept the rights of everyone in the room after "remove all rights", and raised a
+        // group member whose decorating right the group took away to full room rights.
+        boolean hasGivenRights = this.rights.contains(user.getUserInfo().getId());
+
         if (user.hasPermission(Permission.ACC_ANYROOMOWNER)) {
             user.getClient().sendResponse(new RoomOwnerComposer());
             flatCtrl = RoomRightLevels.MODERATOR;
@@ -385,10 +396,10 @@ public class RoomRightsManager {
             // `&& !hasGuild()` guard stripped them for non-guild members) — take
             // whichever of the two is stronger.
             RoomRightLevels guildLevel = this.getGuildRightLevel(user);
-            flatCtrl = (this.hasRights(user) && RoomRightLevels.RIGHTS.isEqualOrGreaterThan(guildLevel))
+            flatCtrl = (hasGivenRights && RoomRightLevels.RIGHTS.isEqualOrGreaterThan(guildLevel))
                     ? RoomRightLevels.RIGHTS
                     : guildLevel;
-        } else if (this.hasRights(user)) {
+        } else if (hasGivenRights) {
             flatCtrl = RoomRightLevels.RIGHTS;
         }
 

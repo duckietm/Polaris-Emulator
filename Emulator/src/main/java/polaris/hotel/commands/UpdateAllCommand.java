@@ -6,7 +6,6 @@ import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
-import polaris.messages.outgoing.catalog.CatalogModeComposer;
 import polaris.messages.outgoing.catalog.CatalogUpdatedComposer;
 import polaris.messages.outgoing.catalog.DiscountComposer;
 import polaris.messages.outgoing.catalog.GiftConfigurationComposer;
@@ -37,7 +36,6 @@ public class UpdateAllCommand extends Command {
         // Catalog
         Emulator.getGameEnvironment().getCatalogManager().initialize();
         Emulator.getGameServer().getGameClientManager().sendBroadcastResponse(new CatalogUpdatedComposer());
-        Emulator.getGameServer().getGameClientManager().sendBroadcastResponse(new CatalogModeComposer(0));
         Emulator.getGameServer().getGameClientManager().sendBroadcastResponse(new DiscountComposer());
         Emulator.getGameServer().getGameClientManager().sendBroadcastResponse(new MarketplaceConfigComposer());
         Emulator.getGameServer().getGameClientManager().sendBroadcastResponse(new GiftConfigurationComposer());

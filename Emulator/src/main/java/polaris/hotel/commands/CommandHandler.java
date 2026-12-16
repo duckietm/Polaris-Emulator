@@ -54,6 +54,7 @@ public class CommandHandler {
             SuperPullCommand.class,
             TransformCommand.class,
             RoomBundleCommand.class,
+            RoomBadgeCommand.class,
             WordQuizCommand.class);
 
     private static final Comparator<Command> ALPHABETICAL_ORDER = new Comparator<>() {

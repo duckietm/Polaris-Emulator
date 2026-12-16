@@ -57,8 +57,17 @@ public class ModToolSanctionBanEvent extends MessageHandler {
             case BAN_100_YEARS:
             case BAN_AVATAR_ONLY_100_YEARS:
                 duration = Emulator.getIntUnixTimestamp();
+                break;
+            default:
+                // An unknown ban type used to fall through as a ban of length zero.
+                return;
         }
         if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
+            // As the mute, trade lock and alert do: a moderator never bans a colleague of the same or higher rank.
+            if (!ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
+                return;
+            }
+
             ModToolSanctions modToolSanctions = Emulator.getGameEnvironment().getModToolSanctions();
 
             if (Emulator.getConfig().getBoolean("hotel.sanctions.enabled")) {

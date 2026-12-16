@@ -28,7 +28,6 @@ public class CleanerThread implements Runnable {
     private static final int SAVE_ERROR_LOGS = 30;
     private static final int CLEAR_CACHED_VALUES = 60 * 60;
     private static final int CLEAN_MESSENGER_HISTORY = 60 * 60;
-    private static final int CALLBACK_TIME = 60 * 15;
     /** When the daily counters were last refilled, so a restart does not refill them again. */
     static final String LAST_DAILY_REFILL_KEY = "hotel.refill.daily.last";
 
@@ -42,7 +41,6 @@ public class CleanerThread implements Runnable {
     private static int LAST_INACTIVE_TOURS_CLEARED = Emulator.getIntUnixTimestamp();
     private static int LAST_ERROR_LOGS_SAVED = Emulator.getIntUnixTimestamp();
     private static int LAST_DAILY_REFILL = 0;
-    private static int LAST_CALLBACK = Emulator.getIntUnixTimestamp();
     private static int LAST_USER_CACHE_CLEARED = Emulator.getIntUnixTimestamp();
     private static int LAST_MESSENGER_HISTORY_CLEANED = Emulator.getIntUnixTimestamp();
 
@@ -52,8 +50,6 @@ public class CleanerThread implements Runnable {
         Emulator.getThreading().run(this, DELAY);
 
         Emulator.getThreading().run(new AchievementUpdater());
-
-        //  Emulator.getThreading().run(new HTTPVersionCheck(), 10000);
     }
 
     @Override
@@ -91,11 +87,6 @@ public class CleanerThread implements Runnable {
         if (time - LAST_ERROR_LOGS_SAVED > SAVE_ERROR_LOGS) {
             Emulator.getDatabaseLogger().save();
             LAST_ERROR_LOGS_SAVED = time;
-        }
-
-        if (time - LAST_CALLBACK > CALLBACK_TIME) {
-            //  Emulator.getThreading().run(new HTTPPostStatus());
-            LAST_CALLBACK = time;
         }
 
         this.refillDailyRespectsIfDue(time);

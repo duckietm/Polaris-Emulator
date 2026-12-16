@@ -334,14 +334,22 @@ public class TraxManager implements Disposable {
         InteractionMusicDisc musicDisc = this.getSong(itemId);
 
         if (musicDisc != null) {
+            int removedIndex = this.songs.indexOf(musicDisc);
             this.songs.remove(musicDisc);
 
-            deleteSongFromPlaylist(this.jukeBox.getId(), itemId);
+            // A disc before the playing one shifts it down: the index then pointed at the next song, which was
+            // timed with that song's length and skipped, while the playing one came again.
+            if (this.currentlyPlaying != musicDisc && removedIndex >= 0 && removedIndex < this.playingIndex) {
+                this.playingIndex--;
+            }
 
-            this.totalLength -= Emulator.getGameEnvironment()
-                    .getItemManager()
-                    .getSoundTrack(musicDisc.getSongId())
-                    .getLength();
+            deleteSongFromCurrentPlaylist(this.jukeBox.getId(), itemId);
+
+            // A disc whose song was deleted has no track: it still comes out of the jukebox.
+            SoundTrack track = Emulator.getGameEnvironment().getItemManager().getSoundTrack(musicDisc.getSongId());
+            if (track != null) {
+                this.totalLength -= track.getLength();
+            }
             if (this.currentlyPlaying == musicDisc) {
                 this.play(this.playingIndex);
             }

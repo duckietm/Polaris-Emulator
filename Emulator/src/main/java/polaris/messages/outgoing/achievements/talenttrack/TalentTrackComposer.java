@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import polaris.Emulator;
+import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementLevel;
 import polaris.hotel.achievements.TalentTrackLevel;
 import polaris.hotel.achievements.TalentTrackType;
@@ -51,9 +52,8 @@ public class TalentTrackComposer extends MessageComposer {
                     this.response.appendInt(level.achievements.size());
 
                     final TalentTrackState finalState = state;
-                    for (Map.Entry<polaris.hotel.achievements.Achievement, Integer> achievementEntry :
-                            level.achievements.entrySet()) {
-                        polaris.hotel.achievements.Achievement achievement = achievementEntry.getKey();
+                    for (Map.Entry<Achievement, Integer> achievementEntry : level.achievements.entrySet()) {
+                        Achievement achievement = achievementEntry.getKey();
                         int index = achievementEntry.getValue();
                         if (achievement != null) {
                             this.response.appendInt(achievement.id);

@@ -27,7 +27,7 @@ public class GetRentOrBuyoutOfferEvent extends MessageHandler {
 
         if (baseItem == null) return;
 
-        CatalogItem offer = RentableFurnitureManager.findOffer(baseItem, !buyout);
+        CatalogItem offer = RentableFurnitureManager.findOffer(baseItem, !buyout, this.client.getUser());
 
         if (offer == null) return;
 

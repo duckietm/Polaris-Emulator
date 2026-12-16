@@ -158,9 +158,18 @@ public class FreezeGame extends Game {
             powerUp += Emulator.getRandom().nextInt(6) + 1;
         }
 
-        block.setExtradata((powerUp + 1) + String.format("%3d", delay));
+        block.setExtradata(explodedBlockState(powerUp, delay));
 
         this.room.updateItemState(block);
+    }
+
+    /**
+     * The state of an exploded block: the power-up (1 for none) and the explosion delay in three digits. The delay was
+     * padded with spaces, so a block hit at the centre of the blast (delay 0) read "4  0" and its power-up could never
+     * be picked up.
+     */
+    static String explodedBlockState(int powerUp, int delay) {
+        return (powerUp + 1) + String.format("%03d", delay);
     }
 
     public synchronized void givePowerUp(FreezeGamePlayer player, int powerUpId) {
@@ -220,6 +229,7 @@ public class FreezeGame extends Game {
         player.addScore(-FREEZE_LOOSE_POINTS);
 
         User user = player.getUser();
+        // Leaving a running game keeps the knocked-out player's points with the team (Game.removeUser).
         this.removeUser(user);
         this.sendOffTheField(user);
     }
@@ -326,13 +336,7 @@ public class FreezeGame extends Game {
     public void stop() {
         super.stop();
 
-        GameTeam winningTeam = null;
-
-        for (GameTeam team : this.teams.values()) {
-            if (winningTeam == null || team.getTotalScore() > winningTeam.getTotalScore()) {
-                winningTeam = team;
-            }
-        }
+        Set<GameTeam> winningTeams = winningTeams(this.teams.values());
 
         for (GameTeam team : this.teams.values()) {
             Set<GamePlayer> players = new HashSet<>();
@@ -346,7 +350,7 @@ public class FreezeGame extends Game {
                 }
 
                 if (p.getScoreAchievementValue() > 0) {
-                    if (team.equals(winningTeam)) {
+                    if (winningTeams.contains(team)) {
                         AchievementManager.progressAchievement(
                                 p.getUser(),
                                 Emulator.getGameEnvironment()

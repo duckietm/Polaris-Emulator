@@ -85,25 +85,23 @@ public class RoomPromotionManager {
      */
     public void createPromotion(String title, String description, int category) {
         this.promoted = true;
+        int now = Emulator.getIntUnixTimestamp();
 
         if (this.promotion == null) {
-            this.promotion = new RoomPromotion(
-                    this.room,
-                    title,
-                    description,
-                    Emulator.getIntUnixTimestamp() + (120 * 60),
-                    Emulator.getIntUnixTimestamp(),
-                    category);
+            this.promotion = new RoomPromotion(this.room, title, description, now + (120 * 60), now, category);
         } else {
             this.promotion.setTitle(title);
             this.promotion.setDescription(description);
-            this.promotion.setEndTimestamp(Emulator.getIntUnixTimestamp() + (120 * 60));
+            this.promotion.setEndTimestamp(now + (120 * 60));
+            // A new event starts now: it kept the start of the room's first event, so the room said it had
+            // been running for days.
+            this.promotion.setStartTimestamp(now);
             this.promotion.setCategory(category);
         }
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "INSERT INTO room_promotions (room_id, title, description, end_timestamp, start_timestamp, category) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title = ?, description = ?, end_timestamp = ?, category = ?")) {
+                        "INSERT INTO room_promotions (room_id, title, description, end_timestamp, start_timestamp, category) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title = ?, description = ?, end_timestamp = ?, start_timestamp = ?, category = ?")) {
             statement.setInt(1, this.room.getId());
             statement.setString(2, title);
             statement.setString(3, description);
@@ -113,7 +111,8 @@ public class RoomPromotionManager {
             statement.setString(7, this.promotion.getTitle());
             statement.setString(8, this.promotion.getDescription());
             statement.setInt(9, this.promotion.getEndTimestamp());
-            statement.setInt(10, this.promotion.getCategory());
+            statement.setInt(10, this.promotion.getStartTimestamp());
+            statement.setInt(11, this.promotion.getCategory());
             statement.execute();
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);

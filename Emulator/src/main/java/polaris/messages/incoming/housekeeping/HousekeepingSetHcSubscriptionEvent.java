@@ -1,17 +1,17 @@
 package polaris.messages.incoming.housekeeping;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.function.BooleanSupplier;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
+import polaris.hotel.users.UserManager;
+import polaris.hotel.users.UserStats;
+import polaris.hotel.users.subscriptions.Subscription;
 
 /**
- * Extend a user's HC by `days`. Adds to the existing club_expire_timestamp
- * if it's still in the future, otherwise stretches from `now`. Days==0
- * means cancel the active subscription (timestamp clamped to `now`).
+ * Extend a user's HC by `days`, online or offline: the days are added to the club subscription (or start one).
+ * Days==0 ends the active subscription now.
  */
 public class HousekeepingSetHcSubscriptionEvent extends HousekeepingHandler {
     @Override
@@ -60,44 +60,26 @@ public class HousekeepingSetHcSubscriptionEvent extends HousekeepingHandler {
             return HousekeepingResult.fail("housekeeping.error.rank_too_high");
         }
 
-        int now = Emulator.getIntUnixTimestamp();
-        int newExpire;
+        // Club status lives in the user's subscriptions; the old users_settings column is read by nothing, so a grant
+        // written only there (every offline user) did nothing while it said it worked.
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        User online = environment.getUserManager().getUser(userId);
+        UserInfo info = online != null ? online.getUserInfo() : UserManager.getOfflineUserInfo(userId);
 
-        User online = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+        if (info == null || info.getUserStats() == null) {
+            return HousekeepingResult.fail("housekeeping.error.user_not_found");
+        }
 
+        UserStats stats = info.getUserStats();
         int extension = (int) Math.min((long) days * SECONDS_IN_DAY, Integer.MAX_VALUE);
 
         if (days == 0) {
-            newExpire = now;
-        } else if (online != null) {
-            int current = online.getUserStats().getClubExpireTimestamp();
-            newExpire = HousekeepingSanctionDuration.unixUntil(current > now ? current : now, extension);
+            stats.removeSubscription(Subscription.CLUB, -1);
         } else {
-            newExpire = -1; // offline: extended from the stored expiry, read below
+            stats.createSubscription(Subscription.CLUB, extension);
         }
 
-        if (online != null) {
-            online.getUserStats().setClubExpireTimestamp(newExpire);
-        }
-
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE users_settings SET club_expire_timestamp = ? WHERE user_id = ? LIMIT 1")) {
-            if (newExpire < 0) {
-                // A day added to an offline user with 300 days left used to leave them one day.
-                newExpire = HousekeepingSanctionDuration.unixUntil(
-                        Math.max(storedClubExpire(connection, userId), now), extension);
-            }
-            statement.setInt(1, newExpire);
-            statement.setInt(2, userId);
-            int rows = statement.executeUpdate();
-
-            if (rows == 0) {
-                return HousekeepingResult.fail("housekeeping.error.user_not_found");
-            }
-        } catch (SQLException _) {
-            return HousekeepingResult.fail("housekeeping.error.db_failed");
-        }
+        int newExpire = stats.getClubExpireTimestamp();
 
         polaris.hotel.modtool.HousekeepingAuditLog.log(
                 operator.id(),
@@ -107,15 +89,5 @@ public class HousekeepingSetHcSubscriptionEvent extends HousekeepingHandler {
                 "days=" + days + " expire=" + newExpire,
                 operator.ip());
         return HousekeepingResult.ok(userId);
-    }
-
-    private static int storedClubExpire(Connection connection, int userId) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT club_expire_timestamp FROM users_settings WHERE user_id = ? LIMIT 1")) {
-            statement.setInt(1, userId);
-            try (ResultSet set = statement.executeQuery()) {
-                return set.next() ? set.getInt(1) : 0;
-            }
-        }
     }
 }

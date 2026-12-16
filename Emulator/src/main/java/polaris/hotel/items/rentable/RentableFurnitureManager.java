@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.catalog.CatalogItem;
 import polaris.hotel.catalog.CatalogPage;
+import polaris.hotel.catalog.CatalogPageAccessPolicy;
 import polaris.hotel.catalog.CatalogPaymentService;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
@@ -111,16 +112,31 @@ public final class RentableFurnitureManager implements Runnable {
      * client can open by id (have_offer) win over hidden ones.
      */
     public static CatalogItem findOffer(Item baseItem, boolean rentOffer) {
+        return findOffer(baseItem, rentOffer, null);
+    }
+
+    /**
+     * As {@link #findOffer(Item, boolean)}, but only among the offers {@code user} may buy: an enabled page of their
+     * rank, and Habbo Club pages and offers only with club. Without this an extension or buy-out could be charged at
+     * the price of a staff, disabled or club page selling the same furni, possibly for nothing. A null user sees every
+     * offer.
+     */
+    public static CatalogItem findOffer(Item baseItem, boolean rentOffer, User user) {
         if (baseItem == null) {
             return null;
         }
+        int rank = user == null ? 0 : user.getUserInfo().getRank().getId();
+        boolean club = user != null && user.getUserStats().hasActiveClub();
         CatalogItem hidden = null;
         for (CatalogPage page : Emulator.getGameEnvironment()
                 .getCatalogManager()
                 .getCatalogPagesMap(null)
                 .values()) {
+            if (user != null && !CatalogPageAccessPolicy.canAccess(page, rank, club)) {
+                continue;
+            }
             for (CatalogItem offer : page.getCatalogItems().values()) {
-                if (!sellsExactly(offer, baseItem, rentOffer)) {
+                if (!sellsExactly(offer, baseItem, rentOffer) || (user != null && offer.isClubOnly() && !club)) {
                     continue;
                 }
                 if (offer.isHaveOffer()) {
@@ -155,7 +171,7 @@ public final class RentableFurnitureManager implements Runnable {
             return false;
         }
 
-        CatalogItem offer = findOffer(item.getBaseItem(), !buyout);
+        CatalogItem offer = findOffer(item.getBaseItem(), !buyout, user);
         if (offer == null) {
             return false;
         }

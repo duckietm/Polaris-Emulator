@@ -44,4 +44,25 @@ class MarketplaceTradeLockTest {
         assertEquals(MarketplaceItemPostedComposer.class, sent.getValue().getClass());
         verify(user, org.mockito.Mockito.never()).getInventory();
     }
+
+    @Test
+    void sellingSeveralAtOnceAndTheCollectiblesMarketAreLockedToo() throws Exception {
+        String several = java.nio.file.Files.readString(java.nio.file.Path.of(
+                "src/main/java/polaris/messages/incoming/catalog/marketplace/SellMultipleItemsEvent.java"));
+        org.junit.jupiter.api.Assertions.assertTrue(several.contains("getUserStats().isTradeLocked()"));
+
+        String nft = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/java/polaris/hotel/catalog/marketplace/NftMarketplace.java"));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                nft.contains("if (isTradeLocked(user)) return MarketplaceItemPostedComposer.FAILED_TECHNICAL_ERROR;"));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                nft.contains("if (isTradeLocked(buyer)) return BuyResult.of(RESULT_FAILED);"));
+
+        UserStats stats = mock(UserStats.class);
+        when(stats.isTradeLocked()).thenReturn(true);
+        User user = mock(User.class);
+        when(user.getUserStats()).thenReturn(stats);
+        org.junit.jupiter.api.Assertions.assertTrue(
+                polaris.hotel.catalog.marketplace.NftMarketplaceTradeLockProbe.locked(user));
+    }
 }

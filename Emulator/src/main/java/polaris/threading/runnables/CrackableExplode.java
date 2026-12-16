@@ -4,12 +4,15 @@ import java.sql.SQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.items.CrackableReward;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.InteractionCrackable;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.users.subscriptions.SubscriptionClub;
 import polaris.messages.outgoing.inventory.AddUserItemComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 import polaris.messages.outgoing.rooms.items.AddFloorItemComposer;
@@ -48,28 +51,28 @@ public class CrackableExplode implements Runnable {
             return;
         }
 
-        Item rewardItem = Emulator.getGameEnvironment()
-                .getItemManager()
-                .getCrackableReward(this.userItem.getBaseItem().getId());
+        ItemManager itemManager = Emulator.getGameEnvironment().getItemManager();
+        Item rewardItem =
+                itemManager.getCrackableReward(this.userItem.getBaseItem().getId());
         boolean deleteCrackable = !this.userItem.resetable();
 
         // The crackable's row goes and the reward's row comes in one transaction: before, the box was
         // deleted first and a failed reward insert lost it, or a failed delete let it be cracked again.
         UserItem newItem;
         try {
-            newItem = Emulator.getGameEnvironment()
-                    .getItemManager()
-                    .crackInTransaction(
-                            this.userItem,
-                            deleteCrackable,
-                            this.userItem.allowAnyone()
-                                    ? this.user.getUserInfo().getId()
-                                    : this.userItem.getUserId(),
-                            rewardItem);
+            newItem = itemManager.crackInTransaction(
+                    this.userItem,
+                    deleteCrackable,
+                    this.userItem.allowAnyone() ? this.user.getUserInfo().getId() : this.userItem.getUserId(),
+                    rewardItem);
         } catch (SQLException e) {
             LOGGER.error("Crackable {} could not be paid out, it stays as it was", this.userItem.getId(), e);
             return;
         }
+
+        giveSubscription(
+                this.user,
+                itemManager.getCrackableData(this.userItem.getBaseItem().getId()));
 
         if (deleteCrackable) {
             this.room.removeUserItem(this.userItem);
@@ -100,5 +103,25 @@ public class CrackableExplode implements Runnable {
         }
 
         this.room.updateTile(this.room.getLayout().getTile(this.x, this.y));
+    }
+
+    /** The subscription a subscription box gives, once the box is used up. */
+    static void giveSubscription(User user, CrackableReward rewardData) {
+        if (user == null
+                || user.getUserStats() == null
+                || rewardData == null
+                || rewardData.subscriptionType == null
+                || rewardData.subscriptionDuration <= 0) {
+            return;
+        }
+
+        switch (rewardData.subscriptionType) {
+            case CLUB:
+                user.getUserStats().createSubscription(SubscriptionClub.CLUB, rewardData.subscriptionDuration * 86400);
+                break;
+            case BUILDERS_CLUB:
+                user.getUserStats().createSubscription("BUILDERS_CLUB", rewardData.subscriptionDuration * 86400);
+                break;
+        }
     }
 }

@@ -30,7 +30,7 @@ public class ModToolUserRoomVisitsComposer extends MessageComposer {
             cal.setTimeInMillis(visit.timestamp * 1000L);
             this.response.appendInt(visit.roomId);
             this.response.appendString(visit.roomName);
-            this.response.appendInt(cal.get(Calendar.HOUR));
+            this.response.appendInt(cal.get(Calendar.HOUR_OF_DAY)); // the client shows a 24 hour clock
             this.response.appendInt(cal.get(Calendar.MINUTE));
         }
         return this.response;

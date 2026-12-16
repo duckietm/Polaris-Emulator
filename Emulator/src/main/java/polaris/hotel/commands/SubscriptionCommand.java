@@ -101,6 +101,11 @@ public class SubscriptionCommand extends Command {
                 } else if (action.equalsIgnoreCase("remove")
                         || action.equalsIgnoreCase("-")
                         || action.equalsIgnoreCase("r")) {
+                    // Taking a subscription away is an act on the user: not on a higher rank.
+                    if (CommandTargetGuard.refuseTaking(gameClient.getUser(), info, -1)) {
+                        return true;
+                    }
+
                     int timeToRemove = message.isEmpty() ? -1 : Emulator.timeStringToSeconds(message.toString());
                     if (!message.isEmpty() && timeToRemove < 1) {
                         gameClient

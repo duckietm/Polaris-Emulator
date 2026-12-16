@@ -9,6 +9,7 @@ import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.catalog.RecyclerAchievements;
 import polaris.hotel.catalog.RecyclerPrize;
 import polaris.hotel.catalog.RecyclerRules;
+import polaris.hotel.economy.EconomyOperationId;
 import polaris.hotel.items.InventoryFlags;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.rooms.BuildersClubItemIds;
@@ -85,8 +86,26 @@ public class RecycleEvent extends MessageHandler {
 
             UserItem reward;
             boolean consumed = false;
+            boolean charged = false;
 
             try {
+                // The Duckets go before the exchange, through the checked debit: they used to be taken after it with
+                // a plain negative grant, so Duckets spent in between left the balance below zero.
+                if (cost > 0) {
+                    if (!this.client
+                            .getUser()
+                            .tryTakePoints(
+                                    RecyclerRules.DUCKETS,
+                                    cost,
+                                    "recycler.exchange",
+                                    EconomyOperationId.create("recycler:" + userId),
+                                    userId)) {
+                        this.fail();
+                        return;
+                    }
+                    charged = true;
+                }
+
                 // A furni or, where the hotel lists them, a chat style the user does not own yet.
                 RecyclerPrize prize =
                         Emulator.getGameEnvironment().getCatalogManager().drawRecyclerPrize(this.client.getUser());
@@ -107,7 +126,6 @@ public class RecycleEvent extends MessageHandler {
                 }
                 consumed = true;
 
-                if (cost > 0) this.client.getUser().givePoints(RecyclerRules.DUCKETS, -cost, "recycler.exchange");
                 RecyclerRules.exchanged(userId);
                 RecyclerAchievements.recycled(this.client.getUser(), items.size());
 
@@ -129,6 +147,9 @@ public class RecycleEvent extends MessageHandler {
             } finally {
                 if (!consumed) {
                     itemsComponent.restoreUserItemsAfterFailedTake(items);
+                    if (charged) {
+                        this.client.getUser().givePoints(RecyclerRules.DUCKETS, cost, "recycler.refund");
+                    }
                 }
             }
         } else {

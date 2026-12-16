@@ -19,6 +19,7 @@ import polaris.hotel.wired.core.WiredDisablerPauses;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.rooms.RoomAccessDeniedComposer;
+import polaris.messages.outgoing.rooms.RoomMutedComposer;
 import polaris.messages.outgoing.rooms.items.ItemsDataUpdateComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
 import polaris.plugin.events.users.UserExitRoomEvent;
@@ -69,6 +70,7 @@ public class RoomCycleManager {
             processScheduledTasks();
             processCycleTasks();
             processDecoHosting();
+            processTimedMute(this.cycleTimestamp);
 
             if (!this.room.getCurrentUsers().isEmpty()) {
                 this.advanceIdleUnload(false);
@@ -133,6 +135,15 @@ public class RoomCycleManager {
 
         processUserQueue(foundRightHolder[0]);
         processScheduledComposers();
+    }
+
+    /** Ends a timed room mute (housekeeping or RCON) once its time is up and tells the room. */
+    void processTimedMute(long nowMillis) {
+        long endsAt = this.room.getMuteEndsAtMillis();
+        if (endsAt <= 0 || nowMillis < endsAt || !this.room.isMuted()) return;
+
+        this.room.setMuted(false);
+        this.room.sendComposer(new RoomMutedComposer(this.room).compose());
     }
 
     boolean advanceIdleUnload(boolean empty) {
@@ -209,15 +220,30 @@ public class RoomCycleManager {
         }
     }
 
+    /**
+     * The idle cycles before a kick. Without the room's own kick timer the hotel's kick comes the hotel's usual gap after
+     * falling asleep: a room whose custom sleep time was longer than the hotel's kick time kicked its visitors before
+     * they ever fell asleep.
+     */
+    static int kickCycles(
+            int sleepCycles, boolean autokickEnabled, int autokickSeconds, int hotelSleepCycles, int hotelKickCycles) {
+        if (autokickEnabled) return autokickSeconds * 2;
+
+        return Math.max(hotelKickCycles, sleepCycles + Math.max(0, hotelKickCycles - hotelSleepCycles));
+    }
+
     private void processUserIdle(User user, ArrayList<User> toKick) {
         boolean roomIdleBehaviorEnabled = this.room.isIdleSleepEnabled() || this.room.isIdleAutokickEnabled();
 
         if (Emulator.getConfig().getBoolean("hotel.rooms.auto.idle") || roomIdleBehaviorEnabled) {
             int sleepCycles =
                     this.room.isIdleSleepEnabled() ? this.room.getIdleSleepTimeoutSeconds() * 2 : Room.IDLE_CYCLES;
-            int kickCycles = this.room.isIdleAutokickEnabled()
-                    ? this.room.getIdleAutokickTimeoutSeconds() * 2
-                    : Room.IDLE_CYCLES_KICK;
+            int kickCycles = kickCycles(
+                    sleepCycles,
+                    this.room.isIdleAutokickEnabled(),
+                    this.room.getIdleAutokickTimeoutSeconds(),
+                    Room.IDLE_CYCLES,
+                    Room.IDLE_CYCLES_KICK);
             int previousIdleCycles = user.getRoomUnit().getIdleTimer();
             user.getRoomUnit().increaseIdleTimer();
 
@@ -350,6 +376,8 @@ public class RoomCycleManager {
                     if (queuedUser.isOnline()) {
                         if (queuedUser.getUserInfo().getRoomQueueId() == room.getId()) {
                             queuedUser.getClient().sendResponse(new RoomAccessDeniedComposer(room.getId(), ""));
+                            // Turned away: a rights holder entering later could otherwise still let them in.
+                            queuedUser.getUserInfo().setRoomQueueId(0);
                         }
                     }
                 }

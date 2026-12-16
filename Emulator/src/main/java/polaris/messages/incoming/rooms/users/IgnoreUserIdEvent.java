@@ -1,6 +1,5 @@
 package polaris.messages.incoming.rooms.users;
 
-import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.users.RoomUserIgnoredComposer;
@@ -21,14 +20,8 @@ public class IgnoreUserIdEvent extends MessageHandler {
 
         if (!self.getUserStats().ignoreUser(this.client, userId)) return;
 
-        Room room = this.currentRoom();
-
-        if (room == null) return;
-
-        User target = room.getUser(userId);
-
-        if (target != null) {
-            this.client.sendResponse(new RoomUserIgnoredComposer(target, RoomUserIgnoredComposer.IGNORED));
-        }
+        // The ignore is stored by id, so the client hears of it whether or not that user is still in the room
+        // (ignored from the chat history after they left); it used to keep offering "Ignore" until a reload.
+        this.client.sendResponse(new RoomUserIgnoredComposer(userId, RoomUserIgnoredComposer.IGNORED));
     }
 }

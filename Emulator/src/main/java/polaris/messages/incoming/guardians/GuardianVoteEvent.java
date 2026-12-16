@@ -27,7 +27,9 @@ public class GuardianVoteEvent extends MessageHandler {
             } else if (voteType == 2) {
                 type = GuardianVoteType.AWFULLY;
             } else {
+                // Not a verdict: it used to spend the guardian's vote and still count for the reviewer achievement.
                 LOGGER.error("Uknown vote type: {}", voteType);
+                return;
             }
 
             ticket.vote(this.client.getUser(), type);

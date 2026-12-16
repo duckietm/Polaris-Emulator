@@ -131,6 +131,7 @@ public class HousekeepingSaveRoomSettingsEvent extends HousekeepingHandler {
 
         room.setName(name);
         room.setDescription(description);
+        boolean raisedUsersMax = usersMax > room.getUsersMax();
         room.setUsersMax(usersMax);
         room.setCategory(categoryId);
         room.setTradeMode(tradeMode);
@@ -139,6 +140,9 @@ public class HousekeepingSaveRoomSettingsEvent extends HousekeepingHandler {
         room.save();
 
         room.sendComposer(new RoomSettingsUpdatedComposer(room).compose());
+
+        // A higher limit lets the waiters of a full room in: they used to wait until somebody left.
+        if (raisedUsersMax) roomManager.admitNextQueuedUser(room);
 
         HousekeepingAuditLog.log(
                 operator.id(),

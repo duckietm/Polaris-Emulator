@@ -36,7 +36,7 @@ public class AchievementProgressComposer extends MessageComposer {
 
         response.appendInt(achievement.id);
         response.appendInt(target);
-        response.appendString("ACH_" + achievement.name + target);
+        response.appendString(achievement.badgeCode(target));
         response.appendInt(currentLevel != null ? currentLevel.progress : 0);
         response.appendInt(targetLevel != null ? targetLevel.progress : 0);
         response.appendInt(nextLevel != null ? nextLevel.rewardAmount : 0);

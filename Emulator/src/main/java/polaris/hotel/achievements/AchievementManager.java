@@ -338,7 +338,7 @@ public class AchievementManager {
     static boolean isAchievementBadge(String badgeCode, String achievementName) {
         if (badgeCode == null || achievementName == null) return false;
 
-        String prefix = "ACH_" + achievementName;
+        String prefix = Achievement.BADGE_PREFIX + achievementName;
 
         if (badgeCode.length() <= prefix.length()) return false;
 

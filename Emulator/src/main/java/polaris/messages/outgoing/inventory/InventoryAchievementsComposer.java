@@ -20,9 +20,7 @@ public class InventoryAchievementsComposer extends MessageComposer {
             this.response.appendInt(achievements.size());
             for (Achievement achievement : achievements.values()) {
                 InventoryAchievementsComposer.this.response.appendString(
-                        (achievement.name.startsWith("ACH_")
-                                ? achievement.name.replace("ACH_", "")
-                                : achievement.name));
+                        Achievement.withoutBadgePrefix(achievement.name));
                 Map<Integer, AchievementLevel> levels = achievement.levels();
                 InventoryAchievementsComposer.this.response.appendInt(levels.size());
 

@@ -58,9 +58,9 @@ public class TalentTrackComposer extends MessageComposer {
                         if (achievement != null) {
                             this.response.appendInt(achievement.id);
 
-                            // TODO Move this to TalenTrackLevel class
-                            this.response.appendInt(index); // idk
-                            this.response.appendString("ACH_" + achievement.name + index);
+                            // The track stores, per achievement, the level whose badge the row shows.
+                            this.response.appendInt(index);
+                            this.response.appendString(achievement.badgeCode(index));
 
                             int progress = Math.max(0, this.user.getUserStats().getAchievementProgress(achievement));
                             AchievementLevel achievementLevel = achievement.levels.get(index);

@@ -99,7 +99,6 @@ public class TalentTrackLevel {
             return manager.getAchievement(Integer.parseInt(task));
         }
 
-        String name = task.regionMatches(true, 0, "ACH_", 0, 4) ? task.substring(4) : task;
-        return manager.getAchievement(name);
+        return manager.getAchievement(Achievement.withoutBadgePrefix(task));
     }
 }

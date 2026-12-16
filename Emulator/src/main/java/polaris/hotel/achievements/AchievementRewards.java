@@ -165,14 +165,14 @@ final class AchievementRewards {
 
     /** A higher level granted by hand is kept rather than downgraded to the one just earned. */
     static String badgeCode(String achievementName, int earnedLevel, int ownedLevel) {
-        return "ACH_" + achievementName + Math.max(earnedLevel, ownedLevel);
+        return Achievement.badgeCode(achievementName, Math.max(earnedLevel, ownedLevel));
     }
 
     /** The level digits of an achievement badge code, 0 when they cannot be read. */
     static int badgeLevel(String badgeCode, String achievementName) {
         if (!AchievementManager.isAchievementBadge(badgeCode, achievementName)) return 0;
         try {
-            return Integer.parseInt(badgeCode.substring(("ACH_" + achievementName).length()));
+            return Integer.parseInt(badgeCode.substring((Achievement.BADGE_PREFIX + achievementName).length()));
         } catch (NumberFormatException _) {
             return 0;
         }

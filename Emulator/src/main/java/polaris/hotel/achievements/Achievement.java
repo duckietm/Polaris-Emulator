@@ -11,6 +11,9 @@ import java.util.TreeMap;
 
 public class Achievement {
 
+    /** Every achievement badge code is this prefix, the achievement's name, then the level it rewards. */
+    public static final String BADGE_PREFIX = "ACH_";
+
     public final int id;
 
     public final String name;
@@ -97,6 +100,27 @@ public class Achievement {
 
     public AchievementLevel getNextLevel(int currentLevel) {
         return this.levelSnapshot.get(currentLevel + 1);
+    }
+
+    /** The badge code this achievement awards at one of its levels. */
+    public String badgeCode(int level) {
+        return badgeCode(this.name, level);
+    }
+
+    /** The same code for a caller that holds the achievement's name rather than the achievement. */
+    public static String badgeCode(String achievementName, int level) {
+        return BADGE_PREFIX + achievementName + level;
+    }
+
+    /**
+     * The achievement name a badge code or a configured task carries, without the prefix. Badge codes
+     * vary in case, so the prefix is matched case-insensitively; a name that has none is returned as it is.
+     */
+    public static String withoutBadgePrefix(String name) {
+        if (name == null) return null;
+        return name.regionMatches(true, 0, BADGE_PREFIX, 0, BADGE_PREFIX.length())
+                ? name.substring(BADGE_PREFIX.length())
+                : name;
     }
 
     public AchievementLevel firstLevel() {

@@ -317,7 +317,9 @@ public class Pet implements ISerialize, Runnable {
                         this.gestureTickTimeout = time;
                         this.say(this.petData.randomVocal(PetVocalsType.GENERIC_HAPPY));
                     }
-                } else if (this.tickTimeout >= 5) {
+                } else if (time - this.tickTimeout >= 5) {
+                    // tickTimeout holds a unix timestamp, like gestureTickTimeout above. Compared bare it was
+                    // always over 5, so hunger and thirst climbed on every cycle instead of every 5 seconds.
                     if (this.levelHunger < 100) this.levelHunger++;
 
                     if (this.levelThirst < 100) this.levelThirst++;

@@ -64,6 +64,8 @@ public class UserStats implements Runnable {
     private final IntArrayList blockedUsers;
     /** A script could block hundreds of thousands of ids, one row each. */
     static final int MAX_BLOCKED_USERS = 500;
+    /** The same cap for the ignore list: one row per ignored id, loaded at every login. */
+    static final int MAX_IGNORED_USERS = 500;
 
     private final UserWordFilter customWordFilter;
     private IntArrayList roomsVists;
@@ -1149,6 +1151,8 @@ public class UserStats implements Runnable {
         }
 
         if (!this.userIgnored(userId)) {
+            if (this.ignoredUsers.size() >= MAX_IGNORED_USERS) return false;
+
             this.ignoredUsers.add(userId);
 
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();

@@ -89,6 +89,7 @@ public class Incoming {
     public static final int HotelViewDataEvent = 2912;
     public static final int RoomUserDanceEvent = 2080;
     public static final int RequestUserProfileEvent = 3265;
+    public static final int RequestUserProfileByNameEvent = 2249;
     public static final int SearchRoomsFriendsNowEvent = 1786;
     public static final int SetStackHelperHeightEvent = 3839;
     public static final int SetStackHelperAdjacentHeightEvent = 2687;
@@ -482,6 +483,7 @@ public class Incoming {
     public static final int GuildForumModerateThreadEvent = 1397;
     public static final int GuildForumThreadUpdateEvent = 3045;
     public static final int GuildForumMarkAsReadEvent = 1855;
+    public static final int GuildForumGetThreadEvent = 3900;
 
     public static final int UNKNOWN_SNOWSTORM_6000 = 6000;
     public static final int UNKNOWN_SNOWSTORM_6001 = 6001;

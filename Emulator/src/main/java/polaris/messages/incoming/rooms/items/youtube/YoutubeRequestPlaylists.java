@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.items.YoutubeManager;
 import polaris.hotel.items.interactions.InteractionYoutubeTV;
 import polaris.hotel.rooms.BuildersClubItemIds;
@@ -12,6 +13,7 @@ import polaris.messages.incoming.MessageHandler;
 import polaris.messages.incoming.rooms.items.RoomItemInputGuard;
 import polaris.messages.outgoing.handshake.ConnectionErrorComposer;
 import polaris.messages.outgoing.rooms.items.youtube.YoutubeDisplayListComposer;
+import polaris.messages.outgoing.rooms.items.youtube.YoutubeVideoComposer;
 
 public class YoutubeRequestPlaylists extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(YoutubeRequestPlaylists.class);
@@ -43,6 +45,15 @@ public class YoutubeRequestPlaylists extends MessageHandler {
                 }
 
                 this.client.sendResponse(new YoutubeDisplayListComposer(itemId, playlists, youtubeTv.currentPlaylist));
+
+                // The list clears the player, so a viewer opening the TV mid-video saw nothing until the next
+                // video: send the one playing, at the point it has reached.
+                if (youtubeTv.currentVideo != null) {
+                    int position = youtubeTv.offset
+                            + (youtubeTv.playing ? WiredPlatform.unixTimestamp() - youtubeTv.startedWatchingAt : 0);
+                    this.client.sendResponse(
+                            new YoutubeVideoComposer(itemId, youtubeTv.currentVideo, youtubeTv.playing, position));
+                }
             }
         }
     }

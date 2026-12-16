@@ -71,6 +71,9 @@ public class GuideManager {
         synchronized (this.activeHelpers) {
             for (Map.Entry<User, Boolean> set : this.activeHelpers.entrySet()) {
                 if (!set.getValue()) {
+                    // A guide on duty is never matched to their own request.
+                    if (isOwnRequest(tour, set.getKey())) continue;
+
                     if (!tour.hasDeclined(set.getKey().getUserInfo().getId())) {
                         tour.checkSum++;
                         tour.setHelper(set.getKey());
@@ -97,18 +100,23 @@ public class GuideManager {
         tour.setHelper(null);
         helper.getClient().sendResponse(new GuideSessionEndedComposer(GuideSessionEndedComposer.HELP_CASE_CLOSED));
         helper.getClient().sendResponse(new GuideSessionDetachedComposer());
-        if (!this.findHelper(tour)) {
-            this.endSession(tour);
-            tour.getNoob()
-                    .getClient()
-                    .sendResponse(new GuideSessionErrorComposer(GuideSessionErrorComposer.NO_HELPERS_AVAILABLE));
-        }
+        // findHelper ends the session and tells the newcomer itself when nobody else is free.
+        this.findHelper(tour);
+    }
+
+    static boolean isOwnRequest(GuideTour tour, User helper) {
+        return helper == tour.getNoob()
+                || (helper != null
+                        && tour.getNoob() != null
+                        && helper.getUserInfo().getId()
+                                == tour.getNoob().getUserInfo().getId());
     }
 
     public void startSession(GuideTour tour, User helper) {
         synchronized (this.activeTours) {
             synchronized (this.activeHelpers) {
                 this.activeHelpers.put(helper, true);
+                tour.markStarted();
 
                 ServerMessage message = new GuideSessionStartedComposer(tour).compose();
                 tour.getNoob().getClient().sendResponse(message);

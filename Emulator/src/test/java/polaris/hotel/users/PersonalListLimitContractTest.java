@@ -20,6 +20,14 @@ class PersonalListLimitContractTest {
     }
 
     @Test
+    void ignoringStopsAtTheLimit() throws Exception {
+        String stats = Files.readString(MAIN.resolve("hotel/users/UserStats.java"));
+
+        assertTrue(stats.contains("static final int MAX_IGNORED_USERS = 500;"));
+        assertTrue(stats.contains("if (this.ignoredUsers.size() >= MAX_IGNORED_USERS) return false;"));
+    }
+
+    @Test
     void roomFilterStopsAtTheLimitAndRefusesBlankWords() throws Exception {
         String chat = Files.readString(MAIN.resolve("hotel/rooms/RoomChatManager.java"));
         String modify = Files.readString(MAIN.resolve("messages/incoming/rooms/RoomWordFilterModifyEvent.java"));

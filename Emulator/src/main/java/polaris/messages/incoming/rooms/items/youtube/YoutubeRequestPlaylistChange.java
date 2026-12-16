@@ -3,6 +3,7 @@ package polaris.messages.incoming.rooms.items.youtube;
 import java.util.ArrayList;
 import java.util.Optional;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.items.YoutubeManager;
 import polaris.hotel.items.interactions.InteractionYoutubeTV;
 import polaris.hotel.permissions.Permission;
@@ -57,6 +58,11 @@ public class YoutubeRequestPlaylistChange extends MessageHandler {
             ((InteractionYoutubeTV) item).currentPlaylist = playlist.get();
 
             ((InteractionYoutubeTV) item).cancelAdvancement();
+            // The new playlist starts playing now: the old clock made a fresh TV start at the end of its video
+            // for later viewers, and a playlist picked while paused stayed paused.
+            ((InteractionYoutubeTV) item).startedWatchingAt = WiredPlatform.unixTimestamp();
+            ((InteractionYoutubeTV) item).offset = 0;
+            ((InteractionYoutubeTV) item).playing = true;
 
             room.updateItem(item);
             room.sendComposer(new YoutubeVideoComposer(itemId, video, true, 0).compose());

@@ -41,8 +41,11 @@ public class RoomPlaceItemEvent extends MessageHandler {
 
         if (values.length == 0) return;
 
-        Integer itemId = RoomItemInputGuard.parseInt(values[0]);
-        if (itemId == null || !RoomItemInputGuard.isPositiveId(itemId)) return;
+        Integer wireItemId = RoomItemInputGuard.parseInt(values[0]);
+        if (wireItemId == null) return;
+
+        int itemId = RoomItemInputGuard.inventoryItemId(wireItemId);
+        if (!RoomItemInputGuard.isPositiveId(itemId)) return;
 
         if (!this.client.getUser().getRoomUnit().isInRoom()) {
             this.client.sendResponse(new BubbleAlertComposer(

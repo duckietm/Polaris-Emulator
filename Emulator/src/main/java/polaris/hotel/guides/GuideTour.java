@@ -29,16 +29,33 @@ public class GuideTour {
     private int startTime;
     private int endTime;
     private boolean ended;
+    /** A helper accepted and the session ran: only then do the guide achievements count. */
+    private volatile boolean started;
+
     private final AtomicBoolean finished = new AtomicBoolean();
     private GuideRecommendStatus wouldRecommend = GuideRecommendStatus.UNKNOWN;
 
     public GuideTour(User noob, String helpRequest) {
         this.noob = noob;
         this.helpRequest = helpRequest;
+    }
+
+    /**
+     * The helper accepted. The achievements of a tour count from here: a request no guide took used to count, so a
+     * player could farm them by asking for help while nobody was on duty.
+     */
+    void markStarted() {
+        if (this.started) return;
+
+        this.started = true;
 
         AchievementManager.progressAchievement(
                 this.noob,
                 Emulator.getGameEnvironment().getAchievementManager().getAchievement("GuideAdvertisementReader"));
+    }
+
+    public boolean isStarted() {
+        return this.started;
     }
 
     /**
@@ -115,8 +132,13 @@ public class GuideTour {
     }
 
     public void end() {
+        // Ended once: a declined tour without another helper was ended twice and counted twice.
+        if (this.ended) return;
+
         this.ended = true;
         this.endTime = Emulator.getIntUnixTimestamp();
+
+        if (!this.started) return;
 
         AchievementManager.progressAchievement(
                 this.helper,

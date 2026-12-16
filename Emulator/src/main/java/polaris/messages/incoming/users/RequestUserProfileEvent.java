@@ -20,9 +20,14 @@ public class RequestUserProfileEvent extends MessageHandler {
 
         if (!UserInputGuard.isPositiveId(userId)) return;
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+        User user = users().getUser(userId);
 
         if (user != null) this.client.sendResponse(new UserProfileComposer(user, this.client));
         else this.client.sendResponse(new UserProfileComposer(UserManager.getOfflineUserInfo(userId), this.client));
+    }
+
+    /** The user manager, for this handler and RequestUserProfileByNameEvent. */
+    static UserManager users() {
+        return Emulator.getGameEnvironment().getUserManager();
     }
 }

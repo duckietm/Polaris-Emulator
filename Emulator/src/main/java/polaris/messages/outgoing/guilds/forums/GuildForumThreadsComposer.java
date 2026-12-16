@@ -17,6 +17,7 @@ public class GuildForumThreadsComposer extends MessageComposer {
     public final int index;
     private final boolean staff;
     private final boolean groupAdmin;
+    private final int readerId;
 
     /** Every thread, hidden ones too: for callers that do not know who reads the list. */
     public GuildForumThreadsComposer(Guild guild, int index) {
@@ -25,10 +26,16 @@ public class GuildForumThreadsComposer extends MessageComposer {
 
     /** The threads this reader may see: hidden threads only for staff or group admins (ForumThreadState). */
     public GuildForumThreadsComposer(Guild guild, int index, boolean staff, boolean groupAdmin) {
+        this(guild, index, staff, groupAdmin, 0);
+    }
+
+    /** As above, with each thread's unread count for this reader. */
+    public GuildForumThreadsComposer(Guild guild, int index, boolean staff, boolean groupAdmin, int readerId) {
         this.guild = guild;
         this.index = index;
         this.staff = staff;
         this.groupAdmin = groupAdmin;
+        this.readerId = readerId;
     }
 
     @Override
@@ -46,6 +53,9 @@ public class GuildForumThreadsComposer extends MessageComposer {
         threads.sort(Comparator.comparingInt(o -> o.isPinned() ? Integer.MAX_VALUE : o.getUpdatedAt()));
         Collections.reverse(threads);
 
+        int lastSeenAt = this.readerId > 0
+                ? GuildForumDataComposer.getLastSeenAt(this.readerId, this.guild.getId())
+                : Integer.MAX_VALUE;
         Iterator<ForumThread> it = threads.iterator();
         // The threads of this page: counting from the start announced 20 on page 2 of a 25-thread forum while 5
         // followed, and the client read past the end of the packet.
@@ -65,7 +75,7 @@ public class GuildForumThreadsComposer extends MessageComposer {
         for (int i = 0; i < count; i++) {
             if (!it.hasNext()) break;
 
-            it.next().serialize(this.response);
+            it.next().serialize(this.response, lastSeenAt);
         }
 
         return this.response;

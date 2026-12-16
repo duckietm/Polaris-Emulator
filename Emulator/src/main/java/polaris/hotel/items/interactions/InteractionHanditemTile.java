@@ -19,6 +19,7 @@ public class InteractionHanditemTile extends InteractionHanditem {
 
     @Override
     public void onWalkOn(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
+        super.onWalkOn(roomUnit, room, objects);
         InteractionHanditemTile instance = this;
         Emulator.getThreading()
                 .run(

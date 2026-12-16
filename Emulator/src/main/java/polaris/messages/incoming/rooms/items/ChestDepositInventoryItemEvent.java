@@ -25,7 +25,8 @@ public class ChestDepositInventoryItemEvent extends MessageHandler {
         if (room == null) return;
 
         int chestItemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
-        int inventoryItemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
+        int inventoryItemId = RoomItemInputGuard.inventoryItemId(
+                BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt()));
         if (inventoryItemId <= 0) return;
 
         if (!ChestDepositSession.isDepositingInto(user.getUserInfo().getId(), chestItemId)) return;

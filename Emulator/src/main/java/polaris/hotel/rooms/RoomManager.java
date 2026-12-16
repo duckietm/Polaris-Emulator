@@ -1701,7 +1701,8 @@ public class RoomManager {
         final ArrayList<Room> rooms = new ArrayList<>();
 
         for (int value : user.getUserStats().getFavoriteRooms()) {
-            Room room = RoomManager.this.getRoom(value);
+            // loadRoom, not getRoom: favourites whose room is not held in memory were left out of the list.
+            Room room = RoomManager.this.loadRoom(value);
 
             if (room != null) {
                 if (room.getState() == RoomState.INVISIBLE) {

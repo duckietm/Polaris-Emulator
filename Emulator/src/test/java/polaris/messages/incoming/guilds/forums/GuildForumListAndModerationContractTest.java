@@ -21,8 +21,10 @@ class GuildForumListAndModerationContractTest {
         int count = composer.indexOf("int count = pageSize(threads.size(), this.index);");
 
         assertTrue(filter > -1 && count > filter);
+        // The reader-filtered list, which also carries the reader for the unread counts.
         assertTrue(source("messages/incoming/guilds/forums/GuildForumThreadsEvent.java")
-                .contains("new GuildForumThreadsComposer(guild, index, staff, groupAdmin)"));
+                .replaceAll("\\s+", " ")
+                .contains("new GuildForumThreadsComposer( guild, index, staff, groupAdmin, "));
     }
 
     @Test

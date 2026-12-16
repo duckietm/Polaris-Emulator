@@ -24,7 +24,8 @@ public class PostItPlaceEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
-        int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
+        int itemId = RoomItemInputGuard.inventoryItemId(
+                BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt()));
         String location = this.packet.readString();
 
         if (!RoomItemInputGuard.isPositiveId(itemId) || !RoomItemInputGuard.isValidWallPosition(location)) return;

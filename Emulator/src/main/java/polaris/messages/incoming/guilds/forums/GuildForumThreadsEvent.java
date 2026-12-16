@@ -49,6 +49,11 @@ public class GuildForumThreadsEvent extends MessageHandler {
         boolean groupAdmin =
                 guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
                         || (member != null && member.getRank().equals(GuildRank.ADMIN));
-        this.client.sendResponse(new GuildForumThreadsComposer(guild, index, staff, groupAdmin));
+        this.client.sendResponse(new GuildForumThreadsComposer(
+                guild,
+                index,
+                staff,
+                groupAdmin,
+                this.client.getUser().getUserInfo().getId()));
     }
 }

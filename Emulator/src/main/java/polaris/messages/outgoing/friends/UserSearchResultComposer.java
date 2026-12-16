@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import polaris.hotel.messenger.MessengerBuddy;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserGender;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
@@ -52,7 +53,7 @@ public class UserSearchResultComposer extends MessageComposer {
             this.response.appendBoolean(online);
             this.response.appendBoolean(online && buddy.getId() > 0);
             this.response.appendString("");
-            this.response.appendInt(1);
+            this.response.appendInt(searchGender(buddy));
             this.response.appendString(buddy.getLook());
             this.response.appendString("");
         }
@@ -67,12 +68,17 @@ public class UserSearchResultComposer extends MessageComposer {
             this.response.appendBoolean(online);
             this.response.appendBoolean(false);
             this.response.appendString("");
-            this.response.appendInt(1);
+            this.response.appendInt(searchGender(buddy));
             this.response.appendString(online ? buddy.getLook() : "");
             this.response.appendString("");
         }
 
         return this.response;
+    }
+
+    /** The search result's gender: 1 male, 2 female. Every result was sent as male. */
+    static int searchGender(MessengerBuddy buddy) {
+        return buddy.getGender() == UserGender.F ? 2 : 1;
     }
 
     private boolean inFriendList(MessengerBuddy buddy) {

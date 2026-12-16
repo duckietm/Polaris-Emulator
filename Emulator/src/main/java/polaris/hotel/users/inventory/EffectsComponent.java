@@ -193,7 +193,8 @@ public class EffectsComponent {
 
         if (effect != null) {
             if (effect.isRemaining()) {
-                effect.activationTimestamp = Emulator.getIntUnixTimestamp();
+                // A running timer keeps its start: restarting it on every activate made a timed effect last forever.
+                if (!effect.isActivated()) effect.activationTimestamp = Emulator.getIntUnixTimestamp();
             } else {
                 this.user.getClient().sendResponse(new EffectsListRemoveComposer(effect));
             }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
 import polaris.hotel.guilds.forums.ForumThread;
@@ -37,7 +38,7 @@ public class GuildForumThreadsMessagesEvent extends MessageHandler {
             return;
         }
 
-        Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
+        Guild guild = guilds().getGuild(guildId);
         ForumThread thread = ForumThread.getById(threadId);
         boolean hasStaffPermissions = this.client.getUser().hasPermission(Permission.ACC_MODTOOL_TICKET_Q);
         if (guild == null || thread == null || !guild.hasForum()) {
@@ -50,9 +51,8 @@ public class GuildForumThreadsMessagesEvent extends MessageHandler {
             return;
         }
 
-        GuildMember member = Emulator.getGameEnvironment()
-                .getGuildManager()
-                .getGuildMember(guildId, this.client.getUser().getUserInfo().getId());
+        GuildMember member = guilds().getGuildMember(
+                        guildId, this.client.getUser().getUserInfo().getId());
         boolean isGuildAdministrator =
                 (guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
                         || (member != null && member.getRank().equals(GuildRank.ADMIN)));
@@ -73,5 +73,10 @@ public class GuildForumThreadsMessagesEvent extends MessageHandler {
         } else {
             this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FORUMS_ACCESS_DENIED.key).compose());
         }
+    }
+
+    /** The guild manager, for this handler and GuildForumGetThreadEvent. */
+    static GuildManager guilds() {
+        return Emulator.getGameEnvironment().getGuildManager();
     }
 }

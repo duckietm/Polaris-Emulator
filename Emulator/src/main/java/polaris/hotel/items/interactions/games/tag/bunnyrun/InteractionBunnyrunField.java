@@ -3,12 +3,12 @@ package polaris.hotel.items.interactions.games.tag.bunnyrun;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import polaris.Emulator;
+import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.games.tag.BunnyrunGame;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.games.tag.InteractionTagField;
 import polaris.hotel.rooms.Room;
-import polaris.hotel.users.User;
 
 public class InteractionBunnyrunField extends InteractionTagField {
     public InteractionBunnyrunField(ResultSet set, Item baseItem) throws SQLException {
@@ -24,12 +24,18 @@ public class InteractionBunnyrunField extends InteractionTagField {
     public void onPlace(Room room) {
         super.onPlace(room);
 
-        User itemOwner = Emulator.getGameEnvironment().getUserManager().getUser(this.getUserId());
+        // Counts the tiles in the room, as the snowboard slope does: picking one tile up and placing it
+        // again no longer earns a level each time, and the room owner gets it, whoever placed the tile.
+        Achievement achievement =
+                Emulator.getGameEnvironment().getAchievementManager().getAchievement("RbBunnyTag");
 
-        if (itemOwner != null) {
-            AchievementManager.progressAchievement(
-                    itemOwner,
-                    Emulator.getGameEnvironment().getAchievementManager().getAchievement("RbBunnyTag"));
+        if (achievement != null) {
+            AchievementManager.progressCountAchievement(
+                    room.getOwnerId(),
+                    achievement,
+                    room.getRoomSpecialTypes()
+                            .getItemsOfType(InteractionBunnyrunField.class)
+                            .size());
         }
     }
 }

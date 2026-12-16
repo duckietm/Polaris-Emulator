@@ -229,6 +229,7 @@ import polaris.messages.incoming.guilds.RequestGuildPartsEvent;
 import polaris.messages.incoming.guilds.RequestOwnGuildsEvent;
 import polaris.messages.incoming.guilds.forums.GetUnreadForumsCountEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumDataEvent;
+import polaris.messages.incoming.guilds.forums.GuildForumGetThreadEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumListEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumMarkAsReadEvent;
 import polaris.messages.incoming.guilds.forums.GuildForumModerateMessageEvent;
@@ -582,6 +583,7 @@ import polaris.messages.incoming.users.RequestUserCitizinShipEvent;
 import polaris.messages.incoming.users.RequestUserClubEvent;
 import polaris.messages.incoming.users.RequestUserCreditsEvent;
 import polaris.messages.incoming.users.RequestUserDataEvent;
+import polaris.messages.incoming.users.RequestUserProfileByNameEvent;
 import polaris.messages.incoming.users.RequestUserProfileEvent;
 import polaris.messages.incoming.users.RequestUserWardrobeEvent;
 import polaris.messages.incoming.users.RequestWearingBadgesEvent;
@@ -1073,6 +1075,7 @@ public class PacketManager {
         this.registerHandler(Incoming.GetEmailStatusEvent, GetEmailStatusEvent.class);
         this.registerHandler(Incoming.ChangeEmailEvent, ChangeEmailEvent.class);
         this.registerHandler(Incoming.RequestUserProfileEvent, RequestUserProfileEvent.class);
+        this.registerHandler(Incoming.RequestUserProfileByNameEvent, RequestUserProfileByNameEvent.class);
         this.registerHandler(Incoming.RequestProfileFriendsEvent, RequestProfileFriendsEvent.class);
         this.registerHandler(Incoming.RequestUserWardrobeEvent, RequestUserWardrobeEvent.class);
         this.registerHandler(Incoming.SaveWardrobeEvent, SaveWardrobeEvent.class);
@@ -1457,6 +1460,7 @@ public class PacketManager {
         this.registerHandler(Incoming.GuildForumModerateThreadEvent, GuildForumModerateThreadEvent.class);
         this.registerHandler(Incoming.GuildForumThreadUpdateEvent, GuildForumThreadUpdateEvent.class);
         this.registerHandler(Incoming.GuildForumMarkAsReadEvent, GuildForumMarkAsReadEvent.class);
+        this.registerHandler(Incoming.GuildForumGetThreadEvent, GuildForumGetThreadEvent.class);
         this.registerHandler(Incoming.GetUserGuildBadgesMessageEvent, GetUserGuildBadgesMessageEvent.class);
 
         //        this.registerHandler(Incoming.GuildForumDataEvent,              GuildForumModerateMessageEvent.class);

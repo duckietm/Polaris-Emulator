@@ -90,6 +90,10 @@ public class InteractionTeleport extends UserItem {
             }
         } else if (unit.getCurrentLocation().equals(currentLocation)
                 || unit.getCurrentLocation().equals(infrontTile)) {
+            // Somebody else is in the booth (or walking into it): a second user used to be let in on top of them
+            // and both were sent.
+            if (this.isBoothTakenByOther(room, unit, currentLocation)) return;
+
             // set state 1 and walk on item
             this.roomUnitID = unit.getId();
             this.setExtradata("1");
@@ -192,6 +196,21 @@ public class InteractionTeleport extends UserItem {
 
     @Override
     public boolean allowWiredResetState() {
+        return false;
+    }
+
+    private boolean isBoothTakenByOther(Room room, RoomUnit unit, RoomTile booth) {
+        for (RoomUnit other : room.getRoomUnitsAt(booth)) {
+            if (other != null && other.getId() != unit.getId()) return true;
+        }
+
+        int user = this.roomUnitID;
+        if (user == -1 || user == unit.getId()) return false;
+
+        for (RoomUnit other : room.getRoomUnits()) {
+            if (other != null && other.getId() == user) return true;
+        }
+
         return false;
     }
 

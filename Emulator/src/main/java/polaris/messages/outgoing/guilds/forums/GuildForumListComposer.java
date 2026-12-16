@@ -30,7 +30,8 @@ public class GuildForumListComposer extends MessageComposer {
         this.response.appendInt(this.index);
 
         Iterator<Guild> it = guilds.iterator();
-        int count = Math.min(guilds.size(), 20);
+        // The forums left after the skipped pages: page 2 of 25 announced 20 and wrote 5, and the client dropped it.
+        int count = GuildForumThreadsComposer.pageSize(guilds.size(), this.index);
 
         this.response.appendInt(count);
 

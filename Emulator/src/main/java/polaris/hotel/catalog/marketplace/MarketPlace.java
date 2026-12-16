@@ -11,6 +11,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.earnings.EarningsCategory;
 import polaris.hotel.earnings.EarningsNotifications;
 import polaris.hotel.economy.EconomyMutationResult;
@@ -439,7 +440,7 @@ public class MarketPlace {
                                 if (itemSet.getRow() > 0) {
                                     int rawPrice = set.getInt("price");
                                     if (!isValidListingPrice(rawPrice)) {
-                                        sendErrorMessage(client, set.getInt("item_id"), offerId);
+                                        sendErrorMessage(client, itemSet.getInt("item_id"), offerId);
                                         return;
                                     }
 
@@ -466,7 +467,9 @@ public class MarketPlace {
                                             || ownOffer
                                             || collectible
                                             || forSomeoneElse) {
-                                        sendErrorMessage(client, set.getInt("item_id"), offerId);
+                                        // items.item_id is the base item: offers.item_id is the furni,
+                                        // whose id picked the sprite of an unrelated furni to offer.
+                                        sendErrorMessage(client, itemSet.getInt("item_id"), offerId);
                                     } else if ((MARKETPLACE_CURRENCY == 0
                                                     && price
                                                             > client.getUser()
@@ -567,30 +570,35 @@ public class MarketPlace {
         }
     }
 
+    /**
+     * The cheapest other offer of the same furni a buyer may still buy: listed, inside the listing window, not
+     * a collectible, not private and not their own. COUNT(*) without GROUP BY always returned a row, so a sold
+     * out furni was answered with offer 0, and sold or expired offers were offered as the new price.
+     */
+    private static final String CHEAPER_OFFER_SQL = "SELECT marketplace_items.id, marketplace_items.price\n"
+            + "FROM marketplace_items\n"
+            + "INNER JOIN items ON marketplace_items.item_id = items.id\n"
+            + "INNER JOIN items_base ON items.item_id = items_base.id\n"
+            + "WHERE marketplace_items.state = 1 AND marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0\n"
+            + "AND marketplace_items.timestamp >= ? AND marketplace_items.id <> ? AND marketplace_items.user_id <> ?\n"
+            + "AND items_base.sprite_id = (SELECT items_base.sprite_id FROM items_base WHERE items_base.id = ? LIMIT 1)\n"
+            + "ORDER BY marketplace_items.price ASC\n"
+            + "LIMIT 1";
+
     public static void sendErrorMessage(GameClient client, int baseItemId, int offerId) {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT marketplace_items.*, COUNT( * ) AS count\n" + "FROM marketplace_items\n"
-                                + "INNER JOIN items ON marketplace_items.item_id = items.id\n"
-                                + "INNER JOIN items_base ON items.item_id = items_base.id\n"
-                                + "WHERE marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0 AND items_base.sprite_id = ( \n"
-                                + "SELECT items_base.sprite_id\n"
-                                + "FROM items_base\n"
-                                + "WHERE items_base.id = ? LIMIT 1)\n"
-                                + "ORDER BY price ASC\n"
-                                + "LIMIT 1",
-                        ResultSet.TYPE_SCROLL_INSENSITIVE,
-                        ResultSet.CONCUR_READ_ONLY)) {
-            statement.setInt(1, baseItemId);
-            try (ResultSet countSet = statement.executeQuery()) {
-                countSet.last();
-                if (countSet.getRow() == 0)
+                PreparedStatement statement = connection.prepareStatement(CHEAPER_OFFER_SQL)) {
+            statement.setInt(1, WiredPlatform.unixTimestamp() - MarketplaceOffersQuery.LISTING_WINDOW_SECONDS);
+            statement.setInt(2, offerId);
+            statement.setInt(3, client.getUser().getUserInfo().getId());
+            statement.setInt(4, baseItemId);
+            try (ResultSet offerSet = statement.executeQuery()) {
+                if (!offerSet.next())
                     client.sendResponse(
                             new MarketplaceBuyErrorComposer(MarketplaceBuyErrorComposer.SOLD_OUT, 0, offerId, 0));
                 else {
-                    countSet.first();
                     client.sendResponse(MarketplaceBuyErrorComposer.updated(
-                            countSet.getInt("id"), MarketPlace.calculateCommision(countSet.getInt("price")), offerId));
+                            offerSet.getInt("id"), MarketPlace.calculateCommision(offerSet.getInt("price")), offerId));
                 }
             }
         } catch (SQLException e) {

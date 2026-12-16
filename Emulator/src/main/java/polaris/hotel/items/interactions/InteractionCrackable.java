@@ -8,6 +8,7 @@ import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.CrackableReward;
 import polaris.hotel.items.Item;
+import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
@@ -138,6 +139,8 @@ public class InteractionCrackable extends UserItem {
         // owner: cracking one handed out the reward furni and, on the way, the HC or
         // Builders Club subscription below.
         if (this.isTemporary()) return;
+        // A rented crackable is not the renter's to crack, and a Builders Club one was never paid for.
+        if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) return;
 
         if (this.allowAnyone() || this.getUserId() == user.getUserInfo().getId()) {
             CrackableReward rewardData = Emulator.getGameEnvironment()

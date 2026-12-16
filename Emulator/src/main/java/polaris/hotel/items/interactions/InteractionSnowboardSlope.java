@@ -25,6 +25,7 @@ public class InteractionSnowboardSlope extends InteractionMultiHeight {
 
     @Override
     public void onWalkOn(RoomUnit roomUnit, Room room, Object[] objects) throws Exception {
+        super.onWalkOn(roomUnit, room, objects);
         room.giveEffect(roomUnit, 97, -1);
     }
 

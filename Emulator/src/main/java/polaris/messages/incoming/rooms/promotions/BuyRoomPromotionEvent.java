@@ -66,7 +66,10 @@ public class BuyRoomPromotionEvent extends MessageHandler {
                 if (newEvent) {
                     room.createPromotion(title, description, categoryId);
                 } else {
+                    // The paid extension was only kept in memory: the next room load read the old end back.
                     room.getPromotion().addEndTimestamp(120 * 60);
+                    room.getPromotion().needsUpdate = true;
+                    room.getPromotion().save();
                 }
 
                 if (room.isPromoted()) {

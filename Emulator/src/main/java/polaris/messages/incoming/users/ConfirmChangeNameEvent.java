@@ -143,7 +143,18 @@ public class ConfirmChangeNameEvent extends MessageHandler {
             statement.setString(1, name);
             statement.setInt(2, userId);
 
-            return statement.executeUpdate() == 1;
+            if (statement.executeUpdate() != 1) return false;
+
+            // The change is used up in the database now, not at the next stats save: a crash in between gave it back.
+            try (PreparedStatement used = connection.prepareStatement(
+                    "UPDATE users_settings SET allow_name_change = '0' WHERE user_id = ? LIMIT 1")) {
+                used.setInt(1, userId);
+                used.executeUpdate();
+            } catch (SQLException e) {
+                LOGGER.error("Could not store the used name change of user {}", userId, e);
+            }
+
+            return true;
         } catch (SQLIntegrityConstraintViolationException _) {
             return false;
         } catch (SQLException e) {

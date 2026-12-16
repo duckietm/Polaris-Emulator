@@ -1,7 +1,9 @@
 package polaris.hotel.rooms;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -79,6 +81,60 @@ class TraxManagerPlaylistTest {
         }
 
         verify(connection, never()).prepareStatement("INSERT INTO trax_playlist (trax_item_id, item_id) VALUES (?, ?)");
+    }
+
+    @Test
+    void removingADiscBeforeThePlayingOneKeepsThePlayingSong() throws Exception {
+        Room room = mock(Room.class);
+        RoomSpecialTypes specialTypes = mock(RoomSpecialTypes.class);
+        when(specialTypes.getItemsOfType(InteractionJukeBox.class)).thenReturn(new HashSet<>());
+        when(room.getRoomSpecialTypes()).thenReturn(specialTypes);
+        Connection connection = mock(Connection.class);
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.executeQuery()).thenReturn(mock(ResultSet.class));
+        when(connection.prepareStatement(anyString())).thenReturn(statement);
+
+        TraxManager trax = new TraxManager(room, () -> connection);
+        set(trax, "jukeBox", mock(InteractionJukeBox.class));
+
+        InteractionMusicDisc a = disc(1, 11);
+        InteractionMusicDisc b = disc(2, 12);
+        InteractionMusicDisc c = disc(3, 13);
+        @SuppressWarnings("unchecked")
+        java.util.List<InteractionMusicDisc> songs = (java.util.List<InteractionMusicDisc>) get(trax, "songs");
+        songs.addAll(java.util.List.of(a, b, c));
+        set(trax, "currentlyPlaying", b);
+        set(trax, "playingIndex", 1);
+
+        GameEnvironment environment = mock(GameEnvironment.class, RETURNS_DEEP_STUBS);
+        SoundTrack trackB = mock(SoundTrack.class);
+        when(environment.getItemManager().getSoundTrack(anyInt())).thenReturn(mock(SoundTrack.class));
+        when(environment.getItemManager().getSoundTrack(12)).thenReturn(trackB);
+        when(environment.getUserManager().getUser(anyInt())).thenReturn(null);
+
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
+            emulator.when(Emulator::getThreading).thenReturn(mock(polaris.threading.ThreadPooling.class));
+
+            trax.removeSong(1);
+
+            // The playing song is still B, now at index 0: C was timed with B's length before and skipped.
+            assertEquals(0, get(trax, "playingIndex"));
+            assertSame(trackB, trax.currentSong());
+        }
+    }
+
+    private static InteractionMusicDisc disc(int id, int songId) {
+        InteractionMusicDisc disc = mock(InteractionMusicDisc.class);
+        when(disc.getId()).thenReturn(id);
+        when(disc.getSongId()).thenReturn(songId);
+        return disc;
+    }
+
+    private static Object get(TraxManager trax, String name) throws Exception {
+        Field field = TraxManager.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(trax);
     }
 
     private static void set(TraxManager trax, String name, Object value) throws Exception {

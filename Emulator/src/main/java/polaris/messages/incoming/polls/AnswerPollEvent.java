@@ -23,6 +23,9 @@ public class AnswerPollEvent extends MessageHandler {
     private static final int MAX_ANSWER_COUNT = 20;
     private static final int MAX_ANSWER_PART_LENGTH = 255;
     private static final int MAX_COMBINED_ANSWER_LENGTH = 2048;
+    // polls_answers.answer is a varchar(255): a longer checkbox answer was refused by the database, so the answer
+    // and the poll's badge were lost.
+    private static final int MAX_STORED_ANSWER_LENGTH = 255;
 
     @Override
     public int getRatelimit() {
@@ -63,6 +66,7 @@ public class AnswerPollEvent extends MessageHandler {
         }
 
         answer = new StringBuilder(answer.substring(1));
+        if (answer.length() > MAX_STORED_ANSWER_LENGTH) answer.setLength(MAX_STORED_ANSWER_LENGTH);
 
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
         if (room == null || room.getPollId() != pollId) {

@@ -55,6 +55,10 @@ public class BotSettingsComposer extends MessageComposer {
             case 9:
                 this.response.appendString(this.bot.getMotto());
                 break;
+            default:
+                // Every reply carries its string: the client reads one for each setting (donate to all / to user too).
+                this.response.appendString("");
+                break;
         }
         return this.response;
     }

@@ -423,22 +423,31 @@ public class ForumThread implements Runnable, ISerialize {
         }
     }
 
+    /** For a reader the server does not know: nothing counts as unread. */
     @Override
     public void serialize(ServerMessage message) {
+        this.serialize(message, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The thread as one reader sees it: its unread comments are those posted after the reader last viewed the
+     * forum. The count was every comment the first time a thread was sent after a start, for every reader, and 0
+     * from then on.
+     */
+    public void serialize(ServerMessage message, int lastSeenAt) {
         User opener = Emulator.getGameEnvironment().getUserManager().getUser(this.openerId);
         User admin = Emulator.getGameEnvironment().getUserManager().getUser(this.adminId);
 
         Collection<ForumThreadComment> comments = this.getComments();
-        int lastSeenAt = 0;
         int totalComments = comments.size();
-        int newComments = 0;
+        int newComments;
+        synchronized (this.comments) {
+            newComments = unreadSince(comments, lastSeenAt);
+        }
         ForumThreadComment lastComment = this.lastComment;
 
         if (lastComment == null) {
             for (ForumThreadComment comment : comments) {
-                if (comment.getCreatedAt() > lastSeenAt) {
-                    newComments++;
-                }
                 if (lastComment == null || lastComment.getCreatedAt() < comment.getCreatedAt()) {
                     lastComment = comment;
                 }
@@ -458,7 +467,7 @@ public class ForumThread implements Runnable, ISerialize {
         message.appendInt(nowTimestamp - this.createdAt);
         message.appendInt(totalComments); // total comments
         message.appendInt(newComments); // unread comments
-        message.appendInt(1);
+        message.appendInt(lastComment != null ? lastComment.getCommentId() : 0); // last message id
 
         message.appendInt(lastAuthor != null ? lastAuthor.getUserInfo().getId() : -1);
         message.appendString(lastAuthor != null ? lastAuthor.getUserInfo().getUsername() : "");
@@ -467,6 +476,16 @@ public class ForumThread implements Runnable, ISerialize {
         message.appendInt(this.adminId);
         message.appendString(admin != null ? admin.getUserInfo().getUsername() : "");
         message.appendInt(this.threadId);
+    }
+
+    static int unreadSince(Collection<ForumThreadComment> comments, int lastSeenAt) {
+        int unread = 0;
+
+        for (ForumThreadComment comment : comments) {
+            if (comment.getCreatedAt() > lastSeenAt) unread++;
+        }
+
+        return unread;
     }
 
     @Override

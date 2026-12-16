@@ -69,12 +69,16 @@ public class YoutubeRequestStateChange extends MessageHandler {
 
         switch (state) {
             case PAUSE:
+                // A second pause added the played time again, so the resumed advance came too early.
+                if (!tv.playing) break;
                 tv.playing = false;
                 tv.offset += Emulator.getIntUnixTimestamp() - tv.startedWatchingAt;
                 if (tv.autoAdvance != null) tv.autoAdvance.cancel(true);
                 room.sendComposer(new YoutubeStateChangeComposer(tv.getId(), 2).compose());
                 break;
             case RESUME:
+                // A resume while playing restarted the clock and dropped the time already played.
+                if (tv.playing) break;
                 // A second resume used to start a second advancing chain next to the first.
                 tv.cancelAdvancement();
                 tv.playing = true;

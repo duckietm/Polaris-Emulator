@@ -67,7 +67,9 @@ final class MarketPlacePayoutTransaction {
 
             connection.commit();
             return walletMutation;
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
+            // As in the purchase and redeem paths: a ledger refusal is a RuntimeException, and restoring
+            // auto-commit on an open transaction commits it. The offers were flagged claimed and nothing was paid.
             try {
                 connection.rollback();
             } catch (SQLException rollbackError) {

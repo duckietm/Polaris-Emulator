@@ -18,10 +18,26 @@ import polaris.hotel.users.UserItem;
 class FreezeHandleSnowballExplosion implements Runnable {
     private static final Logger LOGGER = LoggerFactory.getLogger(FreezeHandleSnowballExplosion.class);
 
+    /** The exploding animation of a freeze tile; the ring and two unused digits follow it. */
+    private static final String EXPLODING_ANIMATION = "11";
+
+    /** A ring of the blast lights up this many milliseconds after the one inside it. */
+    private static final int RING_DELAY_MILLIS = 100;
+
     private final FreezeThrowSnowball thrownData;
 
     public FreezeHandleSnowballExplosion(FreezeThrowSnowball thrownData) {
         this.thrownData = thrownData;
+    }
+
+    /**
+     * The extradata a freeze tile carries while the blast passes over it: the exploding animation, the ring the tile
+     * sits in, and two digits the client ignores. A ring past the ninth would lengthen the code, which the client
+     * reads as a different animation, so it is held at the last one that fits - the blast never reaches that far,
+     * since the explosion boost is capped at five.
+     */
+    static String explodingState(int ring) {
+        return EXPLODING_ANIMATION + Math.min(Math.max(ring, 0), 9) + "00";
     }
 
     @Override
@@ -67,12 +83,15 @@ class FreezeHandleSnowballExplosion implements Runnable {
 
                 for (UserItem freezeTile : items) {
                     if (freezeTile instanceof InteractionFreezeTile || freezeTile instanceof InteractionFreezeBlock) {
-                        int distance = 0;
+                        // The blast is four straight arms and, with the diagonal power-up, four diagonal ones, each
+                        // one step per ring. On a diagonal arm a step moves one tile in x and one in y, so the ring is
+                        // the x offset; on a straight arm only one axis moves, so the ring is the plain distance.
+                        int ring;
                         if (freezeTile.getX() != this.thrownData.targetTile.getX()
                                 && freezeTile.getY() != this.thrownData.targetTile.getY()) {
-                            distance = Math.abs(freezeTile.getX() - this.thrownData.targetTile.getX());
+                            ring = Math.abs(freezeTile.getX() - this.thrownData.targetTile.getX());
                         } else {
-                            distance = (int) Math.ceil(this.thrownData
+                            ring = (int) Math.ceil(this.thrownData
                                     .room
                                     .getLayout()
                                     .getTile(this.thrownData.targetTile.getX(), this.thrownData.targetTile.getY())
@@ -80,10 +99,7 @@ class FreezeHandleSnowballExplosion implements Runnable {
                         }
 
                         if (freezeTile instanceof InteractionFreezeTile tile) {
-                            freezeTile.setExtradata("11"
-                                    + String.format(
-                                            "%03d", distance * 100)); // TODO Investigate this further. Probably height
-                            // dependent or something.
+                            freezeTile.setExtradata(explodingState(ring));
                             freezeTiles.add(tile);
                             this.thrownData.room.updateItem(freezeTile);
 
@@ -120,7 +136,7 @@ class FreezeHandleSnowballExplosion implements Runnable {
                             // Stacking many blocks and exploding them causes massive lag
                             if (!blockProcessedAtTile
                                     && freezeTile.getExtradata().equalsIgnoreCase("0")) {
-                                game.explodeBox(block, distance * 100);
+                                game.explodeBox(block, ring * RING_DELAY_MILLIS);
                                 player.addScore(FreezeGame.DESTROY_BLOCK_POINTS);
                                 blockProcessedAtTile = true;
                             }

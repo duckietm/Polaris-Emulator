@@ -58,7 +58,7 @@ class RoomRightsRemovalTest {
             when(room.getUser(id)).thenReturn(user);
         }
 
-        try (MockedStatic<SqlQueries> ignored = mockStatic(SqlQueries.class)) {
+        try (MockedStatic<SqlQueries> _ = mockStatic(SqlQueries.class)) {
             manager.removeRights(3);
             manager.removeRights(1);
             verify(items, never()).ejectUserFurni(org.mockito.ArgumentMatchers.anyInt());

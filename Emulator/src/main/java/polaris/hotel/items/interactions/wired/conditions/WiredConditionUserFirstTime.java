@@ -85,7 +85,9 @@ public class WiredConditionUserFirstTime extends InteractionWiredCondition {
     @Override
     public String getWiredData() {
         synchronized (this.passedUserIds) {
-            return WiredManager.getGson().toJson(new JsonData(new ArrayList<>(this.passedUserIds)));
+            return WiredDataBudget.fit(
+                    new ArrayList<>(this.passedUserIds),
+                    users -> WiredManager.getGson().toJson(new JsonData(users)));
         }
     }
 

@@ -13,10 +13,26 @@ import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
 public class PetEatAction implements Runnable {
     private final Pet pet;
     private final InteractionPetFood food;
+    private final int bowlX;
+    private final int bowlY;
 
     public PetEatAction(Pet pet, InteractionPetFood food) {
         this.pet = pet;
         this.food = food;
+        this.bowlX = food == null ? -1 : food.getX();
+        this.bowlY = food == null ? -1 : food.getY();
+    }
+
+    /**
+     * The bowl may have been picked up or moved since the last bite; the pet then stops eating. The pet's own tile is
+     * not checked: the bowl starts this as the pet steps onto it, before the step lands.
+     */
+    boolean stillAtTheBowl() {
+        if (this.food == null) return false;
+
+        return this.pet.getRoom().getUserItem(this.food.getId()) == this.food
+                && this.food.getX() == this.bowlX
+                && this.food.getY() == this.bowlY;
     }
 
     @Override
@@ -26,7 +42,7 @@ public class PetEatAction implements Runnable {
 
             // The last state is the empty bowl: it stays in the room and the pet stops there.
             if (this.pet.levelHunger >= 10
-                    && this.food != null
+                    && this.stillAtTheBowl()
                     && InteractionPetFood.hasPortionLeft(
                             currentState, this.food.getBaseItem().getStateCount())) {
                 // Say eating vocal on first bite

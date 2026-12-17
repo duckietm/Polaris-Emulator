@@ -7,6 +7,7 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
@@ -26,6 +27,13 @@ public class WiredEffectMuteUser extends InteractionWiredEffect {
     // effectively permanent mute, and a large value overflowed the int expiry
     // math in RoomChatManager to an unpredictable timestamp.
     private static final int MAX_MUTE_MINUTES = 24 * 60;
+
+    // What a save may set: the official editor's slider runs 0..10 minutes. Boxes saved earlier with a longer mute keep
+    // it, since load and execute still allow MAX_MUTE_MINUTES.
+    private static final int MAX_SAVED_MUTE_MINUTES = 10;
+
+    // The client's editor caps the whispered reason at 100 characters, as the sit, lay and kick boxes do.
+    private static final int MAX_MESSAGE_LENGTH = 100;
 
     private int length = 5;
     private String message = "";
@@ -60,9 +68,12 @@ public class WiredEffectMuteUser extends InteractionWiredEffect {
         // Official layout: [minutes]; the user source is the official source slot.
         if (settings.getIntParams().length < 1) throw new WiredSaveException("invalid data");
 
-        this.length = Math.max(0, Math.min(settings.getIntParams()[0], MAX_MUTE_MINUTES));
+        // Execute and load both treat a length under one minute as one; saving it as 0 showed 0 until a reload.
+        this.length = Math.max(1, Math.min(settings.getIntParams()[0], MAX_SAVED_MUTE_MINUTES));
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
-        this.message = settings.getStringParam();
+        String text = settings.getStringParam() == null ? "" : settings.getStringParam();
+        this.message = WiredEffectUserMessage.filter(
+                text.substring(0, Math.min(text.length(), MAX_MESSAGE_LENGTH)), gameClient);
 
         this.setDelay(settings.getDelay());
 
@@ -79,7 +90,16 @@ public class WiredEffectMuteUser extends InteractionWiredEffect {
 
             if (room.hasRights(user)) continue;
 
-            room.muteUser(user, Math.max(1, Math.min(this.length, MAX_MUTE_MINUTES)));
+            // A room owner cannot mute staff by hand (RoomUserMuteEvent) or kick them by wired; the box may not either.
+            if (user.hasPermission(Permission.ACC_UNKICKABLE)) continue;
+
+            int minutes = Math.max(1, Math.min(this.length, MAX_MUTE_MINUTES));
+
+            // Muting again replaces the end time, so a one-minute box cut a longer staff mute short. Keep the longer
+            // one.
+            if (room.isMuted(user) && room.getChatManager().getMuteTimeRemaining(user) >= minutes * 60) continue;
+
+            room.muteUser(user, minutes);
 
             // The helper skips a user whose client is already gone instead of failing the stack.
             WiredEffectUserMessage.whisper(ctx, user, this.message);

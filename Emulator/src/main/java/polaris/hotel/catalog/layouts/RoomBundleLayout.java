@@ -273,7 +273,10 @@ public class RoomBundleLayout extends SingleBundle {
                 }
                 connection.commit();
                 return roomId;
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
+                // An unchecked error halfway (a bot without a room unit, say) has to undo the copy as well: restoring
+                // auto-commit below commits an open transaction, and the purchase refunds on a RuntimeException, so
+                // the buyer kept the room and its furni for free.
                 connection.rollback();
                 throw e;
             } finally {

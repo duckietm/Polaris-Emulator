@@ -19,9 +19,8 @@ class MarketplaceInputGuardTest {
     void searchIsTrimmedAndBounded() {
         assertEquals("", MarketplaceInputGuard.normalizeSearch(null));
         assertEquals("rare", MarketplaceInputGuard.normalizeSearch("  rare  "));
-        assertEquals(
-                MarketplaceInputGuard.MAX_SEARCH_LENGTH,
-                MarketplaceInputGuard.normalizeSearch("a".repeat(80)).length());
+        assertEquals(40, MarketplaceInputGuard.normalizeSearch("a".repeat(80)).length());
+        assertEquals("b".repeat(35), MarketplaceInputGuard.normalizeSearch("b".repeat(35)));
     }
 
     @Test

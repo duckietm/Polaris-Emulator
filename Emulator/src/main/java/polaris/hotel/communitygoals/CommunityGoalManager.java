@@ -122,7 +122,7 @@ public class CommunityGoalManager {
             LOGGER.warn("Could not read the community goal contribution of user {}", userId, e);
         }
 
-        boolean expired = goal.expiresAt() > 0 && goal.expiresAt() <= now;
+        boolean expired = isExpired(goal, now);
 
         return new CommunityGoalProgress(
                 expired,
@@ -145,7 +145,8 @@ public class CommunityGoalManager {
     public boolean addContribution(int userId, int amount) {
         CommunityGoal goal = this.activeGoal.get();
 
-        if (goal == null || amount <= 0 || userId <= 0) return false;
+        // An expired goal still marked active pays its prizes: scores moving then reshuffled ranks already claimed.
+        if (goal == null || amount <= 0 || userId <= 0 || isExpired(goal, nowSeconds())) return false;
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement("""
@@ -179,7 +180,7 @@ public class CommunityGoalManager {
     public boolean vote(int userId, int optionId) {
         CommunityGoal goal = this.activeGoal.get();
 
-        if (goal == null || userId <= 0 || !goal.hasVoteOption(optionId)) return false;
+        if (goal == null || userId <= 0 || !goal.hasVoteOption(optionId) || isExpired(goal, nowSeconds())) return false;
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
@@ -193,6 +194,14 @@ public class CommunityGoalManager {
             LOGGER.error("Could not save the community goal vote of user {}", userId, e);
             return false;
         }
+    }
+
+    static boolean isExpired(CommunityGoal goal, long now) {
+        return goal.expiresAt() > 0 && goal.expiresAt() <= now;
+    }
+
+    private static long nowSeconds() {
+        return System.currentTimeMillis() / 1000L;
     }
 
     public int getConcurrentUsersGoal() {

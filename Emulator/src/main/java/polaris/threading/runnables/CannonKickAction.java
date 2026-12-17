@@ -26,9 +26,16 @@ public class CannonKickAction implements Runnable {
 
     @Override
     public void run() {
-        if (this.client != null) {
+        if (this.client != null
+                && this.client.getUser() != null
+                && this.client.getUser().getRoomUnit() != null) {
             this.client.getUser().getRoomUnit().setCanWalk(true);
         }
+
+        // Picked up (or the room unloaded) within the delay: the cannon used to still kick everyone in front of where
+        // it
+        // stood.
+        if (!stillInRoom(this.cannon, this.room)) return;
         Map<String, String> dater = new HashMap<>();
         dater.put("title", "${notification.room.kick.cannonball.title}");
         dater.put("message", "${notification.room.kick.cannonball.message}");
@@ -49,5 +56,9 @@ public class CannonKickAction implements Runnable {
                 }
             }
         }
+    }
+
+    static boolean stillInRoom(InteractionCannon cannon, Room room) {
+        return room.isLoaded() && room.getUserItem(cannon.getId()) == cannon;
     }
 }

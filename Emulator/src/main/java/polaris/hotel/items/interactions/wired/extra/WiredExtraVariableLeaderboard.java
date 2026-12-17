@@ -186,6 +186,15 @@ public class WiredExtraVariableLeaderboard extends InteractionWiredExtra impleme
         return this.stored != null && this.stored.variableIds() != null ? this.stored.variableIds() : new String[0];
     }
 
+    /** Title, description, column labels and display names go to the whole room; the literal (field 6) is a number. */
+    private static WiredLeaderboardCodec.Stored filteredTexts(WiredLeaderboardCodec.Stored wire, GameClient author) {
+        String[] fields = wire.stringParam().split("\t", -1);
+        for (int i = 0; i < fields.length; i++) {
+            if (i != 6) fields[i] = WiredExtraTextFilter.filter(fields[i], author);
+        }
+        return new WiredLeaderboardCodec.Stored(wire.intParams(), wire.variableIds(), String.join("\t", fields));
+    }
+
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
         WiredLeaderboardCodec.Stored wire = WiredLeaderboardCodec.fromSave(
@@ -193,6 +202,7 @@ public class WiredExtraVariableLeaderboard extends InteractionWiredExtra impleme
         if (wire == null || wire.stringParam().isEmpty()) {
             throw new WiredSaveException(errorKey("invalid_configuration"));
         }
+        wire = filteredTexts(wire, gameClient);
         WiredLeaderboardCodec.Decoded decoded = WiredLeaderboardCodec.decode(wire, this.getX(), this.getY());
         if (!decoded.valid()) {
             throw new WiredSaveException(errorKey(decoded.error()));

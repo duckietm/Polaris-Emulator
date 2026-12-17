@@ -91,4 +91,20 @@ class PetBreedingNestOwnershipTest {
         when(pickedUp.getRoom()).thenReturn(null);
         assertFalse(nest.boxFull());
     }
+
+    @Test
+    void stoppingAfterBreedingStartedLeavesTheDeletedNestAsItIs() throws Exception {
+        InteractionPetBreedingNest nest = nest();
+        java.lang.reflect.Field breeding = InteractionPetBreedingNest.class.getDeclaredField("breeding");
+        breeding.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicBoolean) breeding.get(nest)).set(true);
+        nest.setExtradata("2");
+        User owner = mock(User.class);
+
+        nest.stopBreeding(owner);
+
+        // Back at "0" the owner could pick up a nest whose row was already deleted.
+        org.junit.jupiter.api.Assertions.assertEquals("2", nest.getExtradata());
+        org.mockito.Mockito.verifyNoInteractions(owner);
+    }
 }

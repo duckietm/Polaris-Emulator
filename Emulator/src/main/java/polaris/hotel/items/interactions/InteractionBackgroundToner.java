@@ -57,8 +57,6 @@ public class InteractionBackgroundToner extends UserItem {
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        super.onClick(client, room, objects);
-
         if (client != null) {
             if (!client.getUser().getRoomUnit().getRoom().hasRights(client.getUser())) {
                 ScripterManager.scripterDetected(
@@ -90,6 +88,10 @@ public class InteractionBackgroundToner extends UserItem {
         }
         this.needsUpdate(true);
         Emulator.getThreading().run(this);
+
+        // State triggers fire after the rights check and the change, as in InteractionDefault:
+        // a click that changed nothing no longer fires them, and conditions see the new state.
+        super.onClick(client, room, objects);
     }
 
     @Override

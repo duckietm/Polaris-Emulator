@@ -231,7 +231,7 @@ public class PermissionCommand extends Command {
         String reason = params.length > reasonFrom
                 ? String.join(" ", Arrays.copyOfRange(params, reasonFrom, params.length))
                 : "";
-        int expiresAt = duration > 0 ? WiredPlatform.unixTimestamp() + duration : 0;
+        int expiresAt = duration > 0 ? expiresAt(WiredPlatform.unixTimestamp(), duration) : 0;
         UserPermissionOverrides overrides = permissions.getOverrides();
         UserPermissionOverrides.UserOverride previous = overrides.findOverride(target.getId(), key);
 
@@ -317,7 +317,7 @@ public class PermissionCommand extends Command {
         }
         int previousRankId = running.map(TemporaryRanks.Row::previousRankId)
                 .orElse(target.getRank() != null ? target.getRank().getId() : 1);
-        int expiresAt = WiredPlatform.unixTimestamp() + duration;
+        int expiresAt = expiresAt(WiredPlatform.unixTimestamp(), duration);
         String reason = params.length > 5 ? String.join(" ", Arrays.copyOfRange(params, 5, params.length)) : "";
 
         try {
@@ -423,5 +423,13 @@ public class PermissionCommand extends Command {
             case "2" -> PermissionSetting.ROOM_OWNER;
             default -> null;
         };
+    }
+
+    /**
+     * When a timed override or rank ends. A duration may be up to 34 years, and now plus anything over about eleven
+     * years no longer fits an int: the end wrapped negative, so a "600w" rank had ended before it was given.
+     */
+    static int expiresAt(int now, int duration) {
+        return (int) Math.min(Integer.MAX_VALUE, (long) now + duration);
     }
 }

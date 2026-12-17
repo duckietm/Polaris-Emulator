@@ -61,7 +61,7 @@ public class SoundboardCatalogRepository {
                 this.insertAudit(connection, staffUserId, actionFor(before, after), after.id, before, after);
                 connection.commit();
                 return SoundboardCatalogResult.success(after.id);
-            } catch (SQLException _) {
+            } catch (SQLException | RuntimeException _) {
                 connection.rollback();
                 return SoundboardCatalogResult.failure(SoundboardCatalogResult.Code.PERSISTENCE_FAILURE);
             } finally {
@@ -90,7 +90,7 @@ public class SoundboardCatalogRepository {
                 this.insertAudit(connection, staffUserId, "reorder", null, before, orderedIds);
                 connection.commit();
                 return SoundboardCatalogResult.success(0);
-            } catch (SQLException _) {
+            } catch (SQLException | RuntimeException _) {
                 connection.rollback();
                 return SoundboardCatalogResult.failure(SoundboardCatalogResult.Code.PERSISTENCE_FAILURE);
             } finally {

@@ -341,7 +341,7 @@ public final class MigrationRunner {
                     }
                 }
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             }
@@ -463,7 +463,7 @@ public final class MigrationRunner {
                                 .append('\n');
                     }
                     connection.commit();
-                } catch (SQLException e) {
+                } catch (SQLException | RuntimeException e) {
                     connection.rollback();
                     throw e;
                 }

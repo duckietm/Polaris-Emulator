@@ -65,7 +65,7 @@ public final class RentableFurnitureManager implements Runnable {
             for (UserItem item : TRACKED.values()) {
                 if (!item.hasRentPeriod()) {
                     TRACKED.remove(item.getId());
-                } else if (item.getExpiresTimestamp() <= now) {
+                } else if (stillExpired(item, now)) {
                     expire(item);
                 }
             }
@@ -79,6 +79,13 @@ public final class RentableFurnitureManager implements Runnable {
     }
 
     /** Removes an expired rental from wherever it is and deletes it. */
+    /** The sweep's last look, under the lock an extension or buy-out takes. */
+    static boolean stillExpired(UserItem item, int now) {
+        synchronized (item) {
+            return item.hasRentPeriod() && item.getExpiresTimestamp() <= now;
+        }
+    }
+
     public static void expire(UserItem item) {
         TRACKED.remove(item.getId());
 
@@ -175,17 +182,26 @@ public final class RentableFurnitureManager implements Runnable {
         if (offer == null) {
             return false;
         }
-        if (!CatalogPaymentService.tryTake(user, offer.getCredits(), offer.getPointsType(), offer.getPoints())) {
-            return false;
-        }
 
         int now = Emulator.getIntUnixTimestamp();
-        if (buyout) {
-            item.setExpiresTimestamp(RentableFurniture.NEVER);
-            TRACKED.remove(item.getId());
-        } else {
-            item.setExpiresTimestamp(RentableFurniture.extend(item.getExpiresTimestamp(), now, offer.getRentDays()));
-            track(item);
+        // Under the item's lock, as the sweep's last look: a rental that has run out is not extended or bought (it
+        // used to be charged, and then deleted by the sweep that had already decided it was over).
+        synchronized (item) {
+            if (item.getExpiresTimestamp() <= now) {
+                return false;
+            }
+            if (!CatalogPaymentService.tryTake(user, offer.getCredits(), offer.getPointsType(), offer.getPoints())) {
+                return false;
+            }
+
+            if (buyout) {
+                item.setExpiresTimestamp(RentableFurniture.NEVER);
+                TRACKED.remove(item.getId());
+            } else {
+                item.setExpiresTimestamp(
+                        RentableFurniture.extend(item.getExpiresTimestamp(), now, offer.getRentDays()));
+                track(item);
+            }
         }
         item.needsUpdate(true);
         Emulator.getThreading().run(item);

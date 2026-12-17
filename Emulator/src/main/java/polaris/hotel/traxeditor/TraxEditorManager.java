@@ -303,7 +303,7 @@ public class TraxEditorManager {
 
                 connection.commit();
                 return new SoundTrack(songId, code, name, user.getUserInfo().getUsername(), EMPTY_SONG_DATA, 2);
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             } finally {

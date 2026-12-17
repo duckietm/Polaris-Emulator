@@ -633,6 +633,12 @@ public class WiredTradingManager {
     }
 
     private boolean settleHeld(User user, Negotiation negotiation, long nowMillis) {
+        // A trade lock given while the window was open counts at the confirm, as in the room trade.
+        if (user != null && user.getUserStats() != null && !user.getUserStats().allowTrade()) {
+            cancel(user, ChestTransactionFailures.USER_CANT_TRADE);
+            return false;
+        }
+
         WiredTradingSession.Confirmation confirmation = negotiation.session().confirm(nowMillis);
         if (negotiation.depositOnly()) {
             if (!confirmation.settled() && confirmation.failureId() != WiredTradingSession.FAILURE_REQUIREMENTS) {

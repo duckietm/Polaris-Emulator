@@ -2,6 +2,8 @@ package polaris.hotel.items.interactions.wired.effects;
 
 import polaris.WiredPlatform;
 import polaris.hotel.GameEnvironment;
+import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.RoomChatMessage;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.users.User;
@@ -17,6 +19,23 @@ import polaris.messages.outgoing.rooms.users.RoomUserWhisperComposer;
  */
 final class WiredEffectUserMessage {
     private WiredEffectUserMessage() {}
+
+    /**
+     * Runs a text a box will say or whisper through the hotel's word filter, as the show-message and make-user-say
+     * boxes do. A builder with {@code ACC_SUPERWIRED} writes it unfiltered.
+     */
+    static String filter(String text, GameClient author) {
+        if (text == null || text.isEmpty()) return "";
+
+        User user = (author == null) ? null : author.getUser();
+        if (user != null && user.hasPermission(Permission.ACC_SUPERWIRED)) return text;
+
+        GameEnvironment environment = WiredPlatform.gameEnvironment();
+        if (environment == null || environment.getWordFilter() == null) return text;
+
+        // No user: a filtered word in a box's text must not mute the builder who saved it (as with show-message).
+        return environment.getWordFilter().filter(text, null);
+    }
 
     static void whisper(WiredContext ctx, User user, String message) {
         if (message == null || message.isEmpty()) {

@@ -185,8 +185,12 @@ public class WiredEffectKickUser extends InteractionWiredEffect {
         if (delay > Emulator.getConfig().getInt("hotel.wired.max_delay", WiredInputGuard.DEFAULT_MAX_DELAY))
             throw new WiredSaveException("Delay too long");
 
-        this.message = message.substring(
-                0, Math.min(message.length(), Emulator.getConfig().getInt("hotel.wired.message.max_length", 100)));
+        // Whispered to the users the box targets: filtered like the mute reason and the show-message box.
+        this.message = WiredEffectUserMessage.filter(
+                message.substring(
+                        0,
+                        Math.min(message.length(), Emulator.getConfig().getInt("hotel.wired.message.max_length", 100))),
+                gameClient);
         this.setDelay(delay);
 
         return true;

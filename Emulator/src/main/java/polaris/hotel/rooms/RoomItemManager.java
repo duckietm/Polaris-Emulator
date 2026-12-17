@@ -861,4 +861,12 @@ public class RoomItemManager {
     public FurnitureMovementError slideFurniTo(UserItem item, RoomTile tile, int rotation) {
         return this.movement.slideFurniTo(item, tile, rotation);
     }
+
+    /**
+     * Re-files a wired box that a roller moved: the roller moves it inside its packet, outside the move service, and
+     * the box stayed filed under its old tile (its stack died, and picked up it still ran from there).
+     */
+    void refileMovedWired(UserItem item, RoomTile oldLocation) {
+        this.movement.updateWiredIndex(item, oldLocation);
+    }
 }

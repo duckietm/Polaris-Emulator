@@ -64,15 +64,19 @@ public class RoomPickupItemEvent extends MessageHandler {
         } else {
             // Another user's furni: only with rights that reach other people, not a group member's decorating rights.
             if (room.hasModerationRights(this.client.getUser())) {
-                if (this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER)
-                        && !WiredWebApiOwnership.isWebApiItem(item)) {
-                    item.setUserId(this.client.getUser().getUserInfo().getId());
-                } else if (this.client.getUser().getUserInfo().getId() != room.getOwnerId()
+                boolean takeOver = this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER)
+                        && !WiredWebApiOwnership.isWebApiItem(item);
+
+                if (!takeOver
+                        && this.client.getUser().getUserInfo().getId() != room.getOwnerId()
                         && item.getUserId() == room.getOwnerId()) {
                     return;
                 }
 
+                // Asked first: the owner used to change before the prompt, so cancelling it left the furni in the
+                // room as the staff member's.
                 if (this.askToConfirm(item, confirmed)) return;
+                if (takeOver) item.setUserId(this.client.getUser().getUserInfo().getId());
                 room.ejectUserItem(item);
             }
         }

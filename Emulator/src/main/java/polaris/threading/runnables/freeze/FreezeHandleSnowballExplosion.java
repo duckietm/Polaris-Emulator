@@ -55,6 +55,8 @@ class FreezeHandleSnowballExplosion implements Runnable {
                         this.thrownData.targetTile.getY(),
                         this.thrownData.radius + 1));
                 player.nextDiagonal = false;
+                // The next ball after a diagonal one blasts straight again.
+                player.nextHorizontal = true;
             }
 
             Set<InteractionFreezeTile> freezeTiles = new HashSet<>();

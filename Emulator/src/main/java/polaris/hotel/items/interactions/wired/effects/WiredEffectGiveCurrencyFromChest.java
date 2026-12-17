@@ -129,6 +129,8 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
                 this.getUserId());
 
         this.earningsCategory = normalizeCategory(this.reward.read(settings, 1, EARNINGS_GAMES));
+        // The popup is shown to every rewarded user.
+        this.reward.popupText = WiredEffectUserMessage.filter(this.reward.popupText, gameClient);
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
         this.chestSource =
                 WiredChestTargets.normalizeChestSource(settings.furniSource(0, WiredChestTargets.DEFAULT_CHEST_SOURCE));

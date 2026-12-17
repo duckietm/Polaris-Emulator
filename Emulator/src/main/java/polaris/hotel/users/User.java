@@ -823,7 +823,10 @@ public class User implements Runnable {
 
     public void respect(User target) {
         if (target != null && target != this) {
-            target.getUserStats().respectPointsReceived++;
+            // Respects from several users at once lost points on a plain ++ of the target's counter.
+            synchronized (target.getUserStats()) {
+                target.getUserStats().respectPointsReceived++;
+            }
             this.getUserStats().respectPointsGiven++;
             this.getUserStats().respectPointsToGive--;
             this.getUserInfo().getCurrentRoom().sendComposer(new RoomUserRespectComposer(target).compose());

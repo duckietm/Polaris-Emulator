@@ -202,4 +202,20 @@ class ChestOfficialRulesTest {
         when(stats.allowTrade()).thenReturn(true);
         assertEquals(ChestTransactionFailures.NONE, ChestTransactionFailures.depositRefusal(chest, locked, false));
     }
+
+    @Test
+    void aPlayerWhoMayNotTradeMayNotWithdrawEitherNotEvenFromTheirOwnChest() {
+        User locked = user(OWNER);
+        polaris.hotel.users.UserStats stats = mock(polaris.hotel.users.UserStats.class);
+        when(locked.getUserStats()).thenReturn(stats);
+        InteractionWiredChestCurrency chest = currencyChest();
+
+        // What other players paid into the chest would reach a trade-locked owner.
+        assertEquals(
+                ChestTransactionFailures.USER_CANT_TRADE,
+                ChestTransactionFailures.withdrawRefusal(chest, locked, true));
+
+        when(stats.allowTrade()).thenReturn(true);
+        assertEquals(ChestTransactionFailures.NONE, ChestTransactionFailures.withdrawRefusal(chest, locked, true));
+    }
 }

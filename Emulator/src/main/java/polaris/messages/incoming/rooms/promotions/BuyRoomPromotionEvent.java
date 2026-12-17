@@ -62,14 +62,19 @@ public class BuyRoomPromotionEvent extends MessageHandler {
                     return;
                 }
 
-                boolean newEvent = !room.isPromoted();
-                if (newEvent) {
-                    room.createPromotion(title, description, categoryId);
-                } else {
-                    // The paid extension was only kept in memory: the next room load read the old end back.
-                    room.getPromotion().addEndTimestamp(120 * 60);
-                    room.getPromotion().needsUpdate = true;
-                    room.getPromotion().save();
+                // Two buyers at the same moment both saw "not promoted" and both started a new event: the
+                // second paid for a promotion that replaced the first instead of extending it.
+                boolean newEvent;
+                synchronized (room.getPromotionManager()) {
+                    newEvent = !room.isPromoted();
+                    if (newEvent) {
+                        room.createPromotion(title, description, categoryId);
+                    } else {
+                        // The paid extension was only kept in memory: the next room load read the old end back.
+                        room.getPromotion().addEndTimestamp(120 * 60);
+                        room.getPromotion().needsUpdate = true;
+                        room.getPromotion().save();
+                    }
                 }
 
                 if (room.isPromoted()) {

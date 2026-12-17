@@ -325,12 +325,16 @@ public class BattleBanzaiGame extends Game {
 
             if (doNotCheckFill) return;
 
-            // Rate limit flood-fill calculations to prevent memory exhaustion from rapid wired triggering
-            long now = System.currentTimeMillis();
-            if (now - this.lastFloodFillTime < FLOOD_FILL_COOLDOWN_MS) {
-                return;
+            // Rate limit flood-fill calculations to prevent memory exhaustion from rapid wired triggering. Only wired
+            // locks (no user) wait: a player's lock skipped here lost its enclosed area for good whenever anyone else
+            // locked a tile in the same 100 ms, since later fills only start beside the tile they lock.
+            if (user == null) {
+                long now = System.currentTimeMillis();
+                if (now - this.lastFloodFillTime < FLOOD_FILL_COOLDOWN_MS) {
+                    return;
+                }
+                this.lastFloodFillTime = now;
             }
-            this.lastFloodFillTime = now;
 
             // Check if executor queue is getting too full (additional safety check)
             if (executor.getQueue().size() >= MAX_PENDING_FILL_TASKS - 5) {
@@ -345,6 +349,8 @@ public class BattleBanzaiGame extends Game {
             // The fill runs on another thread, so it works on a snapshot of the positions taken under the lock.
             final Map<Integer, UserItem> tilesByPosition = new HashMap<>();
             for (UserItem gameTile : this.gameTiles.values()) {
+                // A tile picked up during the game stays in the list; it must not count as field any more.
+                if (gameTile.getRoomId() != this.room.getId()) continue;
                 tilesByPosition.put(BattleBanzaiAreaFill.key(gameTile.getX(), gameTile.getY()), gameTile);
             }
 
@@ -358,8 +364,14 @@ public class BattleBanzaiGame extends Game {
                 }
             }
 
+            // The executor is shared by every room; a fill that runs after the game stopped or the next round reset
+            // the field must not lock tiles or add score any more.
+            final int round = this.rounds.get();
+
             try {
                 executor.execute(() -> {
+                    if (this.rounds.get() != round || this.state == GameState.IDLE) return;
+
                     Set<Integer> field = tilesByPosition.keySet();
                     List<Integer> largestArea = null;
 
@@ -380,7 +392,9 @@ public class BattleBanzaiGame extends Game {
                         UserItem userItem = tilesByPosition.get(position);
 
                         // Another team may have locked the tile while the fill was running.
-                        if (userItem == null || this.isLockedByAnotherTeam(userItem, teamColor)) continue;
+                        if (userItem == null
+                                || userItem.getRoomId() != this.room.getId()
+                                || this.isLockedByAnotherTeam(userItem, teamColor)) continue;
 
                         this.tileLocked(teamColor, userItem, user, true);
 

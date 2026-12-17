@@ -118,7 +118,7 @@ final class AccountChangeEndpoints {
                 }
                 RememberJwtService.revokeAllForUser(conn, userId);
                 conn.commit();
-            } catch (SQLException transactionError) {
+            } catch (SQLException | RuntimeException transactionError) {
                 try {
                     conn.rollback();
                 } catch (SQLException _) {
@@ -549,7 +549,7 @@ final class AccountChangeEndpoints {
 
                 conn.commit();
             }
-        } catch (SQLException txError) {
+        } catch (SQLException | RuntimeException txError) {
             try {
                 conn.rollback();
             } catch (SQLException _) {
@@ -622,7 +622,7 @@ final class AccountChangeEndpoints {
             }
             RememberJwtService.revokeAllForUser(conn, userId);
             conn.commit();
-        } catch (SQLException revokeError) {
+        } catch (SQLException | RuntimeException revokeError) {
             try {
                 conn.rollback();
             } catch (SQLException _) {

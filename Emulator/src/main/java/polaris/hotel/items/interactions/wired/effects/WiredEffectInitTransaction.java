@@ -191,6 +191,13 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             List<InteractionWiredChest> chests,
             ContractMultiplier runs,
             int timeout) {
+        // Contracts move furni and credits between players through the chests: a player who may not trade is refused,
+        // as for a deposit or the Give from Chest effects.
+        if (ChestTransactionFailures.skipsNonTrader(actor)) {
+            this.fail(ctx, room, ChestTransactionFailures.USER_CANT_TRADE);
+            return;
+        }
+
         // A negotiation needs a chest to pay into: without one the player is told (15) and, as for a reward the chests
         // cannot pay, the transaction failed stack runs.
         boolean negotiated = isDonation(contracts);

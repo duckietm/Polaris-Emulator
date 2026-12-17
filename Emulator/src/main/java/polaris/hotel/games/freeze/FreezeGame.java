@@ -187,6 +187,9 @@ public class FreezeGame extends Game {
             }
 
             case 4: {
+                // The diagonal power-up throws an X. nextHorizontal starts true, so it used to add the + blast
+                // as well, the same as the mega power-up (5).
+                player.nextHorizontal = false;
                 player.nextDiagonal = true;
                 break;
             }

@@ -216,6 +216,28 @@ class WiredTradingManagerAirTest {
     }
 
     @Test
+    void aTradeLockGivenWhileTheWindowIsOpenRefusesTheConfirm() {
+        InteractionWiredChestFurni chest = new InteractionWiredChestFurni(20, OWNER, chestFurni(), "", 0, 0);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(201, "chair", 3);
+
+        manager.openDeposit(this.user, chest, 300);
+        manager.offer(this.user, List.of(201), false);
+
+        polaris.hotel.users.UserStats stats = mock(polaris.hotel.users.UserStats.class);
+        when(this.user.getUserStats()).thenReturn(stats);
+
+        assertFalse(this.acceptAndConfirm(manager));
+
+        assertEquals(0, chest.getContents().furniItemCount());
+        assertTrue(this.inventory.containsKey(201), "the chair went back");
+        assertEquals(
+                ChestTransactionFailures.USER_CANT_TRADE,
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
+        assertNull(manager.getSession(this.user));
+    }
+
+    @Test
     void walkingAwayHandsEverythingBack() {
         InteractionWiredChestFurni chest = new InteractionWiredChestFurni(20, OWNER, chestFurni(), "", 0, 0);
         WiredTradingManager manager = new WiredTradingManager(this.room);

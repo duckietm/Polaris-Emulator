@@ -249,6 +249,18 @@ class ReportEventBehaviourTest {
         this.fresh();
         this.report("user / with the reporter's contact", "he spams", TOPIC_MODS, REPORTED_ID, ROOM_ID, "Ann", "a@b.c");
 
+        // The client sends the picked chat lines before the contact fields; the same ticket must come out.
+        this.fresh();
+        this.report(
+                "user / with the reporter's contact",
+                "he spams",
+                TOPIC_MODS,
+                REPORTED_ID,
+                ROOM_ID,
+                "Ann",
+                "a@b.c",
+                new Object[] {REPORTED_ID, "buy coins at", REPORTED_ID, "my site"});
+
         this.fresh();
         this.report("user / an automatic reply", "he spams", TOPIC_AUTO_REPLY, REPORTED_ID, ROOM_ID, "", "");
 
@@ -410,12 +422,29 @@ class ReportEventBehaviourTest {
 
     private void report(
             String name, String message, int topic, int userId, int roomId, String contactName, String contactEmail) {
+        this.report(name, message, topic, userId, roomId, contactName, contactEmail, new Object[0]);
+    }
+
+    /** {@code chat} holds the picked lines as the client sends them: user id, text, user id, text, ... */
+    private void report(
+            String name,
+            String message,
+            int topic,
+            int userId,
+            int roomId,
+            String contactName,
+            String contactEmail,
+            Object[] chat) {
         ByteBuf buffer = Unpooled.buffer();
         writeString(buffer, message);
         buffer.writeInt(topic);
         buffer.writeInt(userId);
         buffer.writeInt(roomId);
-        buffer.writeInt(0);
+        buffer.writeInt(chat.length / 2);
+        for (Object entry : chat) {
+            if (entry instanceof Integer id) buffer.writeInt(id);
+            else writeString(buffer, (String) entry);
+        }
         if (!contactName.isEmpty() || !contactEmail.isEmpty()) {
             writeString(buffer, contactName);
             writeString(buffer, contactEmail);

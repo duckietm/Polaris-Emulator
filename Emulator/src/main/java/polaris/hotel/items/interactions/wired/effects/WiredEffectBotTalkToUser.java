@@ -115,8 +115,15 @@ public class WiredEffectBotTalkToUser extends InteractionWiredEffect implements 
 
         this.botName = data[0].substring(
                 0, Math.min(data[0].length(), Emulator.getConfig().getInt("hotel.wired.message.max_length", 100)));
-        this.message = data[1].substring(
-                0, Math.min(data[1].length(), Emulator.getConfig().getInt("hotel.wired.bot.message.max_length", 400)));
+        // Bot chat lines saved in the bot's own settings go through the word filter; a box made the bot say
+        // anything to the whole room.
+        this.message = WiredEffectUserMessage.filter(
+                data[1].substring(
+                        0,
+                        Math.min(
+                                data[1].length(),
+                                Emulator.getConfig().getInt("hotel.wired.bot.message.max_length", 400))),
+                gameClient);
         this.mode = mode;
         this.setDelay(delay);
 

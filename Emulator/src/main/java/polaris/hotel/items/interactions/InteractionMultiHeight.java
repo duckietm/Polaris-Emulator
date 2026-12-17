@@ -46,8 +46,6 @@ public class InteractionMultiHeight extends UserItem implements VariableHeightIt
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        super.onClick(client, room, objects);
-
         if (client != null) {
             if (!room.hasRights(client.getUser())
                     && !(objects.length >= 2
@@ -76,6 +74,9 @@ public class InteractionMultiHeight extends UserItem implements VariableHeightIt
                     this.needsUpdate(true);
                     room.updateItem(this);
                     this.updateUnitsOnItem(room);
+                    // State triggers fire after the rights check and the change, as in InteractionDefault:
+                    // a click that changed nothing no longer fires them, and conditions see the new state.
+                    super.onClick(client, room, objects);
                 }
             }
         }

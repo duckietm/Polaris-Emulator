@@ -39,7 +39,9 @@ public class KickBallAction implements Runnable {
 
     @Override
     public void run() {
-        if (this.dead || !this.room.isLoaded()) return;
+        // Picked up mid-roll, the ball kept rolling from the inventory: it still marked Banzai tiles for the kicker
+        // and scored goals along a path nobody saw.
+        if (this.dead || !this.room.isLoaded() || !stillInRoom(this.ball, this.room)) return;
 
         if (this.currentStep < this.totalSteps) {
             RoomTile currentTile = this.room.getLayout().getTile(this.ball.getX(), this.ball.getY());
@@ -101,5 +103,9 @@ public class KickBallAction implements Runnable {
             this.ball.onStop(this.room, this.kicker, this.currentStep, this.totalSteps);
             this.dead = true;
         }
+    }
+
+    static boolean stillInRoom(InteractionPushable ball, Room room) {
+        return ball.getRoomId() == room.getId() && room.getUserItem(ball.getId()) == ball;
     }
 }

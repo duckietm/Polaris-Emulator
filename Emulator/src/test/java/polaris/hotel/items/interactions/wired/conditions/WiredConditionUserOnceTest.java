@@ -51,6 +51,27 @@ class WiredConditionUserOnceTest {
     }
 
     @Test
+    void manyUsersStillFitTheColumnAndTheNewestAreKept() throws Exception {
+        Room room = room(1);
+        WiredConditionUserFirstTime box = new WiredConditionUserFirstTime(1, 1, boxBase(), "", 0, 0);
+        RoomUnit newest = null;
+        for (int id = 1_000_000; id < 1_003_000; id++) {
+            newest = user(room, id, 1);
+            assertTrue(passes(box, context(room, newest)));
+        }
+
+        String saved = box.getWiredData();
+        assertTrue(saved.length() <= WiredDataBudget.MAX_CHARS, "saved " + saved.length() + " characters");
+
+        ResultSet stored = mock(ResultSet.class);
+        when(stored.getString("wired_data")).thenReturn(saved);
+        WiredConditionUserFirstTime reloaded = new WiredConditionUserFirstTime(1, 1, boxBase(), "", 0, 0);
+        reloaded.loadWiredData(stored, room);
+
+        assertFalse(reloaded.evaluate(context(room, newest)));
+    }
+
+    @Test
     void pickingTheBoxUpForgetsEveryone() {
         Room room = room(1);
         RoomUnit actor = user(room, 10, 1);

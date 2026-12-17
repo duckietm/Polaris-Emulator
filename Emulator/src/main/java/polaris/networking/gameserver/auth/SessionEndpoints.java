@@ -1010,7 +1010,7 @@ final class SessionEndpoints {
                 }
                 RememberJwtService.revokeAllForUser(conn, userId);
                 conn.commit();
-            } catch (SQLException transactionError) {
+            } catch (SQLException | RuntimeException transactionError) {
                 try {
                     conn.rollback();
                 } catch (SQLException _) {

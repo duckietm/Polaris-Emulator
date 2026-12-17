@@ -26,6 +26,11 @@ class HopperActionTwo implements Runnable {
 
     @Override
     public void run() {
+        if (HopperGuard.userIn(this.client, this.room) == null || !HopperGuard.placed(this.teleportOne, this.room)) {
+            HopperGuard.abort(this.teleportOne, this.room);
+            return;
+        }
+
         this.teleportOne.setExtradata("2");
 
         int targetRoomId = 0;

@@ -63,7 +63,7 @@ public class WiredExtraVariableTextConnector extends InteractionWiredExtra imple
         refuseOversizedText(config.mappingsText);
         String mappingsText = normalizeMappingsText(config.mappingsText);
         // As in Habbo, only the valid lines are kept, one per number in number order.
-        mappingsText = storedMappingsText(mappingsText);
+        mappingsText = WiredExtraTextFilter.filter(storedMappingsText(mappingsText), gameClient);
 
         Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(this.getRoomId());
         validateField(room, config.fieldId);

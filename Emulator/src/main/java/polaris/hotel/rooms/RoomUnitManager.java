@@ -530,10 +530,26 @@ public class RoomUnitManager {
         }
     }
 
+    /** A removed bot steps off its tile as a leaving user does, so gym equipment it stood on is free again. */
+    private void walkOffTopItem(RoomUnit unit) {
+        if (unit.getCurrentLocation() == null) return;
+
+        UserItem item = this.room.getTopItemAt(unit.getX(), unit.getY());
+
+        if (item == null) return;
+
+        try {
+            item.onWalkOff(unit, this.room, new Object[] {});
+        } catch (Exception e) {
+            LOGGER.error("Caught exception", e);
+        }
+    }
+
     public boolean removeBot(Bot bot) {
         synchronized (this.currentBots) {
             if (this.currentBots.containsKey(bot.getId())) {
                 if (bot.getRoomUnit() != null) {
+                    this.walkOffTopItem(bot.getRoomUnit());
                     WiredMoveCarryHelper.cleanupRoomUnit(bot.getRoomUnit());
                     WiredUserMovementHelper.cleanupRoomUnit(bot.getRoomUnit());
                     if (bot.getRoomUnit().getCurrentLocation() != null) {

@@ -186,7 +186,7 @@ public final class DatabaseChestStore implements ChestStore {
                     moved.add(itemId);
                 }
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 moved.clear();
                 LOGGER.error("Wired chest {} deposit rolled back", chestId, e);
@@ -211,7 +211,7 @@ public final class DatabaseChestStore implements ChestStore {
             try {
                 moved.putAll(moveOut(connection, chestId, toUserId, itemIds));
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 moved.clear();
                 LOGGER.error("Wired chest {} withdrawal rolled back", chestId, e);
@@ -248,7 +248,7 @@ public final class DatabaseChestStore implements ChestStore {
                 if (credit.executeUpdate() != 1) throw new SQLException("Wired chest " + chestId + " has no row");
                 connection.commit();
                 return true;
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 LOGGER.error("Wired chest {} credit redemption rolled back", chestId, e);
                 return false;

@@ -10,6 +10,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -37,8 +39,10 @@ import org.mockito.MockedStatic;
 import polaris.Emulator;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionGate;
+import polaris.hotel.items.interactions.InteractionGuildGate;
 import polaris.hotel.items.interactions.InteractionPyramid;
 import polaris.hotel.items.interactions.InteractionRoller;
+import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.pets.RideablePet;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
@@ -206,6 +210,33 @@ class RoomRollerManagerBehaviourTest {
     }
 
     @Test
+    void aWiredBoxThatRollsIsFiledUnderItsNewTile() {
+        this.roller("roller", 1, 1, 2, 0.5);
+        InteractionWiredEffect effect =
+                this.typedItem(InteractionWiredEffect.class, "effect", 1, 1, 0.5, 1.0, false, false, false);
+        // A wide box that only overlaps the roller does not roll and must not be re-filed.
+        InteractionWiredEffect wide =
+                this.typedItem(InteractionWiredEffect.class, "wide effect", 0, 1, 0.5, 1.0, false, false, false);
+        this.itemsAt(this.tile(1, 1)).add(wide);
+        RoomItemManager items = mock(RoomItemManager.class);
+        when(this.room.getItemManager()).thenReturn(items);
+        // Composing the roll packet moves the furni, as FloorItemOnRollerComposer does.
+        boolean[] rolled = {false};
+        when(effect.getX()).thenAnswer(_ -> rolled[0] ? (short) 2 : (short) 1);
+        org.mockito.Mockito.doAnswer(_ -> {
+                    rolled[0] = true;
+                    return null;
+                })
+                .when(this.room)
+                .sendComposer(any());
+
+        this.cycle();
+
+        verify(items).refileMovedWired(effect, this.tile(1, 1));
+        verify(items, never()).refileMovedWired(org.mockito.ArgumentMatchers.eq(wide), any());
+    }
+
+    @Test
     void aStackIsCarriedTopFirstAndAMultiTileItemStays() {
         this.roller("roller", 1, 1, 2, 0.5);
         this.item("low", 1, 1, 0.5, 1.0);
@@ -306,6 +337,58 @@ class RoomRollerManagerBehaviourTest {
 
         assertCycleAfter("open", () -> {});
         assertCycleAfter("closed", () -> when(gate.getExtradata()).thenReturn("0"));
+    }
+
+    @Test
+    void aGuildGateInFrontOnlyTakesWhoMayWalkThroughIt() {
+        this.roller("roller", 1, 1, 2, 0.5);
+        RoomUnit frank = this.user("frank", 1, 1, 0.5);
+        UserItem gate = this.typedItem(InteractionGuildGate.class, "guild gate", 2, 1, 0.0, 0.0, true, false, false);
+        when(gate.canWalkOn(any(), any(), any())).thenReturn(false);
+
+        String outsider = String.join("\n", this.cycle());
+        org.junit.jupiter.api.Assertions.assertFalse(outsider.contains("unitOnRoller"), outsider);
+
+        when(gate.canWalkOn(org.mockito.ArgumentMatchers.eq(frank), any(), any()))
+                .thenReturn(true);
+        String member = String.join("\n", this.cycle());
+        org.junit.jupiter.api.Assertions.assertTrue(member.contains("compose unitOnRoller"), member);
+    }
+
+    @Test
+    void aWideFurniDoesNotRollItsOtherTileIntoFurniThatCannotBeStackedOrStandsHigher() {
+        when(this.layout.fitsOnMap(any(RoomTile.class), anyInt(), anyInt(), anyInt()))
+                .thenReturn(true);
+        when(this.layout.getTilesAt(any(RoomTile.class), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(call -> {
+                    RoomTile origin = call.getArgument(0);
+                    Set<RoomTile> footprint = new LinkedHashSet<>();
+                    for (int x = 0; x < call.<Integer>getArgument(1); x++) {
+                        for (int y = 0; y < call.<Integer>getArgument(2); y++) {
+                            footprint.add(this.tile(origin.x + x, origin.y + y));
+                        }
+                    }
+                    return footprint;
+                });
+        this.roller("roller", 1, 1, 2, 0.5);
+        UserItem sofa = this.item("sofa", 1, 1, 0.5, 1.0);
+        when(sofa.getBaseItem().getWidth()).thenReturn(1);
+        when(sofa.getBaseItem().getLength()).thenReturn(2);
+        this.tile(2, 1).setStackHeight(0.0);
+        this.tile(2, 2).setStackHeight(0.0);
+
+        this.tile(2, 2).setAllowStack(false);
+        String fridge = String.join("\n", this.cycle());
+        org.junit.jupiter.api.Assertions.assertFalse(fridge.contains("furniOnRoller"), fridge);
+
+        this.tile(2, 2).setAllowStack(true);
+        this.tile(2, 2).setStackHeight(3.0);
+        String stack = String.join("\n", this.cycle());
+        org.junit.jupiter.api.Assertions.assertFalse(stack.contains("furniOnRoller"), stack);
+
+        this.tile(2, 2).setStackHeight(0.0);
+        String free = String.join("\n", this.cycle());
+        org.junit.jupiter.api.Assertions.assertTrue(free.contains("furniOnRoller"), free);
     }
 
     @Test

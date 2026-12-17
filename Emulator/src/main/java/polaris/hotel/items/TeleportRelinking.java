@@ -68,7 +68,7 @@ public final class TeleportRelinking {
                     insert.executeUpdate();
                 }
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             } finally {

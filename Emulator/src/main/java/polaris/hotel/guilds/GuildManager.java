@@ -235,7 +235,7 @@ public class GuildManager {
                 executeForGuild(connection, "UPDATE items SET guild_id = 0 WHERE guild_id = ?", guildId);
                 executeForGuild(connection, "DELETE FROM guilds WHERE id = ?", guildId);
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             } finally {
@@ -262,6 +262,8 @@ public class GuildManager {
 
         if (room != null) {
             room.setGuild(0);
+            // Group admins and members kept their group rights in the room (kick, ban, build) until they left.
+            room.getRightsManager().refreshRightsInRoom();
         }
 
         this.guilds.remove(guildId);

@@ -24,6 +24,7 @@ class LedgerRefusalRollsBackContractTest {
                 "src/main/java/polaris/hotel/catalog/marketplace/MarketPlacePayoutTransaction.java",
                 "src/main/java/polaris/hotel/catalog/marketplace/NftMarketplaceSaleTransaction.java",
                 "src/main/java/polaris/messages/incoming/rooms/items/RedeemItemTransaction.java",
+                "src/main/java/polaris/hotel/catalog/layouts/RoomBundleLayout.java",
             })
     void anUncheckedLedgerRefusalIsCaughtAndRolledBack(String path) throws Exception {
         String source = Files.readString(Path.of(path));

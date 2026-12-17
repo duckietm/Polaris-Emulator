@@ -50,13 +50,18 @@ public class InteractionDice extends UserItem {
             if (RoomLayout.tilesAdjecent(
                     room.getLayout().getTile(this.getX(), this.getY()),
                     client.getUser().getRoomUnit().getCurrentLocation())) {
-                if (!this.getExtradata().equalsIgnoreCase("-1")) {
+                // Claimed at once: two players next to the dice could both get past a plain check and roll it twice,
+                // firing the dice's wired twice.
+                String previous = this.claimRoll();
+                if (previous != null) {
                     FurnitureDiceRolledEvent event = (FurnitureDiceRolledEvent) Emulator.getPluginManager()
                             .fireEvent(new FurnitureDiceRolledEvent(this, client.getUser(), -1));
 
-                    if (event.isCancelled()) return;
+                    if (event.isCancelled()) {
+                        this.setExtradata(previous);
+                        return;
+                    }
 
-                    this.setExtradata("-1");
                     room.updateItemState(this);
                     Emulator.getThreading().run(this);
                     // A roll changes the dice's state: "state changed" fires, as in Habbo.
@@ -74,6 +79,15 @@ public class InteractionDice extends UserItem {
                 }
             }
         }
+    }
+
+    /** Starts a roll unless one is running: the face before it, or null when the dice is already rolling. */
+    synchronized String claimRoll() {
+        String previous = this.getExtradata();
+        if ("-1".equalsIgnoreCase(previous)) return null;
+
+        this.setExtradata("-1");
+        return previous;
     }
 
     @Override

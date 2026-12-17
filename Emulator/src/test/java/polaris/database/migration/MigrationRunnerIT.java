@@ -26,6 +26,9 @@ import polaris.database.TestDatabase;
 import polaris.database.compat.LegacyBridgeDataSource;
 import polaris.database.compat.LegacySqlBridge;
 import polaris.database.compat.LegacySqlTranslator;
+import polaris.database.indexing.DatabaseIndexAuditor;
+import polaris.database.indexing.IndexAuditReport;
+import polaris.database.indexing.IndexContractLoader;
 
 /** Verifies the packaged migration chain against a real MariaDB. */
 class MigrationRunnerIT {
@@ -66,6 +69,7 @@ class MigrationRunnerIT {
             // Every text column is utf8mb4; a case-sensitive column stays case-sensitive.
             assertEquals(List.of(), nonUtf8mb4Columns(ds));
             assertEquals("utf8mb4_bin", columnCollation(ds, "rooms", "name"));
+            assertRedundantIndexesAndLegacyTablesDropped(ds);
 
             // Base table and representative Polaris-only tables both exist.
             assertTrue(tableExists(ds, "users"), "base table users must exist");
@@ -218,6 +222,7 @@ class MigrationRunnerIT {
             assertTrue(nonUtf8mb4Columns(ds).contains("old_guilds_forums.subject latin1"));
             assertEquals("utf8mb4_bin", columnCollation(ds, "rooms", "name"));
             assertEquals("utf8mb4_bin", columnCollation(ds, "guilds_forums_comments", "message"));
+            assertRedundantIndexesAndLegacyTablesDropped(ds);
             assertEquals(7, intValue(ds, "SELECT COUNT(*) FROM permission_ranks"));
             assertTrue(intValue(ds, "SELECT COUNT(*) FROM permission_definitions") >= 200);
 
@@ -925,6 +930,43 @@ class MigrationRunnerIT {
             st.setString(2, column);
             try (ResultSet rs = st.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    /** Indexes covered by another index are gone, the query index contract is still covered. */
+    private static void assertRedundantIndexesAndLegacyTablesDropped(HikariDataSource ds) throws Exception {
+        try (Connection c = ds.getConnection()) {
+            IndexAuditReport report = new DatabaseIndexAuditor(
+                            c, IndexContractLoader.load(MigrationRunnerIT.class.getClassLoader()))
+                    .audit();
+            assertTrue(report.isComplete(), () -> "Missing indexes: " + report.missingRequirements());
+        }
+        assertEquals(null, stringValue(ds, """
+                        SELECT GROUP_CONCAT(DISTINCT CONCAT(TABLE_NAME, '.', INDEX_NAME))
+                        FROM information_schema.STATISTICS
+                        WHERE TABLE_SCHEMA = DATABASE()
+                          AND (TABLE_NAME, INDEX_NAME) IN (
+                              ('items', 'user_id'), ('rooms', 'name'),
+                              ('catalog_items', 'id'), ('chatlogs_private', 'user_from_id'),
+                              ('messenger_friendships', 'user_one_id'), ('users_achievements', 'user_id'))
+                        """));
+        assertTrue(indexOnColumnsExists(ds, "items", "user_id,room_id"), "the covering index must stay");
+        for (String table : List.of("groups_items", "pet_foods", "pet_drinks", "room_trax_playlist")) {
+            assertTrue(!tableExists(ds, table), table + " must be dropped");
+        }
+    }
+
+    private static boolean indexOnColumnsExists(HikariDataSource ds, String table, String columns) throws Exception {
+        try (Connection c = ds.getConnection();
+                var st =
+                        c.prepareStatement("SELECT 1 FROM (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) cols "
+                                + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? "
+                                + "GROUP BY INDEX_NAME) x WHERE x.cols = ?")) {
+            st.setString(1, table);
+            st.setString(2, columns);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next();
             }
         }
     }

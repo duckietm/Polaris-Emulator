@@ -79,6 +79,14 @@ public class CalendarManager {
         return true;
     }
 
+    /**
+     * lock_expired is ENUM('1','0'): a boolean is taken as the enum's index, so false (0) is no value at all and the
+     * strict SQL mode refused the whole campaign. Its text value is written instead.
+     */
+    static void bindLockExpired(PreparedStatement statement, boolean lockExpired) throws SQLException {
+        statement.setString(5, lockExpired ? "1" : "0");
+    }
+
     public void addCampaign(CalendarCampaign campaign) {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
@@ -89,7 +97,7 @@ public class CalendarManager {
             statement.setString(2, campaign.getImage());
             statement.setInt(3, campaign.getStartTimestamp());
             statement.setInt(4, campaign.getTotalDays());
-            statement.setBoolean(5, campaign.getLockExpired());
+            bindLockExpired(statement, campaign.getLockExpired());
             int affectedRows = statement.executeUpdate();
 
             if (affectedRows == 0) {

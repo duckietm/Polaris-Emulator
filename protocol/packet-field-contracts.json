@@ -922,6 +922,33 @@
       ]
     },
     {
+      "name": "GROUP_INVITATION_RESPOND",
+      "direction": "client_to_server",
+      "header": 187,
+      "java": {
+        "symbol": "RespondGroupInvitationEvent",
+        "className": "RespondGroupInvitationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/RespondGroupInvitationEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_RESPOND",
+        "className": "RespondGroupInvitationComposer",
+        "path": "packages/communication/src/messages/outgoing/group/RespondGroupInvitationComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "invitationId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "answer"
+        }
+      ]
+    },
+    {
       "name": "PURCHASE_MINT_TOKENS",
       "direction": "client_to_server",
       "header": 189,
@@ -2088,6 +2115,22 @@
           "name": ""
         }
       ]
+    },
+    {
+      "name": "GROUP_INVITATIONS_REJECT_ALL",
+      "direction": "client_to_server",
+      "header": 757,
+      "java": {
+        "symbol": "RejectAllGroupInvitationsEvent",
+        "className": "RejectAllGroupInvitationsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/RejectAllGroupInvitationsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATIONS_REJECT_ALL",
+        "className": "RejectAllGroupInvitationsComposer",
+        "path": "packages/communication/src/messages/outgoing/group/RejectAllGroupInvitationsComposer.ts"
+      },
+      "fields": []
     },
     {
       "name": "WIRED_OPEN",
@@ -3814,6 +3857,28 @@
         "path": "packages/communication/src/messages/outgoing/competition/ForwardToASubmittableRoomMessageComposer.ts"
       },
       "fields": []
+    },
+    {
+      "name": "GROUP_INVITE_ROOM_USER",
+      "direction": "client_to_server",
+      "header": 1451,
+      "java": {
+        "symbol": "InviteRoomUserToGroupEvent",
+        "className": "InviteRoomUserToGroupEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/InviteRoomUserToGroupEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITE_ROOM_USER",
+        "className": "InviteRoomUserToGroupComposer",
+        "path": "packages/communication/src/messages/outgoing/group/InviteRoomUserToGroupComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "userId"
+        }
+      ]
     },
     {
       "name": "JOINQUEUEMESSAGE",
@@ -5945,6 +6010,33 @@
       ]
     },
     {
+      "name": "GROUP_INVITATION_CANCEL",
+      "direction": "client_to_server",
+      "header": 2411,
+      "java": {
+        "symbol": "CancelGroupInvitationEvent",
+        "className": "CancelGroupInvitationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/CancelGroupInvitationEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_CANCEL",
+        "className": "CancelGroupInvitationComposer",
+        "path": "packages/communication/src/messages/outgoing/group/CancelGroupInvitationComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "groupId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "invitationId"
+        }
+      ]
+    },
+    {
       "name": "SECURITY_TICKET",
       "direction": "client_to_server",
       "header": 2419,
@@ -6659,6 +6751,33 @@
           "kind": "scalar",
           "type": "string",
           "name": "productCode"
+        }
+      ]
+    },
+    {
+      "name": "GROUP_INVITE_FRIEND",
+      "direction": "client_to_server",
+      "header": 2711,
+      "java": {
+        "symbol": "InviteFriendToGroupEvent",
+        "className": "InviteFriendToGroupEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/InviteFriendToGroupEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITE_FRIEND",
+        "className": "InviteFriendToGroupComposer",
+        "path": "packages/communication/src/messages/outgoing/group/InviteFriendToGroupComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "groupId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "userId"
         }
       ]
     },
@@ -13293,6 +13412,44 @@
       ]
     },
     {
+      "name": "SAVE_GROUP_INVITATION_SETTINGS",
+      "direction": "client_to_server",
+      "header": 9499,
+      "java": {
+        "symbol": "SaveGroupInvitationSettingsEvent",
+        "className": "SaveGroupInvitationSettingsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/SaveGroupInvitationSettingsEvent.java"
+      },
+      "typescript": {
+        "symbol": "SAVE_GROUP_INVITATION_SETTINGS",
+        "className": "SaveGroupInvitationSettingsComposer",
+        "path": "packages/communication/src/messages/outgoing/group/SaveGroupInvitationSettingsComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "mode"
+        }
+      ]
+    },
+    {
+      "name": "GET_GROUP_INVITATION_SETTINGS",
+      "direction": "client_to_server",
+      "header": 9500,
+      "java": {
+        "symbol": "GetGroupInvitationSettingsEvent",
+        "className": "GetGroupInvitationSettingsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/GetGroupInvitationSettingsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_GROUP_INVITATION_SETTINGS",
+        "className": "GetGroupInvitationSettingsComposer",
+        "path": "packages/communication/src/messages/outgoing/group/GetGroupInvitationSettingsComposer.ts"
+      },
+      "fields": []
+    },
+    {
       "name": "DELETE_ITEM",
       "direction": "client_to_server",
       "header": 10018,
@@ -15796,53 +15953,6 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "GROUP_MEMBER",
-      "direction": "server_to_client",
-      "header": 265,
-      "java": {
-        "symbol": "GuildMemberUpdateComposer",
-        "className": "GuildMemberUpdateComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GuildMemberUpdateComposer.java"
-      },
-      "typescript": {
-        "symbol": "GROUP_MEMBER",
-        "className": "GroupMemberUpdateParser",
-        "path": "packages/communication/src/messages/parser/group/GroupMemberUpdateParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
           "name": ""
         }
       ]
@@ -20265,6 +20375,28 @@
       "fields": []
     },
     {
+      "name": "GROUP_INVITATION_COUNT",
+      "direction": "server_to_client",
+      "header": 1937,
+      "java": {
+        "symbol": "GroupInvitationCountComposer",
+        "className": "GroupInvitationCountComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationCountComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_COUNT",
+        "className": "GroupInvitationCountParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationCountParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
       "name": "MARKETPLACE_CANCEL_ALL_RESULT",
       "direction": "server_to_client",
       "header": 1949,
@@ -21384,6 +21516,38 @@
         "path": "packages/communication/src/messages/parser/room/unit/RoomUnitNumberParser.ts"
       },
       "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "GROUP_INVITATION_SENT",
+      "direction": "server_to_client",
+      "header": 2326,
+      "java": {
+        "symbol": "GroupInvitationSentComposer",
+        "className": "GroupInvitationSentComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationSentComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_SENT",
+        "className": "GroupInvitationSentParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationSentParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
         {
           "kind": "scalar",
           "type": "int",
@@ -25752,6 +25916,33 @@
         {
           "kind": "scalar",
           "type": "string",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "GROUP_INVITATION_SETTINGS",
+      "direction": "server_to_client",
+      "header": 3946,
+      "java": {
+        "symbol": "GroupInvitationSettingsComposer",
+        "className": "GroupInvitationSettingsComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationSettingsComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_SETTINGS",
+        "className": "GroupInvitationSettingsParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationSettingsParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
           "name": ""
         }
       ]
@@ -31097,6 +31288,22 @@
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside handle"
     },
     {
+      "name": "GET_GROUP_LIST",
+      "direction": "client_to_server",
+      "header": 2562,
+      "java": {
+        "symbol": "GetGroupListEvent",
+        "className": "GetGroupListEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/GetGroupListEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_GROUP_LIST",
+        "className": "GetGroupListComposer",
+        "path": "packages/communication/src/messages/outgoing/group/GetGroupListComposer.ts"
+      },
+      "reason": "TypeScript analyzer: Outgoing value GROUP_LIST_CHUNK_SIZE has no statically resolvable wire type"
+    },
+    {
       "name": "MODTOOL_SANCTION_KICK",
       "direction": "client_to_server",
       "header": 2582,
@@ -32505,6 +32712,22 @@
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
+      "name": "GROUP_MEMBER",
+      "direction": "server_to_client",
+      "header": 265,
+      "java": {
+        "symbol": "GuildMemberUpdateComposer",
+        "className": "GuildMemberUpdateComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GuildMemberUpdateComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_MEMBER",
+        "className": "GroupMemberUpdateParser",
+        "path": "packages/communication/src/messages/parser/group/GroupMemberUpdateParser.ts"
+      },
+      "reason": "TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
+    },
+    {
       "name": "ACHIEVEMENT_LIST",
       "direction": "server_to_client",
       "header": 305,
@@ -33049,6 +33272,22 @@
       "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
+      "name": "GROUP_INVITATION_CHANGED",
+      "direction": "server_to_client",
+      "header": 1022,
+      "java": {
+        "symbol": "GroupInvitationChangedComposer",
+        "className": "GroupInvitationChangedComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationChangedComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_CHANGED",
+        "className": "GroupInvitationChangedParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationChangedParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal"
+    },
+    {
       "name": "CATALOG_PAGE_LIST",
       "direction": "server_to_client",
       "header": 1032,
@@ -33206,7 +33445,7 @@
         "className": "GroupMembersParser",
         "path": "packages/communication/src/messages/parser/group/GroupMembersParser.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
       "name": "WIRED_UI_SHOW",
@@ -34039,6 +34278,22 @@
         "path": "packages/communication/src/messages/parser/quest/RewardTracksMessageParser.ts"
       },
       "reason": "Java analyzer: Unknown packet operation append inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside RewardTrackData constructor"
+    },
+    {
+      "name": "GROUP_INVITATION_ACTION_RESULT",
+      "direction": "server_to_client",
+      "header": 2354,
+      "java": {
+        "symbol": "GroupInvitationActionResultComposer",
+        "className": "GroupInvitationActionResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationActionResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_ACTION_RESULT",
+        "className": "GroupInvitationActionResultParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationActionResultParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
       "name": "GROUP_BADGES",
@@ -35991,6 +36246,22 @@
         "path": "packages/communication/src/messages/parser/roomevents/WiredUIDataParser.ts"
       },
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write"
+    },
+    {
+      "name": "GROUP_LIST_RESULT",
+      "direction": "server_to_client",
+      "header": 9501,
+      "java": {
+        "symbol": "GroupListResultComposer",
+        "className": "GroupListResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupListResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_LIST_RESULT",
+        "className": "GroupListResultParser",
+        "path": "packages/communication/src/messages/parser/group/GroupListResultParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in SwitchStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
     },
     {
       "name": "FURNI_EDITOR_SEARCH_RESULT",

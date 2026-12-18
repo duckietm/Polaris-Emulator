@@ -213,6 +213,13 @@ public class Outgoing {
     public static final int CinematicOperationsComposer = 848; // AIR (wired cinematic camera operations)
     public static final int WiredGroupsComposer = 9488; // CUSTOM (AIR 973 is the messenger search here)
     public static final int WiredFurniContextMenuComposer = 3571; // AIR (wired context menu of a furni)
+    public static final int GroupListResultComposer =
+            9501; // CUSTOM (groups overview list; AIR 3388 is the catalog search)
+    public static final int GroupInvitationActionResultComposer = 2354; // AIR (group invitation action result)
+    public static final int GroupInvitationChangedComposer = 1022; // AIR (group invitation added / removed)
+    public static final int GroupInvitationCountComposer = 1937; // AIR (pending group invitations)
+    public static final int GroupInvitationSettingsComposer = 3946; // AIR (group invitation setting)
+    public static final int GroupInvitationSentComposer = 2326; // AIR (invite friend / room user result)
     public static final int WiredLabelsComposer = 2237; // AIR (furniture labels and regions)
     public static final int WiredLabelsUpdateComposer = 796; // AIR (furniture labels and regions update)
     public static final int RecolorFurniUpdateComposer = 181; // AIR (recolourable furni colour update)

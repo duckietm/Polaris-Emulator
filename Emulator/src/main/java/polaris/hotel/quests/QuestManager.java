@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -380,6 +381,45 @@ public class QuestManager {
         }
     }
 
+    /**
+     * OpenQuestTracker (AIR's "get current quest"): the client sends it from the completion dialog's "next quest" button
+     * and after the tracker's completion animation. A tracked quest is sent again; with none, the next quest of the
+     * campaign the user completed last is accepted, so a chain goes on one step at a time. Daily quests and the
+     * seasonal calendar (one quest per day) never start by themselves. True when a quest was sent or started.
+     */
+    public boolean openTracker(User user) {
+        UserQuestState state = this.stateFor(user);
+        if (state.accepted() != null) {
+            this.sendTrackedQuest(user);
+            return true;
+        }
+        Quest last = this.lastCompletedCampaignQuest(state);
+        if (last == null) {
+            return false;
+        }
+        Quest next = this.currentQuest(last.getCampaignCode(), state);
+        return next != null && !next.isSeasonal() && !next.isDaily() && this.accept(user, next.getId());
+    }
+
+    /** The campaign quest (not daily, not seasonal) the user completed most recently, null when none. */
+    private Quest lastCompletedCampaignQuest(UserQuestState state) {
+        Quest last = null;
+        int lastAt = 0;
+        for (UserQuestProgress entry : state.progress.values()) {
+            Quest quest = this.quests.get(entry.getQuestId());
+            if (quest == null || quest.isDaily() || quest.isSeasonal() || !entry.isCompleted()) {
+                continue;
+            }
+            boolean later = entry.getCompletedAt() > lastAt
+                    || (entry.getCompletedAt() == lastAt && last != null && quest.getSortOrder() > last.getSortOrder());
+            if (last == null || later) {
+                last = quest;
+                lastAt = entry.getCompletedAt();
+            }
+        }
+        return last;
+    }
+
     /** StartCampaign: accept the current quest of the campaign (the tracker auto-start of the default one). */
     public boolean startCampaign(User user, String campaignCode) {
         Quest quest = this.currentQuest(campaignCode, this.stateFor(user));
@@ -398,6 +438,17 @@ public class QuestManager {
                 : this.currentQuest(quest.getCampaignCode(), state) != quest) {
             return false;
         }
+        Runnable announce = WiredQuestVariables.watch(user, this);
+        try {
+            this.acceptChecked(user, quest, state);
+        } finally {
+            announce.run();
+        }
+        return true;
+    }
+
+    private void acceptChecked(User user, Quest quest, UserQuestState state) {
+        int questId = quest.getId();
         int now = Emulator.getIntUnixTimestamp();
         UserQuestProgress previous = state.accepted();
         if (previous != null && previous.getQuestId() != questId) {
@@ -417,7 +468,6 @@ public class QuestManager {
         entry.setAccepted(true, now);
         this.save(state.getUserId(), entry);
         user.getClient().sendResponse(new QuestComposer(this.toWire(quest, state)));
-        return true;
     }
 
     /** RejectQuest: stop tracking; the progress is kept so the user can resume later. */
@@ -514,6 +564,21 @@ public class QuestManager {
             return;
         }
         UserQuestState state = this.stateFor(user);
+        UserQuestProgress tracked = state.accepted();
+        Quest trackedQuest = tracked == null ? null : this.quests.get(tracked.getQuestId());
+        if (trackedQuest == null || trackedQuest.getGoalType() != goalType) {
+            return;
+        }
+        // The quest and chain variables in the user's room hear the progress, as a wired write would.
+        Runnable announce = WiredQuestVariables.watch(user, this);
+        try {
+            this.progressTracked(user, state, goalType, amount);
+        } finally {
+            announce.run();
+        }
+    }
+
+    private void progressTracked(User user, UserQuestState state, QuestGoalType goalType, int amount) {
         UserQuestProgress entry;
         Quest quest;
         boolean completed;
@@ -543,6 +608,54 @@ public class QuestManager {
         }
         this.save(state.getUserId(), entry);
         user.getClient().sendResponse(new QuestComposer(this.toWire(quest, state)));
+    }
+
+    /** Every loaded quest definition, for the wired quest variables' lookups by code or chain. */
+    Collection<Quest> definitions() {
+        return Collections.unmodifiableCollection(this.quests.values());
+    }
+
+    /**
+     * Sets the progress of the user's tracked quest from a wired quest variable (0..goal). Reaching the goal completes
+     * the quest exactly as {@link #progress} does: saved, rewarded, announced. False when the quest is not the tracked
+     * one, is already completed, or keeps its progress.
+     */
+    boolean setWiredProgress(User user, Quest quest, int value) {
+        if (user == null || quest == null || this.quests.get(quest.getId()) != quest) {
+            return false;
+        }
+        Runnable announce = WiredQuestVariables.watch(user, this);
+        try {
+            return this.setWiredProgressChecked(user, quest, value);
+        } finally {
+            announce.run();
+        }
+    }
+
+    private boolean setWiredProgressChecked(User user, Quest quest, int value) {
+        UserQuestState state = this.stateFor(user);
+        UserQuestProgress entry;
+        boolean completed;
+        synchronized (state) {
+            entry = state.get(quest.getId());
+            int target = Math.clamp(value, 0, quest.getGoalCount());
+            if (entry == null || !entry.isAccepted() || entry.isCompleted() || entry.getProgress() == target) {
+                return false;
+            }
+            entry.setProgress(target);
+            completed = target >= quest.getGoalCount();
+            if (completed) {
+                entry.setCompletedAt((int) java.time.Instant.now().getEpochSecond());
+                entry.setAccepted(false, entry.getCompletedAt());
+            }
+        }
+        if (completed) {
+            this.complete(user, quest, state, entry);
+            return true;
+        }
+        this.save(state.getUserId(), entry);
+        user.getClient().sendResponse(new QuestComposer(this.toWire(quest, state)));
+        return true;
     }
 
     /** Pays a quest whose completion {@link #progress} has already claimed. */

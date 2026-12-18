@@ -18,6 +18,10 @@ import polaris.messages.ServerMessage;
  * <p>Editor layout as in AIR ({@code DailyTaskVariable}): no int params and the string
  * {@code variableName<TAB>taskName}, the task's code taking up to 100 characters. A box keeps the target
  * it was saved with before; an editor that still sends {@code [targetValue]} sets it.</p>
+ *
+ * <p>With a name and a task code the box is also a user variable of its own: today's repeats of that hotel
+ * daily task, read from and written through the daily task manager
+ * ({@link polaris.hotel.quests.WiredQuestVariables}).</p>
  */
 public class WiredExtraDailyTask extends WiredExtraQuestBase {
     public static final int CODE = 2008;

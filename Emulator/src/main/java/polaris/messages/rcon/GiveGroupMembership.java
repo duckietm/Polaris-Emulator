@@ -12,6 +12,7 @@ import polaris.Emulator;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.invitations.GroupInvitationManager;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserManager;
@@ -104,6 +105,8 @@ public class GiveGroupMembership extends RCONMessage<GiveGroupMembership.GiveGro
 
         if (before == Standing.REQUESTED) guild.decreaseRequestCount();
         if (before == Standing.NONE || before == Standing.REQUESTED) guild.increaseMemberCount();
+        GroupInvitationManager invitations = GroupInvitationManager.current();
+        if (invitations != null) invitations.cancelFor(guild.getId(), json.user_id);
 
         User online = environment.getUserManager().getUser(json.user_id);
         if (online != null) {

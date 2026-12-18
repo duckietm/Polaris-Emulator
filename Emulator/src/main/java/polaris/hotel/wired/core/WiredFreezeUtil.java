@@ -65,8 +65,6 @@ public final class WiredFreezeUtil {
                 || freezeEffectId <= 0
                 || roomUnit.getEffectId() == freezeEffectId;
 
-        // Unfreezing sends only the restored effect, no user update; a Wired team member gets the team effect back
-        // (223-226). Behaviour observed in plus-emulator/PlusEMU 60bb18e8, reimplemented.
         if (!clearsEffect) {
             return;
         }

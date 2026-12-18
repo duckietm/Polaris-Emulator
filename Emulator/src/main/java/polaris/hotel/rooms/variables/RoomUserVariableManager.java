@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -25,6 +26,7 @@ import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableEcho;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableReference;
 import polaris.hotel.items.interactions.wired.extra.WiredVariableReferenceSupport;
+import polaris.hotel.quests.WiredQuestVariables;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.users.User;
@@ -56,6 +58,8 @@ public class RoomUserVariableManager {
     private final AtomicLong changeVersion = new AtomicLong();
 
     private final RoomUserVariableStore store;
+    /** The hotel's quest and daily task managers, behind the quest, quest chain and daily task variables. */
+    private final Supplier<WiredQuestVariables.Managers> questManagers;
 
     public RoomUserVariableManager(Room room) {
         this(
@@ -65,6 +69,15 @@ public class RoomUserVariableManager {
     }
 
     RoomUserVariableManager(Room room, RoomUserVariableRepository repository, IntSupplier currentTimestamp) {
+        this(room, repository, currentTimestamp, WiredQuestVariables.Managers::hotel);
+    }
+
+    RoomUserVariableManager(
+            Room room,
+            RoomUserVariableRepository repository,
+            IntSupplier currentTimestamp,
+            Supplier<WiredQuestVariables.Managers> questManagers) {
+        this.questManagers = questManagers;
         this.room = room;
         this.repository = repository;
         this.currentTimestamp = currentTimestamp;
@@ -272,6 +285,15 @@ public class RoomUserVariableManager {
         Integer previousValue =
                 (definitionInfo.hasValue() && hadBefore) ? this.getCurrentValue(userId, definitionItemId) : null;
 
+        if (WiredQuestVariables.isLinked(extra)) {
+            WiredQuestVariables.Managers managers = this.questManagers.get();
+            return this.linkedWrite(
+                    userId,
+                    managers,
+                    () -> WiredQuestVariables.give(
+                            managers, this.room, extra, userId, normalizedValue, overrideExisting));
+        }
+
         // The per-holder cap also holds for a variable given through a reference or echo box ("From Another Room").
         if (!hadBefore
                 && (extra instanceof WiredExtraVariableReference || extra instanceof WiredExtraVariableEcho)
@@ -434,6 +456,16 @@ public class RoomUserVariableManager {
         boolean hadBefore = this.hasVariable(userId, definitionItemId);
         Integer previousValue = hadBefore ? this.getCurrentValue(userId, definitionItemId) : null;
 
+        if (WiredQuestVariables.isLinked(extra)) {
+            WiredQuestVariables.Managers managers = this.questManagers.get();
+            return value != null
+                    && hadBefore
+                    && this.linkedWrite(
+                            userId,
+                            managers,
+                            () -> WiredQuestVariables.update(managers, this.room, extra, userId, value));
+        }
+
         if (extra instanceof WiredExtraVariableReference reference) {
             boolean changed = WiredVariableReferenceSupport.updateSharedUserVariable(reference, userId, value);
             boolean shouldEmit = changed || (hadBefore && Objects.equals(previousValue, value));
@@ -537,6 +569,11 @@ public class RoomUserVariableManager {
             return echo.getCurrentValue(this.room, userId);
         }
 
+        if (WiredQuestVariables.isLinked(extra)) {
+            Integer value = WiredQuestVariables.value(this.questManagers.get(), this.room, extra, userId);
+            return value != null ? value : 0;
+        }
+
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments = this.activeAssignmentsByUserId.get(userId);
 
         if (assignments == null) {
@@ -570,6 +607,10 @@ public class RoomUserVariableManager {
 
         if (extra instanceof WiredExtraVariableEcho echo) {
             return echo.getCreatedAt(this.room, userId);
+        }
+
+        if (WiredQuestVariables.isLinked(extra)) {
+            return WiredQuestVariables.createdAt(this.questManagers.get(), this.room, extra, userId);
         }
 
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments = this.activeAssignmentsByUserId.get(userId);
@@ -607,6 +648,10 @@ public class RoomUserVariableManager {
             return echo.getUpdatedAt(this.room, userId);
         }
 
+        if (WiredQuestVariables.isLinked(extra)) {
+            return WiredQuestVariables.updatedAt(this.questManagers.get(), this.room, extra, userId);
+        }
+
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments = this.activeAssignmentsByUserId.get(userId);
 
         if (assignments == null) {
@@ -640,6 +685,10 @@ public class RoomUserVariableManager {
             return echo.hasVariable(this.room, userId);
         }
 
+        if (WiredQuestVariables.isLinked(extra)) {
+            return WiredQuestVariables.has(this.questManagers.get(), this.room, extra, userId);
+        }
+
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments = this.activeAssignmentsByUserId.get(userId);
 
         return assignments != null && assignments.containsKey(definitionItemId);
@@ -657,6 +706,11 @@ public class RoomUserVariableManager {
 
         WiredVariableDefinitionInfo definitionInfo = this.getDefinitionInfo(definitionItemId);
         if (definitionInfo == null || definitionInfo.isReadOnly() || this.isDerivedPart(definitionItemId)) {
+            return false;
+        }
+
+        if (WiredQuestVariables.isLinked(this.getDefinitionExtra(definitionItemId))) {
+            // A started quest or an offered daily task cannot be taken back.
             return false;
         }
 
@@ -912,6 +966,8 @@ public class RoomUserVariableManager {
         List<UserAssignmentsEntry> users = new ArrayList<>();
         List<WiredExtraVariableReference> userReferences = this.getUserReferences();
         List<WiredExtraVariableEcho> userEchoes = this.getUserEchoes();
+        List<InteractionWiredExtra> linkedQuestVariables = this.getLinkedQuestVariables();
+        WiredQuestVariables.Managers questManagers = linkedQuestVariables.isEmpty() ? null : this.questManagers.get();
         Set<Integer> userIds = new HashSet<>();
         userIds.addAll(this.activeAssignmentsByUserId.keySet());
 
@@ -968,6 +1024,19 @@ public class RoomUserVariableManager {
                         echo.getCurrentValue(this.room, userId),
                         echo.getCreatedAt(this.room, userId),
                         echo.getUpdatedAt(this.room, userId)));
+            }
+
+            for (InteractionWiredExtra linked : linkedQuestVariables) {
+                Integer value = WiredQuestVariables.value(questManagers, this.room, linked, userId);
+                if (value == null || !definitionsById.containsKey(linked.getId())) {
+                    continue;
+                }
+
+                assignments.add(new AssignmentEntry(
+                        linked.getId(),
+                        value,
+                        WiredQuestVariables.createdAt(questManagers, this.room, linked, userId),
+                        WiredQuestVariables.updatedAt(questManagers, this.room, linked, userId)));
             }
 
             for (Integer derivedDefinitionId : derivedDefinitionIds) {
@@ -1081,6 +1150,10 @@ public class RoomUserVariableManager {
         }
 
         result.addAll(baseDefinitions);
+        // A linked quest, quest chain or daily task variable has no parts; the box would otherwise find itself.
+        for (InteractionWiredExtra linked : this.getLinkedQuestVariables()) {
+            result.add(WiredQuestVariables.definitionInfo(linked));
+        }
         result.addAll(WiredPointerVariableSupport.definitionInfos(this.room, WiredVariableTargets.OFFICIAL_USER));
 
         for (WiredVariableDefinitionInfo definition : baseDefinitions) {
@@ -1142,6 +1215,10 @@ public class RoomUserVariableManager {
         if (extra instanceof WiredExtraPointerVariable) {
             return WiredPointerVariableSupport.definitionInfo(
                     this.room, definitionItemId, WiredVariableTargets.OFFICIAL_USER);
+        }
+
+        if (WiredQuestVariables.isLinked(extra)) {
+            return WiredQuestVariables.definitionInfo(extra);
         }
 
         return WiredVariableLevelSystemSupport.getDerivedDefinitionInfo(
@@ -1210,6 +1287,61 @@ public class RoomUserVariableManager {
         result.sort(Comparator.comparing(WiredExtraVariableEcho::getVariableName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparingInt(WiredExtraVariableEcho::getId));
         return result;
+    }
+
+    /** The quest, quest chain and daily task boxes that are variables of their own (see {@link WiredQuestVariables}). */
+    private List<InteractionWiredExtra> getLinkedQuestVariables() {
+        if (this.room.getRoomSpecialTypes() == null) {
+            return Collections.emptyList();
+        }
+
+        List<InteractionWiredExtra> result = new ArrayList<>();
+        for (InteractionWiredExtra extra : this.room.getRoomSpecialTypes().getExtras()) {
+            if (WiredQuestVariables.isLinked(extra)) {
+                result.add(extra);
+            }
+        }
+
+        result.sort(Comparator.comparingInt(InteractionWiredExtra::getId));
+        return result;
+    }
+
+    /**
+     * A wired write to a linked variable. Every linked variable of the user in this room is watched around it, so a
+     * write that also moves another one (a quest completing a chain step, a daily task counting the completion) is
+     * heard for each, once.
+     */
+    private boolean linkedWrite(
+            int userId, WiredQuestVariables.Managers managers, java.util.function.BooleanSupplier write) {
+        Runnable announce = WiredQuestVariables.watch(this, this.room, userId, managers);
+        try {
+            return write.getAsBoolean();
+        } finally {
+            announce.run();
+        }
+    }
+
+    /**
+     * A linked quest, quest chain or daily task variable may have moved (see {@link WiredQuestVariables}): fires
+     * Variable Changed and refreshes the variables' snapshot when the holder's value differs from the one given. True
+     * when it did.
+     */
+    public boolean linkedVariableChanged(int userId, int definitionItemId, boolean hadBefore, Integer previousValue) {
+        InteractionWiredExtra extra = this.getDefinitionExtra(definitionItemId);
+        WiredVariableDefinitionInfo definitionInfo = this.getDefinitionInfo(definitionItemId);
+        if (!WiredQuestVariables.isLinked(extra) || definitionInfo == null) {
+            return false;
+        }
+
+        boolean hasAfter = this.hasVariable(userId, definitionItemId);
+        Integer currentValue = hasAfter ? this.getCurrentValue(userId, definitionItemId) : null;
+        if (hadBefore == hasAfter && Objects.equals(previousValue, currentValue)) {
+            return false;
+        }
+
+        this.emitVariableChangedEvents(userId, extra, definitionInfo, hadBefore, previousValue, hasAfter, currentValue);
+        this.broadcastSnapshot();
+        return true;
     }
 
     private static boolean hasVisibleDefinitionName(String name) {

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -25,6 +26,7 @@ import polaris.hotel.users.User;
 import polaris.messages.outgoing.quests.ActiveDailyTasksComposer;
 import polaris.messages.outgoing.quests.DailyTaskUpdatedComposer;
 import polaris.messages.outgoing.quests.DailyTasksAddedComposer;
+import polaris.threading.ThreadPooling;
 
 /**
  * The AIR 13 daily tasks ("daily reward" window): every enabled task is offered every UTC day, the
@@ -76,6 +78,7 @@ public class DailyTaskManager {
     public DailyTaskManager() {
         this(true);
         this.reload();
+        this.scheduleDayTurn();
     }
 
     protected DailyTaskManager(boolean persistent) {
@@ -135,6 +138,42 @@ public class DailyTaskManager {
 
     public UserDailyTasks stateFor(User user) {
         return this.stateFor(user.getUserInfo().getId());
+    }
+
+    /**
+     * The UTC day turned: the cached days of earlier days are dropped (the next read loads the new day), and a user in a
+     * room with a daily task variable hears its reset. Users not online are only dropped.
+     */
+    void turnDay(IntFunction<User> onlineUsers) {
+        String day = today();
+        for (UserDailyTasks cached : List.copyOf(this.users.values())) {
+            if (cached.getDay().equals(day)) {
+                continue;
+            }
+            User user = onlineUsers.apply(cached.getUserId());
+            Runnable announce = WiredQuestVariables.watchDayTurn(user, this, cached);
+            this.users.remove(cached.getUserId(), cached);
+            announce.run();
+        }
+    }
+
+    /** Runs {@link #turnDay} just after every UTC midnight on the hotel's scheduler, while there is one. */
+    private void scheduleDayTurn() {
+        ThreadPooling threading = WiredPlatform.threading();
+        if (threading == null) {
+            return;
+        }
+        threading.run(
+                () -> {
+                    try {
+                        this.turnDay(WiredQuestVariables.onlineUsers());
+                    } catch (RuntimeException exception) {
+                        LOGGER.error("Could not turn the daily tasks' day", exception);
+                    } finally {
+                        this.scheduleDayTurn();
+                    }
+                },
+                (secondsLeftToday() + 1) * 1000L);
     }
 
     public UserDailyTasks stateFor(int userId) {
@@ -278,6 +317,23 @@ public class DailyTaskManager {
         if (user == null || goalType == null || amount < 1 || this.tasks.isEmpty()) {
             return;
         }
+        boolean counted = false;
+        for (DailyTask task : this.tasks.values()) {
+            counted |= task.getGoalType() == goalType;
+        }
+        if (!counted) {
+            return;
+        }
+        // The daily task variables in the user's room hear the progress, as a wired write would.
+        Runnable announce = WiredQuestVariables.watch(user, this);
+        try {
+            this.progressTasks(user, goalType, amount);
+        } finally {
+            announce.run();
+        }
+    }
+
+    private void progressTasks(User user, QuestGoalType goalType, int amount) {
         UserDailyTasks state = this.stateFor(user);
         for (DailyTask task : this.tasks.values()) {
             if (task.getGoalType() != goalType) {
@@ -305,6 +361,49 @@ public class DailyTaskManager {
                 user.getClient().sendResponse(new DailyTasksAddedComposer(List.of(this.toWire(task, state))));
             }
         }
+    }
+
+    /**
+     * Sets today's repeats of an open task from a wired daily task variable (0..required). Reaching the requirement
+     * completes it as {@link #progress} does; claiming stays the user's. False when the task is not open today or
+     * keeps its repeats.
+     */
+    boolean setWiredRepeats(User user, DailyTask task, int value) {
+        if (user == null || task == null || this.tasks.get(task.getId()) != task) {
+            return false;
+        }
+        Runnable announce = WiredQuestVariables.watch(user, this);
+        try {
+            return this.setWiredRepeatsChecked(user, task, value);
+        } finally {
+            announce.run();
+        }
+    }
+
+    private boolean setWiredRepeatsChecked(User user, DailyTask task, int value) {
+        UserDailyTasks state = this.stateFor(user);
+        UserDailyTaskState progress;
+        boolean completed;
+        synchronized (state) {
+            progress = state.getOrCreate(task.getId());
+            int target = Math.clamp(value, 0, task.getRequiredRepeats());
+            if (!progress.isOpen() || progress.getRepeats() == target) {
+                return false;
+            }
+            progress.setRepeats(target);
+            completed = target >= task.getRequiredRepeats();
+            if (completed) {
+                progress.setStatus(UserDailyTaskState.STATUS_COMPLETED);
+            }
+        }
+        this.save(state.getUserId(), progress);
+        user.getClient()
+                .sendResponse(new DailyTaskUpdatedComposer(
+                        task.getId(), progress.getRepeats(), progress.getStatus(), secondsLeftToday()));
+        if (completed && task.isBonus()) {
+            user.getClient().sendResponse(new DailyTasksAddedComposer(List.of(this.toWire(task, state))));
+        }
+        return true;
     }
 
     /** ClaimDailyTask: pays the reward of a completed task; the client learns it from the status update. */

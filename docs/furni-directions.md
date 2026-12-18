@@ -35,8 +35,6 @@ classname.
 | Wired **Match to Snapshot**, and applying a snapshot from the wired menu | The same rule as `@rotation` for the snapshot's rotation. When that is refused, the furni keeps its rotation; position and altitude still apply. |
 | Wired **Place furni** | The configured rotation follows the user placement rule. |
 
-The server rules come from PlusEMU commits 8aef04aa, 0aa757d5 and 494c829c. Their authors watched
-an AIR build do this. Polaris reimplements the behaviour; it copies no code or data from them.
 
 ## Where the directions come from
 

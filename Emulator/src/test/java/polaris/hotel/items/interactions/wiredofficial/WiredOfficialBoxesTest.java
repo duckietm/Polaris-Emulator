@@ -31,6 +31,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import polaris.WiredPlatform;
@@ -39,6 +40,7 @@ import polaris.hotel.GameEnvironment;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildManager;
+import polaris.hotel.guilds.invitations.GroupInvitationManager;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemInteraction;
@@ -53,6 +55,7 @@ import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.RoomUnitType;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredEvent;
@@ -662,6 +665,56 @@ class WiredOfficialBoxesTest {
             box.execute(this.context(null));
             membership.verify(() -> WiredGroupMembership.remove(any(), any(), Mockito.anyBoolean()), never());
         }
+    }
+
+    @Test
+    void theInviteBoxHandsItsUsersToTheInvitationsWithTheLimit() {
+        Guild guild = this.guild(12, OWNER);
+        WiredEffectInviteToGroup box = this.box(newInvite());
+        save(box, this.settings("", new int[0], 12));
+        GroupInvitationManager invitations = mock(GroupInvitationManager.class);
+        when(WiredPlatform.gameEnvironment().getGroupInvitationManager()).thenReturn(invitations);
+        RoomUnit unit = this.player(1);
+        User user = this.room.getUser(unit);
+        this.resolvedUsers.add(unit);
+
+        box.execute(this.context(null));
+
+        ArgumentCaptor<Runnable> onLimit = ArgumentCaptor.forClass(Runnable.class);
+        verify(invitations)
+                .inviteByWired(
+                        Mockito.same(guild),
+                        Mockito.eq(List.of(user)),
+                        Mockito.eq(ROOM_ID),
+                        Mockito.eq(WiredGroupMembership.MAX_INVITES_PER_RUN),
+                        onLimit.capture());
+        assertEquals(50, WiredGroupMembership.MAX_INVITES_PER_RUN);
+        assertTrue(WiredGroupMembership.INVITE_SUPPORTED);
+    }
+
+    @Test
+    void theRemoveBoxCancelsTheInvitationWhenAsked() {
+        Guild guild = this.guild(12, OWNER);
+        WiredEffectRemoveFromGroup box = this.box(newRemove());
+        save(box, this.settings("", new int[0], 12, 1));
+        GroupInvitationManager invitations = mock(GroupInvitationManager.class);
+        when(invitations.cancelFor(12, 9)).thenReturn(true);
+        when(WiredPlatform.gameEnvironment().getGroupInvitationManager()).thenReturn(invitations);
+        RoomUnit unit = this.player(1);
+        User user = this.room.getUser(unit);
+        UserInfo info = mock(UserInfo.class);
+        when(info.getId()).thenReturn(9);
+        when(user.getUserInfo()).thenReturn(info);
+        this.resolvedUsers.add(unit);
+
+        box.execute(this.context(null));
+        verify(invitations).cancelFor(12, 9);
+
+        save(box, this.settings("", new int[0], 12, 0));
+        box.execute(this.context(null));
+        verify(invitations, Mockito.times(1)).cancelFor(12, 9);
+        verify(this.guilds, Mockito.times(2)).getGuildMember(12, 9);
+        verify(guild, never()).decreaseMemberCount();
     }
 
     @Test

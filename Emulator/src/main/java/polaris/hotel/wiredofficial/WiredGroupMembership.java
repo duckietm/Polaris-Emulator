@@ -9,6 +9,8 @@ import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.invitations.GroupInvitationManager;
+import polaris.hotel.guilds.invitations.RoomGroupRoles;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.core.WiredEvent;
@@ -20,10 +22,8 @@ import polaris.plugin.events.guilds.GuildRemovedMemberEvent;
 
 /**
  * Group membership for the official group boxes: the groups a box may use (those the room owner owns), the group
- * membership trigger's event and the remove-from-group action.
- *
- * <p>Polaris has no group invitation system, so the invite action ({@code wf_act_invite_group}) saves and validates but
- * invites nobody; see {@link #INVITE_SUPPORTED}.
+ * membership trigger's event and the remove-from-group action. The invite action ({@code wf_act_invite_group}) hands
+ * its users to the group invitations ({@link GroupInvitationManager}).
  */
 public final class WiredGroupMembership {
     public static final String GROUP_NOT_OWNED = "wiredfurni.error.group_not_owned";
@@ -31,8 +31,8 @@ public final class WiredGroupMembership {
     public static final String INVITATION_LIMIT_ERROR = "group_invitation_limit";
     /** At most this many invitations per run of an invite box. */
     public static final int MAX_INVITES_PER_RUN = 50;
-    /** Whether the invite action can invite: false until Polaris has group invitations. */
-    public static final boolean INVITE_SUPPORTED = false;
+    /** Whether the invite action can invite: Polaris has group invitations. */
+    public static final boolean INVITE_SUPPORTED = true;
 
     public static final int CHANGE_JOINED = 0;
     public static final int CHANGE_LEFT = 1;
@@ -61,11 +61,15 @@ public final class WiredGroupMembership {
         return guild != null && guild.getOwnerId() == room.getOwnerId();
     }
 
-    /** Tells the membership triggers of the user's room that the user joined or left the group. */
+    /**
+     * Tells the membership triggers of the user's room that the user joined or left the group, and the room their new
+     * group role.
+     */
     public static void fire(User user, int guildId, int change) {
         if (user == null || guildId <= 0 || user.getUserInfo() == null) return;
         Room room = user.getUserInfo().getCurrentRoom();
         if (room == null || user.getRoomUnit() == null) return;
+        RoomGroupRoles.refresh(user, guildId);
         WiredManager.handleEvent(WiredEvent.builder(WiredEvent.Type.CUSTOM, room)
                 .actor(user.getRoomUnit())
                 .text(eventText(guildId, change))
@@ -90,21 +94,26 @@ public final class WiredGroupMembership {
     }
 
     /**
-     * Takes the user out of the group as leaving does (the owner stays); with {@code cancelPending} a pending join
-     * request goes too. Returns whether a row went.
+     * Takes the user out of the group as leaving does (the owner stays); with {@code cancelInvitation} the user's
+     * pending invitation to the group is cancelled too (AIR "Cancel the group invitation if it exists"). A pending
+     * join request is not an invitation and stays. Returns whether a membership or an invitation went.
      */
-    public static boolean remove(Guild guild, User user, boolean cancelPending) {
+    public static boolean remove(Guild guild, User user, boolean cancelInvitation) {
         GuildManager manager = manager();
         if (guild == null || user == null || user.getUserInfo() == null || manager == null) return false;
         int userId = user.getUserInfo().getId();
         if (guild.getOwnerId() == userId) return false;
+        boolean cancelled = false;
+        if (cancelInvitation) {
+            GroupInvitationManager invitations = GroupInvitationManager.current();
+            cancelled = invitations != null && invitations.cancelFor(guild.getId(), userId);
+        }
         GuildMember member = manager.getGuildMember(guild.getId(), userId);
-        if (member == null || member.getRank() == null || member.getRank() == GuildRank.DELETED) return false;
-
-        if (member.getRank() == GuildRank.REQUESTED) {
-            if (!cancelPending || !manager.removeMemberRow(guild, userId)) return false;
-            guild.decreaseRequestCount();
-            return true;
+        if (member == null
+                || member.getRank() == null
+                || member.getRank() == GuildRank.DELETED
+                || member.getRank() == GuildRank.REQUESTED) {
+            return cancelled;
         }
 
         PluginManager plugins = WiredPlatform.pluginManager();

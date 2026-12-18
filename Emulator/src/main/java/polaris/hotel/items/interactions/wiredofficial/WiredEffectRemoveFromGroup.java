@@ -14,7 +14,8 @@ import polaris.hotel.wiredofficial.WiredGroupMembership;
 
 /**
  * wf_act_remove_group (AIR action 66): the users leave the group of int param 0 as if they left it themselves (the
- * owner stays); with int param 1 set a pending join request is cancelled too. Legacy code 162.
+ * owner stays); with int param 1 set their pending invitation to the group is cancelled too (AIR "Cancel the group
+ * invitation if it exists"). Legacy code 162.
  */
 public class WiredEffectRemoveFromGroup extends WiredEffectGroupMembershipBase {
     public static final int LEGACY_CODE = 162;
@@ -48,9 +49,9 @@ public class WiredEffectRemoveFromGroup extends WiredEffectGroupMembershipBase {
                 ? environment.getGuildManager().getGuild(guildId)
                 : null;
         if (guild == null) return;
-        boolean cancelPending = this.state().intParam(1) == 1;
+        boolean cancelInvitation = this.state().intParam(1) == 1;
         for (User user : this.players(ctx, room)) {
-            WiredGroupMembership.remove(guild, user, cancelPending);
+            WiredGroupMembership.remove(guild, user, cancelInvitation);
         }
     }
 }

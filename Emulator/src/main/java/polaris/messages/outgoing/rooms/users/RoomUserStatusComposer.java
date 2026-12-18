@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import polaris.hotel.guilds.invitations.RoomGroupRoles;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.RoomUnitStatus;
 import polaris.hotel.users.User;
@@ -18,6 +19,7 @@ public class RoomUserStatusComposer extends MessageComposer {
     private Collection<User> users;
     private Collection<RoomUnit> roomUnits;
     private double overrideZ = -1;
+    private boolean withGroupRoles;
 
     public RoomUserStatusComposer(RoomUnit roomUnit) {
         this.roomUnits = Collections.singletonList(roomUnit);
@@ -34,6 +36,16 @@ public class RoomUserStatusComposer extends MessageComposer {
 
     public RoomUserStatusComposer(Collection<User> users) {
         this.users = users;
+    }
+
+    /**
+     * The status of the user followed by their room group role (see {@link RoomGroupRoles}), sent when that role
+     * changes while they are in the room: AIR reads the role from every status record, Polaris only adds it here.
+     */
+    public static RoomUserStatusComposer withGroupRoles(User user) {
+        RoomUserStatusComposer composer = new RoomUserStatusComposer(List.of(user));
+        composer.withGroupRoles = true;
+        return composer;
     }
 
     @Override
@@ -112,9 +124,23 @@ public class RoomUserStatusComposer extends MessageComposer {
                     this.response.appendString(status.toString());
                     user.getRoomUnit().setPreviousLocation(user.getRoomUnit().getCurrentLocation());
                 }
+                if (this.withGroupRoles) this.appendGroupRoles(users);
             }
         }
         return this.response;
+    }
+
+    /**
+     * After the records, read by the client only while bytes remain: a count, then per user its room unit id and
+     * role, the same block as after the room users.
+     */
+    private void appendGroupRoles(List<User> users) {
+        int[] roles = RoomGroupRoles.of(users);
+        this.response.appendInt(users.size());
+        for (int index = 0; index < users.size(); index++) {
+            this.response.appendInt(users.get(index).getRoomUnit().getId());
+            this.response.appendInt(roles[index]);
+        }
     }
 
     public Collection<User> getUsers() {

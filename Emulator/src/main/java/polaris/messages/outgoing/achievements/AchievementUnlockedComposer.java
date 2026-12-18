@@ -35,13 +35,13 @@ public class AchievementUnlockedComposer extends MessageComposer {
         this.response.appendInt(this.achievement.id);
         this.response.appendInt(level.level);
         this.response.appendInt(this.badgeId);
-        this.response.appendString("ACH_" + this.achievement.name + level.level);
+        this.response.appendString(this.achievement.badgeCode(level.level));
         this.response.appendInt(level.points);
         this.response.appendInt(level.rewardAmount);
         this.response.appendInt(level.rewardType);
         this.response.appendInt(0);
         this.response.appendInt(this.achievement.id);
-        this.response.appendString(level.level > 1 ? "ACH_" + this.achievement.name + (level.level - 1) : "");
+        this.response.appendString(level.level > 1 ? this.achievement.badgeCode(level.level - 1) : "");
         this.response.appendString(this.achievement.category.name().toLowerCase(java.util.Locale.ROOT));
         this.response.appendBoolean(true);
         return this.response;

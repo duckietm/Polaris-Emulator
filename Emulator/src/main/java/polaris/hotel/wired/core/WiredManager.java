@@ -43,6 +43,8 @@ import polaris.hotel.wired.migrate.WiredEvents;
 import polaris.hotel.wired.tick.WiredTickService;
 import polaris.hotel.wired.tick.WiredTickable;
 import polaris.hotel.wired.variablefx.WiredVariableFxSupport;
+import polaris.hotel.wiredofficial.WiredCinematic;
+import polaris.hotel.wiredui.WiredUISupport;
 import polaris.messages.outgoing.catalog.PurchaseOKComposer;
 import polaris.messages.outgoing.inventory.AddUserItemComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
@@ -1357,6 +1359,8 @@ public final class WiredManager {
         getTickService().unregisterRoom(room);
         WiredVariableFxSupport.drop(room);
         WiredLeaderboardSupport.drop(room);
+        WiredUISupport.drop(room);
+        WiredCinematic.drop(room);
         if (room != null) {
             room.getFurniVariableManager().clearTransientAssignments();
             room.getRoomVariableManager().clearTransientAssignments();

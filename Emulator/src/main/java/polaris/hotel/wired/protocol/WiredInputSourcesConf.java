@@ -198,6 +198,104 @@ public final class WiredInputSourcesConf {
                         false));
         // Cancel Transaction: the contracts a "specific contract" cancel matches.
         put("wf_act_cancel_transaction", furni(new int[][] {FURNI_NO_SECOND_PICKS}, 100));
+        // Wired UI boxes: the windows are picked Wired UI furni only; the window boxes act on users too.
+        put(furni(new int[][] {{100}}, 100), "wf_trg_ui_closed", "wf_trg_ui_input");
+        put(
+                new WiredInputSourcesConf(
+                        new int[][] {{100}}, new int[][] {USERS}, new int[] {100}, new int[] {0}, false),
+                "wf_cnd_ui_is_open",
+                "wf_cnd_ui_not_open",
+                "wf_act_open_ui",
+                "wf_act_close_ui");
+        // User effect boxes: the users, and the FX furni the "from FX furni" mode reads; Walk to Furni: the target
+        // furni and the walking users.
+        put(
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS},
+                        new int[][] {USERS},
+                        new int[] {100},
+                        new int[] {0},
+                        false),
+                "wf_act_give_user_effect",
+                "wf_cnd_user_has_effect",
+                "wf_cnd_not_user_has_effect",
+                "wf_act_user_walk_to_furni");
+        put(
+                usersOnly,
+                "wf_act_give_user_effect_sandbox",
+                "wf_act_invite_group",
+                "wf_act_remove_group",
+                "wf_act_set_speech_visibility");
+        // Pet Move: the target furni, and the pets of a user selection (a selector by default).
+        put(
+                "wf_act_pet_move",
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS},
+                        new int[][] {USERS},
+                        new int[] {100},
+                        new int[] {200},
+                        false));
+        // Play Trax Sound (AIR mergedSelections [[1, 1]]): the custom pack furni and the audience, then the sample
+        // variable's reference slots.
+        put(
+                "wf_act_play_trax_sound",
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS, ALL_FURNI},
+                        new int[][] {USERS, USERS},
+                        new int[] {100, 0},
+                        new int[] {0, 0},
+                        false));
+        // Move Furni Towards (AIR mergedSelections [[1, 0]]): the moving furni, then the target furni or users.
+        put(
+                "wf_act_move_furni_towards",
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS, ALL_FURNI},
+                        new int[][] {USERS},
+                        new int[] {100, 100},
+                        new int[] {0},
+                        false));
+        // The cinematic camera boxes: user selection 0 is always the viewers. Control, stop, shake, zoom and fx have
+        // only them; the conditions read the users.
+        put(
+                usersOnly,
+                "wf_act_cine_control_camera",
+                "wf_act_cine_stop_camera",
+                "wf_act_cine_camera_shake",
+                "wf_act_cine_zoom_camera",
+                "wf_act_cine_camera_fx",
+                "wf_cnd_cine_camera_controlled",
+                "wf_cnd_cine_no_camera_control");
+        // Move camera, follow object, close speech (AIR mergedSelections [[0, 1], [-1, 0]]): the target or speaker
+        // furni or users, then the viewers. Wall furni can be targets.
+        put(
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS},
+                        new int[][] {USERS, USERS},
+                        new int[] {100},
+                        new int[] {0, 0},
+                        true),
+                "wf_act_cine_move_camera",
+                "wf_act_cine_follow_object",
+                "wf_act_cine_close_speech");
+        // Speech (AIR mergedSelections [[0, 1], [-1, 0], [1, 2]]): the speakers, the viewers, the operand's reference.
+        put(
+                "wf_act_cine_speech",
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS, ALL_FURNI},
+                        new int[][] {USERS, USERS, USERS},
+                        new int[] {100, 101},
+                        new int[] {0, 0, 0},
+                        true));
+        // Darkness (AIR mergedSelections [[0, 1], [1, 2], [2, 3]] and the viewers): the amount's and the radius's
+        // references and the spot target (at most one); 100 reads the first picks and 101 the second in every slot.
+        put(
+                "wf_act_cine_darkness",
+                new WiredInputSourcesConf(
+                        new int[][] {ALL_FURNI, ALL_FURNI, ALL_FURNI},
+                        new int[][] {USERS, USERS, USERS, USERS},
+                        new int[] {100, 101, 100},
+                        new int[] {0, 0, 0, 0},
+                        true));
         // Chest Has Items (AIR ChestHasAmount, mergedSelections [[1, 0]]): one furni slot, the chests, picked by
         // default.
         put("wf_cnd_chest_has_items", furni(new int[][] {FURNI_NO_SECOND_PICKS}, 100));

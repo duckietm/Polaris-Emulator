@@ -88,6 +88,7 @@ class SoundboardPacketContractTest {
         stats.volumeFurni = 20;
         stats.volumeTrax = 30;
         stats.volumeSoundboard = 40;
+        stats.volumeWired = 55;
         stats.preferOldChat = true;
         stats.blockRoomInvites = false;
         stats.blockCameraFollow = true;
@@ -123,6 +124,8 @@ class SoundboardPacketContractTest {
         assertTrue(packet.readBoolean());
         // The stored wired menu preferences, empty until saved once.
         assertEquals(0, packet.readShort());
+        // The WIRED volume (AIR), the very last int.
+        assertEquals(55, packet.readInt());
         assertFalse(packet.isReadable());
     }
 

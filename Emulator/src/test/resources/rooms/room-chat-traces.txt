@@ -470,6 +470,102 @@ returned
 line "HELLO" command false delivered true
 speaker chat counter 1, muted count 0, singing false
 
+== speech visibility / a note of another line
+QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
+plugin event UserIdleEvent
+room.unIdle(speaker)
+room <- Typing(unit)
+CommandHandler.handleChatCommand(hello)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 0, 0)
+WiredManager.triggerUserSays(room, unit, hello, 0, 0)
+speaker <- Talk(hello)
+audience <- Talk(hello)
+audience turns its head NORTH_WEST
+threading.run(task, 5000)
+outsider <- Talk(hello)
+outsider turns its head NORTH_WEST
+threading.run(task, 5000)
+returned
+line "hello" command false delivered true
+speaker chat counter 1, muted count 0, singing false
+
+== speech visibility / hidden by the trigger
+QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
+plugin event UserIdleEvent
+room.unIdle(speaker)
+room <- Typing(unit)
+CommandHandler.handleChatCommand(hello)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 0, 0)
+WiredManager.triggerUserSays(room, unit, hello, 0, 0)
+speaker <- Whisper(hello)
+returned
+line "hello" command false delivered false
+speaker chat counter 1, muted count 0, singing false
+
+== speech visibility / no action
+QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
+plugin event UserIdleEvent
+room.unIdle(speaker)
+room <- Typing(unit)
+CommandHandler.handleChatCommand(hello)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 0, 0)
+WiredManager.triggerUserSays(room, unit, hello, 0, 0)
+speaker <- Talk(hello)
+audience <- Talk(hello)
+audience turns its head NORTH_WEST
+threading.run(task, 5000)
+outsider <- Talk(hello)
+outsider turns its head NORTH_WEST
+threading.run(task, 5000)
+returned
+line "hello" command false delivered true
+speaker chat counter 1, muted count 0, singing false
+
+== speech visibility / shout
+QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
+plugin event UserIdleEvent
+room.unIdle(speaker)
+room <- Typing(unit)
+CommandHandler.handleChatCommand(hello)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 1, 0)
+WiredManager.triggerUserSays(room, unit, hello, 1, 0)
+speaker <- Shout(hello [speech indicator 4])
+audience <- Shout(hello [speech indicator 4])
+audience turns its head NORTH_WEST
+threading.run(task, 5000)
+returned
+line "hello" command false delivered true
+speaker chat counter 1, muted count 0, singing false
+
+== speech visibility / talk
+QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
+plugin event UserIdleEvent
+room.unIdle(speaker)
+room <- Typing(unit)
+CommandHandler.handleChatCommand(hello)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 0, 0)
+WiredManager.triggerUserSays(room, unit, hello, 0, 0)
+speaker <- Talk(hello [speech indicator 4])
+audience <- Talk(hello [speech indicator 4])
+audience turns its head NORTH_WEST
+threading.run(task, 5000)
+returned
+line "hello" command false delivered true
+speaker chat counter 1, muted count 0, singing false
+
+== speech visibility / whisper keeps its way
+QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
+plugin event UserIdleEvent
+room.unIdle(speaker)
+room <- Typing(unit)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 2, 0)
+WiredManager.triggerUserSays(room, unit, hello, 2, 0)
+speaker <- Whisper(hello)
+outsider <- Whisper(hello)
+returned
+line "hello" command false delivered false
+speaker chat counter 2, muted count 0, singing false
+
 == talk / no chat limit
 QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent

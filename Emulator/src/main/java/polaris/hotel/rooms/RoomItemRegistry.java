@@ -61,6 +61,7 @@ import polaris.hotel.wired.label.WiredLabelSupport;
 import polaris.hotel.wired.leaderboard.WiredLeaderboardSupport;
 import polaris.hotel.wired.tick.WiredTickable;
 import polaris.hotel.wired.variablefx.WiredVariableFxSupport;
+import polaris.hotel.wiredui.WiredUISupport;
 
 final class RoomItemRegistry {
 
@@ -143,6 +144,7 @@ final class RoomItemRegistry {
         if (item instanceof WiredExtraLabel label) {
             WiredLabelSupport.broadcastChanged(this.room, label);
         }
+        WiredUISupport.itemAdded(this.room, item);
     }
 
     void unregister(UserItem item) {
@@ -220,6 +222,7 @@ final class RoomItemRegistry {
             wiredRuntime.forgetMovesFreely(item);
         }
         this.room.onFurnitureTopologyChanged(item, true);
+        WiredUISupport.itemRemoved(this.room, item);
     }
 
     /** Removes malformed wired furniture from every executable index without deleting the room item. */

@@ -75,8 +75,6 @@ public class WiredEffectSaveDataEvent extends MessageHandler {
                         this.client.sendResponse(new WiredSavedComposer());
                         if (effect != null) {
                             if (effect.isSelector()) {
-                                // Every selector save sends its resting state, as in Habbo: 3 with Filter, 0 without
-                                // (Invert does not change it). Behaviour observed in plus-emulator/PlusEMU 74b6b1b0.
                                 effect.setExtradata(selectorRestingState(effect));
                                 room.sendComposer(new ItemStateComposer(effect).compose());
                             }

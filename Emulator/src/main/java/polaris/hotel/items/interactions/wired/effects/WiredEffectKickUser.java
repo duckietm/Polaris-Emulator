@@ -53,8 +53,6 @@ public class WiredEffectKickUser extends InteractionWiredEffect {
                 ctx.targets().users().size(),
                 ctx.targets().isUsersModifiedBySelector());
 
-        // Kick exceptions are whispered in the Wired bubble (34), as in Habbo.
-        // Behaviour observed in plus-emulator/PlusEMU 382666b3, reimplemented.
         for (RoomUnit unit : WiredSourceUtil.resolveUsers(ctx, this.userSource)) {
             User user = room.getUser(unit);
             LOGGER.debug(

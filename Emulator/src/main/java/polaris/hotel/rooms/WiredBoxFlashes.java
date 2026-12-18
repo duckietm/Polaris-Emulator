@@ -15,15 +15,6 @@ import java.util.function.UnaryOperator;
 import polaris.hotel.users.UserItem;
 import polaris.messages.outgoing.rooms.items.ItemsDataUpdateComposer;
 
-/**
- * The wired box flashes of a room. As in Habbo, a flash goes out in the pass that fired it, in the same packet batch
- * as the chat or click that fired the stack: with the firing's furni states (ahead of its movements), or at the end
- * of the dispatch. A box flips at most once per 500 ms: a box that fires ten times in that window flashes once, and
- * two stacks fired 200 ms apart flash 200 ms apart.
- *
- * <p>Flips made outside any firing pass (or left over) go out with the next room cycle. Behaviour observed in
- * plus-emulator/PlusEMU f600db7d and 8d90382c, reimplemented.
- */
 public final class WiredBoxFlashes {
     /** How long a box waits after a flip before it may flip again. */
     public static final long FLIP_WINDOW_MS = 500L;

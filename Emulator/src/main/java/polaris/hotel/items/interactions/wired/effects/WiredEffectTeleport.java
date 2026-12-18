@@ -73,12 +73,6 @@ public class WiredEffectTeleport extends InteractionWiredEffect {
     private static final java.util.Map<RoomUnit, Long> GLOW_UNTIL =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    /**
-     * The grid delays from {@code now}: republish, landing and effect off. Normal: republished one second after the
-     * boundary (3rd tick), lands at 1.5 s (4th), glow off at 3 s (7th). Fast: republished on the boundary (1st tick),
-     * lands at 0.5 s (2nd), glow off at 1 s (3rd). Behaviour observed in plus-emulator/PlusEMU 2aa1704e and
-     * e2fe8d15, reimplemented.
-     */
     static long[] gridDelays(long boundary, long now, boolean fastTeleport) {
         long republish = boundary + (fastTeleport ? 0L : REPUBLISH_AFTER_BOUNDARY_MS) - now;
         long land = boundary + (fastTeleport ? FAST_LAND_AFTER_BOUNDARY_MS : LAND_AFTER_BOUNDARY_MS) - now;
@@ -87,10 +81,6 @@ public class WiredEffectTeleport extends InteractionWiredEffect {
         return new long[] {republish, land, effectOff};
     }
 
-    /**
-     * Starts the teleport glow unless the unit still glows from an earlier teleport: that one's end clears the glow,
-     * and no new effect is sent. Behaviour observed in plus-emulator/PlusEMU 49c17ea2, reimplemented.
-     */
     static boolean tryStartGlow(RoomUnit unit, long now, long durationMs) {
         synchronized (GLOW_UNTIL) {
             Long until = GLOW_UNTIL.get(unit);

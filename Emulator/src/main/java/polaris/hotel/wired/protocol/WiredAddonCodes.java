@@ -6,7 +6,7 @@ import java.util.Map;
  * Official addon and variable codes (AIR {@code AddonCodes} and {@code VariableCodes}, build
  * WIN63-202610131318). Our extra boxes write codes from the action space; the addon and variable
  * definition packets carry the official code instead. Official addon codes run 0..22, 1000..1005,
- * 1200..1205 and 2000..2003; our own addons start at 3000.
+ * 1200..1205 and 2000..2004; our own addons start at 3000.
  */
 public final class WiredAddonCodes {
     public static final int FIRST_CUSTOM_ADDON = 3000;
@@ -49,6 +49,7 @@ public final class WiredAddonCodes {
             Map.entry(151, 2001), // achievement enabler
             Map.entry(128, 2002), // variables web api
             Map.entry(2003, 2003), // link speaker
+            Map.entry(2004, 2004), // context menu item
             // Ours.
             Map.entry(0, 3000), // wf_label
             Map.entry(100, 3002), // currency chest

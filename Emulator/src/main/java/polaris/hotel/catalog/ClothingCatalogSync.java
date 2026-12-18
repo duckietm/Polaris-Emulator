@@ -49,10 +49,6 @@ public final class ClothingCatalogSync {
                 : null;
     }
 
-    /**
-     * The clothing furni among the hotel's items (interaction {@code clothing}) whose {@code customparams} hold their
-     * figure set ids, as Habbo's furnidata writes them; name to set ids. The same source PlusEMU unlocks from.
-     */
     public static Map<String, String> fromItems(Collection<Item> items) {
         Map<String, String> clothing = new LinkedHashMap<>();
         if (items == null) return clothing;

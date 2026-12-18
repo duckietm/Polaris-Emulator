@@ -30,10 +30,12 @@ import polaris.hotel.wired.core.WiredRoomStats;
 import polaris.hotel.wired.variablefx.WiredVariableFxConfig;
 import polaris.hotel.wired.variablefx.WiredVariableFxStatus;
 import polaris.hotel.wired.variablefx.WiredVariableFxStyles;
+import polaris.hotel.wiredofficial.WiredContextMenuRow;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.rooms.WiredFurniOpacityComposer;
 import polaris.messages.outgoing.rooms.WiredMovementsComposer;
+import polaris.messages.outgoing.wiredofficial.WiredFurniContextMenuComposer;
 
 /** Golden framed bytes for every current wired outgoing composer family. */
 class WiredPacketGoldenCompatibilityTest {
@@ -102,6 +104,15 @@ class WiredPacketGoldenCompatibilityTest {
         // AIR 13 wired leftovers.
         lines.add(packet("environment-empty", new WiredEnvironmentComposer(null)));
         lines.add(packet("click-user-response", new WiredClickUserResponseComposer(0x01020304, true)));
+        lines.add(packet(
+                "click-user-response-rows",
+                new WiredClickUserResponseComposer(
+                        7,
+                        false,
+                        List.of(new WiredContextMenuRow(9, "Wave", true), new WiredContextMenuRow(-1, "", false)))));
+        lines.add(packet(
+                "furni-context-menu",
+                new WiredFurniContextMenuComposer(-12, List.of(new WiredContextMenuRow(5, "Open", true)))));
         lines.add(packet(
                 "click-settings",
                 new WiredClickSettingsComposer(

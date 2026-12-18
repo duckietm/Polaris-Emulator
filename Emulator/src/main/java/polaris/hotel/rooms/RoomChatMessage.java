@@ -30,6 +30,11 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
             "INSERT INTO chatlogs_room (user_from_id, user_to_id, message, timestamp, room_id) VALUES (?, ?, ?, ?, ?)";
 
     public static final int NO_BUBBLE_WIDTH_OVERRIDE = -1;
+    /** No speech visibility indicator on the line. */
+    public static final int NO_SPEECH_INDICATOR = -1;
+    /** The highest AIR SpeechIndicatorColors id. */
+    public static final int MAX_SPEECH_INDICATOR = 8;
+
     private static final int WIDEST_BUBBLE_WIDTH = 0, THINNEST_BUBBLE_WIDTH = 2;
     private static final List<String> chatColors = Arrays.asList("@red@", "@cyan@", "@blue@", "@green@", "@purple@");
     public static volatile int MAXIMUM_LENGTH = 100;
@@ -55,6 +60,8 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
     private int bubbleWidthOverride = NO_BUBBLE_WIDTH_OVERRIDE;
     /** The bubble shows the message without the speaker's name, as a wired bot may ask. */
     private boolean hideUsername = false;
+    /** The wired speech visibility indicator colour (0-8), -1 for none; the last field of the chat packets. */
+    private int speechIndicatorColor = NO_SPEECH_INDICATOR;
 
     public RoomChatMessage(MessageHandler message) {
         if (message.packet.getMessageId() == Incoming.RoomUserWhisperEvent) {
@@ -154,6 +161,7 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
         this.emotion = (byte) chatMessage.getEmotion();
         this.bubbleWidthOverride = chatMessage.bubbleWidthOverride;
         this.hideUsername = chatMessage.hideUsername;
+        this.speechIndicatorColor = chatMessage.speechIndicatorColor;
     }
 
     public RoomChatMessage(String message, RoomUnit roomUnit, RoomChatMessageBubbles bubble) {
@@ -217,10 +225,6 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
         Emulator.getDatabaseLogger().store(this);
     }
 
-    /**
-     * A longer line is cut to its first {@link #MAXIMUM_LENGTH} characters (a full-length line is kept whole), as in
-     * Habbo, instead of being dropped. Behaviour observed in plus-emulator/PlusEMU 3a043f7d, reimplemented.
-     */
     public static String truncateToMaximumLength(String message) {
         int maximum = Math.max(1, RoomChatMessage.MAXIMUM_LENGTH);
         if (message == null || message.length() <= maximum) {
@@ -299,6 +303,8 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
             message.appendInt(this.bubbleWidthOverride);
             // Optional tail after the width: an old client stops reading before it.
             message.appendBoolean(this.hideUsername);
+            // Optional tail, always the very last int: the wired speech visibility colour (AIR), -1 for none.
+            message.appendInt(this.speechIndicatorColor);
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);
         }
@@ -310,6 +316,17 @@ public class RoomChatMessage implements Runnable, ISerialize, DatabaseLoggable {
 
     public void setBubbleWidthOverride(int bubbleWidthOverride) {
         this.bubbleWidthOverride = normalizeBubbleWidthOverride(bubbleWidthOverride);
+    }
+
+    public int getSpeechIndicatorColor() {
+        return this.speechIndicatorColor;
+    }
+
+    /** Sets the speech visibility indicator colour; anything outside 0-8 is none (-1). */
+    public void setSpeechIndicatorColor(int speechIndicatorColor) {
+        this.speechIndicatorColor = (speechIndicatorColor >= 0 && speechIndicatorColor <= MAX_SPEECH_INDICATOR)
+                ? speechIndicatorColor
+                : NO_SPEECH_INDICATOR;
     }
 
     public boolean isHideUsername() {

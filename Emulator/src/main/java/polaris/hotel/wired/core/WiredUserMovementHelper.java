@@ -257,7 +257,6 @@ public final class WiredUserMovementHelper {
         suppressStatusComposer(roomUnit, animationDuration);
 
         // A rider and its horse move together, in the same movement packet (the horse one lower).
-        // Behaviour observed in plus-emulator/PlusEMU 03a32a5d, reimplemented.
         RidingPartner partner = ridingPartner(room, roomUnit);
         if (partner != null) {
             RoomUnit partnerUnit = partner.unit();

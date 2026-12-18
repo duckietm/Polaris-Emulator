@@ -5,6 +5,7 @@ import java.util.Set;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.InteractionWiredTrigger;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.items.interactions.wiredofficial.WiredExtraContextMenuItem;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredSourceUtil;
@@ -18,8 +19,9 @@ import polaris.hotel.wired.core.WiredSourceUtil;
  *   <li>A box with an input sources conf gets its missing furni and user slots filled with the defaults.
  *   <li>A furni source outside its slot's allowed list is refused with {@link #INVALID_FURNI_SOURCE}, unless the box
  *       already holds it in that slot.
- *   <li>The clicked user (11) and the reached user (10) are only accepted when the box's stack has a Click User or a
- *       Bot Reaches User trigger. Stored rows that already hold them still load.
+ *   <li>The clicked user (11) and the reached user (10) are only accepted when the box's stack has a Click User (or
+ *       Click Context Menu) or a Bot Reaches User trigger; a context menu item reads the clicked unit with it. Stored
+ *       rows that already hold them still load.
  * </ul>
  *
  * <p>The official server refuses slots beyond the box's count. Our editors still send a slot for every source field
@@ -33,6 +35,9 @@ public final class WiredSourceSaveRules {
     public static final String TEMP_FURNI_NOT_ALLOWED = "wiredfurni.error.temp_furni_not_allowed";
 
     private static final String CLICK_USER_TRIGGER = "wf_trg_click_user";
+    /** A user-menu click of the wired context menu names the clicked unit too. */
+    private static final String CLICK_CONTEXT_MENU_TRIGGER = "wf_trg_click_context_menu";
+
     private static final String BOT_REACHED_USER_TRIGGER = "wf_trg_bot_reached_avtr";
 
     private WiredSourceSaveRules() {}
@@ -48,8 +53,6 @@ public final class WiredSourceSaveRules {
         // AIR picks wall furni as negative ids; the box stores the wall items' own ids.
         WiredWallPicks.fromWire(box, settings, room);
 
-        // A temporary (Place Furni) copy cannot be picked in a box, as in Habbo; selectors still deliver copies.
-        // Behaviour observed in plus-emulator/PlusEMU 55f02174, reimplemented.
         if (picksTemporaryFurni(settings.getFurniIds()) || picksTemporaryFurni(settings.getFurniIds2())) {
             return TEMP_FURNI_NOT_ALLOWED;
         }
@@ -68,7 +71,10 @@ public final class WiredSourceSaveRules {
         }
 
         for (int source : users) {
-            if (source == WiredSourceUtil.SOURCE_CLICKED_USER && !stackHas(box, room, CLICK_USER_TRIGGER)) {
+            if (source == WiredSourceUtil.SOURCE_CLICKED_USER
+                    && !(box instanceof WiredExtraContextMenuItem)
+                    && !stackHas(box, room, CLICK_USER_TRIGGER)
+                    && !stackHas(box, room, CLICK_CONTEXT_MENU_TRIGGER)) {
                 return INVALID_USER_SOURCE;
             }
             if (source == WiredSourceUtil.SOURCE_REACHED_USER && !stackHas(box, room, BOT_REACHED_USER_TRIGGER)) {

@@ -19,6 +19,7 @@ import polaris.hotel.items.interactions.wired.extra.WiredExtraTextOutputVariable
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerReceiveLinkDataframe;
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerReceiveLinkMessage;
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserSaysKeyword;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineSpeech;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -43,7 +44,8 @@ public final class WiredTextPlaceholderContext {
         return box instanceof WiredEffectWhisper
                 || box instanceof WiredEffectBotTalk
                 || box instanceof WiredEffectBotTalkToUser
-                || box instanceof WiredEffectSendLinkMessage;
+                || box instanceof WiredEffectSendLinkMessage
+                || box instanceof WiredEffectCineSpeech;
     }
 
     /** The placeholder and capturer names of the stack the box stands in, or null when it gets no context. */

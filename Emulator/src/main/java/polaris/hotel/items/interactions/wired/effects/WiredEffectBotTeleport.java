@@ -45,11 +45,6 @@ public class WiredEffectBotTeleport extends InteractionWiredEffect implements Wi
         this.items = new CopyOnWriteArraySet<>();
     }
 
-    /**
-     * Bot Teleport uses the same steps as a user's normal Teleport To: the room's 500 ms grid, effect 4 and the
-     * landing next to a blocked target (north first). Behaviour observed in plus-emulator/PlusEMU 58a2f279,
-     * reimplemented.
-     */
     public static void teleportUnitToTile(RoomUnit roomUnit, RoomTile tile) {
         WiredEffectTeleport.teleportUnitToTile(roomUnit, tile, false);
     }

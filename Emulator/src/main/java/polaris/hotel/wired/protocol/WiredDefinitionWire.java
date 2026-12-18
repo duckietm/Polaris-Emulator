@@ -2,8 +2,12 @@ package polaris.hotel.wired.protocol;
 
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.function.Consumer;
 import polaris.hotel.items.interactions.InteractionWired;
 import polaris.hotel.rooms.BuildersClubItemIds;
+import polaris.hotel.wiredofficial.WiredOfficialContexts;
+import polaris.hotel.wiredui.WiredUISupport;
 import polaris.messages.ServerMessage;
 
 /**
@@ -46,6 +50,8 @@ public final class WiredDefinitionWire {
 
     /** Legacy definitions longer than this are not trusted. */
     static final int MAX_ARRAY = 10_000;
+    /** Wired context entry type of the Wired UI input options. */
+    static final int UI_INPUT_OPTIONS_CONTEXT = 10;
 
     private WiredDefinitionWire() {}
 
@@ -85,6 +91,8 @@ public final class WiredDefinitionWire {
             }
             definition.inputSources = WiredInputSourcesConf.of(box);
             definition.textPlaceholders = WiredTextPlaceholderContext.namesFor(box);
+            definition.uiInputOptions = WiredUISupport.triggerInputOptions(box);
+            definition.officialContext = WiredOfficialContexts.writerFor(box);
             definition.defaultIntParams = WiredEditorDefaults.defaultIntParams(box);
             definition.quantifierType = WiredEditorDefaults.quantifierType(box);
             definition.quantifierCode = WiredEditorDefaults.quantifierCode(box);
@@ -136,6 +144,10 @@ public final class WiredDefinitionWire {
         WiredInputSourcesConf inputSources = WiredInputSourcesConf.NONE;
         /** The text-placeholder context of a message box; null for the others. */
         WiredTextPlaceholderContext.Names textPlaceholders;
+        /** The input identifiers a wf_trg_ui_input's editor offers (context entry 10); null for the others. */
+        List<String> uiInputOptions;
+        /** The context block of an official box that has one (groups, speech visibility, effects); null otherwise. */
+        Consumer<ServerMessage> officialContext;
         /** An action's legacy context block (count and entries), passed on unchanged. */
         byte[] contexts = new byte[0];
         /** Bytes a legacy box wrote after the fields this layout knows. */
@@ -213,6 +225,10 @@ public final class WiredDefinitionWire {
             out.appendRawBytes(definition.contexts);
         } else if (definition.textPlaceholders != null) {
             WiredTextPlaceholderContext.write(out, definition.textPlaceholders);
+        } else if (definition.officialContext != null) {
+            definition.officialContext.accept(out);
+        } else if (definition.uiInputOptions != null) {
+            writeUIInputOptions(out, definition.uiInputOptions);
         } else {
             out.appendInt(0); // wired context
         }
@@ -248,6 +264,14 @@ public final class WiredDefinitionWire {
         byte[] bytes = new byte[length];
         in.readBytes(bytes);
         return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    /** Wired context entry 10 (AIR uiInputOptions): {@code int n, string * n}. */
+    private static void writeUIInputOptions(ServerMessage out, List<String> options) {
+        out.appendInt(1);
+        out.appendInt(UI_INPUT_OPTIONS_CONTEXT);
+        out.appendInt(options.size());
+        for (String option : options) out.appendString(option);
     }
 
     private static void writeInts(ServerMessage out, int[] values) {

@@ -303,8 +303,6 @@ public class WiredEffectWhisper extends InteractionWiredEffect {
                 return;
             }
 
-            // A message shown to everyone whose source is a bot is said aloud by that bot, as in Habbo; one chat line
-            // for the room, so it uses the room's budget. Behaviour observed in plus-emulator/PlusEMU a8523821.
             if (shownToRoom && ctx.room() != null) {
                 Bot speaker = sourceBot(ctx.room(), sourceUsers);
                 if (speaker != null) {

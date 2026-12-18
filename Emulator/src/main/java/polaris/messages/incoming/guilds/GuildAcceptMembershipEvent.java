@@ -7,6 +7,7 @@ import polaris.hotel.guilds.GuildRank;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
+import polaris.hotel.wiredofficial.WiredGroupMembership;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.guilds.GuildAcceptMemberErrorComposer;
 import polaris.messages.outgoing.guilds.GuildInfoComposer;
@@ -81,6 +82,7 @@ public class GuildAcceptMembershipEvent extends MessageHandler {
         }
         guild.decreaseRequestCount();
         guild.increaseMemberCount();
+        WiredGroupMembership.fire(user, guildId, WiredGroupMembership.CHANGE_JOINED);
         this.client.sendResponse(new GuildRefreshMembersListComposer(guild));
 
         if (user != null) {

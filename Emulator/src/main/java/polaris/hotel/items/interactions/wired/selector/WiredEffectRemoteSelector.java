@@ -94,14 +94,6 @@ public class WiredEffectRemoteSelector extends InteractionWiredEffect implements
         ctx.targets().setItems(result);
     }
 
-    /**
-     * Habbo's remote selection: each picked box stands for its whole stack (every box on its tile), and the stack's
-     * selectors run. A picked stack without a selector selects nothing. Union or intersection combine the stacks for
-     * both kinds, so a furni-only stack intersected with a users-only stack selects neither. Filter keeps the
-     * matches, Filter + Invert the rest, and Invert alone inverts both kinds over the whole room, Wired boxes and
-     * temporary copies included. False when no Wired box is picked, so the box keeps its signal / picked-furni
-     * behaviour. Behaviour observed in plus-emulator/PlusEMU 74b6b1b0, reimplemented.
-     */
     private boolean runPickedSelectors(WiredContext ctx, Room room) {
         List<PickedStack> stacks = this.pickedStacks(room);
         if (stacks == null) {

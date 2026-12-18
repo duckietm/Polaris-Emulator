@@ -27,6 +27,8 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.UserWordFilter;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredCinematic;
+import polaris.hotel.wiredofficial.WiredSpeechVisibility;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserNameChangedComposer;
@@ -297,6 +299,11 @@ public class RoomChatManager {
             return;
         }
 
+        // A wired camera control keeps the chat bar only with "keep speech bubbles" and "chat bar" on.
+        if (WiredCinematic.chatBlocked(this.room, user)) {
+            return;
+        }
+
         this.noteActivity(user);
 
         if (roomChatMessage == null
@@ -410,6 +417,15 @@ public class RoomChatManager {
                             ? roomChatMessage.getBubble().getType()
                             : -1));
         }
+        // A speech visibility action of the line's stack limits who sees a spoken or shouted line (not a whisper,
+        // not a line the trigger hides) and colours its indicator.
+        WiredSpeechVisibility.Visibility seen =
+                runsWired ? WiredSpeechVisibility.take(user.getRoomUnit(), wiredSayMessage) : null;
+        if (seen != null && chatType != RoomChatType.WHISPER && !suppressSaysOutput) {
+            roomChatMessage.setSpeechIndicatorColor(seen.color());
+        } else {
+            seen = null;
+        }
 
         // Send chat based on type. The texts the line's wired queued go out even when sending the line fails, so
         // they never stay on this thread to follow the next line it handles.
@@ -426,14 +442,14 @@ public class RoomChatManager {
                     whisperBackToSpeaker(user, roomChatMessage);
                 } else {
                     roomChatMessage.delivered = true;
-                    this.handleTalk(user, roomChatMessage, prefixMessage, clearPrefixMessage, tentRectangle);
+                    this.handleTalk(user, roomChatMessage, prefixMessage, clearPrefixMessage, tentRectangle, seen);
                 }
             } else if (chatType == RoomChatType.SHOUT) {
                 if (suppressSaysOutput) {
                     whisperBackToSpeaker(user, roomChatMessage);
                 } else {
                     roomChatMessage.delivered = true;
-                    this.handleShout(user, roomChatMessage, prefixMessage, clearPrefixMessage, tentRectangle);
+                    this.handleShout(user, roomChatMessage, prefixMessage, clearPrefixMessage, tentRectangle, seen);
                 }
             }
         } finally {
@@ -644,12 +660,14 @@ public class RoomChatManager {
             RoomChatMessage roomChatMessage,
             ServerMessage prefixMessage,
             ServerMessage clearPrefixMessage,
-            Rectangle tentRectangle) {
+            Rectangle tentRectangle,
+            WiredSpeechVisibility.Visibility visibility) {
         ServerMessage message = new RoomUserTalkComposer(roomChatMessage).compose();
         boolean noChatLimit = user.hasPermission(Permission.ACC_CHAT_NO_LIMIT);
         int chatDistance = this.room.getChatDistance();
 
         for (User h : this.room.getUsers()) {
+            if (visibility != null && !visibility.sees(h.getRoomUnit(), user.getRoomUnit())) continue;
             if ((h.getRoomUnit()
                                             .getCurrentLocation()
                                             .distance(user.getRoomUnit().getCurrentLocation())
@@ -686,10 +704,12 @@ public class RoomChatManager {
             RoomChatMessage roomChatMessage,
             ServerMessage prefixMessage,
             ServerMessage clearPrefixMessage,
-            Rectangle tentRectangle) {
+            Rectangle tentRectangle,
+            WiredSpeechVisibility.Visibility visibility) {
         ServerMessage message = new RoomUserShoutComposer(roomChatMessage).compose();
 
         for (User h : this.room.getUsers()) {
+            if (visibility != null && !visibility.sees(h.getRoomUnit(), user.getRoomUnit())) continue;
             if (!h.getUserStats().userIgnored(user.getUserInfo().getId())
                     && !h.getUserStats().userBlocked(user.getUserInfo().getId())
                     && (tentRectangle == null

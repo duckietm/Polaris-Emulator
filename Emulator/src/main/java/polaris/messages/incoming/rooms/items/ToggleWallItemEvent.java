@@ -7,6 +7,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomPlayTestSupport;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.incoming.MessageHandler;
 import polaris.plugin.Event;
 import polaris.plugin.events.furniture.FurnitureToggleEvent;
@@ -39,6 +40,9 @@ public class ToggleWallItemEvent extends MessageHandler {
 
         // AIR playtest mode: only furni that everybody may use (usage policy 2) can be used.
         if (!RoomPlayTestSupport.mayUse(this.client.getUser(), item)) return;
+
+        // A wired camera control that does not allow furni interaction (op 76 param 5).
+        if (WiredCinematic.interactionBlocked(room, this.client.getUser())) return;
 
         WiredManager.cancelPendingUserClicksFurni(room, this.client.getUser().getRoomUnit(), item);
 

@@ -7,6 +7,7 @@ import polaris.hotel.guilds.GuildRank;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
+import polaris.hotel.wiredofficial.WiredGroupMembership;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.guilds.GuildFavoriteRoomUserUpdateComposer;
 import polaris.messages.outgoing.guilds.GuildInfoComposer;
@@ -82,17 +83,22 @@ public class GuildRemoveMemberEvent extends MessageHandler {
             // A pending request was never counted as a member, and only members can be blocked.
             boolean wasRequest = targetMember.getRank().equals(GuildRank.REQUESTED);
 
+            boolean memberLeft = false;
             if (block
                     && !wasRequest
                     && userId != this.client.getUser().getUserInfo().getId()) {
                 if (Emulator.getGameEnvironment().getGuildManager().blockMemberRow(guild, userId)) {
                     guild.decreaseMemberCount();
+                    memberLeft = true;
                 }
             } else if (Emulator.getGameEnvironment().getGuildManager().removeMemberRow(guild, userId)) {
                 // A withdrawn or kicked request lowers the pending requests, a member the members; only for the
                 // call that really removed the row.
                 if (wasRequest) guild.decreaseRequestCount();
-                else guild.decreaseMemberCount();
+                else {
+                    guild.decreaseMemberCount();
+                    memberLeft = true;
+                }
             }
 
             if (userId != this.client.getUser().getUserInfo().getId()) {
@@ -116,6 +122,7 @@ public class GuildRemoveMemberEvent extends MessageHandler {
                 }
 
                 user.getClient().sendResponse(new GuildInfoComposer(guild, user.getClient(), false, null));
+                if (memberLeft) WiredGroupMembership.fire(user, guildId, WiredGroupMembership.CHANGE_LEFT);
             }
 
             if (room != null) {

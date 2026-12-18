@@ -132,6 +132,9 @@ class BuildersClubItemIdCoverageTest {
                 "messages/outgoing/rooms/items/ChestFurniDeltaComposer.java :: id",
                 "ids of furni stored inside a chest, not room objects");
         reviewed("messages/outgoing/rooms/items/jukebox/JukeBoxPlayListComposer.java :: soundTrack.getId()", "song id");
+        reviewed(
+                "hotel/items/interactions/wiredofficial/WiredOfficialBoxState.java :: box.getId()",
+                "legacy wired definition id, translated with toWire by WiredDefinitionWire.writeOfficial");
         reviewed("messages/outgoing/wired/WiredLabelsComposer.java :: label.getId()", "wired label id");
         reviewed("messages/outgoing/wired/WiredLabelsUpdateComposer.java :: label.getId()", "wired label id");
         reviewed(
@@ -161,6 +164,12 @@ class BuildersClubItemIdCoverageTest {
         reviewed(
                 "messages/incoming/wired/WiredConditionSaveAdapter.java :: save",
                 "room-less overload kept for plugin binaries; the save event passes settings it already translated");
+        reviewed(
+                "messages/incoming/wiredofficial/WiredContextMenuClickEvent.java :: itemId = this.packet.readInt()",
+                "translated in WiredContextMenus.click (add-on through fromWire, clicked furni through furniByWireId)");
+        reviewed(
+                "messages/outgoing/wiredofficial/WiredFurniContextMenuComposer.java :: this.furniId",
+                "already a wire id: WiredContextMenus.wireIdOf (toWire, negated for wall furni)");
     }
 
     private static void reviewed(String finding, String reason) {

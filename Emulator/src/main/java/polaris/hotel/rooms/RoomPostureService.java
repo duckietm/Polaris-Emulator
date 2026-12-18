@@ -124,7 +124,6 @@ final class RoomPostureService {
         unit.cmdSit = true;
         this.alignBodyRotation(unit);
         // Official floor sit: height 0.55 and the "can stand up" flag (AIR reads it for the Stand button).
-        // Behaviour observed in plus-emulator/PlusEMU a4ed8bbf, reimplemented.
         unit.setStatus(RoomUnitStatus.SIT, FLOOR_SIT_STATUS);
         this.room.sendComposer(new RoomUserStatusComposer(unit).compose());
         WiredManager.triggerUserPerformsAction(this.room, unit, WiredUserActionType.SIT, -1);

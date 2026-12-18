@@ -10559,6 +10559,7 @@ METHOD protected polaris.messages.outgoing.wired.WiredClickSettingsComposer#comp
 
 TYPE public polaris.messages.outgoing.wired.WiredClickUserResponseComposer extends polaris.messages.outgoing.MessageComposer
 CONSTRUCTOR public polaris.messages.outgoing.wired.WiredClickUserResponseComposer(int,boolean) throws -
+CONSTRUCTOR public polaris.messages.outgoing.wired.WiredClickUserResponseComposer(int,boolean,java.util.List<polaris.hotel.wiredofficial.WiredContextMenuRow>) throws -
 METHOD protected polaris.messages.outgoing.wired.WiredClickUserResponseComposer#composeInternal(-):polaris.messages.ServerMessage throws -
 
 TYPE public polaris.messages.outgoing.wired.WiredConditionDataComposer extends polaris.messages.outgoing.MessageComposer

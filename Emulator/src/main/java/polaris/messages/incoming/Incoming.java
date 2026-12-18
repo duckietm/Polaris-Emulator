@@ -554,6 +554,14 @@ public class Incoming {
     public static final int WiredPermanentVariableSetEvent = 627;
     public static final int WiredVariableDeleteAllHoldersEvent = 2480;
     public static final int WiredLeaderboardSubscribeEvent = 2833; // AIR (variable leaderboard)
+    public static final int WiredUIGetConfigurationEvent = 9487; // CUSTOM (Wired UI; AIR 3257 is taken here)
+    public static final int WiredUIUpdateConfigurationEvent = 2196; // AIR (Wired UI)
+    public static final int WiredUIInputEvent = 1372; // AIR (Wired UI)
+    public static final int WiredUICloseEvent = 727; // AIR (Wired UI)
+    public static final int GetWiredGroupsEvent = 1942; // AIR (wf_trg_group_membership editor)
+    public static final int CinematicSpeechCompletedEvent = 1992; // AIR (wired cinematic speech bubble ended)
+    public static final int SkipCameraControlEvent = 628; // AIR (skip the wired camera control)
+    public static final int WiredContextMenuClickEvent = 1390; // AIR (wired context menu row click)
     public static final int WiredLinkRequestConfigEvent = 3208; // AIR (WIRED Link)
     public static final int WiredLinkSaveSelectionEvent = 385; // AIR (WIRED Link)
     public static final int WiredLinkCreateNetworkEvent = 2192; // AIR (WIRED Link)

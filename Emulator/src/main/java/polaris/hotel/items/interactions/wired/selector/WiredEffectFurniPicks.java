@@ -45,8 +45,6 @@ public class WiredEffectFurniPicks extends InteractionWiredEffect implements Wir
             return;
         }
 
-        // A picked Wired box stays selected: the builder picked it on purpose (Call Stacks through picks runs
-        // that stack). Behaviour observed in plus-emulator/PlusEMU 9fa6a5cb, reimplemented.
         Set<UserItem> result = this.pickedFurniIds.stream()
                 .map(room::getUserItem)
                 .filter(item -> item != null)

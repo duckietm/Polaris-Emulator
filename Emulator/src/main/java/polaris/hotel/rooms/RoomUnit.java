@@ -321,8 +321,6 @@ public class RoomUnit {
      * facing as before, and has its status sent.
      */
     private boolean walkOverFurni(Room room, RoomTile next, UserItem item, User user) throws Exception {
-        // The walk triggers below fire in the tick that announces the step; their conditions count this unit
-        // on the tile it steps to, as in Habbo. Behaviour observed in plus-emulator/PlusEMU f1f78291.
         this.steppingTo = next;
         UserItem userItem = room.getTopItemAt(this.getX(), this.getY());
         if (userItem != null) {

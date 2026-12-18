@@ -33,6 +33,8 @@ import polaris.hotel.wired.core.WiredFreezeUtil;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.hotel.wired.core.WiredUserMovementHelper;
+import polaris.hotel.wiredofficial.WiredCinematic;
+import polaris.hotel.wiredui.WiredUISupport;
 import polaris.messages.outgoing.generic.alerts.GenericErrorCode;
 import polaris.messages.outgoing.generic.alerts.GenericErrorMessagesComposer;
 import polaris.messages.outgoing.inventory.AddPetComposer;
@@ -197,6 +199,8 @@ public class RoomUnitManager {
             this.currentUsers.remove(user.getUserInfo().getId());
         }
         this.room.forgetWiredOpacityUser(user.getUserInfo().getId());
+        WiredUISupport.userLeft(this.room, user.getUserInfo().getId());
+        WiredCinematic.userLeft(this.room, user);
         RoomWiredRuntime wiredRuntime = this.room.getWiredRuntime();
         if (wiredRuntime != null) {
             wiredRuntime.forgetVisualizationUser(

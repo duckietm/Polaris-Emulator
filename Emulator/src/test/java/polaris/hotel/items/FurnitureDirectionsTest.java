@@ -120,7 +120,6 @@ class FurnitureDirectionsTest {
         assertEquals(Set.of(2, 4, 6), seen);
     }
 
-    // Observed on AIR by PlusEMU (#344) on a furni with directions 0 and 2.
     @Test
     void aWriteTakesTheNearestDirectionWithinFortyFiveDegreesClockwiseFirst() {
         FurnitureDirections antenna = dirs(2, 0, 2);

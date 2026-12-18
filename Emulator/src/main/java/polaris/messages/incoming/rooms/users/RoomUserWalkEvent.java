@@ -16,6 +16,7 @@ import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredFreezeUtil;
 import polaris.hotel.wired.core.WiredUserMovementHelper;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.users.RoomUnitOnRollerComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
@@ -91,7 +92,12 @@ public class RoomUserWalkEvent extends MessageHandler {
         Room room = userInfo.getCurrentRoom();
 
         try {
-            if (roomUnit != null && roomUnit.isInRoom() && roomUnit.canWalk() && !WiredFreezeUtil.isFrozen(roomUnit)) {
+            if (roomUnit != null
+                    && roomUnit.isInRoom()
+                    && roomUnit.canWalk()
+                    && !WiredFreezeUtil.isFrozen(roomUnit)
+                    // A wired camera control that does not allow walking (op 76 param 0) keeps the user still.
+                    && !WiredCinematic.walkBlocked(room, user)) {
                 if (WiredUserMovementHelper.consumeSuppressedWalkCommand(roomUnit)) {
                     return;
                 }

@@ -318,8 +318,7 @@ public class WiredExtraProjectile extends InteractionWiredExtra implements Wired
         }
 
         int rotation = WiredProjectileDirections.rotate(facing, this.params[PARAM_ROTATION_OFFSET]);
-        // Floor furni take no diagonal heading: an odd facing keeps the furni's own rotation, as in Habbo.
-        // Behaviour observed in plus-emulator/PlusEMU 6a768f8d, reimplemented.
+
         return (rotation % 2 != 0) ? fallbackRotation : rotation;
     }
 

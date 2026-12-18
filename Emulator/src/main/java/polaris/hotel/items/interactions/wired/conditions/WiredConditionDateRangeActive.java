@@ -73,10 +73,6 @@ public class WiredConditionDateRangeActive extends InteractionWiredCondition {
         return isActive(this.startDate, this.endDate, Emulator.getIntUnixTimestamp());
     }
 
-    /**
-     * Official rule: a range without an end date (0) never passes. A start of 0 means "since always". Behaviour
-     * observed in plus-emulator/PlusEMU 06b4ae9a, reimplemented.
-     */
     static boolean isActive(int startDate, int endDate, int now) {
         return endDate > 0 && startDate <= now && endDate >= now;
     }

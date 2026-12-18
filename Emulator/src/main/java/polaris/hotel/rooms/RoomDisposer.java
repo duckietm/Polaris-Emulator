@@ -124,6 +124,9 @@ final class RoomDisposer {
         for (Bot bot : this.room.getCurrentBots().values()) {
             bot.needsUpdate(true);
             bot.run();
+            // After the save (which keeps the room): a bot following a user kept its follow task rescheduling itself
+            // every half second for good, holding the bot and the room, once per unload.
+            bot.stopFollowingUser();
         }
         for (Pet pet : this.room.getCurrentPets().values()) {
             pet.needsUpdate = true;

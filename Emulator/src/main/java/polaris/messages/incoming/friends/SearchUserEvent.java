@@ -37,8 +37,8 @@ public class SearchUserEvent extends MessageHandler {
 
         if (username.isEmpty()) return;
 
-        if (username.length() > 15) {
-            username = username.substring(0, 15);
+        if (username.length() > FriendInputGuard.MAX_USERNAME_LENGTH) {
+            username = username.substring(0, FriendInputGuard.MAX_USERNAME_LENGTH);
         }
 
         if (this.client.getUser().getMessenger() != null) {

@@ -90,6 +90,9 @@ public class UserStats implements Runnable {
     public int volumeFurni;
     public int volumeTrax;
     public int volumeSoundboard;
+    /** The WIRED sound volume (trax samples played by wired), 0-100; 100 until the player moves its slider. */
+    public int volumeWired = DEFAULT_VOLUME_WIRED;
+
     public int chatMode;
     public int chatBubbleWidth;
     public int chatScrollSpeed;
@@ -228,6 +231,7 @@ public class UserStats implements Runnable {
         this.volumeFurni = set.getInt("volume_furni");
         this.volumeTrax = set.getInt("volume_trax");
         this.volumeSoundboard = set.getInt("volume_soundboard");
+        this.volumeWired = Math.max(0, Math.min(100, safeColumnInt(set, "volume_wired", DEFAULT_VOLUME_WIRED)));
         this.chatMode = UserPreferencePackets.sanitizeChatMode(safeColumnInt(set, "chat_mode", 0));
         this.chatBubbleWidth =
                 UserPreferencePackets.sanitizeChatBubbleWidth(safeColumnInt(set, "chat_bubble_width", 1));
@@ -1515,7 +1519,18 @@ public class UserStats implements Runnable {
         }
     }
 
-    private static final Set<String> PERSIST_INT_COLUMNS = Set.of("online_indicator_preference");
+    /** The WIRED volume of a player who never set it. */
+    public static final int DEFAULT_VOLUME_WIRED = 100;
+
+    /** Keeps and stores the WIRED volume (0-100). */
+    public void saveVolumeWired(int volume) {
+        int clamped = Math.max(0, Math.min(100, volume));
+        if (clamped == this.volumeWired) return;
+        this.volumeWired = clamped;
+        persistInt("volume_wired", clamped);
+    }
+
+    private static final Set<String> PERSIST_INT_COLUMNS = Set.of("online_indicator_preference", "volume_wired");
 
     private void persistInt(String column, int value) {
         if (!PERSIST_INT_COLUMNS.contains(column)) {

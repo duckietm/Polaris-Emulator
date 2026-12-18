@@ -2,6 +2,7 @@ package polaris.hotel.items.interactions.wired.conditions;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;
@@ -94,7 +95,11 @@ public class WiredConditionUserDaily extends InteractionWiredCondition {
     @Override
     public String getWiredData() {
         synchronized (this.lastPassDay) {
-            return WiredManager.getGson().toJson(new JsonData(new LinkedHashMap<>(this.lastPassDay)));
+            return WiredDataBudget.fit(new ArrayList<>(this.lastPassDay.entrySet()), entries -> {
+                Map<Integer, Long> days = new LinkedHashMap<>();
+                for (Map.Entry<Integer, Long> entry : entries) days.put(entry.getKey(), entry.getValue());
+                return WiredManager.getGson().toJson(new JsonData(days));
+            });
         }
     }
 

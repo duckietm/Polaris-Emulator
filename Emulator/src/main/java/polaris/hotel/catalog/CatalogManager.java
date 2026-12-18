@@ -101,6 +101,7 @@ import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetManager;
+import polaris.hotel.pets.PetRace;
 import polaris.hotel.users.ChatStyleRepository;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserBadge;
@@ -2604,8 +2605,13 @@ public class CatalogManager {
                                         && !user.getUserStats().hasActiveClub()) {
                                     throw new SQLException("HC required for club-only pet breed");
                                 }
+                                if (!isSoldPetBreed(petManager.getBreeds("a0 pet" + petType), breedColor)) {
+                                    throw new SQLException("Pet breed is not sold");
+                                }
                             } catch (NumberFormatException _) {
                             }
+
+                            if (!isPetColour(petData[2])) throw new SQLException("Invalid catalog pet colour");
 
                             Pet pet = petManager.createPet(
                                     connection, baseItem, petData[0], petData[1], petData[2], user.getClient());
@@ -3185,5 +3191,25 @@ public class CatalogManager {
 
         return CatalogPurchaseMath.checkedPrice(
                 originalPrice, DiscountComposer.rules().payableItems(amount));
+    }
+
+    /**
+     * A catalogue pet may only have a breed the shop offers for its type (the palettes the client was sent). Any
+     * number used to be stored, so a plain dog offer could give a breed that is only ever bred. A type without listed
+     * breeds keeps the old behaviour.
+     */
+    static boolean isSoldPetBreed(Set<PetRace> breeds, int breed) {
+        if (breeds == null || breeds.isEmpty()) return true;
+
+        for (PetRace race : breeds) {
+            if (race.colorOne == breed || race.colorTwo == breed) return true;
+        }
+
+        return false;
+    }
+
+    /** The colour of a catalogue pet is six hex digits; any text used to be stored and sent in the pet's figure. */
+    static boolean isPetColour(String colour) {
+        return colour != null && colour.matches("[0-9A-Fa-f]{6}");
     }
 }

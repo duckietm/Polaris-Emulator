@@ -72,7 +72,28 @@ public final class WiredActionCodes {
             Map.entry(114, 61), // set furni transparency
             Map.entry(158, 62), // set furni highlight
             Map.entry(170, 63), // send link message
-            Map.entry(171, 64)); // send link dataframe
+            Map.entry(171, 64), // send link dataframe
+            Map.entry(159, 67), // open Wired UI window
+            Map.entry(160, 68), // close Wired UI window
+            Map.entry(161, 65), // invite to group
+            Map.entry(162, 66), // remove from group
+            Map.entry(163, 77), // pet move
+            Map.entry(164, 78), // user walk to furni
+            Map.entry(165, 81), // move furni towards
+            Map.entry(166, 82), // speech visibility
+            Map.entry(167, 83), // give user effect
+            Map.entry(168, 84), // give user effect (sandbox)
+            Map.entry(169, 85), // play trax sound
+            Map.entry(172, 76), // cinematic: control user camera
+            Map.entry(173, 70), // cinematic: stop camera control
+            Map.entry(174, 71), // cinematic: camera shake
+            Map.entry(175, 72), // cinematic: move camera
+            Map.entry(176, 73), // cinematic: camera follows object
+            Map.entry(177, 74), // cinematic: zoom camera
+            Map.entry(178, 75), // cinematic: camera fx
+            Map.entry(179, 79), // cinematic: darkness
+            Map.entry(180, 80), // cinematic: speech
+            Map.entry(181, 86)); // cinematic: close speech
 
     private WiredActionCodes() {}
 

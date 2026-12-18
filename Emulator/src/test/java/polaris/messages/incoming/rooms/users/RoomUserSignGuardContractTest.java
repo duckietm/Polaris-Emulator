@@ -43,9 +43,12 @@ class RoomUserSignGuardContractTest {
         String source = source();
 
         int guard = source.indexOf("if (!isValidSignId(signId))");
-        int vote = source.indexOf(".vote(room, userId, signId)");
+        int settled = source.indexOf("if (isValidSignId(event.sign))", guard);
+        int vote = source.indexOf(".vote(room, userId, event.sign)");
 
         assertTrue(guard > -1, "Sign id range guard must exist");
-        assertTrue(vote > guard, "Vote counters must only receive signs after the range guard");
+        // The counter takes the sign plugins settled (the one shown), so that one is range-checked as well.
+        assertTrue(settled > guard, "The sign a plugin settled must be range-checked too");
+        assertTrue(vote > settled, "Vote counters must only receive signs after the range guard");
     }
 }

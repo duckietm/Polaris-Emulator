@@ -356,7 +356,7 @@ public final class JdbcMessengerHistoryRepository implements MessengerHistoryRep
                         insertMessage(connection, conversationId, senderId, type, message, metadata);
                 connection.commit();
                 return stored;
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {
@@ -427,7 +427,7 @@ public final class JdbcMessengerHistoryRepository implements MessengerHistoryRep
                         insertMessage(connection, conversationId, senderId, type, message, metadata);
                 connection.commit();
                 return stored;
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {

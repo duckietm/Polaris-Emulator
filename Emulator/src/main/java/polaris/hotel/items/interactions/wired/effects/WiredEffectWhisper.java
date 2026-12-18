@@ -105,6 +105,12 @@ public class WiredEffectWhisper extends InteractionWiredEffect {
                 ? VISIBILITY_ALL_ROOM_USERS
                 : VISIBILITY_SOURCE_USERS;
         this.bubbleStyle = (params.length > 1) ? params[1] : RoomChatMessageBubbles.WIRED.getType();
+        // The editor offers the wired bubble and the wired styles from 200 up. Any other chat bubble is judged as the
+        // say box judges it: the message goes out without a speaking user, so a saved staff or ambassador bubble
+        // reached every visitor unchecked.
+        if (this.bubbleStyle < 200 && this.bubbleStyle != RoomChatMessageBubbles.WIRED.getType()) {
+            this.bubbleStyle = WiredEffectMakeUserSay.allowedBubble(this.bubbleStyle, gameClient.getUser());
+        }
         this.bubbleWidthOverride = RoomChatMessage.normalizeBubbleWidthOverride(
                 (params.length > 2) ? params[2] : RoomChatMessage.NO_BUBBLE_WIDTH_OVERRIDE);
 
@@ -297,8 +303,6 @@ public class WiredEffectWhisper extends InteractionWiredEffect {
                 return;
             }
 
-            // A message shown to everyone whose source is a bot is said aloud by that bot, as in Habbo; one chat line
-            // for the room, so it uses the room's budget. Behaviour observed in plus-emulator/PlusEMU a8523821.
             if (shownToRoom && ctx.room() != null) {
                 Bot speaker = sourceBot(ctx.room(), sourceUsers);
                 if (speaker != null) {

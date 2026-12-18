@@ -12,8 +12,9 @@ import polaris.messages.outgoing.rooms.users.RoomUserTalkComposer;
 
 /**
  * A wired message may ask for a bubble width of its own, and a wired bot may hide its name. The client
- * reads both as an optional tail of the chat packet (the width int, then the hide-name boolean), so a
- * plain message ends with -1 and false, and old clients that stop reading earlier lose nothing.
+ * reads both as an optional tail of the chat packet (the width int, then the hide-name boolean, then the wired
+ * speech indicator int), so a plain message ends with -1, false and -1, and old clients that stop reading earlier
+ * lose nothing.
  */
 class RoomChatMessageBubbleWidthTest {
 
@@ -78,7 +79,8 @@ class RoomChatMessageBubbleWidthTest {
     private static int trailingInt(RoomChatMessage message) {
         ByteBuf packet = new RoomUserTalkComposer(message).compose().get();
         try {
-            return packet.getInt(packet.writerIndex() - 5);
+            // The width, the hide-name boolean, then the speech indicator int (the very last).
+            return packet.getInt(packet.writerIndex() - 9);
         } finally {
             packet.release();
         }
@@ -87,7 +89,7 @@ class RoomChatMessageBubbleWidthTest {
     private static boolean trailingBoolean(RoomChatMessage message) {
         ByteBuf packet = new RoomUserTalkComposer(message).compose().get();
         try {
-            return packet.getByte(packet.writerIndex() - 1) == 1;
+            return packet.getByte(packet.writerIndex() - 5) == 1;
         } finally {
             packet.release();
         }

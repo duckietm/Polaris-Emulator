@@ -5,6 +5,7 @@ import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.incoming.MessageHandler;
 
 public class TriggerDiceEvent extends MessageHandler {
@@ -19,7 +20,7 @@ public class TriggerDiceEvent extends MessageHandler {
 
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
 
-        if (room == null) {
+        if (room == null || WiredCinematic.interactionBlocked(room, this.client.getUser())) {
             return;
         }
 

@@ -256,7 +256,7 @@ public final class CollectiblesService {
                 if (owned.isPresent()) connection.commit();
                 else connection.rollback();
                 return owned;
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {
@@ -560,7 +560,7 @@ public final class CollectiblesService {
                     update.executeUpdate();
                 }
                 connection.commit();
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {

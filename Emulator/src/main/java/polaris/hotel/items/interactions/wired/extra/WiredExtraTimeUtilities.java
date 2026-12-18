@@ -190,10 +190,6 @@ public class WiredExtraTimeUtilities extends InteractionWiredExtra implements Wi
         return subType > 0 && subType <= MAX_SUB_ID && (this.subvariableMask & (1 << subType)) != 0;
     }
 
-    /**
-     * The sub-variables this box lists: the selected parts and, in a timestamp mode, the timestamp itself.
-     * Behaviour observed in plus-emulator/PlusEMU 2ec172ff, reimplemented.
-     */
     public List<Integer> getListedSubvariables() {
         List<Integer> result = this.getSelectedSubvariables();
         if (this.readsTimestamps()) result.add(SUB_TIMESTAMP);
@@ -210,12 +206,6 @@ public class WiredExtraTimeUtilities extends InteractionWiredExtra implements Wi
         return this.mode == MODE_VALUE && this.hasSubvariable(subType);
     }
 
-    /**
-     * The official name of a part: {@code <mode>.<part>}, so a variable reads as {@code name.value.hour_of_day} or
-     * {@code name.creation_time.year}, with AIR's part keys (VariableTimeUtilAddon). Saved boxes keep working: they
-     * refer to the parts by id, not by name. Behaviour observed in plus-emulator/PlusEMU 89f01ebf and ebf4f1fa,
-     * reimplemented.
-     */
     @Override
     public String subvariableKey(int subType) {
         if (subType == SUB_TIMESTAMP) return modeKey(this.mode);
@@ -268,12 +258,6 @@ public class WiredExtraTimeUtilities extends InteractionWiredExtra implements Wi
         return deriveFromSeconds(subType, seconds, zone);
     }
 
-    /**
-     * The variable value (unix seconds) after writing {@code partValue} into a value-mode part: the variable
-     * moves by the difference between the new and the current part, so 25 hours of day reads as 1 o'clock the
-     * next day. Null when the part is not writable or the result does not fit the variable.
-     * Behaviour observed in plus-emulator/PlusEMU ebf4f1fa, reimplemented.
-     */
     public Integer write(int subType, int value, int partValue, ZoneId zone) {
         if (!this.isWritable(subType)) return null;
         Long result = writeSeconds(subType, value, partValue, (zone != null) ? zone : ZoneOffset.UTC);

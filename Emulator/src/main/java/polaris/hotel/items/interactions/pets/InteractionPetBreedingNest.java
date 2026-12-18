@@ -174,6 +174,10 @@ public class InteractionPetBreedingNest extends UserItem {
     }
 
     public void stopBreeding(User user) {
+        // Breeding started: the nest's row is gone and it leaves by itself. Setting it back to "0" let the nest's owner
+        // pick up the deleted nest.
+        if (this.breeding.get()) return;
+
         this.setExtradata("0");
         user.getUserInfo().getCurrentRoom().updateItem(this);
 

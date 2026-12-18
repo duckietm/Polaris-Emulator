@@ -91,6 +91,9 @@ public class HousekeepingTransferRoomOwnershipEvent extends HousekeepingHandler 
 
         room.setOwnerId(newOwnerId);
         room.setOwnerName(newOwner.getUsername());
+        // Users in the room keep the rights level they entered with: the old owner could still build and kick, the
+        // new one had no owner rights until they came in again.
+        room.getRightsManager().refreshRightsInRoom();
 
         polaris.hotel.modtool.HousekeepingAuditLog.log(
                 operator.id(),

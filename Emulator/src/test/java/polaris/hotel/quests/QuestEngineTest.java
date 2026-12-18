@@ -153,6 +153,42 @@ class QuestEngineTest {
     }
 
     @Test
+    void theNextQuestButtonStartsTheNextQuestOfTheChainJustCompleted() {
+        QuestManager manager = questManager();
+        User user = user(7, false);
+        assertFalse(manager.openTracker(user), "nothing completed and nothing tracked: nothing starts");
+
+        manager.accept(user, 1);
+        manager.progress(user, QuestGoalType.TALK_IN_ROOM, 2);
+        assertNull(manager.stateFor(user).accepted());
+
+        assertTrue(manager.openTracker(user));
+        assertEquals(2, manager.stateFor(user).accepted().getQuestId());
+        assertTrue(sent(user).getLast() instanceof QuestComposer);
+        assertEquals(2, ((QuestComposer) sent(user).getLast()).getQuest().getId());
+
+        assertTrue(manager.openTracker(user), "a tracked quest is only sent again");
+        assertEquals(2, manager.stateFor(user).accepted().getQuestId());
+        assertFalse(manager.stateFor(user).get(2).isCompleted());
+    }
+
+    @Test
+    void theNextQuestButtonStopsAtTheEndOfAChainAndNeverStartsADailyQuest() {
+        QuestManager manager = questManager();
+        User user = user(7, false);
+        manager.accept(user, 3);
+        manager.progress(user, QuestGoalType.VISIT_ROOMS, 1);
+        assertFalse(manager.openTracker(user), "explore has no quest after explore_1");
+        assertNull(manager.stateFor(user).accepted());
+
+        manager.accept(user, 10);
+        manager.progress(user, QuestGoalType.TALK_IN_ROOM, 1);
+        assertTrue(manager.stateFor(user).isCompleted(10));
+        assertFalse(manager.openTracker(user), "the daily quest is not a chain");
+        assertNull(manager.stateFor(user).accepted());
+    }
+
+    @Test
     void concurrentProgressPaysAQuestOnce() throws Exception {
         QuestManager manager = questManager();
         User user = user(7, false);

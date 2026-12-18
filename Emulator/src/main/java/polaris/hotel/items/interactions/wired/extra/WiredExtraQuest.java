@@ -8,6 +8,10 @@ import polaris.hotel.items.Item;
  * Quest box ({@code wf_var_quest}, dialog code 108). Exposes derived read-only sub-variables of its
  * co-located base counter against a configured target:
  * {@code progress, target, is_complete, percent, remaining}.
+ *
+ * <p>Saved as AIR's editor saves it (a name and a quest code) the box is a user variable of its own: the
+ * user's progress on that hotel quest, read from and written through the quest manager
+ * ({@link polaris.hotel.quests.WiredQuestVariables}). Without a name or code it keeps the older use above.</p>
  */
 public class WiredExtraQuest extends WiredExtraQuestBase {
     public static final int CODE = 108;

@@ -21,6 +21,11 @@ public class HopperActionOne implements Runnable {
 
     @Override
     public void run() {
+        if (HopperGuard.userIn(this.client, this.room) == null || !HopperGuard.placed(this.teleportOne, this.room)) {
+            HopperGuard.abort(this.teleportOne, this.room);
+            return;
+        }
+
         // this.client.getUser().getRoomUnit().setGoalLocation(this.teleportOne.getX(), this.teleportOne.getY());
         this.client
                 .getUser()
@@ -44,6 +49,10 @@ public class HopperActionOne implements Runnable {
         Emulator.getThreading()
                 .run(
                         () -> {
+                            if (HopperGuard.userIn(HopperActionOne.this.client, HopperActionOne.this.room) == null) {
+                                return;
+                            }
+
                             HopperActionOne.this.client.getUser().getRoomUnit().removeStatus(RoomUnitStatus.MOVE);
                             HopperActionOne.this.room.sendComposer(new RoomUserStatusComposer(HopperActionOne.this
                                             .client

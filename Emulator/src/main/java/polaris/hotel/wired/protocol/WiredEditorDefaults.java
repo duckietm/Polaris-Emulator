@@ -7,16 +7,8 @@ import java.util.Set;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemInteraction;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wiredofficial.WiredContextMenuItemData;
 
-/**
- * The editor data the official server sends with a box's definition besides its sources: the int params the
- * editor's "reset to default" restores ({@code defaultIntParams}) and, on conditions, the quantifier footer (furni,
- * users or variables, and whether its labels read as the negative form).
- *
- * <p>The values are the ones seen in Habbo's own definitions (AIR WIN63-202610131318); our own quantified boxes are
- * listed with the family they quantify over. A box that is not listed sends no default params and no quantifier. Behaviour observed in plus-emulator/PlusEMU 672c338f, 7e4083da and
- * 1f18e4b6, reimplemented.
- */
 public final class WiredEditorDefaults {
     /** Quantifier footer types, as the official condition definition writes them. */
     public static final int QUANTIFIER_NONE = 0;
@@ -51,7 +43,10 @@ public final class WiredEditorDefaults {
             // Ours.
             "wf_cnd_not_freeze",
             "wf_cnd_not_has_tag",
-            "wf_cnd_not_habbo_owns_badge");
+            "wf_cnd_not_habbo_owns_badge",
+            "wf_cnd_ui_not_open",
+            "wf_cnd_not_user_has_effect",
+            "wf_cnd_cine_no_camera_control");
 
     static {
         defaults(new int[] {0, 0, 0, 0}, "wf_act_match_to_sshot", "wf_cnd_match_snapshot", "wf_cnd_not_match_snap");
@@ -72,6 +67,36 @@ public final class WiredEditorDefaults {
         defaults(new int[] {0, 0, 0, 0, 0, 0, 0, 0, 0, -20}, "wf_act_place_furni");
         defaults(new int[] {0}, "wf_cnd_actor_dir");
         defaults(new int[] {2}, "wf_cnd_has_handitem", "wf_cnd_not_has_handitem");
+        // AIR's Wired UI boxes: one unchecked option each.
+        defaults(new int[] {0}, "wf_cnd_ui_is_open", "wf_cnd_ui_not_open", "wf_act_open_ui", "wf_act_close_ui");
+        // AIR's user effect, group, trax, speech visibility and move towards boxes.
+        defaults(
+                new int[] {0, 0},
+                "wf_act_give_user_effect",
+                "wf_cnd_user_has_effect",
+                "wf_cnd_not_user_has_effect",
+                "wf_act_remove_group");
+        defaults(
+                new int[] {0},
+                "wf_act_give_user_effect_sandbox",
+                "wf_act_invite_group",
+                "wf_trg_group_membership",
+                "wf_act_set_speech_visibility");
+        defaults(new int[] {80, 0, 1, 0, 0, 0}, "wf_act_play_trax_sound");
+        defaults(new int[] {0, 1}, "wf_act_move_furni_towards");
+        // AIR's cinematic camera boxes.
+        defaults(new int[] {0, 0, 0, 200, 800, 0, 0, 0, 0, 0}, "wf_act_cine_control_camera");
+        defaults(new int[] {800, 0}, "wf_act_cine_stop_camera");
+        defaults(new int[] {1000, 8}, "wf_act_cine_camera_shake");
+        defaults(new int[] {800, 1, 0}, "wf_act_cine_move_camera");
+        defaults(new int[] {0}, "wf_act_cine_follow_object", "wf_act_cine_close_speech");
+        defaults(new int[] {800, 200}, "wf_act_cine_zoom_camera");
+        defaults(new int[] {0, 1000, 50, 0}, "wf_act_cine_camera_fx");
+        defaults(new int[] {0, 0, 80, 0, 0, 3, 0, 0, 1, 0, 0}, "wf_act_cine_darkness");
+        defaults(new int[] {0, 0, 4000, 0, 0, 1000, 0, 0, 0, 0, 0, 0}, "wf_act_cine_speech");
+        // AIR's wired context menu: a user menu item for every unit and furni kind; the trigger on the user menu.
+        defaults(WiredContextMenuItemData.defaultIntParams(), "wf_xtra_context_menu_item");
+        defaults(new int[] {WiredContextMenuItemData.MENU_USER}, "wf_trg_click_context_menu");
         defaults(new int[] {1}, "wf_cnd_triggerer_match", "wf_cnd_not_triggerer_match");
         defaults(new int[] {0, 0}, "wf_cnd_has_altitude", "wf_cnd_team_has_rank", "wf_cnd_date_rng_active");
         defaults(new int[] {0, 0, 0}, "wf_cnd_team_has_score");
@@ -121,7 +146,13 @@ public final class WiredEditorDefaults {
                 "wf_cnd_not_habbo_in_group",
                 "wf_cnd_not_bot_is_dancing",
                 "wf_cnd_trg_by_user",
-                "wf_cnd_not_trg_by_user");
+                "wf_cnd_not_trg_by_user",
+                "wf_cnd_ui_is_open",
+                "wf_cnd_ui_not_open",
+                "wf_cnd_user_has_effect",
+                "wf_cnd_not_user_has_effect",
+                "wf_cnd_cine_camera_controlled",
+                "wf_cnd_cine_no_camera_control");
         quantifier(
                 QUANTIFIER_VARIABLES,
                 "wf_cnd_has_var",

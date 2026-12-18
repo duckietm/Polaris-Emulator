@@ -384,6 +384,30 @@ final class SessionEndpoints {
         return false;
     }
 
+    /**
+     * The Habbo name as it is stored for a login typed in any case. A hotel whose users.username has a binary (_bin)
+     * collation matched "duckietm" only to a user named exactly that, so DuckieTM could not log in with it. An exact
+     * match is used as it is; otherwise a single case-insensitive match is. Two names that differ only in case are
+     * left to the exact match, so neither account can be reached through the other's spelling.
+     */
+    static String loginName(Connection conn, String typed) throws SQLException {
+        try (PreparedStatement exact = conn.prepareStatement("SELECT 1 FROM users WHERE username = ? LIMIT 1")) {
+            exact.setString(1, typed);
+            try (ResultSet rs = exact.executeQuery()) {
+                if (rs.next()) return typed;
+            }
+        }
+        try (PreparedStatement anyCase =
+                conn.prepareStatement("SELECT username FROM users WHERE LOWER(username) = LOWER(?) LIMIT 2")) {
+            anyCase.setString(1, typed);
+            try (ResultSet rs = anyCase.executeQuery()) {
+                if (!rs.next()) return typed;
+                String stored = rs.getString("username");
+                return rs.next() || stored == null ? typed : stored;
+            }
+        }
+    }
+
     static void handleLogin(ChannelHandlerContext ctx, FullHttpRequest req, JsonObject body, String ip) {
         String username = readString(body, "username").trim();
         String password = readString(body, "password");
@@ -423,7 +447,7 @@ final class SessionEndpoints {
 
             try (PreparedStatement stmt = conn.prepareStatement(
                     "SELECT id, username, password, `rank` FROM users WHERE username = ? LIMIT 1")) {
-                stmt.setString(1, username);
+                stmt.setString(1, loginName(conn, username));
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (!rs.next()) {
                         LOGGER.info(
@@ -685,10 +709,12 @@ final class SessionEndpoints {
             }
         }
 
-        try (PreparedStatement check =
-                conn.prepareStatement("SELECT username, mail FROM users WHERE username = ? OR mail = ? LIMIT 1")) {
+        try (PreparedStatement check = conn.prepareStatement(
+                "SELECT username, mail FROM users WHERE username = ? OR mail = ? OR LOWER(username) = LOWER(?) LIMIT 1")) {
+            // LOWER keeps a name that differs only in case taken on a hotel whose username collation is binary.
             check.setString(1, username);
             check.setString(2, email);
+            check.setString(3, username);
             try (ResultSet rs = check.executeQuery()) {
                 if (rs.next()) {
                     String existingUser = rs.getString("username");
@@ -1010,7 +1036,7 @@ final class SessionEndpoints {
                 }
                 RememberJwtService.revokeAllForUser(conn, userId);
                 conn.commit();
-            } catch (SQLException transactionError) {
+            } catch (SQLException | RuntimeException transactionError) {
                 try {
                     conn.rollback();
                 } catch (SQLException _) {

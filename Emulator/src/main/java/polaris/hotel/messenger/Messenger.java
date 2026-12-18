@@ -473,7 +473,7 @@ public class Messenger {
 
                 connection.commit();
                 return true;
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             } finally {

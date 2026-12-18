@@ -5,6 +5,7 @@ import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.invitations.RoomGroupRoles;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
@@ -53,6 +54,7 @@ public class GuildSetAdminEvent extends MessageHandler {
                     if (room != null) {
                         if (room.getGuildId() == guildId) {
                             room.refreshRightsForUser(user);
+                            RoomGroupRoles.refresh(user, guildId);
                         }
                     }
                 }

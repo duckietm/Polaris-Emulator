@@ -30,8 +30,6 @@ public final class WiredFreezeUtil {
         roomUnit.getCacheable().put(CACHE_EFFECT_ID, effectId);
         roomUnit.getCacheable().put(CACHE_CANCEL_ON_TELEPORT, cancelOnTeleport);
 
-        // A standing user only gets the freeze effect, as in Habbo; a walking one also gets the status that shows
-        // the stop. Behaviour observed in plus-emulator/PlusEMU d948347a, reimplemented.
         boolean wasWalking = roomUnit.isWalking() || roomUnit.hasStatus(RoomUnitStatus.MOVE);
         roomUnit.stopWalking();
         roomUnit.setCanWalk(false);
@@ -67,8 +65,6 @@ public final class WiredFreezeUtil {
                 || freezeEffectId <= 0
                 || roomUnit.getEffectId() == freezeEffectId;
 
-        // Unfreezing sends only the restored effect, no user update; a Wired team member gets the team effect back
-        // (223-226). Behaviour observed in plus-emulator/PlusEMU 60bb18e8, reimplemented.
         if (!clearsEffect) {
             return;
         }

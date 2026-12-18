@@ -3,7 +3,9 @@ package polaris.messages.incoming.catalog.marketplace;
 import polaris.hotel.catalog.marketplace.MarketPlace;
 
 final class MarketplaceInputGuard {
-    static final int MAX_SEARCH_LENGTH = 30;
+    /** AIR's MarketPlaceCatalogWidget.MAX_SEARCH_STRING_LENGTH; at 30 a longer search quietly lost its end. */
+    static final int MAX_SEARCH_LENGTH = 40;
+
     static final int DEFAULT_SORT = 1;
     static final int MIN_SORT = 1;
     static final int MAX_SORT = 6;

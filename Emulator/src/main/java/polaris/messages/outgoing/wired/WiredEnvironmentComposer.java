@@ -12,6 +12,8 @@ import polaris.hotel.items.interactions.wired.extra.WiredExtraAchievementEnabler
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserClicksUser;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.wired.core.WiredHotelProgressPolicy;
+import polaris.hotel.wiredofficial.WiredContextMenus;
+import polaris.hotel.wiredui.WiredUISupport;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
@@ -23,6 +25,13 @@ import polaris.messages.outgoing.Outgoing;
  * of opening the menu itself; {@code enabledAchievements} lists the achievements the room's wired
  * can hand out, which is what gates the room-tools achievements button: those of the give-achievement
  * boxes, and those the room's achievement enablers name that the hotel lets wired progress.
+ *
+ * <p>Then the Wired UI flags: {@code listenedUIInputs}, every input identifier a wf_trg_ui_input in the room
+ * listens for (the client waits for the server to close a window after such an input), and
+ * {@code hasCustomInputUI}, whether the room has a Wired UI furni (the client warns players once).
+ *
+ * <p>Last {@code hasFurniContextMenu}: whether the room has wired context menu items for furni, so the client reports
+ * furni clicks. {@code hasClickUserWired} is also set by context menu items for units.
  */
 public class WiredEnvironmentComposer extends MessageComposer {
     private final Room room;
@@ -44,6 +53,14 @@ public class WiredEnvironmentComposer extends MessageComposer {
             this.response.appendString(achievement);
         }
 
+        List<String> listenedInputs = WiredUISupport.listenedInputs(this.room);
+        this.response.appendInt(listenedInputs.size());
+        for (String input : listenedInputs) {
+            this.response.appendString(input);
+        }
+        this.response.appendBoolean(WiredUISupport.hasCustomInputUI(this.room));
+        this.response.appendBoolean(WiredContextMenus.hasMenu(this.room, false));
+
         return this.response;
     }
 
@@ -58,7 +75,8 @@ public class WiredEnvironmentComposer extends MessageComposer {
             }
         }
 
-        return false;
+        // Unit clicks also open the room's wired context menus.
+        return WiredContextMenus.hasMenu(room, true);
     }
 
     private static List<String> enabledAchievements(Room room) {

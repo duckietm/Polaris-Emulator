@@ -61,7 +61,7 @@ class AchievementCountProgressTest {
         Achievement achievement = mock(Achievement.class);
         UserManager userManager = userManagerWith(onlineUser(achievement, 12));
 
-        try (MockedStatic<Emulator> emulator = emulatorWith(userManager)) {
+        try (MockedStatic<Emulator> _ = emulatorWith(userManager)) {
             assertEquals(12, AchievementManager.getAchievementProgress(USER_ID, achievement));
         }
     }
@@ -70,7 +70,7 @@ class AchievementCountProgressTest {
     void readsNothingForAnUnknownAchievementOrUser() {
         UserManager userManager = userManagerWith(null);
 
-        try (MockedStatic<Emulator> emulator = emulatorWith(userManager)) {
+        try (MockedStatic<Emulator> _ = emulatorWith(userManager)) {
             assertEquals(0, AchievementManager.getAchievementProgress(USER_ID, null));
             assertEquals(0, AchievementManager.getAchievementProgress(0, mock(Achievement.class)));
         }
@@ -83,7 +83,7 @@ class AchievementCountProgressTest {
         Achievement achievement = mock(Achievement.class);
         UserManager userManager = userManagerWith(onlineUser(achievement, 3));
 
-        try (MockedStatic<Emulator> emulator = emulatorWith(userManager)) {
+        try (MockedStatic<Emulator> _ = emulatorWith(userManager)) {
             AchievementManager.progressCountAchievement(USER_ID, achievement, 5);
         }
 
@@ -96,7 +96,7 @@ class AchievementCountProgressTest {
         Achievement achievement = mock(Achievement.class);
         UserManager userManager = userManagerWith(onlineUser(achievement, 5));
 
-        try (MockedStatic<Emulator> emulator = emulatorWith(userManager)) {
+        try (MockedStatic<Emulator> _ = emulatorWith(userManager)) {
             AchievementManager.progressCountAchievement(USER_ID, achievement, 5);
             AchievementManager.progressCountAchievement(USER_ID, achievement, 2);
         }

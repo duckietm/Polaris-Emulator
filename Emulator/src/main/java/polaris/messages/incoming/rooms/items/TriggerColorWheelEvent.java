@@ -4,6 +4,7 @@ import polaris.hotel.items.interactions.InteractionColorWheel;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.incoming.MessageHandler;
 
 public class TriggerColorWheelEvent extends MessageHandler {
@@ -18,7 +19,7 @@ public class TriggerColorWheelEvent extends MessageHandler {
 
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
 
-        if (room == null) return;
+        if (room == null || WiredCinematic.interactionBlocked(room, this.client.getUser())) return;
 
         UserItem item = room.getUserItem(itemId);
 

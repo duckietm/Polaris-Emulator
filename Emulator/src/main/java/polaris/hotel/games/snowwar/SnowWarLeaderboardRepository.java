@@ -73,7 +73,7 @@ public final class SnowWarLeaderboardRepository {
                 statement.executeBatch();
                 connection.commit();
                 return true;
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {

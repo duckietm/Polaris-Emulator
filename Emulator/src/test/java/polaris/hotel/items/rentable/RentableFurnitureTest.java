@@ -41,4 +41,18 @@ class RentableFurnitureTest {
     void extendingAnExpiredRentalRestartsFromNow() {
         assertEquals(NOW + 7 * DAY, RentableFurniture.extend(NOW - DAY, NOW, 7));
     }
+
+    @Test
+    void manyExtensionsNeverWrapIntoOwnership() {
+        int now = 1_800_000_000;
+        int expires = RentableFurniture.expiresAfter(now, 7);
+        for (int extension = 0; extension < 1_000; extension++) {
+            expires = RentableFurniture.extend(expires, now, 7);
+        }
+
+        org.junit.jupiter.api.Assertions.assertTrue(RentableFurniture.hasRentPeriod(expires));
+        org.junit.jupiter.api.Assertions.assertTrue(expires > now);
+        org.junit.jupiter.api.Assertions.assertTrue(
+                RentableFurniture.hasRentPeriod(RentableFurniture.expiresAfter(now, 100_000)));
+    }
 }

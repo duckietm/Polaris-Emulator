@@ -12,8 +12,11 @@ public final class WiredInputGuard {
     public static final int DEFAULT_MAX_DELAY = 120;
 
     public static final int MAX_ABSOLUTE_DELAY = 3600;
-    /** Source types a box may send per selection kind (the official editor sends one per slot). */
-    public static final int MAX_SOURCE_TYPES = 10;
+    /**
+     * Source types a box may send per selection kind (the official editor sends one per slot; the context menu item
+     * add-on has AIR's 12 merged sources).
+     */
+    public static final int MAX_SOURCE_TYPES = 12;
     /** Variables a box may reference. */
     public static final int MAX_VARIABLE_IDS = 20;
 

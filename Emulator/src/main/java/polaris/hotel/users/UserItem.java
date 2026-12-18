@@ -492,11 +492,6 @@ public abstract class UserItem implements Runnable, IEventTriggers {
 
     public abstract boolean canWalkOn(RoomUnit roomUnit, Room room, Object[] objects);
 
-    /**
-     * "State changed" for a furni whose state a user changed outside the plain toggle (a dice roll, a vending
-     * machine, a random-state furni), as in Habbo. Behaviour observed in plus-emulator/PlusEMU 54c5c942 and 72f46ba0,
-     * reimplemented.
-     */
     protected static void notifyStateChanged(Room room, RoomUnit unit, UserItem item) {
         WiredManager.triggerFurniStateChanged(room, unit, item);
         WiredManager.triggerFurniStateUpdated(room, unit, item, false);

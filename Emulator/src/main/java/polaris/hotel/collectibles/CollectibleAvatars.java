@@ -132,7 +132,7 @@ public final class CollectibleAvatars {
                 }
                 connection.commit();
                 return outfit;
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {

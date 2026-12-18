@@ -138,12 +138,9 @@ public class WiredTriggerUserSaysKeyword extends InteractionWiredTrigger {
     @Override
     public boolean saveData(WiredSettings settings) {
         int[] params = settings.getIntParams();
-        // Official layout: [owner only, match mode, hide the message].
         this.ownerOnly = (params.length > 0) && (params[0] == 1);
         this.matchMode = (params.length > 1) ? this.normalizeMatchMode(params[1]) : MATCH_CONTAINS;
         this.hideMessage = (params.length > 2) && (params[2] == 1);
-        // A keyword longer than a chat line could never match: it is kept as its first chat-length characters,
-        // as in Habbo. Behaviour observed in plus-emulator/PlusEMU 113363bf, reimplemented.
         String keyword = RoomChatMessage.truncateToMaximumLength(settings.getStringParam());
         this.key = (this.matchMode == MATCH_ALL_WORDS) ? "" : keyword;
 

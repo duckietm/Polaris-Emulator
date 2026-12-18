@@ -1196,11 +1196,18 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
     }
 
     private boolean extendOfflineSubscription(int userId, String subscriptionType, int duration) {
+        // Only a running subscription is extended: one that ran out while its owner was offline is still active = 1
+        // (only online users are expired), and adding the days to it gave an end date in the past, so the paid gift
+        // was gone at the next login. Without a running one, the gift starts now.
+        int now = Emulator.getIntUnixTimestamp();
+
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             try (PreparedStatement select = connection.prepareStatement(
-                    "SELECT id, duration FROM users_subscriptions WHERE user_id = ? AND subscription_type = ? AND active = 1 ORDER BY id DESC LIMIT 1")) {
+                    "SELECT id, duration FROM users_subscriptions WHERE user_id = ? AND subscription_type = ? AND active = 1"
+                            + " AND timestamp_start + duration > ? ORDER BY id DESC LIMIT 1")) {
                 select.setInt(1, userId);
                 select.setString(2, subscriptionType);
+                select.setInt(3, now);
                 try (ResultSet set = select.executeQuery()) {
                     if (set.next()) {
                         int subId = set.getInt("id");
@@ -1221,7 +1228,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
                     Statement.RETURN_GENERATED_KEYS)) {
                 insert.setInt(1, userId);
                 insert.setString(2, subscriptionType);
-                insert.setInt(3, Emulator.getIntUnixTimestamp());
+                insert.setInt(3, now);
                 insert.setInt(4, duration);
                 insert.executeUpdate();
                 return true;

@@ -26,6 +26,9 @@ import polaris.database.TestDatabase;
 import polaris.database.compat.LegacyBridgeDataSource;
 import polaris.database.compat.LegacySqlBridge;
 import polaris.database.compat.LegacySqlTranslator;
+import polaris.database.indexing.DatabaseIndexAuditor;
+import polaris.database.indexing.IndexAuditReport;
+import polaris.database.indexing.IndexContractLoader;
 
 /** Verifies the packaged migration chain against a real MariaDB. */
 class MigrationRunnerIT {
@@ -58,6 +61,15 @@ class MigrationRunnerIT {
                     "the packaged runtime contract must match the fully migrated schema — "
                             + "run 'mvn -Pupdate-runtime-schema-contract verify' in Emulator/ "
                             + "and commit the updated runtime-schema-contract.json");
+
+            // Every table ends up on InnoDB, and the habbicon keys carry names a dump can restore.
+            assertEquals(List.of(), myIsamTables(ds));
+            assertEquals("fk_habbicons_collection", foreignKeyName(ds, "habbicons", "habbicon_collections"));
+            assertEquals("fk_users_habbicons_habbicon", foreignKeyName(ds, "users_habbicons", "habbicons"));
+            // Every text column is utf8mb4; a case-sensitive column stays case-sensitive.
+            assertEquals(List.of(), nonUtf8mb4Columns(ds));
+            assertEquals("utf8mb4_bin", columnCollation(ds, "rooms", "name"));
+            assertRedundantIndexesAndLegacyTablesDropped(ds);
 
             // Base table and representative Polaris-only tables both exist.
             assertTrue(tableExists(ds, "users"), "base table users must exist");
@@ -198,6 +210,19 @@ class MigrationRunnerIT {
             assertTrue(columnExists(ds, "users", "background_border_id"));
             assertTrue(columnExists(ds, "users", "access_token_version"));
             assertEquals("InnoDB", tableEngine(ds, "marketplace_items"));
+            // The fixture's MyISAM tables (items_presents among them) are all tables the emulator reads.
+            assertEquals(List.of(), myIsamTables(ds));
+            assertEquals("InnoDB", tableEngine(ds, "items_presents"));
+            // Tables the emulator reads are on utf8mb4; the unused Arc tables keep their character set.
+            assertEquals(
+                    List.of(),
+                    nonUtf8mb4Columns(ds).stream()
+                            .filter(column -> !column.startsWith("old_guilds_forums"))
+                            .toList());
+            assertTrue(nonUtf8mb4Columns(ds).contains("old_guilds_forums.subject latin1"));
+            assertEquals("utf8mb4_bin", columnCollation(ds, "rooms", "name"));
+            assertEquals("utf8mb4_bin", columnCollation(ds, "guilds_forums_comments", "message"));
+            assertRedundantIndexesAndLegacyTablesDropped(ds);
             assertEquals(7, intValue(ds, "SELECT COUNT(*) FROM permission_ranks"));
             assertTrue(intValue(ds, "SELECT COUNT(*) FROM permission_definitions") >= 200);
 
@@ -905,6 +930,94 @@ class MigrationRunnerIT {
             st.setString(2, column);
             try (ResultSet rs = st.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
+            }
+        }
+    }
+
+    /** Indexes covered by another index are gone, the query index contract is still covered. */
+    private static void assertRedundantIndexesAndLegacyTablesDropped(HikariDataSource ds) throws Exception {
+        try (Connection c = ds.getConnection()) {
+            IndexAuditReport report = new DatabaseIndexAuditor(
+                            c, IndexContractLoader.load(MigrationRunnerIT.class.getClassLoader()))
+                    .audit();
+            assertTrue(report.isComplete(), () -> "Missing indexes: " + report.missingRequirements());
+        }
+        assertEquals(null, stringValue(ds, """
+                        SELECT GROUP_CONCAT(DISTINCT CONCAT(TABLE_NAME, '.', INDEX_NAME))
+                        FROM information_schema.STATISTICS
+                        WHERE TABLE_SCHEMA = DATABASE()
+                          AND (TABLE_NAME, INDEX_NAME) IN (
+                              ('items', 'user_id'), ('rooms', 'name'),
+                              ('catalog_items', 'id'), ('chatlogs_private', 'user_from_id'),
+                              ('messenger_friendships', 'user_one_id'), ('users_achievements', 'user_id'))
+                        """));
+        assertTrue(indexOnColumnsExists(ds, "items", "user_id,room_id"), "the covering index must stay");
+        for (String table : List.of("groups_items", "pet_foods", "pet_drinks", "room_trax_playlist")) {
+            assertTrue(!tableExists(ds, table), table + " must be dropped");
+        }
+    }
+
+    private static boolean indexOnColumnsExists(HikariDataSource ds, String table, String columns) throws Exception {
+        try (Connection c = ds.getConnection();
+                var st =
+                        c.prepareStatement("SELECT 1 FROM (SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) cols "
+                                + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? "
+                                + "GROUP BY INDEX_NAME) x WHERE x.cols = ?")) {
+            st.setString(1, table);
+            st.setString(2, columns);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    private static List<String> myIsamTables(HikariDataSource ds) throws Exception {
+        List<String> tables = new ArrayList<>();
+        try (Connection c = ds.getConnection();
+                Statement st = c.createStatement();
+                ResultSet rs = st.executeQuery(
+                        "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='MyISAM' ORDER BY 1")) {
+            while (rs.next()) {
+                tables.add(rs.getString(1));
+            }
+        }
+        return tables;
+    }
+
+    private static List<String> nonUtf8mb4Columns(HikariDataSource ds) throws Exception {
+        List<String> columns = new ArrayList<>();
+        try (Connection c = ds.getConnection();
+                Statement st = c.createStatement();
+                ResultSet rs = st.executeQuery("SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME, ' ', CHARACTER_SET_NAME) "
+                        + "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() "
+                        + "AND CHARACTER_SET_NAME IS NOT NULL AND CHARACTER_SET_NAME <> 'utf8mb4' ORDER BY 1")) {
+            while (rs.next()) {
+                columns.add(rs.getString(1));
+            }
+        }
+        return columns;
+    }
+
+    private static String columnCollation(HikariDataSource ds, String table, String column) throws Exception {
+        try (Connection c = ds.getConnection();
+                var st = c.prepareStatement("SELECT COLLATION_NAME FROM information_schema.COLUMNS "
+                        + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?")) {
+            st.setString(1, table);
+            st.setString(2, column);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    private static String foreignKeyName(HikariDataSource ds, String table, String referencedTable) throws Exception {
+        try (Connection c = ds.getConnection();
+                var st = c.prepareStatement("SELECT CONSTRAINT_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS "
+                        + "WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME=? AND REFERENCED_TABLE_NAME=?")) {
+            st.setString(1, table);
+            st.setString(2, referencedTable);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
             }
         }
     }

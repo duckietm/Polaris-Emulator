@@ -3,6 +3,7 @@ package polaris.hotel.items.interactions.pets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import polaris.Emulator;
+import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionDefault;
 import polaris.hotel.pets.Pet;
@@ -22,6 +23,17 @@ public class InteractionPetFood extends InteractionDefault {
 
     public InteractionPetFood(int id, int userId, Item item, String extradata, int limitedStack, int limitedSells) {
         super(id, userId, item, extradata, limitedStack, limitedSells);
+    }
+
+    /**
+     * A toggle steps the state forward and wraps from the last one, so double-clicking an empty bowl filled it again:
+     * endless food, and with it the feeding achievements and quest. Nothing is clicked on an empty bowl any more.
+     */
+    @Override
+    public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
+        if (!this.hasPortionLeft()) return;
+
+        super.onClick(client, room, objects);
     }
 
     @Override

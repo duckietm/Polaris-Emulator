@@ -685,7 +685,7 @@ final class RoomItemMovementService {
     }
 
     /** Re-files a moved wired box in the room's spatial index and drops the cached wiring of the room. */
-    private void updateWiredIndex(UserItem item, RoomTile oldLocation) {
+    void updateWiredIndex(UserItem item, RoomTile oldLocation) {
         if (item instanceof InteractionWiredTrigger trigger) {
             this.room.getRoomSpecialTypes().updateTriggerLocation(trigger, oldLocation.x, oldLocation.y);
             WiredManager.invalidateRoom(this.room);
@@ -788,7 +788,12 @@ final class RoomItemMovementService {
             item.setZ(Room.MAXIMUM_FURNI_HEIGHT);
         }
         double offset = this.room.getStackHeight(tile.x, tile.y, false, item) - item.getZ();
+        RoomTile slidFrom = this.room.getLayout().getTile(item.getX(), item.getY());
         this.room.sendComposer(new FloorItemOnRollerComposer(item, null, tile, offset, this.room).compose());
+        // The slide moves the item inside the packet: a wired box stayed filed under its old tile.
+        if (slidFrom != null && (item.getX() != slidFrom.x || item.getY() != slidFrom.y)) {
+            this.updateWiredIndex(item, slidFrom);
+        }
 
         // Update Habbos at old position
         for (RoomTile t : occupiedTiles) {

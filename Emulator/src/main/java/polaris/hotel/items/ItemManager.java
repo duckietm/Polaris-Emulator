@@ -475,6 +475,40 @@ import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserWalkOffFu
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserWalkOnFurni;
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUsernameAsTrigger;
 import polaris.hotel.items.interactions.wired.triggers.WiredTriggerVariableChanged;
+import polaris.hotel.items.interactions.wiredofficial.WiredConditionCameraControlled;
+import polaris.hotel.items.interactions.wiredofficial.WiredConditionNoCameraControl;
+import polaris.hotel.items.interactions.wiredofficial.WiredConditionNotUserHasUserEffect;
+import polaris.hotel.items.interactions.wiredofficial.WiredConditionUserHasUserEffect;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCameraFx;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCameraShake;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCloseSpeech;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineControlCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineDarkness;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineFollowObject;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineMoveCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineSpeech;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineStopCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineZoomCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectGiveUserEffect;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectGiveUserEffectSandbox;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectInviteToGroup;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectMoveFurniTowardsTarget;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectPetMove;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectPlayTraxSound;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectRemoveFromGroup;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectSetSpeechVisibility;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectUserWalkToFurni;
+import polaris.hotel.items.interactions.wiredofficial.WiredExtraContextMenuItem;
+import polaris.hotel.items.interactions.wiredofficial.WiredTriggerClickContextMenu;
+import polaris.hotel.items.interactions.wiredofficial.WiredTriggerGroupMembership;
+import polaris.hotel.items.interactions.wiredofficial.WiredTriggerSkipCamera;
+import polaris.hotel.items.interactions.wiredui.InteractionWiredUI;
+import polaris.hotel.items.interactions.wiredui.WiredConditionUIIsOpen;
+import polaris.hotel.items.interactions.wiredui.WiredConditionUINotOpen;
+import polaris.hotel.items.interactions.wiredui.WiredEffectCloseUI;
+import polaris.hotel.items.interactions.wiredui.WiredEffectOpenUI;
+import polaris.hotel.items.interactions.wiredui.WiredTriggerUIClosed;
+import polaris.hotel.items.interactions.wiredui.WiredTriggerUIInput;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.highscores.WiredHighscoreManager;
@@ -1237,6 +1271,55 @@ public class ItemManager {
         // The variable add-on share and import boxes, last for the same reason.
         this.interactionsList.add(new ItemInteraction("wf_xtra_var_share", WiredExtraVariableAddonShare.class));
         this.interactionsList.add(new ItemInteraction("wf_xtra_var_import", WiredExtraVariableAddonImport.class));
+        // The Wired UI furni and their boxes, last for the same reason.
+        this.interactionsList.add(new ItemInteraction("wf_ui_notification", InteractionWiredUI.class));
+        this.interactionsList.add(new ItemInteraction("wf_ui_warning", InteractionWiredUI.class));
+        this.interactionsList.add(new ItemInteraction("wf_ui_confirmation", InteractionWiredUI.class));
+        this.interactionsList.add(new ItemInteraction("wf_ui_keyboard", InteractionWiredUI.class));
+        this.interactionsList.add(new ItemInteraction("wf_ui_cutscene_options", InteractionWiredUI.class));
+        this.interactionsList.add(new ItemInteraction("wf_trg_ui_closed", WiredTriggerUIClosed.class));
+        this.interactionsList.add(new ItemInteraction("wf_trg_ui_input", WiredTriggerUIInput.class));
+        this.interactionsList.add(new ItemInteraction("wf_cnd_ui_is_open", WiredConditionUIIsOpen.class));
+        this.interactionsList.add(new ItemInteraction("wf_cnd_ui_not_open", WiredConditionUINotOpen.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_open_ui", WiredEffectOpenUI.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_close_ui", WiredEffectCloseUI.class));
+        // AIR's user effect, group, walk, pet, trax, speech visibility and move towards boxes, last as well.
+        this.interactionsList.add(new ItemInteraction("wf_act_give_user_effect", WiredEffectGiveUserEffect.class));
+        this.interactionsList.add(
+                new ItemInteraction("wf_act_give_user_effect_sandbox", WiredEffectGiveUserEffectSandbox.class));
+        this.interactionsList.add(new ItemInteraction("wf_cnd_user_has_effect", WiredConditionUserHasUserEffect.class));
+        this.interactionsList.add(
+                new ItemInteraction("wf_cnd_not_user_has_effect", WiredConditionNotUserHasUserEffect.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_invite_group", WiredEffectInviteToGroup.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_remove_group", WiredEffectRemoveFromGroup.class));
+        this.interactionsList.add(new ItemInteraction("wf_trg_group_membership", WiredTriggerGroupMembership.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_user_walk_to_furni", WiredEffectUserWalkToFurni.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_pet_move", WiredEffectPetMove.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_play_trax_sound", WiredEffectPlayTraxSound.class));
+        this.interactionsList.add(
+                new ItemInteraction("wf_act_set_speech_visibility", WiredEffectSetSpeechVisibility.class));
+        this.interactionsList.add(
+                new ItemInteraction("wf_act_move_furni_towards", WiredEffectMoveFurniTowardsTarget.class));
+        // AIR's wired context menu: the menu item add-on and the click context menu trigger.
+        this.interactionsList.add(new ItemInteraction("wf_xtra_context_menu_item", WiredExtraContextMenuItem.class));
+        this.interactionsList.add(new ItemInteraction("wf_trg_click_context_menu", WiredTriggerClickContextMenu.class));
+        // AIR's cinematic camera boxes, last as well.
+        this.interactionsList.add(
+                new ItemInteraction("wf_act_cine_control_camera", WiredEffectCineControlCamera.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_stop_camera", WiredEffectCineStopCamera.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_camera_shake", WiredEffectCineCameraShake.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_move_camera", WiredEffectCineMoveCamera.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_follow_object", WiredEffectCineFollowObject.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_zoom_camera", WiredEffectCineZoomCamera.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_camera_fx", WiredEffectCineCameraFx.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_darkness", WiredEffectCineDarkness.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_speech", WiredEffectCineSpeech.class));
+        this.interactionsList.add(new ItemInteraction("wf_act_cine_close_speech", WiredEffectCineCloseSpeech.class));
+        this.interactionsList.add(
+                new ItemInteraction("wf_cnd_cine_camera_controlled", WiredConditionCameraControlled.class));
+        this.interactionsList.add(
+                new ItemInteraction("wf_cnd_cine_no_camera_control", WiredConditionNoCameraControl.class));
+        this.interactionsList.add(new ItemInteraction("wf_trg_cine_skip_camera", WiredTriggerSkipCamera.class));
     }
 
     public void addItemInteraction(ItemInteraction itemInteraction) {
@@ -1590,11 +1673,6 @@ public class ItemManager {
         return new ArrayList<>(this.newuserGifts.values());
     }
 
-    /**
-     * Ids of temporary furni: the band the official client treats as temporary (owner "Temp (Wired)", never the
-     * viewer's own furni). Far above any database id, and never written to the database. Behaviour observed in
-     * plus-emulator/PlusEMU 55f02174, reimplemented.
-     */
     public static final int FIRST_TEMPORARY_ITEM_ID = 2_147_401_728;
 
     public static final int LAST_TEMPORARY_ITEM_ID = 2_147_418_111;

@@ -49,6 +49,11 @@ class HopperActionThree implements Runnable {
 
     @Override
     public void run() {
+        if (HopperGuard.userIn(this.client, this.room) == null) {
+            HopperGuard.abort(this.teleportOne, this.room);
+            return;
+        }
+
         GameEnvironment environment = Emulator.getGameEnvironment();
         ThreadPooling threading = Emulator.getThreading();
         RoomManager roomManager = environment.getRoomManager();
@@ -74,6 +79,12 @@ class HopperActionThree implements Runnable {
             user.getRoomUnit().setCanWalk(true);
             user.getRoomUnit().isTeleporting = false;
             threading.run(new HopperActionFour(this.teleportOne, this.room, this.client), 500);
+            return;
+        }
+
+        if (HopperGuard.userIn(this.client, this.room) != user) {
+            // Left while the target room loaded.
+            HopperGuard.abort(this.teleportOne, this.room);
             return;
         }
 

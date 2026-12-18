@@ -24,6 +24,13 @@ public class BanzaiRandomTeleport implements Runnable {
 
     @Override
     public void run() {
+        // The target teleporter picked up or the unit gone in the meantime: nothing to move. A unit that is still here
+        // walks on.
+        if (!stillThere(this.room, this.toItem, this.user)) {
+            if (this.room.getRoomUnits().contains(this.user)) this.user.setCanWalk(true);
+            return;
+        }
+
         UserItem topItemNow = this.room.getTopItemAt(this.user.getX(), this.user.getY());
         RoomTile lastLocation = this.user.getCurrentLocation();
         RoomTile newLocation = this.room.getLayout().getTile(toItem.getX(), toItem.getY());
@@ -39,7 +46,8 @@ public class BanzaiRandomTeleport implements Runnable {
         Emulator.getThreading()
                 .run(
                         () -> {
-                            if (this.item.getExtradata().equals("1")) {
+                            if (this.room.getUserItem(this.item.getId()) == this.item
+                                    && this.item.getExtradata().equals("1")) {
                                 this.item.setExtradata("0");
                                 this.room.updateItemState(this.item);
                             }
@@ -55,6 +63,7 @@ public class BanzaiRandomTeleport implements Runnable {
                 .run(
                         () -> {
                             this.user.setCanWalk(true);
+                            if (!stillThere(this.room, this.toItem, this.user)) return;
                             UserItem topItemNext = this.room.getTopItemAt(this.user.getX(), this.user.getY());
 
                             if (topItemNext != null) {
@@ -77,6 +86,9 @@ public class BanzaiRandomTeleport implements Runnable {
         Emulator.getThreading()
                 .run(
                         () -> {
+                            // Picked up or left within the delay: the unit used to land on the tile of a teleporter
+                            // that was gone, or the old unit of a user who had left was moved.
+                            if (!stillThere(this.room, this.toItem, this.user)) return;
                             this.user.setRotation(RoomUserRotation.fromValue(
                                     Emulator.getRandom().nextInt(8)));
                             // A ridden horse goes along with its rider, who sits one higher on it.
@@ -91,6 +103,13 @@ public class BanzaiRandomTeleport implements Runnable {
                             }
                         },
                         250);
+    }
+
+    /** Whether the target teleporter is still placed in the loaded room and the unit still in it. */
+    static boolean stillThere(Room room, UserItem toItem, RoomUnit unit) {
+        return room.isLoaded()
+                && room.getUserItem(toItem.getId()) == toItem
+                && room.getRoomUnits().contains(unit);
     }
 
     /** The horse the unit rides, or null. */

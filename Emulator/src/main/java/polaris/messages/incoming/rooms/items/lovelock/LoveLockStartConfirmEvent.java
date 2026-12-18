@@ -37,16 +37,18 @@ public class LoveLockStartConfirmEvent extends MessageHandler {
         int partnerId = 0;
 
         if (loveLock.userOneId == selfId) {
-            loveLock.userOneConfirmed = true;
             partnerId = loveLock.userTwoId;
         } else if (loveLock.userTwoId == selfId) {
-            loveLock.userTwoConfirmed = true;
             partnerId = loveLock.userOneId;
         } else {
             return;
         }
 
+        // A yes before anyone joined used to count, so whoever joined next and said yes closed the lock with them.
         if (partnerId <= 0) return;
+
+        if (loveLock.userOneId == selfId) loveLock.userOneConfirmed = true;
+        else loveLock.userTwoConfirmed = true;
 
         User partner = room.getUser(partnerId);
         if (partner == null || partner.getClient() == null) return;

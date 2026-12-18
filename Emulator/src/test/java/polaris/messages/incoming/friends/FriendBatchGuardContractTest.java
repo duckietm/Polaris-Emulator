@@ -73,8 +73,8 @@ class FriendBatchGuardContractTest {
         String invite = source("InviteFriendsEvent");
 
         assertTrue(
-                guard.contains("MAX_USERNAME_LENGTH = 15"),
-                "Friend request usernames should keep the Habbo username length bound");
+                guard.contains("MAX_USERNAME_LENGTH = 25"),
+                "Friend request usernames should allow every name registration allows (3 to 25)");
         assertTrue(
                 guard.contains("MAX_MESSAGE_LENGTH = 255"),
                 "Messenger payloads should keep the client message length bound");

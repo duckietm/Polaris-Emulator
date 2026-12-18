@@ -33,6 +33,8 @@ import polaris.hotel.wired.core.WiredFreezeUtil;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.hotel.wired.core.WiredUserMovementHelper;
+import polaris.hotel.wiredofficial.WiredCinematic;
+import polaris.hotel.wiredui.WiredUISupport;
 import polaris.messages.outgoing.generic.alerts.GenericErrorCode;
 import polaris.messages.outgoing.generic.alerts.GenericErrorMessagesComposer;
 import polaris.messages.outgoing.inventory.AddPetComposer;
@@ -197,6 +199,8 @@ public class RoomUnitManager {
             this.currentUsers.remove(user.getUserInfo().getId());
         }
         this.room.forgetWiredOpacityUser(user.getUserInfo().getId());
+        WiredUISupport.userLeft(this.room, user.getUserInfo().getId());
+        WiredCinematic.userLeft(this.room, user);
         RoomWiredRuntime wiredRuntime = this.room.getWiredRuntime();
         if (wiredRuntime != null) {
             wiredRuntime.forgetVisualizationUser(
@@ -530,10 +534,26 @@ public class RoomUnitManager {
         }
     }
 
+    /** A removed bot steps off its tile as a leaving user does, so gym equipment it stood on is free again. */
+    private void walkOffTopItem(RoomUnit unit) {
+        if (unit.getCurrentLocation() == null) return;
+
+        UserItem item = this.room.getTopItemAt(unit.getX(), unit.getY());
+
+        if (item == null) return;
+
+        try {
+            item.onWalkOff(unit, this.room, new Object[] {});
+        } catch (Exception e) {
+            LOGGER.error("Caught exception", e);
+        }
+    }
+
     public boolean removeBot(Bot bot) {
         synchronized (this.currentBots) {
             if (this.currentBots.containsKey(bot.getId())) {
                 if (bot.getRoomUnit() != null) {
+                    this.walkOffTopItem(bot.getRoomUnit());
                     WiredMoveCarryHelper.cleanupRoomUnit(bot.getRoomUnit());
                     WiredUserMovementHelper.cleanupRoomUnit(bot.getRoomUnit());
                     if (bot.getRoomUnit().getCurrentLocation() != null) {

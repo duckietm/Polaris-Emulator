@@ -207,7 +207,8 @@ class WiredDefinitionWireCoverageTest {
                 body.release();
                 int code = WiredDefinitionWire.officialCode(WiredDefinitionWire.Holder.ACTION, legacyCode);
 
-                if (code < 0 || (code > 64 && code < WiredActionCodes.FIRST_CUSTOM_ACTION)) {
+                // Official action codes run to 86 (the close cinematic speech action).
+                if (code < 0 || (code > 86 && code < WiredActionCodes.FIRST_CUSTOM_ACTION)) {
                     failures.add(type.getSimpleName() + " sends action code " + code);
                 }
                 Integer previous = legacyByOfficial.put(code, legacyCode);

@@ -13,6 +13,8 @@ import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionGate;
 import polaris.hotel.items.interactions.InteractionPyramid;
 import polaris.hotel.items.interactions.InteractionRoller;
+import polaris.hotel.items.interactions.InteractionWired;
+import polaris.hotel.items.interactions.interfaces.ConditionalGate;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.RideablePet;
 import polaris.hotel.users.User;
@@ -200,13 +202,27 @@ public class RoomRollerManager {
         this.sendAll(messages);
 
         // Process furniture on roller
+        List<UserItem> wiredOnRoller = new ArrayList<>();
         if (allowFurniture || !stackContainsRoller || InteractionRoller.NO_RULES) {
+            for (UserItem item : itemsOnRoller) {
+                // Only what stands with its origin on the roller can roll (see processFurnitureOnRoller).
+                if (item instanceof InteractionWired && item.getX() == rollerTile.x && item.getY() == rollerTile.y) {
+                    wiredOnRoller.add(item);
+                }
+            }
             processFurnitureOnRoller(
                     roller, itemsOnRoller, newRoller, topItem, tileInFront, zOffset, messages, rollerFurniIds);
         }
 
-        // Send furniture messages
+        // Send furniture messages (composing them moves the furni)
         this.sendAll(messages);
+
+        // The wired boxes that rolled are filed under their new tile.
+        for (UserItem item : wiredOnRoller) {
+            if (item.getX() != rollerTile.x || item.getY() != rollerTile.y) {
+                this.room.getItemManager().refileMovedWired(item, rollerTile);
+            }
+        }
     }
 
     /** The items standing on top of the roller: at or above its own top. */
@@ -430,6 +446,13 @@ public class RoomRollerManager {
                 continue;
             }
 
+            // A guild, club or effect gate in front keeps out on a roller whoever it keeps out on foot: a
+            // non-member rolled onto a guild gate and walked on into the members' area. Not rejected out loud,
+            // or the unit would be told every roller tick.
+            if (topItem instanceof ConditionalGate && !topItem.canWalkOn(unit, this.room, null)) {
+                continue;
+            }
+
             if (!InteractionRoller.NO_RULES
                     && wouldLift(this.standingZ(unit), targetZ, topItem instanceof InteractionRoller)) {
                 continue;
@@ -640,9 +663,20 @@ public class RoomRollerManager {
             if (!current.contains(tile) && tile.hasUnits()) {
                 return false;
             }
+            // Only the tile in front was checked for stacking and height: a sofa rolling sideways put its other tile
+            // into a fridge or a high stack, placed at the height of the front tile.
+            if (!current.contains(tile)
+                    && tile != tileInFront
+                    && (!tile.getAllowStack()
+                            || tile.getStackHeight() > tileInFront.getStackHeight() + FOOTPRINT_HEIGHT_TOLERANCE)) {
+                return false;
+            }
         }
         return true;
     }
+
+    /** How much higher another tile of a rolling footprint may be than the tile in front. */
+    static final double FOOTPRINT_HEIGHT_TOLERANCE = 0.01;
 
     private double calculateTargetZ(RoomTile targetTile, Set<UserItem> itemsBeingRolled) {
         UserItem topItem = this.room.getTopItemAt(targetTile.x, targetTile.y);

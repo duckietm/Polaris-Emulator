@@ -155,8 +155,11 @@ public class TreasureHuntManager {
             }
 
             stepsCompleted = this.countFinds(connection, hunt.id(), userId);
-            completedNow = stepsCompleted >= hunt.totalSteps();
-            this.saveProgress(connection, hunt.id(), userId, stepsCompleted, completedNow);
+            this.saveSteps(connection, hunt.id(), userId, stepsCompleted);
+            // Paid once: only the find that turns the row to completed. A player who had finished found an item added
+            // to the hunt later (or two finds landed at once) and was paid the reward again.
+            completedNow = stepsCompleted >= hunt.totalSteps()
+                    && claimCompletion(connection, hunt.id(), userId, Emulator.getIntUnixTimestamp());
         } catch (SQLException e) {
             LOGGER.error("Could not register a treasure hunt find for user {}", userId, e);
             return true;
@@ -197,21 +200,31 @@ public class TreasureHuntManager {
         }
     }
 
-    private void saveProgress(Connection connection, int huntId, int userId, int steps, boolean completed)
-            throws SQLException {
+    /** The step count; a completed row stays completed. */
+    private void saveSteps(Connection connection, int huntId, int userId, int steps) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO treasure_hunt_progress (hunt_id, user_id, steps_completed, completed, completed_at)
-                VALUES (?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE steps_completed = VALUES(steps_completed),
-                    completed = VALUES(completed),
-                    completed_at = IF(treasure_hunt_progress.completed_at > 0, treasure_hunt_progress.completed_at, VALUES(completed_at))
+                VALUES (?, ?, ?, 0, 0)
+                ON DUPLICATE KEY UPDATE steps_completed = VALUES(steps_completed)
                 """)) {
             statement.setInt(1, huntId);
             statement.setInt(2, userId);
             statement.setInt(3, steps);
-            statement.setInt(4, completed ? 1 : 0);
-            statement.setInt(5, completed ? Emulator.getIntUnixTimestamp() : 0);
             statement.executeUpdate();
+        }
+    }
+
+    /** Marks the hunt completed; true only for the call that changed it, so the reward is paid once. */
+    static boolean claimCompletion(Connection connection, int huntId, int userId, int now) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE treasure_hunt_progress
+                SET completed = 1, completed_at = IF(completed_at > 0, completed_at, ?)
+                WHERE hunt_id = ? AND user_id = ? AND completed = 0
+                """)) {
+            statement.setInt(1, now);
+            statement.setInt(2, huntId);
+            statement.setInt(3, userId);
+            return statement.executeUpdate() == 1;
         }
     }
 

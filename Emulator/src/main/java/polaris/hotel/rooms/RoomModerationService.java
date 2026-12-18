@@ -53,7 +53,7 @@ final class RoomModerationService {
             return;
         }
 
-        RoomBan roomBan = new RoomBan(roomId, userId, name, this.unixTime.getAsInt() + length.duration);
+        RoomBan roomBan = new RoomBan(roomId, userId, name, banEnd(this.unixTime.getAsInt(), length.duration));
         // A shorter ban never replaces a longer one: an hour's ban over a permanent one ended both an hour later (the
         // unban deletes every row of the user).
         if (!outlasts(room.getBannedUsers(), roomBan)) {
@@ -70,6 +70,14 @@ final class RoomModerationService {
     }
 
     /** Whether the user's current ban in the room ends no earlier than the new one, so the new one adds nothing. */
+    /**
+     * The end of a ban that starts now. A permanent ban is ten years, and from January 2028 now plus ten years no
+     * longer fits an int: the sum wrapped negative and the ban had ended before it began.
+     */
+    static int banEnd(int now, int duration) {
+        return (int) Math.min(Integer.MAX_VALUE, (long) now + duration);
+    }
+
     static boolean outlasts(Map<Integer, RoomBan> bans, RoomBan roomBan) {
         RoomBan current = bans == null ? null : bans.get(roomBan.userId);
         return current != null && current.endTimestamp >= roomBan.endTimestamp;

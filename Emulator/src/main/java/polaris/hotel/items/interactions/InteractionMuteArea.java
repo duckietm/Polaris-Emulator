@@ -58,12 +58,13 @@ public class InteractionMuteArea extends InteractionCustomValues {
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        super.onClick(client, room, objects);
-
         if ((objects.length >= 2 && objects[1] instanceof WiredEffectType)
                 || (client != null && room.hasRights(client.getUser()))) {
             this.values.put("state", this.values.get("state").equals("0") ? "1" : "0");
             room.sendComposer(new ItemExtraDataComposer(this).compose());
+            // State triggers fire after the rights check and the change, as in InteractionDefault:
+            // a click that changed nothing no longer fires them, and conditions see the new state.
+            super.onClick(client, room, objects);
         }
     }
 

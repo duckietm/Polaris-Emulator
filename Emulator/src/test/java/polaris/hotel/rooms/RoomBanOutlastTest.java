@@ -33,6 +33,15 @@ class RoomBanOutlastTest {
     }
 
     @Test
+    void aPermanentBanStillEndsInTheFutureAfter2028() {
+        int afterJanuary2028 = 1_900_000_000;
+        int permanent = RoomManager.RoomBanTypes.RWUAM_BAN_USER_PERM.duration;
+
+        assertTrue(RoomModerationService.banEnd(afterJanuary2028, permanent) > afterJanuary2028);
+        assertTrue(RoomModerationService.banEnd(1_700_000_000, 3600) == 1_700_003_600);
+    }
+
+    @Test
     void theLoaderKeepsTheLongestBanOfAUser() throws Exception {
         String loader = Files.readString(Path.of("src/main/java/polaris/hotel/rooms/RoomBanLoader.java"));
 

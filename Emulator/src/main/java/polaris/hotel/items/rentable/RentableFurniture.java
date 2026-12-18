@@ -27,7 +27,7 @@ public final class RentableFurniture {
 
     /** Expiry of a fresh rental of {@code rentDays} started at {@code now}. */
     public static int expiresAfter(int now, int rentDays) {
-        return now + Math.max(0, rentDays) * SECONDS_PER_DAY;
+        return capped((long) now + (long) Math.max(0, rentDays) * SECONDS_PER_DAY);
     }
 
     /**
@@ -36,7 +36,15 @@ public final class RentableFurniture {
      */
     public static int extend(int expiresTimestamp, int now, int rentDays) {
         int base = expiresTimestamp > now ? expiresTimestamp : now;
-        return base + Math.max(0, rentDays) * SECONDS_PER_DAY;
+        return capped((long) base + (long) Math.max(0, rentDays) * SECONDS_PER_DAY);
+    }
+
+    /**
+     * Computed in long: in int enough extensions (or a large rent_days) wrapped the expiry negative, which reads as
+     * owned outright. Kept below Integer.MAX_VALUE so it stays a rent period.
+     */
+    private static int capped(long expires) {
+        return (int) Math.min(Integer.MAX_VALUE - 1L, expires);
     }
 
     public static boolean hasRentPeriod(int expiresTimestamp) {

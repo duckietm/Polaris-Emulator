@@ -10,6 +10,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.api.IWiredEffect;
+import polaris.hotel.wiredofficial.WiredContextMenus;
 
 public final class WiredSourceUtil {
     public static final int SOURCE_TRIGGER = 0;
@@ -315,7 +316,9 @@ public final class WiredSourceUtil {
             case SOURCE_TRIGGER:
                 return triggeringUsers(ctx);
             case SOURCE_CLICKED_USER:
-                if (ctx.eventType() == WiredEvent.Type.USER_CLICKS_USER) {
+                // A click on a user-menu row of the wired context menu names the clicked unit too.
+                if (ctx.eventType() == WiredEvent.Type.USER_CLICKS_USER
+                        || WiredContextMenus.isUnitClickEvent(ctx.event())) {
                     return ctx.event()
                             .getTargetUnit()
                             .map(Collections::singletonList)

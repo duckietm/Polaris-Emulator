@@ -57,6 +57,7 @@ import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.UserStats;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredSpeechVisibility;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserNameChangedComposer;
@@ -94,6 +95,8 @@ class RoomChatManagerTalkTest {
     private int chatProtection;
     private Rectangle tent;
     private ServerMessage customPrefix;
+    /** Runs when the line's wired runs (User Says), as a stack's actions would. */
+    private Runnable onUserSays;
 
     private Room room;
     private RoomChatManager chat;
@@ -204,6 +207,9 @@ class RoomChatManagerTalkTest {
         this.statics.add(mockStatic(WiredManager.class, invocation -> {
             this.record("WiredManager." + invocation.getMethod().getName() + "(" + describe(invocation.getArguments())
                     + ")");
+            if (invocation.getMethod().getName().equals("triggerUserSays") && this.onUserSays != null) {
+                this.onUserSays.run();
+            }
             return invocation.getMethod().getName().equals("shouldSuppressUserSaysOutput") ? this.suppressSays : false;
         }));
         this.statics.add(mockStatic(QuestProgressEvents.class, invocation -> {
@@ -239,6 +245,31 @@ class RoomChatManagerTalkTest {
     }
 
     // ---------------------------------------------------------------- gates before the line
+
+    @Test
+    void aSpeechVisibilityActionLimitsTheLine() {
+        User speaker = this.person("speaker", 3, 3);
+        User audience = this.person("audience", 4, 3);
+        this.person("outsider", 4, 4);
+        this.onUserSays = () -> WiredSpeechVisibility.note(
+                speaker.getRoomUnit(), "hello", Set.of(audience.getRoomUnit().getId()), 4);
+        speaker.getUserStats().chatCounter.set(0);
+        this.say("speech visibility / talk", speaker, "hello", RoomChatType.TALK);
+        speaker.getUserStats().chatCounter.set(0);
+        this.say("speech visibility / shout", speaker, "hello", RoomChatType.SHOUT);
+        this.say(
+                "speech visibility / whisper keeps its way", speaker, "hello", RoomChatType.WHISPER, false, "outsider");
+        this.suppressSays = true;
+        speaker.getUserStats().chatCounter.set(0);
+        this.say("speech visibility / hidden by the trigger", speaker, "hello", RoomChatType.TALK);
+        this.suppressSays = false;
+        this.onUserSays = () -> WiredSpeechVisibility.note(speaker.getRoomUnit(), "another line", Set.of(), 1);
+        speaker.getUserStats().chatCounter.set(0);
+        this.say("speech visibility / a note of another line", speaker, "hello", RoomChatType.TALK);
+        this.onUserSays = null;
+        speaker.getUserStats().chatCounter.set(0);
+        this.say("speech visibility / no action", speaker, "hello", RoomChatType.TALK);
+    }
 
     @Test
     void aUserWhoMayNotTalk() {
@@ -556,7 +587,11 @@ class RoomChatManagerTalkTest {
     }
 
     private String describeComposerArgument(Object argument) {
-        if (argument instanceof RoomChatMessage line) return line.getMessage();
+        if (argument instanceof RoomChatMessage line) {
+            return line.getSpeechIndicatorColor() == RoomChatMessage.NO_SPEECH_INDICATOR
+                    ? line.getMessage()
+                    : line.getMessage() + " [speech indicator " + line.getSpeechIndicatorColor() + "]";
+        }
         if (argument instanceof User user) return nameOf(user);
         if (argument instanceof RoomUnit) return "unit";
         return String.valueOf(argument);
@@ -610,6 +645,7 @@ class RoomChatManagerTalkTest {
         when(info.getCurrentRoom()).thenReturn(this.room);
         RoomUnit unit = mock(RoomUnit.class);
         RoomTile tile = tile(x, y);
+        when(unit.getId()).thenReturn(100 + this.people.size());
         when(unit.getCurrentLocation()).thenReturn(tile);
         when(unit.getX()).thenReturn((short) x);
         when(unit.getY()).thenReturn((short) y);

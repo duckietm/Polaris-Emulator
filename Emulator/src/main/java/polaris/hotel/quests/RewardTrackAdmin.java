@@ -350,7 +350,7 @@ public final class RewardTrackAdmin {
                     statement.executeBatch();
                 }
                 connection.commit();
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {
@@ -424,7 +424,7 @@ public final class RewardTrackAdmin {
                     default -> throw new SQLException("Unknown entity " + entity);
                 }
                 connection.commit();
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {
@@ -453,7 +453,7 @@ public final class RewardTrackAdmin {
                     statement.executeBatch();
                 }
                 connection.commit();
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {

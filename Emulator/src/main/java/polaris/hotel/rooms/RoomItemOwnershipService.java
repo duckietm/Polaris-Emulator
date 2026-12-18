@@ -165,10 +165,6 @@ final class RoomItemOwnershipService {
         this.pickUpAll(items, picker, picker != null ? picker.getUserInfo().getId() : 0);
     }
 
-    /**
-     * Takes Place Furni's temporary copies out of the room in one {@code ObjectRemoveMultiple} with picker -1, as
-     * Wired removal does in Habbo. Behaviour observed in plus-emulator/PlusEMU 55f02174, reimplemented.
-     */
     void removeTemporaryItems(Collection<UserItem> items) {
         this.pickUpAll(items, null, -1);
     }

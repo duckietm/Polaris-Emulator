@@ -12,6 +12,7 @@ import polaris.hotel.achievements.TalentTrackType;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.gameclients.GameClientManager;
 import polaris.hotel.gameclients.SessionResumeManager;
+import polaris.hotel.guilds.invitations.GroupInvitationManager;
 import polaris.hotel.habbicons.HabbiconService;
 import polaris.hotel.messenger.Messenger;
 import polaris.hotel.modtool.ModToolSanctionItem;
@@ -536,6 +537,10 @@ public class SecureLoginEvent extends MessageHandler {
         // Official RewardTracks push: the client never requests the tracks, the progress
         // menu ("Introduction") and its claimable-rewards badge read the pushed list.
         QuestProgressEvents.loggedIn(user);
+
+        // AIR GroupInvitationCount (1937): no request exists, the count is pushed on every authentication.
+        GroupInvitationManager invitations = GroupInvitationManager.current();
+        if (invitations != null) invitations.sendCount(user);
 
         // Official ModToolPreferences (31) round trip: replay where the moderator left the
         // issue handler window.

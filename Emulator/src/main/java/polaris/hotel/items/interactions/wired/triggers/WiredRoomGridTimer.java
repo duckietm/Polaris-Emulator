@@ -2,11 +2,6 @@ package polaris.hotel.items.interactions.wired.triggers;
 
 import polaris.hotel.wired.core.WiredRoomTime;
 
-/**
- * The clock of the At Given Time triggers. As in Habbo, the pulses count from the first 500 ms room tick after the
- * reset, not from the reset itself: four pulses fire about 2.48 s after a reset that came 20 ms after a tick.
- * Behaviour observed in plus-emulator/PlusEMU d509f4ab, reimplemented.
- */
 final class WiredRoomGridTimer {
     static final long ROOM_TICK_MS = 500L;
 

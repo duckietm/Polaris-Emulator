@@ -100,8 +100,6 @@ public class InteractionFootballScoreboard extends InteractionGameScoreboard {
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        super.onClick(client, room, objects);
-
         boolean byWired = objects.length >= 2 && objects[1] instanceof WiredEffectType;
         // Any visitor could change or clear the score by clicking the board; wired still may.
         if (client != null && !byWired && !mayChangeScore(client, room)) {
@@ -134,6 +132,10 @@ public class InteractionFootballScoreboard extends InteractionGameScoreboard {
         } else {
             this.changeScore(1);
         }
+
+        // State triggers fire after the rights check and the change, as in InteractionDefault:
+        // a click that changed nothing no longer fires them, and conditions see the new state.
+        super.onClick(client, room, objects);
     }
 
     static boolean mayChangeScore(GameClient client, Room room) {

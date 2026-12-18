@@ -163,10 +163,6 @@ public class InteractionGameUpCounter extends InteractionGameTimer {
     private void applyCounterState(Room room, boolean updateRoom) {
         this.setExtradata(this.timeNow + "\t" + this.baseTime);
 
-        // Each tick goes out as an ObjectDataUpdate (id and stuff data, our "now<TAB>base" format kept) instead of a
-        // full ObjectUpdate. Behaviour observed in plus-emulator/PlusEMU 3cb2aa78, reimplemented. A value written by a
-        // wired firing (Start, Reset, Adjust) rides in that firing's one ObjectsDataUpdate with its box flashes,
-        // once with its last value (observed on AIR WIN63-202610151745); ticks keep their own packet.
         if (updateRoom && room != null && !WiredFurniStateBatch.deferData(room, this)) {
             room.sendComposer(new ItemExtraDataComposer(this).compose());
         }

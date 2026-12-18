@@ -128,7 +128,7 @@ final class JdbcWiredLinkRepository implements WiredLinkRepository {
                 int deleted = delete.executeUpdate();
                 connection.commit();
                 return deleted > 0;
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             } finally {

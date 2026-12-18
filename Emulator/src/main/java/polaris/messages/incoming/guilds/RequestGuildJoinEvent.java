@@ -4,6 +4,7 @@ import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildState;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.wiredofficial.WiredGroupMembership;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.guilds.GuildInfoComposer;
 import polaris.messages.outgoing.guilds.GuildJoinErrorComposer;
@@ -41,6 +42,10 @@ public class RequestGuildJoinEvent extends MessageHandler {
         if (joinEvent.isCancelled()) return;
 
         Emulator.getGameEnvironment().getGuildManager().joinGuild(guild, this.client, 0, false);
+        // An open group took the user in (an exclusive one only got a request): the membership trigger hears it.
+        if (this.client.getUser().getUserStats().hasGuild(guildId)) {
+            WiredGroupMembership.fire(this.client.getUser(), guildId, WiredGroupMembership.CHANGE_JOINED);
+        }
         this.client.sendResponse(new GuildInfoComposer(
                 guild,
                 this.client,

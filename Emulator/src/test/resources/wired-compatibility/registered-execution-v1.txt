@@ -302,3 +302,36 @@ polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserWalkOffFurni | T
 polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserWalkOnFurni | TRIGGER | type=WALKS_ON_FURNI | event=USER_WALKS_ON | actor=true | match=true
 polaris.hotel.items.interactions.wired.triggers.WiredTriggerUsernameAsTrigger | TRIGGER | type=USERNAME_AS_TRIGGER | event=USER_SAYS_USERNAME | actor=true | match=false
 polaris.hotel.items.interactions.wired.triggers.WiredTriggerVariableChanged | TRIGGER | type=VARIABLE_CHANGED | event=VARIABLE_CHANGED | actor=false | match=false
+polaris.hotel.items.interactions.wiredofficial.WiredConditionCameraControlled | CONDITION | type=USER_ATTRIBUTE | operator=AND | evaluate=false
+polaris.hotel.items.interactions.wiredofficial.WiredConditionNoCameraControl | CONDITION | type=NOT_USER_ATTRIBUTE | operator=AND | evaluate=false
+polaris.hotel.items.interactions.wiredofficial.WiredConditionNotUserHasUserEffect | CONDITION | type=NOT_USER_ATTRIBUTE | operator=AND | evaluate=false
+polaris.hotel.items.interactions.wiredofficial.WiredConditionUserHasUserEffect | CONDITION | type=USER_ATTRIBUTE | operator=AND | evaluate=true
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCameraFx | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCameraShake | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCloseSpeech | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineControlCamera | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineDarkness | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineFollowObject | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineMoveCamera | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineSpeech | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineStopCamera | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectCineZoomCamera | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectGiveUserEffect | EFFECT | type=EFFECT_ID | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectGiveUserEffectSandbox | EFFECT | type=EFFECT_ID | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectInviteToGroup | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectMoveFurniTowardsTarget | EFFECT | type=CHASE | actor=false | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectPetMove | EFFECT | type=BOT_MOVE | actor=false | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectPlayTraxSound | EFFECT | type=SHOW_MESSAGE | actor=false | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectRemoveFromGroup | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectSetSpeechVisibility | EFFECT | type=SHOW_MESSAGE | actor=false | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredEffectUserWalkToFurni | EFFECT | type=WALK_TO_FURNI | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredofficial.WiredExtraContextMenuItem | EXTRA | configured=true | execute=false
+polaris.hotel.items.interactions.wiredofficial.WiredTriggerClickContextMenu | TRIGGER | type=CUSTOM | event=CUSTOM | actor=true | match=false
+polaris.hotel.items.interactions.wiredofficial.WiredTriggerGroupMembership | TRIGGER | type=CUSTOM | event=CUSTOM | actor=true | match=false
+polaris.hotel.items.interactions.wiredofficial.WiredTriggerSkipCamera | TRIGGER | type=CUSTOM | event=CUSTOM | actor=true | match=false
+polaris.hotel.items.interactions.wiredui.WiredConditionUIIsOpen | CONDITION | type=USER_ATTRIBUTE | operator=AND | evaluate=false
+polaris.hotel.items.interactions.wiredui.WiredConditionUINotOpen | CONDITION | type=NOT_USER_ATTRIBUTE | operator=AND | evaluate=false
+polaris.hotel.items.interactions.wiredui.WiredEffectCloseUI | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredui.WiredEffectOpenUI | EFFECT | type=SHOW_MESSAGE | actor=true | execute=OK
+polaris.hotel.items.interactions.wiredui.WiredTriggerUIClosed | TRIGGER | type=CUSTOM | event=CUSTOM | actor=true | match=false
+polaris.hotel.items.interactions.wiredui.WiredTriggerUIInput | TRIGGER | type=CUSTOM | event=CUSTOM | actor=true | match=false

@@ -35,7 +35,14 @@ public class ReportEvent extends MessageHandler {
         int topic = this.packet.readInt();
         int userId = this.packet.readInt();
         int roomId = this.packet.readInt();
-        this.packet.readInt();
+        // The picked chat lines (user id, text) come before the reporter fields. Unread, the reporter name was read
+        // from the first line's bytes and every room or bully report with picked chat got garbage contact text.
+        // The ticket takes the room's own chat log, so the lines are skipped, while bytes remain.
+        int chatEntries = this.packet.readInt();
+        for (int i = 0; i < chatEntries && this.packet.bytesAvailable() > 0; i++) {
+            this.packet.readInt();
+            if (this.packet.bytesAvailable() > 0) this.packet.readString();
+        }
         // Official class_2390 and friends end with the unlawful-activity reporter name and
         // e-mail; older clients stop before them, so they are read only while bytes remain.
         String reporterName = "";

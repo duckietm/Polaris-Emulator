@@ -18,6 +18,14 @@ public class ChangeUsername extends RCONMessage<ChangeUsername.JSON> {
         super(ChangeUsername.JSON.class);
     }
 
+    /**
+     * allow_name_change is ENUM('0','1'): a boolean or number is taken as the enum's index, so true stored '0' and
+     * took the name change away from the offline user it was meant to grant it to. Its text value is written instead.
+     */
+    static void bindAllowNameChange(PreparedStatement statement, boolean canChange) throws SQLException {
+        statement.setString(1, canChange ? "1" : "0");
+    }
+
     @Override
     public void handle(Gson gson, JSON json) {
         try {
@@ -40,7 +48,7 @@ public class ChangeUsername extends RCONMessage<ChangeUsername.JSON> {
                         Emulator.getDatabase().getDataSource().getConnection()) {
                     try (PreparedStatement statement = connection.prepareStatement(
                             "UPDATE users_settings SET allow_name_change = ? WHERE user_id = ? LIMIT 1")) {
-                        statement.setBoolean(1, json.canChange);
+                        bindAllowNameChange(statement, json.canChange);
                         statement.setInt(2, json.user_id);
 
                         success = statement.executeUpdate() >= 1;

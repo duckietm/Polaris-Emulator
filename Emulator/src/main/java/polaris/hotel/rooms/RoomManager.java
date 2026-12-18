@@ -707,7 +707,10 @@ public class RoomManager {
             UserVoteRoomEvent event = new UserVoteRoomEvent(room, user);
             if (plugins().fireEvent(event).isCancelled()) return;
 
-            room.setScore(room.getScore() + 1);
+            // Two votes at once from different network threads lost one of them on a plain read-then-write.
+            synchronized (room) {
+                room.setScore(room.getScore() + 1);
+            }
             room.setNeedsUpdate(true);
             user.getUserStats().votedRooms.add(room.getId());
             for (User h : room.getUsers()) {

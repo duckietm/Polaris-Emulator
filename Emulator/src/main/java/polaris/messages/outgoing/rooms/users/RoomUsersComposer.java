@@ -6,6 +6,7 @@ import java.util.Objects;
 import polaris.Emulator;
 import polaris.hotel.bots.Bot;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.invitations.RoomGroupRoles;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserCustomizationData;
@@ -88,6 +89,7 @@ public class RoomUsersComposer extends MessageComposer {
                     BuildersClubItemIds.toWire(this.user.getUserInfo().getRoomEntryTeleportId()));
             this.response.appendInt(this.user.getUserInfo().getInfostandBorder());
             this.appendPoses(List.of(this.user));
+            this.appendGroupRoles(List.of(this.user));
         } else if (this.users != null) {
             // The count is of what is written: a null entry was skipped but counted, and the client then read the
             // next packet's bytes as a user and dropped the whole roster.
@@ -140,6 +142,7 @@ public class RoomUsersComposer extends MessageComposer {
                 }
             }
             this.appendPoses(users);
+            this.appendGroupRoles(users);
         } else if (this.bot != null) {
             this.response.appendInt(1);
             this.response.appendInt(0 - this.bot.getId());
@@ -214,6 +217,20 @@ public class RoomUsersComposer extends MessageComposer {
             this.response.appendInt(pose.direction());
             this.response.appendInt(pose.offsetX());
             this.response.appendInt(pose.offsetY());
+        }
+    }
+
+    /**
+     * AIR's roomGroupRole of the users (see {@link RoomGroupRoles}), after the poses: a count, then per user its room
+     * unit id and role. A client that does not read it leaves the end unread; one that reads it while bytes remain
+     * still parses a server without it.
+     */
+    private void appendGroupRoles(List<User> users) {
+        int[] roles = RoomGroupRoles.of(users);
+        this.response.appendInt(users.size());
+        for (int index = 0; index < users.size(); index++) {
+            this.response.appendInt(users.get(index).getRoomUnit().getId());
+            this.response.appendInt(roles[index]);
         }
     }
 

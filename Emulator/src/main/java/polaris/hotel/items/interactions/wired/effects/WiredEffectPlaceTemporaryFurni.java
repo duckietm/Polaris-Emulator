@@ -183,8 +183,7 @@ public class WiredEffectPlaceTemporaryFurni extends InteractionWiredEffect
             if (item == null || item.getBaseItem().getType() != FurnitureType.FLOOR) {
                 continue;
             }
-            // A Wired box cannot be a template, as in Habbo (a copy would save its settings to a row it does not
-            // have). Behaviour observed in plus-emulator/PlusEMU 55f02174, reimplemented.
+
             if (item instanceof InteractionWired) {
                 throw new WiredSaveException(FURNI_CAN_NOT_BE_CLONED);
             }

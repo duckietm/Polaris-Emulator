@@ -35,10 +35,14 @@ public class RoomUserSignEvent extends MessageHandler {
             WiredManager.triggerUserPerformsAction(
                     room, this.client.getUser().getRoomUnit(), WiredUserActionType.SIGN, event.sign);
 
+            // The vote counts the sign shown, which a plugin may have changed; checked again, since a plugin can set
+            // any.
             int userId = this.client.getUser().getUserInfo().getId();
-            for (UserItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionVoteCounter.class)) {
-                if (item instanceof InteractionVoteCounter counter) {
-                    counter.vote(room, userId, signId);
+            if (isValidSignId(event.sign)) {
+                for (UserItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionVoteCounter.class)) {
+                    if (item instanceof InteractionVoteCounter counter) {
+                        counter.vote(room, userId, event.sign);
+                    }
                 }
             }
         }

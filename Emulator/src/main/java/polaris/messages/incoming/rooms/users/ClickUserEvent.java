@@ -5,7 +5,7 @@ import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserClicksUse
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
-import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredUnitClicks;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.users.InClientLinkComposer;
 
@@ -31,21 +31,19 @@ public class ClickUserEvent extends MessageHandler {
             return;
         }
 
-        WiredManager.triggerUserClicksUser(room, clickingUser, clicked);
+        // One click may also come as WiredUserSelected (3122): only the first of the two fires the trigger.
+        WiredUnitClicks.Decision decision =
+                WiredUnitClicks.click(room, clickingUser, clicked, WiredUnitClicks.Packet.CLICK_USER);
 
         if (WiredTriggerUserClicksUser.hasPendingIgnoreLook(clickingUser)) {
             this.client.sendResponse(new InClientLinkComposer("avatar-info/block-rotate"));
         }
 
-        if (WiredTriggerUserClicksUser.consumeBlockMenuOpen(clickingUser)) {
+        if (decision.menuBlocked()) {
             this.client.sendResponse(new InClientLinkComposer("avatar-info/block-menu"));
         }
     }
 
-    /**
-     * The clicked user or bot (not pets): Click User also fires for bots, as in Habbo. Behaviour observed in
-     * plus-emulator/PlusEMU d832fa27, reimplemented.
-     */
     static RoomUnit clickedUnit(Room room, int roomUnitId) {
         User clickedUser = room.getUserByRoomUnitId(roomUnitId);
         if (clickedUser != null) {

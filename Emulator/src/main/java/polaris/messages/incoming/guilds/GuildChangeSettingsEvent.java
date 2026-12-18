@@ -145,7 +145,7 @@ public class GuildChangeSettingsEvent extends MessageHandler {
 
             connection.commit();
             return true;
-        } catch (SQLException e) {
+        } catch (SQLException | RuntimeException e) {
             connection.rollback();
             LOGGER.error("Failed to delete forum data for guild " + guildId, e);
             return false;

@@ -3,7 +3,12 @@ package polaris.messages.incoming.friends;
 import polaris.hotel.messenger.StaffChatBuddy;
 
 final class FriendInputGuard {
-    static final int MAX_USERNAME_LENGTH = 15;
+    /**
+     * As long as a name may be (AuthHttpUtil.USERNAME_RE, 3 to 25): at 15, a request to a player with a longer name was
+     * dropped without a word and the sender saw it as sent.
+     */
+    static final int MAX_USERNAME_LENGTH = 25;
+
     static final int MAX_MESSAGE_LENGTH = 255;
     static final int MAX_RELATION_ID = 3;
 

@@ -144,6 +144,10 @@ class AchievementPacketsTest {
             assertFalse(packet.readBoolean());
             assertEquals(1, packet.readInt());
             assertEquals("WF_MyGame", string(packet));
+            // The Wired UI tail: no listened inputs, no Wired UI furni; then no furni context menu.
+            assertEquals(0, packet.readInt());
+            assertFalse(packet.readBoolean());
+            assertFalse(packet.readBoolean());
             assertFalse(packet.isReadable());
             assertEquals("WF_MyGame", wired.getAchievementCode());
         } finally {

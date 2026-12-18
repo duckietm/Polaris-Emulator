@@ -43,13 +43,14 @@ public class InteractionColorWheel extends UserItem {
 
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
-        super.onClick(client, room, objects);
-
         if (!room.hasRights(client.getUser())) return;
 
         if (this.rollTaks == null && !this.getExtradata().equalsIgnoreCase("-1")) {
             this.setExtradata("-1");
             room.sendComposer(new WallItemUpdateComposer(this).compose());
+            // State triggers fire after the rights check and the change, as in InteractionDefault:
+            // a click that changed nothing no longer fires them, and conditions see the new state.
+            super.onClick(client, room, objects);
             Emulator.getThreading().run(this);
             Emulator.getThreading()
                     .run(new RandomDiceNumber(this, room, this.getBaseItem().getStateCount()), 3000);

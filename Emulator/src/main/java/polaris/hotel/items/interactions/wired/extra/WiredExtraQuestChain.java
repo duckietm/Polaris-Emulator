@@ -10,9 +10,10 @@ import polaris.hotel.items.Item;
  * and {@code targetValue} is the total number of steps. Exposes derived read-only sub-variables:
  * {@code current_step, total_steps, is_complete, percent}.
  *
- * <p>v1 uses the manual-advance model (a sub-quest's {@code is_complete} drives a change-var-val that
- * bumps the step counter), which fits the derived-variable pattern cleanly; automatic advance by reading
- * member quests is a future enhancement.</p>
+ * <p>Saved as AIR's editor saves it (a name and a chain code) the box is a user variable of its own: the
+ * number of steps the user completed of that hotel quest chain, and giving it starts the chain's current
+ * step through the quest manager ({@link polaris.hotel.quests.WiredQuestVariables}). Without a name or code
+ * it keeps the older manual-advance use above.</p>
  */
 public class WiredExtraQuestChain extends WiredExtraQuestBase {
     public static final int CODE = 109;

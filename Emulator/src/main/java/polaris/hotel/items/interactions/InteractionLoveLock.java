@@ -90,6 +90,8 @@ public class InteractionLoveLock extends UserItem {
         } else if (present[1] != this.userTwoId) {
             this.userTwoId = 0;
             this.userTwoConfirmed = false;
+            // The first one said yes to the partner who left, not to whoever joins next.
+            this.userOneConfirmed = false;
         }
 
         if (this.userOneId == 0) {
@@ -105,6 +107,7 @@ public class InteractionLoveLock extends UserItem {
 
             if (first != null) {
                 this.userTwoId = userId;
+                this.userOneConfirmed = false;
                 client.sendResponse(new LoveLockFurniStartComposer(this, false));
             }
         }

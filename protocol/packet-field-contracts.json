@@ -922,6 +922,33 @@
       ]
     },
     {
+      "name": "GROUP_INVITATION_RESPOND",
+      "direction": "client_to_server",
+      "header": 187,
+      "java": {
+        "symbol": "RespondGroupInvitationEvent",
+        "className": "RespondGroupInvitationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/RespondGroupInvitationEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_RESPOND",
+        "className": "RespondGroupInvitationComposer",
+        "path": "packages/communication/src/messages/outgoing/group/RespondGroupInvitationComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "invitationId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "answer"
+        }
+      ]
+    },
+    {
       "name": "PURCHASE_MINT_TOKENS",
       "direction": "client_to_server",
       "header": 189,
@@ -1889,6 +1916,22 @@
       ]
     },
     {
+      "name": "WIRED_SKIP_CAMERA_CONTROL",
+      "direction": "client_to_server",
+      "header": 628,
+      "java": {
+        "symbol": "SkipCameraControlEvent",
+        "className": "SkipCameraControlEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredofficial/SkipCameraControlEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_SKIP_CAMERA_CONTROL",
+        "className": "SkipCameraControlComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/SkipCameraControlComposer.ts"
+      },
+      "fields": []
+    },
+    {
       "name": "GET_CRAFTING_RECIPE",
       "direction": "client_to_server",
       "header": 633,
@@ -1982,6 +2025,28 @@
       ]
     },
     {
+      "name": "WIRED_UI_CLOSE",
+      "direction": "client_to_server",
+      "header": 727,
+      "java": {
+        "symbol": "WiredUICloseEvent",
+        "className": "WiredUICloseEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredui/WiredUICloseEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_CLOSE",
+        "className": "WiredUICloseComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/WiredUICloseComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "furniId"
+        }
+      ]
+    },
+    {
       "name": "GAMES_LIST",
       "direction": "client_to_server",
       "header": 741,
@@ -2050,6 +2115,22 @@
           "name": ""
         }
       ]
+    },
+    {
+      "name": "GROUP_INVITATIONS_REJECT_ALL",
+      "direction": "client_to_server",
+      "header": 757,
+      "java": {
+        "symbol": "RejectAllGroupInvitationsEvent",
+        "className": "RejectAllGroupInvitationsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/RejectAllGroupInvitationsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATIONS_REJECT_ALL",
+        "className": "RejectAllGroupInvitationsComposer",
+        "path": "packages/communication/src/messages/outgoing/group/RejectAllGroupInvitationsComposer.ts"
+      },
+      "fields": []
     },
     {
       "name": "WIRED_OPEN",
@@ -3498,6 +3579,17 @@
           "kind": "scalar",
           "type": "int",
           "name": "trax"
+        },
+        {
+          "kind": "optional",
+          "controller": "volumeWired",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "volumeWired"
+            }
+          ]
         }
       ]
     },
@@ -3516,6 +3608,75 @@
         "path": "packages/communication/src/messages/outgoing/inventory/badges/GetBadgePointLimitsComposer.ts"
       },
       "fields": []
+    },
+    {
+      "name": "WIRED_UI_INPUT",
+      "direction": "client_to_server",
+      "header": 1372,
+      "java": {
+        "symbol": "WiredUIInputEvent",
+        "className": "WiredUIInputEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredui/WiredUIInputEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_INPUT",
+        "className": "WiredUIInputComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/WiredUIInputComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "furniId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "requestId"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "inputName"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "name": "WIRED_CONTEXT_MENU_CLICK",
+      "direction": "client_to_server",
+      "header": 1390,
+      "java": {
+        "symbol": "WiredContextMenuClickEvent",
+        "className": "WiredContextMenuClickEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredofficial/WiredContextMenuClickEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_CONTEXT_MENU_CLICK",
+        "className": "WiredContextMenuClickComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/WiredContextMenuClickComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "isUnit"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "target"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "itemId"
+        }
+      ]
     },
     {
       "name": "FORUM_MODERATE_THREAD",
@@ -3696,6 +3857,28 @@
         "path": "packages/communication/src/messages/outgoing/competition/ForwardToASubmittableRoomMessageComposer.ts"
       },
       "fields": []
+    },
+    {
+      "name": "GROUP_INVITE_ROOM_USER",
+      "direction": "client_to_server",
+      "header": 1451,
+      "java": {
+        "symbol": "InviteRoomUserToGroupEvent",
+        "className": "InviteRoomUserToGroupEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/InviteRoomUserToGroupEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITE_ROOM_USER",
+        "className": "InviteRoomUserToGroupComposer",
+        "path": "packages/communication/src/messages/outgoing/group/InviteRoomUserToGroupComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "userId"
+        }
+      ]
     },
     {
       "name": "JOINQUEUEMESSAGE",
@@ -4612,6 +4795,22 @@
       ]
     },
     {
+      "name": "GET_WIRED_GROUPS",
+      "direction": "client_to_server",
+      "header": 1942,
+      "java": {
+        "symbol": "GetWiredGroupsEvent",
+        "className": "GetWiredGroupsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredofficial/GetWiredGroupsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_WIRED_GROUPS",
+        "className": "GetWiredGroupsComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/GetWiredGroupsComposer.ts"
+      },
+      "fields": []
+    },
+    {
       "name": "NAVIGATOR_DELETE_SAVED_SEARCH",
       "direction": "client_to_server",
       "header": 1954,
@@ -4690,6 +4889,38 @@
           "kind": "scalar",
           "type": "int",
           "name": "itemId"
+        }
+      ]
+    },
+    {
+      "name": "WIRED_CINEMATIC_SPEECH_COMPLETED",
+      "direction": "client_to_server",
+      "header": 1992,
+      "java": {
+        "symbol": "CinematicSpeechCompletedEvent",
+        "className": "CinematicSpeechCompletedEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredofficial/CinematicSpeechCompletedEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_CINEMATIC_SPEECH_COMPLETED",
+        "className": "CinematicSpeechCompletedComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/CinematicSpeechCompletedComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "roomId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "speechId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "result"
         }
       ]
     },
@@ -5779,6 +6010,33 @@
       ]
     },
     {
+      "name": "GROUP_INVITATION_CANCEL",
+      "direction": "client_to_server",
+      "header": 2411,
+      "java": {
+        "symbol": "CancelGroupInvitationEvent",
+        "className": "CancelGroupInvitationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/CancelGroupInvitationEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_CANCEL",
+        "className": "CancelGroupInvitationComposer",
+        "path": "packages/communication/src/messages/outgoing/group/CancelGroupInvitationComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "groupId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "invitationId"
+        }
+      ]
+    },
+    {
       "name": "SECURITY_TICKET",
       "direction": "client_to_server",
       "header": 2419,
@@ -6493,6 +6751,33 @@
           "kind": "scalar",
           "type": "string",
           "name": "productCode"
+        }
+      ]
+    },
+    {
+      "name": "GROUP_INVITE_FRIEND",
+      "direction": "client_to_server",
+      "header": 2711,
+      "java": {
+        "symbol": "InviteFriendToGroupEvent",
+        "className": "InviteFriendToGroupEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/InviteFriendToGroupEvent.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITE_FRIEND",
+        "className": "InviteFriendToGroupComposer",
+        "path": "packages/communication/src/messages/outgoing/group/InviteFriendToGroupComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "groupId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "userId"
         }
       ]
     },
@@ -13024,6 +13309,28 @@
       ]
     },
     {
+      "name": "WIRED_UI_GET_CONFIGURATION",
+      "direction": "client_to_server",
+      "header": 9487,
+      "java": {
+        "symbol": "WiredUIGetConfigurationEvent",
+        "className": "WiredUIGetConfigurationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredui/WiredUIGetConfigurationEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_GET_CONFIGURATION",
+        "className": "WiredUIGetConfigurationComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/WiredUIGetConfigurationComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "furniId"
+        }
+      ]
+    },
+    {
       "name": "WIRED_ADDON_SHARE_SYNCHRONIZE",
       "direction": "client_to_server",
       "header": 9495,
@@ -13103,6 +13410,44 @@
           "name": "direction"
         }
       ]
+    },
+    {
+      "name": "SAVE_GROUP_INVITATION_SETTINGS",
+      "direction": "client_to_server",
+      "header": 9499,
+      "java": {
+        "symbol": "SaveGroupInvitationSettingsEvent",
+        "className": "SaveGroupInvitationSettingsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/SaveGroupInvitationSettingsEvent.java"
+      },
+      "typescript": {
+        "symbol": "SAVE_GROUP_INVITATION_SETTINGS",
+        "className": "SaveGroupInvitationSettingsComposer",
+        "path": "packages/communication/src/messages/outgoing/group/SaveGroupInvitationSettingsComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "mode"
+        }
+      ]
+    },
+    {
+      "name": "GET_GROUP_INVITATION_SETTINGS",
+      "direction": "client_to_server",
+      "header": 9500,
+      "java": {
+        "symbol": "GetGroupInvitationSettingsEvent",
+        "className": "GetGroupInvitationSettingsEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/GetGroupInvitationSettingsEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_GROUP_INVITATION_SETTINGS",
+        "className": "GetGroupInvitationSettingsComposer",
+        "path": "packages/communication/src/messages/outgoing/group/GetGroupInvitationSettingsComposer.ts"
+      },
+      "fields": []
     },
     {
       "name": "DELETE_ITEM",
@@ -15613,53 +15958,6 @@
       ]
     },
     {
-      "name": "GROUP_MEMBER",
-      "direction": "server_to_client",
-      "header": 265,
-      "java": {
-        "symbol": "GuildMemberUpdateComposer",
-        "className": "GuildMemberUpdateComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GuildMemberUpdateComposer.java"
-      },
-      "typescript": {
-        "symbol": "GROUP_MEMBER",
-        "className": "GroupMemberUpdateParser",
-        "path": "packages/communication/src/messages/parser/group/GroupMemberUpdateParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        }
-      ]
-    },
-    {
       "name": "HAS_CLAIMED_PRODUCT",
       "direction": "server_to_client",
       "header": 266,
@@ -16478,6 +16776,11 @@
         {
           "kind": "scalar",
           "type": "string",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
           "name": ""
         }
       ]
@@ -19906,6 +20209,28 @@
       ]
     },
     {
+      "name": "WIRED_UI_CLOSE",
+      "direction": "server_to_client",
+      "header": 1873,
+      "java": {
+        "symbol": "WiredUICloseComposer",
+        "className": "WiredUICloseComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredui/WiredUICloseComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_CLOSE",
+        "className": "WiredUIFurniIdParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredUIFurniIdParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
       "name": "GROUP_MEMBER_REMOVE_CONFIRM",
       "direction": "server_to_client",
       "header": 1876,
@@ -20048,6 +20373,28 @@
         "path": "packages/communication/src/messages/parser/friendlist/MiniMailNewMessageParser.ts"
       },
       "fields": []
+    },
+    {
+      "name": "GROUP_INVITATION_COUNT",
+      "direction": "server_to_client",
+      "header": 1937,
+      "java": {
+        "symbol": "GroupInvitationCountComposer",
+        "className": "GroupInvitationCountComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationCountComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_COUNT",
+        "className": "GroupInvitationCountParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationCountParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
     },
     {
       "name": "MARKETPLACE_CANCEL_ALL_RESULT",
@@ -21079,6 +21426,33 @@
       ]
     },
     {
+      "name": "WIRED_SAMPLE_PLAY",
+      "direction": "server_to_client",
+      "header": 2303,
+      "java": {
+        "symbol": "WiredSamplePlayComposer",
+        "className": "WiredSamplePlayComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredofficial/WiredSamplePlayComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_SAMPLE_PLAY",
+        "className": "WiredSamplePlayParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredSamplePlayParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
       "name": "ROOM_DOORBELL",
       "direction": "server_to_client",
       "header": 2309,
@@ -21142,6 +21516,38 @@
         "path": "packages/communication/src/messages/parser/room/unit/RoomUnitNumberParser.ts"
       },
       "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "GROUP_INVITATION_SENT",
+      "direction": "server_to_client",
+      "header": 2326,
+      "java": {
+        "symbol": "GroupInvitationSentComposer",
+        "className": "GroupInvitationSentComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationSentComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_SENT",
+        "className": "GroupInvitationSentParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationSentParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
         {
           "kind": "scalar",
           "type": "int",
@@ -22965,6 +23371,28 @@
       ]
     },
     {
+      "name": "WIRED_UI_OPEN_CONFIGURATION",
+      "direction": "server_to_client",
+      "header": 2991,
+      "java": {
+        "symbol": "WiredUIOpenConfigurationComposer",
+        "className": "WiredUIOpenConfigurationComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredui/WiredUIOpenConfigurationComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_OPEN_CONFIGURATION",
+        "className": "WiredUIFurniIdParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredUIFurniIdParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
       "name": "BADGE_REQUEST_FULFILLED",
       "direction": "server_to_client",
       "header": 2998,
@@ -23691,6 +24119,48 @@
         {
           "kind": "scalar",
           "type": "boolean",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "WIRED_UI_INPUT_RESULT",
+      "direction": "server_to_client",
+      "header": 3271,
+      "java": {
+        "symbol": "WiredUIInputResultComposer",
+        "className": "WiredUIInputResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredui/WiredUIInputResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_INPUT_RESULT",
+        "className": "WiredUIInputResultParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredUIInputResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
           "name": ""
         }
       ]
@@ -24604,6 +25074,76 @@
       ]
     },
     {
+      "name": "WIRED_FURNI_CONTEXT_MENU",
+      "direction": "server_to_client",
+      "header": 3571,
+      "java": {
+        "symbol": "WiredFurniContextMenuComposer",
+        "className": "WiredFurniContextMenuComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredofficial/WiredFurniContextMenuComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_FURNI_CONTEXT_MENU",
+        "className": "WiredFurniContextMenuParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredFurniContextMenuParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WIRED_UI_UPDATE_RESULT",
+      "direction": "server_to_client",
+      "header": 3596,
+      "java": {
+        "symbol": "WiredUIUpdateResultComposer",
+        "className": "WiredUIUpdateResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredui/WiredUIUpdateResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_UPDATE_RESULT",
+        "className": "WiredUIUpdateResultParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredUIUpdateResultParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        }
+      ]
+    },
+    {
       "name": "CFH_RESULT_MESSAGE",
       "direction": "server_to_client",
       "header": 3635,
@@ -25376,6 +25916,33 @@
         {
           "kind": "scalar",
           "type": "string",
+          "name": ""
+        }
+      ]
+    },
+    {
+      "name": "GROUP_INVITATION_SETTINGS",
+      "direction": "server_to_client",
+      "header": 3946,
+      "java": {
+        "symbol": "GroupInvitationSettingsComposer",
+        "className": "GroupInvitationSettingsComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationSettingsComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_SETTINGS",
+        "className": "GroupInvitationSettingsParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationSettingsParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
           "name": ""
         }
       ]
@@ -27370,33 +27937,6 @@
       ]
     },
     {
-      "name": "WIRED_CLICK_USER_RESPONSE",
-      "direction": "server_to_client",
-      "header": 9460,
-      "java": {
-        "symbol": "WiredClickUserResponseComposer",
-        "className": "WiredClickUserResponseComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/wired/WiredClickUserResponseComposer.java"
-      },
-      "typescript": {
-        "symbol": "WIRED_CLICK_USER_RESPONSE",
-        "className": "WiredClickUserResponseParser",
-        "path": "packages/communication/src/messages/parser/roomevents/WiredClickUserResponseParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        }
-      ]
-    },
-    {
       "name": "WIRED_VARIABLE_HOLDERS_PAGE",
       "direction": "server_to_client",
       "header": 9461,
@@ -27909,6 +28449,69 @@
           "kind": "scalar",
           "type": "string",
           "name": ""
+        }
+      ]
+    },
+    {
+      "name": "WIRED_GROUPS",
+      "direction": "server_to_client",
+      "header": 9488,
+      "java": {
+        "symbol": "WiredGroupsComposer",
+        "className": "WiredGroupsComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredofficial/WiredGroupsComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_GROUPS",
+        "className": "WiredGroupsParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredGroupsParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": ""
+            }
+          ]
         }
       ]
     },
@@ -30557,6 +31160,22 @@
       "reason": "Java analyzer: Java analyzer could not resolve handle: Method handle not found in WiredLinkCreateNetworkEvent.java"
     },
     {
+      "name": "WIRED_UI_UPDATE_CONFIGURATION",
+      "direction": "client_to_server",
+      "header": 2196,
+      "java": {
+        "symbol": "WiredUIUpdateConfigurationEvent",
+        "className": "WiredUIUpdateConfigurationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/wiredui/WiredUIUpdateConfigurationEvent.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_UPDATE_CONFIGURATION",
+        "className": "WiredUIUpdateConfigurationComposer",
+        "path": "packages/communication/src/messages/outgoing/roomevents/WiredUIUpdateConfigurationComposer.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside read"
+    },
+    {
       "name": "GET_GUEST_ROOM",
       "direction": "client_to_server",
       "header": 2230,
@@ -30667,6 +31286,22 @@
         "path": "packages/communication/src/messages/outgoing/help/CallForHelpFromPhotoMessageComposer.ts"
       },
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside handle"
+    },
+    {
+      "name": "GET_GROUP_LIST",
+      "direction": "client_to_server",
+      "header": 2562,
+      "java": {
+        "symbol": "GetGroupListEvent",
+        "className": "GetGroupListEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/GetGroupListEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_GROUP_LIST",
+        "className": "GetGroupListComposer",
+        "path": "packages/communication/src/messages/outgoing/group/GetGroupListComposer.ts"
+      },
+      "reason": "TypeScript analyzer: Outgoing value GROUP_LIST_CHUNK_SIZE has no statically resolvable wire type"
     },
     {
       "name": "MODTOOL_SANCTION_KICK",
@@ -32077,6 +32712,22 @@
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
+      "name": "GROUP_MEMBER",
+      "direction": "server_to_client",
+      "header": 265,
+      "java": {
+        "symbol": "GuildMemberUpdateComposer",
+        "className": "GuildMemberUpdateComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GuildMemberUpdateComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_MEMBER",
+        "className": "GroupMemberUpdateParser",
+        "path": "packages/communication/src/messages/parser/group/GroupMemberUpdateParser.ts"
+      },
+      "reason": "TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
+    },
+    {
       "name": "ACHIEVEMENT_LIST",
       "direction": "server_to_client",
       "header": 305,
@@ -32122,7 +32773,7 @@
         "className": "WiredEnvironmentParser",
         "path": "packages/communication/src/messages/parser/roomevents/WiredEnvironmentParser.ts"
       },
-      "reason": "TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [boolean, list\u003cint:[string]\u003e, list\u003cint:[string]\u003e, boolean, boolean] versus TypeScript [boolean, optional\u003cbytesAvailable:[list\u003cint:[string]\u003e, list\u003cint:[string]\u003e, boolean, boolean]\u003e]"
     },
     {
       "name": "UNIT",
@@ -32477,6 +33128,22 @@
       "reason": "TypeScript analyzer: Optional tail inside the delegated reader AchievementLevelUpData constructor"
     },
     {
+      "name": "WIRED_CINEMATIC_OPERATIONS",
+      "direction": "server_to_client",
+      "header": 848,
+      "java": {
+        "symbol": "CinematicOperationsComposer",
+        "className": "CinematicOperationsComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredofficial/CinematicOperationsComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_CINEMATIC_OPERATIONS",
+        "className": "CinematicOperationsParser",
+        "path": "packages/communication/src/messages/parser/roomevents/CinematicOperationsParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
+    },
+    {
       "name": "PET_LEVEL_NOTIFICATION",
       "direction": "server_to_client",
       "header": 859,
@@ -32605,6 +33272,22 @@
       "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
+      "name": "GROUP_INVITATION_CHANGED",
+      "direction": "server_to_client",
+      "header": 1022,
+      "java": {
+        "symbol": "GroupInvitationChangedComposer",
+        "className": "GroupInvitationChangedComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationChangedComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_CHANGED",
+        "className": "GroupInvitationChangedParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationChangedParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal"
+    },
+    {
       "name": "CATALOG_PAGE_LIST",
       "direction": "server_to_client",
       "header": 1032,
@@ -32634,7 +33317,7 @@
         "className": "RoomUnitChatParser",
         "path": "packages/communication/src/messages/parser/room/unit/chat/RoomUnitChatParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, int]"
     },
     {
       "name": "QUESTION_FINISHED",
@@ -32762,7 +33445,23 @@
         "className": "GroupMembersParser",
         "path": "packages/communication/src/messages/parser/group/GroupMembersParser.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
+    },
+    {
+      "name": "WIRED_UI_SHOW",
+      "direction": "server_to_client",
+      "header": 1271,
+      "java": {
+        "symbol": "WiredUIShowComposer",
+        "className": "WiredUIShowComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredui/WiredUIShowComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_SHOW",
+        "className": "WiredUIDataParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredUIDataParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write"
     },
     {
       "name": "ROOM_RIGHTS_LIST",
@@ -32842,7 +33541,7 @@
         "className": "RoomUnitChatParser",
         "path": "packages/communication/src/messages/parser/room/unit/chat/RoomUnitChatParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, int]"
     },
     {
       "name": "USER_CLOTHING",
@@ -33581,6 +34280,22 @@
       "reason": "Java analyzer: Unknown packet operation append inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside RewardTrackData constructor"
     },
     {
+      "name": "GROUP_INVITATION_ACTION_RESULT",
+      "direction": "server_to_client",
+      "header": 2354,
+      "java": {
+        "symbol": "GroupInvitationActionResultComposer",
+        "className": "GroupInvitationActionResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupInvitationActionResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INVITATION_ACTION_RESULT",
+        "className": "GroupInvitationActionResultParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInvitationActionResultParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
+    },
+    {
       "name": "GROUP_BADGES",
       "direction": "server_to_client",
       "header": 2402,
@@ -33850,7 +34565,7 @@
         "className": "RoomUnitChatParser",
         "path": "packages/communication/src/messages/parser/room/unit/chat/RoomUnitChatParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, int]"
     },
     {
       "name": "ITEM_DIMMER_SETTINGS",
@@ -35421,6 +36136,22 @@
       "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
     },
     {
+      "name": "WIRED_CLICK_USER_RESPONSE",
+      "direction": "server_to_client",
+      "header": 9460,
+      "java": {
+        "symbol": "WiredClickUserResponseComposer",
+        "className": "WiredClickUserResponseComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wired/WiredClickUserResponseComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_CLICK_USER_RESPONSE",
+        "className": "WiredClickUserResponseParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredClickUserResponseParser.ts"
+      },
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, boolean, list\u003cint:[int, string, boolean]\u003e] versus TypeScript [int, boolean, optional\u003cbytesAvailable:[list\u003cint:[int, string, boolean]\u003e]\u003e]"
+    },
+    {
       "name": "WIRED_VARIABLE_HOLDERS",
       "direction": "server_to_client",
       "header": 9462,
@@ -35499,6 +36230,38 @@
         "path": "packages/communication/src/messages/parser/roomevents/WiredVariableFxStatusParser.ts"
       },
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Packet fields delegated to readWiredSignedLong under a condition"
+    },
+    {
+      "name": "WIRED_UI_CONFIGURATION",
+      "direction": "server_to_client",
+      "header": 9486,
+      "java": {
+        "symbol": "WiredUIConfigurationComposer",
+        "className": "WiredUIConfigurationComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wiredui/WiredUIConfigurationComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_UI_CONFIGURATION",
+        "className": "WiredUIDataParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredUIDataParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write"
+    },
+    {
+      "name": "GROUP_LIST_RESULT",
+      "direction": "server_to_client",
+      "header": 9501,
+      "java": {
+        "symbol": "GroupListResultComposer",
+        "className": "GroupListResultComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GroupListResultComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_LIST_RESULT",
+        "className": "GroupListResultParser",
+        "path": "packages/communication/src/messages/parser/group/GroupListResultParser.ts"
+      },
+      "reason": "Java analyzer: Data-dependent packet operations in SwitchStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
     },
     {
       "name": "FURNI_EDITOR_SEARCH_RESULT",

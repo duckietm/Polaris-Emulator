@@ -18,6 +18,11 @@ class HopperActionFour implements Runnable {
 
     @Override
     public void run() {
+        if (HopperGuard.userIn(this.client, this.room) == null) {
+            HopperGuard.abort(this.currentTeleport, this.room);
+            return;
+        }
+
         this.currentTeleport.setExtradata("1");
         this.room.updateItem(this.currentTeleport);
 

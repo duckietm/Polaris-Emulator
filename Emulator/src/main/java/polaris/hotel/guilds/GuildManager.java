@@ -26,6 +26,8 @@ import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.forums.ForumThread;
 import polaris.hotel.guilds.forums.ForumView;
+import polaris.hotel.guilds.invitations.GroupInvitation;
+import polaris.hotel.guilds.invitations.GroupInvitationManager;
 import polaris.hotel.items.interactions.InteractionGuildFurni;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
@@ -220,6 +222,9 @@ public class GuildManager {
         int guildId = guild.getId();
         // Read before the rows go: the members are looked up in the database.
         Set<GuildMember> members = this.getGuildMembers(guild);
+        GroupInvitationManager invitations = GroupInvitationManager.current();
+        List<GroupInvitation> pendingInvitations =
+                invitations != null ? invitations.pendingOfGuild(guildId) : List.of();
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -231,11 +236,12 @@ public class GuildManager {
                         guildId);
                 executeForGuild(connection, "DELETE FROM guilds_forums_threads WHERE guild_id = ?", guildId);
                 executeForGuild(connection, "DELETE FROM guilds_members WHERE guild_id = ?", guildId);
+                executeForGuild(connection, "DELETE FROM group_invitations WHERE guild_id = ?", guildId);
                 executeForGuild(connection, "UPDATE rooms SET guild_id = 0 WHERE guild_id = ?", guildId);
                 executeForGuild(connection, "UPDATE items SET guild_id = 0 WHERE guild_id = ?", guildId);
                 executeForGuild(connection, "DELETE FROM guilds WHERE id = ?", guildId);
                 connection.commit();
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             } finally {
@@ -262,7 +268,11 @@ public class GuildManager {
 
         if (room != null) {
             room.setGuild(0);
+            // Group admins and members kept their group rights in the room (kick, ban, build) until they left.
+            room.getRightsManager().refreshRightsInRoom();
         }
+
+        if (invitations != null) invitations.removed(pendingInvitations);
 
         this.guilds.remove(guildId);
         ForumThread.clearCacheForGuild(guildId);
@@ -423,6 +433,15 @@ public class GuildManager {
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
             return false;
+        }
+        // A member now (not a request to an exclusive group): an invitation to this group has nothing left to do.
+        if (!error && (userId != 0 || guild.getState() != GuildState.EXCLUSIVE)) {
+            GroupInvitationManager invitations = GroupInvitationManager.current();
+            if (invitations != null) {
+                invitations.cancelFor(
+                        guild.getId(),
+                        userId != 0 ? userId : client.getUser().getUserInfo().getId());
+            }
         }
         return !error;
     }

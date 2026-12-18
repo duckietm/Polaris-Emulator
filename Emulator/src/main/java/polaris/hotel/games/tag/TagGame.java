@@ -99,7 +99,7 @@ public abstract class TagGame extends Game {
 
     public abstract int getFemaleTaggerEffect();
 
-    public void tagged(Room room, User tagger, User tagged) {
+    public synchronized void tagged(Room room, User tagger, User tagged) {
         if (this.taggers.containsKey(tagged)) {
             return;
         }

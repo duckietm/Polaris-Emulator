@@ -62,7 +62,7 @@ final class JdbcRecoveryTicketStore implements RecoveryTicketStore {
                     }
                 }
                 connection.commit();
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {
@@ -94,7 +94,7 @@ final class JdbcRecoveryTicketStore implements RecoveryTicketStore {
                 }
                 connection.commit();
                 return OptionalInt.of(userId);
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 connection.rollback();
                 throw exception;
             } finally {

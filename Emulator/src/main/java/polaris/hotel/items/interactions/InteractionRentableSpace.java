@@ -219,10 +219,14 @@ public class InteractionRentableSpace extends UserItem {
         this.expiry = null;
         if (this.renterId <= 0 || this.isRented()) return;
 
-        this.endRent();
-
+        // Only the space the room holds now ends its rent. A timer of a room that has since unloaded and loaded again
+        // belongs to an old copy of this space: it ended the new renter's paid rent and wrote its old place over the
+        // row.
         Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(this.getRoomId());
-        if (room != null) room.updateItem(this);
+        if (room == null || room.getUserItem(this.getId()) != this) return;
+
+        this.endRent();
+        room.updateItem(this);
     }
 
     public void endRent() {

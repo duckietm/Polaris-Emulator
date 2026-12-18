@@ -188,10 +188,6 @@ public class WiredEffectUsersByName extends InteractionWiredEffect implements Wi
         return pet != null ? pet.getName() : null;
     }
 
-    /**
-     * The official editor takes at most 20 names and 1000 characters (UsersByName: TextAreaParam(140,-1,20,-1,1000)).
-     * Behaviour observed in plus-emulator/PlusEMU b8f78f2a, reimplemented.
-     */
     static void refuseOversizedNames(String raw, String normalized) {
         if (raw != null && raw.length() > MAX_NAMES_TEXT_LENGTH) {
             throw new WiredSaveRefusedException(

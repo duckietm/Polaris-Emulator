@@ -66,6 +66,10 @@ public final class ChestTransactionFailures {
      */
     public static int withdrawRefusal(UserItem item, User user, boolean hasRights) {
         if (!(item instanceof InteractionWiredChest chest)) return NOT_A_WIRED_CHEST;
+        // As for a deposit: what other players paid in would otherwise reach a player who may not trade.
+        if (user != null && user.getUserStats() != null && !user.getUserStats().allowTrade()) {
+            return USER_CANT_TRADE;
+        }
         boolean owner = user != null && user.getUserInfo().getId() == chest.getUserId();
         if ((!hasRights && !owner) || chest.isLockedFor(user)) return NO_OR_LOCKED_CHESTS;
         return NONE;

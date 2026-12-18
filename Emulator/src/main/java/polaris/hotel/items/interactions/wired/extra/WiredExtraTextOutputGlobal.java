@@ -68,7 +68,7 @@ public class WiredExtraTextOutputGlobal extends InteractionWiredExtra {
         if (nextMode == MODE_FROM_VALUE) {
             this.placeholderName = nextName;
             this.mode = MODE_FROM_VALUE;
-            this.value = normalizeValue(parts[1]);
+            this.value = WiredExtraTextFilter.filter(normalizeValue(parts[1]), gameClient);
             this.clearSource();
             return true;
         }

@@ -153,7 +153,6 @@ public final class Emulator {
         Runtime.getRuntime().addShutdownHook(hook);
     }
 
-    @SuppressWarnings("resource")
     public static void main(String[] args) throws Exception {
         try {
             MigrationOptions migrationOptions = MigrationOptions.parse(args);
@@ -221,21 +220,7 @@ public final class Emulator {
 
             // Check if console mode is true or false, default is true
             if (Emulator.getConfig().getBoolean("console.mode", true)) {
-
-                BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
-
-                while (!isShuttingDown && isReady) {
-                    try {
-                        if (!readConsoleCommand(reader)) {
-                            break;
-                        }
-                        System.out.println("Waiting for command: ");
-                    } catch (Exception e) {
-                        if (!(e instanceof IOException && e.getMessage().equals("Bad file descriptor"))) {
-                            LOGGER.error("Error while reading command", e);
-                        }
-                    }
-                }
+                readConsoleCommands();
             }
 
         } catch (IllegalArgumentException e) {
@@ -250,6 +235,30 @@ public final class Emulator {
             LOGGER.error("Caught exception", e);
             shutdownAfterStartupFailure();
             throw e;
+        }
+    }
+
+    /**
+     * Reads console commands until the hotel shuts down. The reader wraps standard input, which the process owns
+     * for its whole life, so it is closed here rather than left to the garbage collector - the loop only ends when
+     * the hotel is on its way down or standard input is gone.
+     */
+    private static void readConsoleCommands() {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
+            while (!isShuttingDown && isReady) {
+                try {
+                    if (!readConsoleCommand(reader)) {
+                        break;
+                    }
+                    System.out.println("Waiting for command: ");
+                } catch (Exception e) {
+                    if (!(e instanceof IOException && e.getMessage().equals("Bad file descriptor"))) {
+                        LOGGER.error("Error while reading command", e);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.error("Could not close the console reader", e);
         }
     }
 

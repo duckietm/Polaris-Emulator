@@ -23,7 +23,6 @@ import polaris.hotel.items.interactions.wired.triggers.WiredTriggerUserClicksUse
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
-import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wiredofficial.ContextMenuRoom.Edit;
@@ -245,7 +244,7 @@ class WiredContextMenuHandlersTest {
 
     @Test
     void aFloorItemClickIsAnsweredWithItsMenu() throws Exception {
-        UserItem table = this.world.floor(300);
+        this.world.floor(300);
         ConfigurationManager config = mock(ConfigurationManager.class);
         when(config.getBoolean(anyString(), anyBoolean())).thenReturn(false);
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {

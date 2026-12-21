@@ -212,7 +212,7 @@ public class RoomRightsManager {
 
     /** Whether the room's kick setting lets this user kick: the owner, rights holders, or everyone. */
     public boolean canKick(User user) {
-        return this.allowedBy(this.room.getKickOption(), user, true);
+        return this.allowedBy(RoomKickWarsSupport.effectiveKickOption(this.room), user, true);
     }
 
     /** Whether the room's mute setting lets this user mute: the owner, or rights holders too. */

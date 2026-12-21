@@ -91,19 +91,21 @@ class HotelViewToolbarOptionTest {
     }
 
     @Test
-    void theLandingViewEndsWithTheToolbarChoice() {
+    void theLandingViewCarriesTheToolbarChoice() {
         ByteBuf payload = new HotelViewLandingComposer(false, scene(false), List.of())
                 .compose()
                 .get();
 
+        // The toolbar choice, then the Christmas flag (off here) as the very last byte.
+        assertEquals(0, payload.getByte(payload.writerIndex() - 2));
         assertEquals(0, payload.getByte(payload.writerIndex() - 1));
 
         ByteBuf under = new HotelViewLandingComposer(false, scene(true), List.of())
                 .compose()
                 .get();
 
-        assertEquals(1, under.getByte(under.writerIndex() - 1));
-        assertEquals(8, under.getInt(under.writerIndex() - 5));
+        assertEquals(1, under.getByte(under.writerIndex() - 2));
+        assertEquals(8, under.getInt(under.writerIndex() - 6));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package polaris.hotel.pets;
 
 import polaris.Emulator;
+import polaris.hotel.rooms.RoomPetMovementDisableSupport;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnitStatus;
 
@@ -163,7 +164,7 @@ public class PetBehaviorManager {
             int wanderDelay =
                     this.idleWanderMinMs + Emulator.getRandom().nextInt(this.idleWanderMaxMs - this.idleWanderMinMs);
 
-            if (idleTime > wanderDelay) {
+            if (idleTime > wanderDelay && !RoomPetMovementDisableSupport.isActive(this.pet.getRoom())) {
                 RoomTile tile = this.pet.getRoom().getRandomWalkableTile();
                 if (tile != null && this.pet.getRoomUnit() != null) {
                     this.pet.getRoomUnit().setGoalLocation(tile);

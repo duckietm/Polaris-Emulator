@@ -17,6 +17,7 @@ import polaris.Emulator;
 import polaris.core.ConfigurationManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomCameraDisableSupport;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.imaging.camera.CameraPhotoFiles;
@@ -92,6 +93,11 @@ public class CameraRoomPictureEvent extends MessageHandler {
         }
         Room room = userInfo.getCurrentRoom();
         if (room == null) return;
+        if (RoomCameraDisableSupport.isCameraDisabled(room)) {
+            // A switched-on camera disabler (AIR ConfigurationItemStates.cameraDisabled); the client already refuses.
+            user.alert(text("camera.disabled.room", "The camera is turned off in this room."));
+            return;
+        }
 
         CameraQuota.markAttempt(userId, timestamp);
 

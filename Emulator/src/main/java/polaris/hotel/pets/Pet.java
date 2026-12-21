@@ -24,6 +24,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessage;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.rooms.RoomLayout;
+import polaris.hotel.rooms.RoomPetMovementDisableSupport;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.RoomUnitStatus;
@@ -281,7 +282,9 @@ public class Pet implements ISerialize, Runnable {
             }
 
             if (!this.roomUnit.isWalking()) {
-                if (this.roomUnit.getWalkTimeOut() < time && this.canWalk()) {
+                if (this.roomUnit.getWalkTimeOut() < time
+                        && this.canWalk()
+                        && !RoomPetMovementDisableSupport.isActive(this.room)) {
                     RoomTile tile = this.room.getRandomWalkableTile();
 
                     if (tile != null) {
@@ -308,7 +311,9 @@ public class Pet implements ISerialize, Runnable {
                     if (wasResting && this.energy >= maxEnergy) {
                         this.roomUnit.removeStatus(RoomUnitStatus.LAY);
                         this.roomUnit.setCanWalk(true);
-                        RoomTile tile = this.room.getRandomWalkableTile();
+                        RoomTile tile = RoomPetMovementDisableSupport.isActive(this.room)
+                                ? null
+                                : this.room.getRandomWalkableTile();
                         if (tile != null) {
                             this.roomUnit.setGoalLocation(tile);
                         }

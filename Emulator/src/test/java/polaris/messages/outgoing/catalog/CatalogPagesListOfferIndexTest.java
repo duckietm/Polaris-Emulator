@@ -17,6 +17,7 @@ import polaris.hotel.GameEnvironment;
 import polaris.hotel.catalog.CatalogManager;
 import polaris.hotel.catalog.CatalogPage;
 import polaris.hotel.catalog.CatalogPageType;
+import polaris.hotel.catalog.layouts.PageHeadingLayout;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.Outgoing;
 
@@ -131,6 +132,48 @@ class CatalogPagesListOfferIndexTest {
             org.junit.jupiter.api.Assertions.assertTrue(packet.readBoolean(), "AIR newAdditionsAvailable");
             assertEquals("NORMAL", readString(packet));
             assertFalse(packet.isReadable());
+        }
+    }
+
+    @Test
+    void headingIsSentWithoutItsIdSoItOnlyOpensItsSubPages() {
+        assertEquals(-1, indexedPageId(false));
+        assertEquals(-1, indexedPageId(true));
+    }
+
+    private static int indexedPageId(boolean seesPageIds) {
+        User user = mock(User.class);
+        GameEnvironment environment = mock(GameEnvironment.class);
+        CatalogManager catalogManager = mock(CatalogManager.class);
+        CatalogPage heading = mock(PageHeadingLayout.class);
+
+        when(user.hasPermission(polaris.hotel.permissions.Permission.ACC_CATALOG_IDS))
+                .thenReturn(seesPageIds);
+        when(environment.getCatalogManager()).thenReturn(catalogManager);
+        when(catalogManager.getCatalogPages(-1, user, CatalogPageType.NORMAL)).thenReturn(List.of(heading));
+        when(catalogManager.getCatalogPages(42, user, CatalogPageType.NORMAL)).thenReturn(List.of());
+        when(heading.isVisible()).thenReturn(true);
+        when(heading.isEnabled()).thenReturn(true);
+        when(heading.getId()).thenReturn(42);
+        when(heading.getParentId()).thenReturn(-1);
+        when(heading.getPageName()).thenReturn("nft");
+        when(heading.getCaption()).thenReturn("NFT");
+        when(heading.getOfferIds()).thenReturn(new IntArrayList());
+
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
+
+            ByteBuf packet =
+                    new CatalogPagesListComposer(user, "NORMAL").compose().get();
+            packet.skipBytes(Integer.BYTES + Short.BYTES);
+
+            skipNodeHeader(packet);
+            packet.readInt();
+            packet.readInt();
+
+            packet.readBoolean();
+            packet.readInt();
+            return packet.readInt();
         }
     }
 

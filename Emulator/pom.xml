@@ -348,6 +348,15 @@
                             <formatJavadoc>false</formatJavadoc>
                         </palantirJavaFormat>
                         <forbidWildcardImports/>
+                        <removeUnusedImports/>
+                        <!-- The order the sources already follow: the static imports first,
+                             then every other import in one alphabetical block. Palantir
+                             formats imports but never sorts them, so without this an editor
+                             that inserts at the end leaves the file unsorted and the next
+                             change to it fails the ratcheted check. -->
+                        <importOrder>
+                            <order>\#,</order>
+                        </importOrder>
                     </java>
                 </configuration>
                 <executions>

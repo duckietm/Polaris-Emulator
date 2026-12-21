@@ -311,11 +311,48 @@ public final class RewardTrackAdmin {
         }
     }
 
-    /** Writes the task and replaces its levels in one transaction. */
+    /**
+     * True when saving {@code input} makes it a different task from the stored row: a new id, or another
+     * action or parameter. The players' progress counted the old action, so it must not carry over; the
+     * levels and points of the same task may change and keep it.
+     */
+    static boolean startsTaskFresh(String storedActionType, String storedParameter, TaskInput input) {
+        if (storedActionType == null) {
+            return true;
+        }
+        String parameter = input.parameter() == null ? "" : input.parameter();
+        String stored = storedParameter == null ? "" : storedParameter;
+        return !storedActionType.equalsIgnoreCase(input.actionType()) || !stored.equals(parameter);
+    }
+
+    /**
+     * Writes the task and replaces its levels in one transaction. A new task, or one given another action,
+     * drops the players' progress rows under its id, so no one starts it with an old count.
+     */
     public static void saveTask(TaskInput input) throws SQLException {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             connection.setAutoCommit(false);
             try {
+                String storedActionType = null;
+                String storedParameter = null;
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT action_type, parameter FROM reward_track_tasks WHERE track_id = ? AND id = ? FOR UPDATE")) {
+                    statement.setString(1, input.trackId());
+                    statement.setString(2, input.id());
+                    try (ResultSet set = statement.executeQuery()) {
+                        if (set.next()) {
+                            storedActionType = set.getString("action_type");
+                            storedParameter = set.getString("parameter");
+                        }
+                    }
+                }
+                if (startsTaskFresh(storedActionType, storedParameter, input)) {
+                    run(
+                            connection,
+                            "DELETE FROM users_reward_track_tasks WHERE track_id = ? AND task_id = ?",
+                            input.trackId(),
+                            input.id());
+                }
                 try (PreparedStatement statement = connection.prepareStatement("INSERT INTO reward_track_tasks"
                         + " (track_id, id, action_type, parameter, premium, sort_order) VALUES (?, ?, ?, ?, ?, ?)"
                         + " ON DUPLICATE KEY UPDATE action_type = VALUES(action_type), parameter = VALUES(parameter),"

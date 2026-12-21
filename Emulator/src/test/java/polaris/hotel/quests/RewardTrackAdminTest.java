@@ -1,6 +1,7 @@
 package polaris.hotel.quests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,6 +54,22 @@ class RewardTrackAdminTest {
                 List.of(new RewardTrack.Level(4, 10, false), new RewardTrack.Level(2, 20, false)))));
         assertNotNull(
                 RewardTrackAdmin.validate(task("chat_with_someone", List.of(new RewardTrack.Level(0, 10, false)))));
+    }
+
+    @Test
+    void aNewOrRetargetedTaskStartsEveryoneAtZero() {
+        List<RewardTrack.Level> levels = List.of(new RewardTrack.Level(5, 10, false));
+        RewardTrackAdmin.TaskInput respect = task("give_respect", levels);
+        assertTrue(RewardTrackAdmin.startsTaskFresh(null, null, respect), "a new id drops leftover rows");
+        assertTrue(RewardTrackAdmin.startsTaskFresh("chat_with_someone", "", respect), "another action");
+        assertTrue(
+                RewardTrackAdmin.startsTaskFresh(
+                        "give_respect",
+                        "",
+                        new RewardTrackAdmin.TaskInput("season_1", "talk", "give_respect", "x", false, 1, levels)),
+                "another parameter");
+        assertFalse(RewardTrackAdmin.startsTaskFresh("give_respect", "", respect), "new levels keep the progress");
+        assertFalse(RewardTrackAdmin.startsTaskFresh("GIVE_RESPECT", null, respect));
     }
 
     @Test

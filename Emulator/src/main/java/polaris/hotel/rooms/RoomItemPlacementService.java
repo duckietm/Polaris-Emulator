@@ -356,8 +356,11 @@ final class RoomItemPlacementService {
         if (RoomHanditemBlockSupport.isControllerItem(item)) {
             RoomHanditemBlockSupport.sendState(this.room);
         }
-        if (RoomChooserDisableSupport.isActiveController(item)) {
+        if (RoomChooserDisableSupport.isActiveController(item) || RoomCameraDisableSupport.isActiveController(item)) {
             RoomHanditemBlockSupport.broadcastConfigurationItemStates(this.room);
+        }
+        if (RoomKickWarsSupport.isActiveController(item)) {
+            RoomKickWarsSupport.sendState(this.room);
         }
 
         for (RoomTile occupiedTile : occupiedTiles) {

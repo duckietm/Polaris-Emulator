@@ -17,7 +17,6 @@ import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.QueryStringDecoder;
 import io.netty.util.ReferenceCountUtil;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
@@ -27,8 +26,8 @@ import polaris.Emulator;
 import polaris.hotel.users.custombadge.CustomBadge;
 import polaris.hotel.users.custombadge.CustomBadgeException;
 import polaris.hotel.users.custombadge.CustomBadgeManager;
-import polaris.networking.gameserver.GameServerAttributes;
 import polaris.networking.gameserver.auth.AccessTokenService;
+import polaris.networking.gameserver.auth.AuthHttpUtil;
 import polaris.networking.gameserver.auth.AuthRateLimiter;
 import polaris.networking.gameserver.auth.CorsOriginGate;
 
@@ -70,7 +69,7 @@ public class BadgeHttpHandler extends ChannelInboundHandlerAdapter {
 
         if (path.equals(BASE_PATH + "/texts")) {
             if (req.method() == HttpMethod.GET || req.method() == HttpMethod.HEAD) {
-                String ip = resolveClientIp(ctx, req);
+                String ip = AuthHttpUtil.resolveClientIp(ctx, req);
                 if (!AuthRateLimiter.tryProbe(ip)) {
                     long secs = AuthRateLimiter.secondsUntilProbeReset(ip);
                     sendJson(
@@ -372,16 +371,5 @@ public class BadgeHttpHandler extends ChannelInboundHandlerAdapter {
         if (connection != null && connection.equalsIgnoreCase("close")) return false;
         if (connection != null && connection.equalsIgnoreCase("keep-alive")) return true;
         return req.protocolVersion().isKeepAliveDefault();
-    }
-
-    @SuppressWarnings("unused")
-    private static String resolveClientIp(ChannelHandlerContext ctx, FullHttpRequest req) {
-        if (ctx.channel().attr(GameServerAttributes.WS_IP).get() != null) {
-            return ctx.channel().attr(GameServerAttributes.WS_IP).get();
-        }
-        if (ctx.channel().remoteAddress() instanceof InetSocketAddress addr) {
-            return addr.getAddress().getHostAddress();
-        }
-        return "";
     }
 }

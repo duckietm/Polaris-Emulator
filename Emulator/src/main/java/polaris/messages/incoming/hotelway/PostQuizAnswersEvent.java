@@ -69,7 +69,7 @@ public class PostQuizAnswersEvent extends MessageHandler {
             return;
         }
 
-        String badgeCode = "ACH_" + achievementName + "1";
+        String badgeCode = Achievement.badgeCode(achievementName, 1);
 
         if (user.getInventory().getBadgesComponent().hasBadge(badgeCode)) {
             return;

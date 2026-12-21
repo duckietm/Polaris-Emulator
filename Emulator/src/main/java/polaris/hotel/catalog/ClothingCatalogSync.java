@@ -2,6 +2,7 @@ package polaris.hotel.catalog;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +20,8 @@ import polaris.hotel.items.interactions.InteractionClothing;
  * Keeps {@code catalog_clothing} in step with the furnidata. Habbo's furnidata gives every clothing furni
  * ({@code specialtype} 23) its figure set ids in {@code customparams} ({@code clothing_toastfriend} -> {@code 6539}),
  * (and the furni's items_base.customparams the same), so a hotel never has to write these rows by hand, and clothing added to the furnidata later is picked up on the
- * next reload. Only missing names are added: a row a hotel wrote itself is left as it is.
+ * next reload. Missing names are added, and a row whose set ids are only zeros (it unlocks nothing) gets the
+ * furnidata's ids; any other row a hotel wrote itself is left as it is.
  */
 public final class ClothingCatalogSync {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClothingCatalogSync.class);
@@ -35,7 +37,7 @@ public final class ClothingCatalogSync {
 
     /**
      * The figure set ids a furnidata clothing entry unlocks, as catalog_clothing stores them ("3322" or
-     * "3359,3360,3361"), or null when its customparams are no set ids.
+     * "3359,3360,3361"), or null when its customparams are no set ids or only zeros.
      */
     public static String setIdsOf(String customParams) {
         if (customParams == null) return null;
@@ -45,8 +47,17 @@ public final class ClothingCatalogSync {
         return !compact.isEmpty()
                         && compact.length() <= MAX_LENGTH
                         && SET_IDS.matcher(compact).matches()
+                        && hasNonZeroId(compact)
                 ? compact
                 : null;
+    }
+
+    private static boolean hasNonZeroId(String setIds) {
+        for (String id : setIds.split(",")) {
+            if (!id.chars().allMatch(c -> c == '0')) return true;
+        }
+
+        return false;
     }
 
     public static Map<String, String> fromItems(Collection<Item> items) {
@@ -87,27 +98,71 @@ public final class ClothingCatalogSync {
     }
 
     /**
-     * Adds the furnidata clothing that catalog_clothing lacks. Returns how many rows were added; a database error is
-     * logged and adds nothing (the furnidata still loads).
+     * The catalog_clothing rows that unlock nothing (set id "0", empty or no ids) and that the furnidata knows, keyed by
+     * the row's own name, with the furnidata's set ids. Rows with real set ids are never in it.
+     */
+    static Map<String, String> repairableRows(
+            Map<String, String> furnidataClothing, Map<String, String> existingSetIdsByName) {
+        Map<String, String> furnidata = new HashMap<>();
+        for (Map.Entry<String, String> entry : furnidataClothing.entrySet()) {
+            String setIds = setIdsOf(entry.getValue());
+
+            if (entry.getKey() != null && setIds != null)
+                furnidata.putIfAbsent(entry.getKey().trim().toLowerCase(Locale.ROOT), setIds);
+        }
+
+        Map<String, String> repairs = new LinkedHashMap<>();
+        for (Map.Entry<String, String> row : existingSetIdsByName.entrySet()) {
+            if (row.getKey() == null || setIdsOf(row.getValue()) != null) continue;
+
+            String setIds = furnidata.get(row.getKey().trim().toLowerCase(Locale.ROOT));
+            if (setIds != null) repairs.put(row.getKey(), setIds);
+        }
+
+        return repairs;
+    }
+
+    /**
+     * Adds the furnidata clothing that catalog_clothing lacks and gives rows that unlock nothing the furnidata's set
+     * ids. Returns how many rows were added or repaired; a database error is logged and changes nothing (the furnidata
+     * still loads).
      */
     public static int sync(Map<String, String> furnidataClothing) {
         if (furnidataClothing == null || furnidataClothing.isEmpty()) return 0;
 
         try {
-            List<String> existing = SqlQueries.query("SELECT name FROM catalog_clothing", rs -> rs.getString(1));
-            List<Map.Entry<String, String>> rows =
-                    new ArrayList<>(missingRows(furnidataClothing, existing).entrySet());
+            Map<String, String> existing = new LinkedHashMap<>();
+            SqlQueries.query("SELECT name, setid FROM catalog_clothing", rs -> {
+                existing.putIfAbsent(rs.getString(1), rs.getString(2));
+                return null;
+            });
+            List<Map.Entry<String, String>> rows = new ArrayList<>(
+                    missingRows(furnidataClothing, existing.keySet()).entrySet());
+            List<Map.Entry<String, String>> repairs =
+                    new ArrayList<>(repairableRows(furnidataClothing, existing).entrySet());
 
-            if (rows.isEmpty()) return 0;
+            if (!rows.isEmpty()) {
+                SqlQueries.batchUpdate(
+                        "INSERT INTO catalog_clothing (name, setid) VALUES (?, ?)", rows, (statement, row) -> {
+                            statement.setString(1, row.getKey());
+                            statement.setString(2, row.getValue());
+                        });
+                LOGGER.info(
+                        "Clothing Catalog -> added {} clothing from the furnidata to catalog_clothing", rows.size());
+            }
 
-            SqlQueries.batchUpdate(
-                    "INSERT INTO catalog_clothing (name, setid) VALUES (?, ?)", rows, (statement, row) -> {
-                        statement.setString(1, row.getKey());
-                        statement.setString(2, row.getValue());
-                    });
-            LOGGER.info("Clothing Catalog -> added {} clothing from the furnidata to catalog_clothing", rows.size());
+            if (!repairs.isEmpty()) {
+                SqlQueries.batchUpdate(
+                        "UPDATE catalog_clothing SET setid = ? WHERE name = ?", repairs, (statement, row) -> {
+                            statement.setString(1, row.getValue());
+                            statement.setString(2, row.getKey());
+                        });
+                LOGGER.info(
+                        "Clothing Catalog -> gave {} catalog_clothing rows without set ids the furnidata's set ids",
+                        repairs.size());
+            }
 
-            return rows.size();
+            return rows.size() + repairs.size();
         } catch (RuntimeException e) {
             LOGGER.warn("Could not add the furnidata clothing to catalog_clothing", e);
             return 0;

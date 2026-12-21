@@ -147,7 +147,12 @@ public final class AuthHttpUtil {
         return connection == null || !"close".equalsIgnoreCase(connection);
     }
 
-    static String resolveClientIp(ChannelHandlerContext ctx, FullHttpRequest req) {
+    /**
+     * The address a request's per-IP limits and bans are counted against. Every HTTP handler on the game server
+     * must read it the same way, or an endpoint that takes the direct peer gives every client behind a reverse
+     * proxy one shared bucket.
+     */
+    public static String resolveClientIp(ChannelHandlerContext ctx, FullHttpRequest req) {
         String ipHeader = Emulator.getConfig() != null ? Emulator.getConfig().getValue("ws.ip.header", "") : "";
         // Only trust a client-supplied forwarded-IP header when the DIRECT peer
         // is a trusted reverse proxy; otherwise an attacker hitting the port

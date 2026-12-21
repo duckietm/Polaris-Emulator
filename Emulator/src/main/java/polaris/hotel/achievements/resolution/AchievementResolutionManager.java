@@ -44,7 +44,7 @@ public class AchievementResolutionManager {
     }
 
     public String badgeCode(Achievement achievement, int level) {
-        return "ACH_" + achievement.name + level;
+        return achievement.badgeCode(level);
     }
 
     /**

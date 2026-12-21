@@ -27,8 +27,11 @@ public final class RoomConfigurationFurniSupport {
             RoomHanditemBlockSupport.sendState(room);
         } else if (RoomConfInvisSupport.isControllerActive(item)) {
             RoomConfInvisSupport.sendState(room);
-        } else if (RoomChooserDisableSupport.isActiveController(item)) {
+        } else if (RoomChooserDisableSupport.isActiveController(item)
+                || RoomCameraDisableSupport.isActiveController(item)) {
             RoomHanditemBlockSupport.broadcastConfigurationItemStates(room);
+        } else if (RoomKickWarsSupport.isActiveController(item)) {
+            RoomKickWarsSupport.sendState(room);
         }
     }
 }

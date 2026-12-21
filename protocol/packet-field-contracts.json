@@ -19160,6 +19160,16 @@
           "kind": "scalar",
           "type": "boolean",
           "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": ""
         }
       ]
     },

@@ -30,6 +30,7 @@ import polaris.hotel.items.interactions.InteractionBackgroundToner;
 import polaris.hotel.items.interactions.InteractionBadgeDisplay;
 import polaris.hotel.items.interactions.InteractionBlackHole;
 import polaris.hotel.items.interactions.InteractionBuildArea;
+import polaris.hotel.items.interactions.InteractionCameraDisableControl;
 import polaris.hotel.items.interactions.InteractionCannon;
 import polaris.hotel.items.interactions.InteractionChooserDisableControl;
 import polaris.hotel.items.interactions.InteractionClothing;
@@ -68,6 +69,7 @@ import polaris.hotel.items.interactions.InteractionHideWiredControl;
 import polaris.hotel.items.interactions.InteractionHopper;
 import polaris.hotel.items.interactions.InteractionInformationTerminal;
 import polaris.hotel.items.interactions.InteractionJukeBox;
+import polaris.hotel.items.interactions.InteractionKickWarsControl;
 import polaris.hotel.items.interactions.InteractionLoveLock;
 import polaris.hotel.items.interactions.InteractionMannequin;
 import polaris.hotel.items.interactions.InteractionMonsterCrackable;
@@ -78,6 +80,7 @@ import polaris.hotel.items.interactions.InteractionMuteArea;
 import polaris.hotel.items.interactions.InteractionNoSidesVendingMachine;
 import polaris.hotel.items.interactions.InteractionObstacle;
 import polaris.hotel.items.interactions.InteractionOneWayGate;
+import polaris.hotel.items.interactions.InteractionPetMovementDisableControl;
 import polaris.hotel.items.interactions.InteractionPlant;
 import polaris.hotel.items.interactions.InteractionPostIt;
 import polaris.hotel.items.interactions.InteractionPressurePlate;
@@ -657,6 +660,10 @@ public class ItemManager {
         this.interactionsList.add(new ItemInteraction("conf_dice_disable", InteractionDiceDisableControl.class));
         this.interactionsList.add(new ItemInteraction("wf_conf_dice_disable", InteractionDiceDisableControl.class));
         this.interactionsList.add(new ItemInteraction("conf_chooser_disable", InteractionChooserDisableControl.class));
+        this.interactionsList.add(new ItemInteraction("conf_camera_disable", InteractionCameraDisableControl.class));
+        this.interactionsList.add(new ItemInteraction("conf_kickwars_enable", InteractionKickWarsControl.class));
+        this.interactionsList.add(
+                new ItemInteraction("conf_pet_movement_disable", InteractionPetMovementDisableControl.class));
         this.interactionsList.add(
                 new ItemInteraction("conf_doorkick_disable", InteractionDoorkickDisableControl.class));
         this.interactionsList.add(

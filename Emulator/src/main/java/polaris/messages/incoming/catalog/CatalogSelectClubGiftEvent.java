@@ -15,6 +15,7 @@ import polaris.hotel.users.subscriptions.ClubGiftClaimLog;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
 import polaris.messages.outgoing.catalog.ClubGiftsComposer;
+import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 import polaris.messages.outgoing.users.ClubGiftReceivedComposer;
 
 public class CatalogSelectClubGiftEvent extends MessageHandler {
@@ -118,6 +119,9 @@ public class CatalogSelectClubGiftEvent extends MessageHandler {
                         WiredPlatform.database().getDataSource(), userId, catalogItemId, catalogName, claimedAt));
 
         this.client.sendResponse(new ClubGiftReceivedComposer(itemName, itemsGiven));
+        // The gift is in the inventory now; an inventory the client already loaded only learns of it when it is told
+        // to load again, as after a purchase.
+        this.client.sendResponse(new InventoryRefreshComposer());
 
         // The gift page shows how many gifts are left: it is told again, now that one is taken.
         UserStats stats = this.client.getUser().getUserStats();

@@ -89,8 +89,14 @@ final class RoomItemOperations {
             RoomHanditemBlockSupport.sendState(this.room);
         }
 
-        if (item.getBaseItem().getType() == FurnitureType.FLOOR && RoomChooserDisableSupport.isControllerItem(item)) {
+        if (item.getBaseItem().getType() == FurnitureType.FLOOR
+                && (RoomChooserDisableSupport.isControllerItem(item)
+                        || RoomCameraDisableSupport.isControllerItem(item))) {
             RoomHanditemBlockSupport.broadcastConfigurationItemStates(this.room);
+        }
+
+        if (item.getBaseItem().getType() == FurnitureType.FLOOR && RoomKickWarsSupport.isControllerItem(item)) {
+            RoomKickWarsSupport.sendState(this.room);
         }
 
         if (item.getBaseItem().getType() == FurnitureType.FLOOR) {

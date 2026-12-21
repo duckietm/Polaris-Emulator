@@ -58,4 +58,13 @@ class AccountChangeAndMiscGuardsTest {
         assertTrue(active > 0, "an expired membership opens no gift");
         assertTrue(active < gift.indexOf("tryClaimClubGift()"), "checked before the claim is taken");
     }
+
+    @Test
+    void aChosenHcGiftReloadsTheInventory() throws Exception {
+        String gift = source("messages/incoming/catalog/CatalogSelectClubGiftEvent.java");
+
+        int received = gift.indexOf("new ClubGiftReceivedComposer(");
+        int refresh = gift.indexOf("new InventoryRefreshComposer()");
+        assertTrue(received > 0 && refresh > received, "an inventory already open is told to load the gift");
+    }
 }

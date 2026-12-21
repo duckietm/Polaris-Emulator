@@ -18,7 +18,7 @@ public class SaveRewardTrackTaskEvent extends RewardTrackAdminEvent {
         String parameter = this.packet.readString();
         boolean premium = this.packet.readBoolean();
         int sortOrder = this.packet.readInt();
-        int levelCount = Math.max(0, Math.min(this.packet.readInt(), RewardTrackAdmin.MAX_LEVELS));
+        int levelCount = RewardTrackAdmin.levelsToRead(this.packet.readInt());
         List<RewardTrack.Level> levels = new ArrayList<>();
         for (int i = 0; i < levelCount; i++) {
             levels.add(new RewardTrack.Level(this.packet.readInt(), this.packet.readInt(), this.packet.readBoolean()));

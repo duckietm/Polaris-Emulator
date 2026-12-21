@@ -195,6 +195,25 @@ public final class RewardTrack {
         return (this.startsAt <= 0 || this.startsAt <= now) && (this.endsAt <= 0 || now < this.endsAt);
     }
 
+    /**
+     * True while prizes may be claimed: from the start until {@code graceSeconds} after the end. Tasks and the
+     * premium pass stop at the end ({@link #isActive}); the grace only lets players collect what they earned.
+     */
+    public boolean isClaimable(int now, int graceSeconds) {
+        if (this.startsAt > 0 && now < this.startsAt) {
+            return false;
+        }
+        return this.endsAt <= 0 || (long) now < (long) this.endsAt + Math.max(0, graceSeconds);
+    }
+
+    /** The last second of the claim grace as a unix time, or 0 when the track has no end. */
+    public int claimEndsAt(int graceSeconds) {
+        if (this.endsAt <= 0) {
+            return 0;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, (long) this.endsAt + Math.max(0, graceSeconds));
+    }
+
     public boolean hasPremium() {
         return this.hasPremium;
     }
@@ -266,6 +285,24 @@ public final class RewardTrack {
             }
         }
         if (premiumUser && this.premiumTaskPointsBoost > 1) {
+            points = (int) Math.round(points * this.premiumTaskPointsBoost);
+        }
+        return points;
+    }
+
+    /**
+     * The points of the premium levels the user reached before buying the pass ({@code peak} is the highest
+     * count the task ever had), boosted like the levels a premium user reaches from then on. The free levels
+     * of that stretch were paid when they were reached and are not paid again.
+     */
+    public int premiumBackPayFor(Task task, int peak) {
+        int points = 0;
+        for (Level level : task.getLevels()) {
+            if (level.premium() && peak >= level.requiredCount()) {
+                points += level.pointsReward();
+            }
+        }
+        if (this.premiumTaskPointsBoost > 1) {
             points = (int) Math.round(points * this.premiumTaskPointsBoost);
         }
         return points;

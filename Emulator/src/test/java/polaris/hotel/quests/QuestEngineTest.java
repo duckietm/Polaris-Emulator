@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -473,7 +474,13 @@ class QuestEngineTest {
         assertEquals(RewardTrackManager.CLAIM_PREMIUM_REQUIRED, manager.claim(user, "season_1", "p1_premium"));
         assertEquals(RewardTrackManager.CLAIM_NOT_ENOUGH_POINTS, manager.claim(user, "season_1", "p2"));
         assertEquals(RewardTrackManager.CLAIM_REWARD_NOT_FOUND, manager.claim(user, "season_1", "nope"));
-        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(50), anyString(), eq("reward_track:7:season_1:p1"), eq(7));
+        verify(user)
+                .givePoints(
+                        eq(Quest.REWARD_DUCKETS),
+                        eq(50),
+                        anyString(),
+                        startsWith("reward_track:7:season_1:p1@"),
+                        eq(7));
 
         RewardTracksComposer.Track wire = manager.toWire(track, manager.stateFor(user, track));
         assertEquals(2, wire.tasks().getFirst().progressCount());

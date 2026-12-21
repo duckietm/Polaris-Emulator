@@ -24,6 +24,38 @@ class ClothingCatalogSyncTest {
         assertNull(ClothingCatalogSync.setIdsOf("hat_U_fish"));
         assertNull(ClothingCatalogSync.setIdsOf("1,,2"));
         assertNull(ClothingCatalogSync.setIdsOf(null));
+        // Only zeros unlock nothing.
+        assertNull(ClothingCatalogSync.setIdsOf("0"));
+        assertNull(ClothingCatalogSync.setIdsOf("0,00"));
+        assertEquals("0,4972", ClothingCatalogSync.setIdsOf("0,4972"));
+    }
+
+    @Test
+    void givesRowsThatUnlockNothingTheFurnidataSetIdsAndKeepsRealRows() {
+        Map<String, String> furnidata = new LinkedHashMap<>();
+        furnidata.put("clothing_nfttophat", "4972");
+        furnidata.put("clothing_nfthabbohoodie", "4952,4953");
+        furnidata.put("clothing_gatsby", "9999");
+        furnidata.put("clothing_unknown", "0");
+
+        Map<String, String> existing = new LinkedHashMap<>();
+        existing.put("CLOTHING_NFTTOPHAT", "0");
+        existing.put("clothing_nfthabbohoodie", "");
+        existing.put("clothing_gatsby", "3322");
+        existing.put("clothing_unknown", "0");
+        existing.put("clothing_not_in_furnidata", "0");
+
+        assertEquals(
+                Map.of("CLOTHING_NFTTOPHAT", "4972", "clothing_nfthabbohoodie", "4952,4953"),
+                ClothingCatalogSync.repairableRows(furnidata, existing));
+    }
+
+    @Test
+    void neverAddsARowWithoutSetIds() {
+        Map<String, String> furnidata = new LinkedHashMap<>();
+        furnidata.put("clothing_nftzero", "0");
+
+        assertEquals(Map.of(), ClothingCatalogSync.missingRows(furnidata, List.of()));
     }
 
     @Test

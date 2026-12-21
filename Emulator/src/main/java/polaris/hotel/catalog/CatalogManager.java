@@ -59,6 +59,7 @@ import polaris.hotel.catalog.layouts.LoyaltyVipBuyLayout;
 import polaris.hotel.catalog.layouts.MadMoneyLayout;
 import polaris.hotel.catalog.layouts.MarketplaceLayout;
 import polaris.hotel.catalog.layouts.MarketplaceOwnItems;
+import polaris.hotel.catalog.layouts.PageHeadingLayout;
 import polaris.hotel.catalog.layouts.PetCustomizationLayout;
 import polaris.hotel.catalog.layouts.Pets2Layout;
 import polaris.hotel.catalog.layouts.Pets3Layout;
@@ -230,6 +231,9 @@ public class CatalogManager {
                                 break;
                             case recolorable_furniture:
                                 this.put(layout.name().toLowerCase(), RecolorableFurnitureLayout.class);
+                                break;
+                            case page_heading:
+                                this.put(layout.name().toLowerCase(), PageHeadingLayout.class);
                                 break;
                             case recent_purchases:
                                 this.put(layout.name().toLowerCase(), RecentPurchasesLayout.class);

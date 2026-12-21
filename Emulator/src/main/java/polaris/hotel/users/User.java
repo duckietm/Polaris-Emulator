@@ -840,6 +840,11 @@ public class User implements Runnable {
                     target,
                     Emulator.getGameEnvironment().getAchievementManager().getAchievement("RespectEarned"));
             polaris.hotel.quests.QuestProgressEvents.progress(this, polaris.hotel.quests.QuestGoalType.GIVE_RESPECT, 1);
+            // Written now, not at logout: a website reading respects_given / respects_received (a battle pass
+            // mission's starting count, say) would otherwise see a number that later jumps by this session's
+            // respects. A respect costs a daily point, so this is a few writes a day per user.
+            this.getUserStats().run();
+            target.getUserStats().run();
 
             this.getUserInfo().getCurrentRoom().unIdle(this);
             this.getUserInfo().getCurrentRoom().dance(this.getRoomUnit(), DanceType.NONE);

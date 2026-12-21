@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.catalog.CatalogPage;
 import polaris.hotel.catalog.CatalogPageType;
+import polaris.hotel.catalog.layouts.PageHeadingLayout;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.messages.ServerMessage;
@@ -81,7 +82,10 @@ public class CatalogPagesListComposer extends MessageComposer {
 
         this.response.appendBoolean(category.isVisible());
         this.response.appendInt(category.getIconImage());
-        this.response.appendInt(category.isEnabled() || this.hasPermission ? category.getId() : -1);
+        // A page sent without its id only opens its sub-pages: a heading always, a disabled page for those who do not
+        // see page ids.
+        boolean heading = category instanceof PageHeadingLayout;
+        this.response.appendInt(!heading && (category.isEnabled() || this.hasPermission) ? category.getId() : -1);
         this.response.appendInt(category.getParentId());
         this.response.appendString(category.getPageName());
         this.response.appendString(category.getCaption() + (this.hasPermission ? " (" + category.getId() + ")" : ""));

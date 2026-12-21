@@ -1,6 +1,7 @@
 package polaris.messages.outgoing.quests;
 
 import java.util.List;
+import java.util.Map;
 import polaris.messages.ISerialize;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
@@ -11,11 +12,22 @@ public class RewardTracksComposer extends MessageComposer {
     private final boolean disabled;
     private final List<Track> tracks;
     private final boolean reload;
+    private final Map<String, Integer> claimOnlyUntil;
 
     public RewardTracksComposer(boolean disabled, List<Track> tracks, boolean reload) {
+        this(disabled, tracks, reload, Map.of());
+    }
+
+    /**
+     * {@code claimOnlyUntil}: the listed tracks whose season has ended and whose prizes can still be claimed,
+     * with the unix time the claim grace ends.
+     */
+    public RewardTracksComposer(
+            boolean disabled, List<Track> tracks, boolean reload, Map<String, Integer> claimOnlyUntil) {
         this.disabled = disabled;
         this.tracks = tracks;
         this.reload = reload;
+        this.claimOnlyUntil = claimOnlyUntil == null ? Map.of() : Map.copyOf(claimOnlyUntil);
     }
 
     @Override
@@ -27,6 +39,13 @@ public class RewardTracksComposer extends MessageComposer {
             this.response.append(track);
         }
         this.response.appendBoolean(this.reload);
+        // Polaris block after AIR's fields, read by Octane only while bytes remain (AIR stops before it): the
+        // tracks in their claim grace, as count + (track id, unix time the grace ends).
+        this.response.appendInt(this.claimOnlyUntil.size());
+        for (Map.Entry<String, Integer> entry : this.claimOnlyUntil.entrySet()) {
+            this.response.appendString(entry.getKey());
+            this.response.appendInt(entry.getValue());
+        }
         return this.response;
     }
 
@@ -40,6 +59,10 @@ public class RewardTracksComposer extends MessageComposer {
 
     public boolean isReload() {
         return reload;
+    }
+
+    public Map<String, Integer> getClaimOnlyUntil() {
+        return claimOnlyUntil;
     }
 
     /** AIR 13 class_4130. */

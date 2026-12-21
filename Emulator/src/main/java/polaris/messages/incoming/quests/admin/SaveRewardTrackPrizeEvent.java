@@ -16,8 +16,8 @@ public class SaveRewardTrackPrizeEvent extends RewardTrackAdminEvent {
                 this.packet.readString().trim(),
                 this.packet.readInt(),
                 this.packet.readInt(),
-                this.packet.readString(),
-                this.packet.readString(),
+                this.packet.readString().trim(),
+                this.packet.readString().trim(),
                 this.packet.readInt(),
                 this.packet.readBoolean(),
                 this.packet.readInt());

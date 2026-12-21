@@ -275,7 +275,14 @@ public final class WiredHotelProgress {
                 }
                 given += requested;
             }
-            manager.setTaskProgress(user, track, task, current + requested);
+            if (add) {
+                // Added under the state's lock: another firing or a normal action at the same moment both count.
+                if (requested > 0) {
+                    manager.addTaskProgress(user, track, task, requested);
+                }
+            } else {
+                manager.setTaskProgress(user, track, task, current + requested);
+            }
         }
         return given;
     }

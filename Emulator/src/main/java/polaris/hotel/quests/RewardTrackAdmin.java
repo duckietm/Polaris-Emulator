@@ -29,6 +29,15 @@ public final class RewardTrackAdmin {
     public static final int THEME_MAX_LENGTH = 64;
     public static final int MAX_LEVELS = 50;
 
+    /**
+     * How many of the levels a save packet says it sends are read: all of them up to one past the limit, so
+     * {@link #validate} sees a task with too many and refuses it. Cutting the list at the limit saved the first
+     * 50 and dropped the rest without a word.
+     */
+    public static int levelsToRead(int sent) {
+        return Math.max(0, Math.min(sent, MAX_LEVELS + 1));
+    }
+
     /** The premium boost in hundredths: at most 10x. */
     public static final int MAX_BOOST_PERCENT = 1000;
 
@@ -135,6 +144,10 @@ public final class RewardTrackAdmin {
         if (input.premiumBoostPercent() > MAX_BOOST_PERCENT) {
             return "The premium boost is at most " + MAX_BOOST_PERCENT + "% (10x)";
         }
+        // The boost multiplies the task points; under 100% it would lower them, which the track never applies.
+        if (input.hasPremium() && input.premiumBoostPercent() > 0 && input.premiumBoostPercent() < 100) {
+            return "The premium boost is 0 (none) or from 100% (1x) up";
+        }
         if (input.premiumInstantPoints() > MAX_AMOUNT
                 || input.premiumCostDiamonds() > MAX_AMOUNT
                 || input.premiumCostCredits() > MAX_AMOUNT) {
@@ -198,6 +211,9 @@ public final class RewardTrackAdmin {
         if (!REWARD_TYPES.contains(type)) {
             return "Unknown reward type: " + input.rewardType();
         }
+        if (isCurrency(type) && input.rewardAmount() < 1) {
+            return "A " + type + " prize hands out at least 1";
+        }
         if (type.equals(QuestRewards.TYPE_BADGE)
                 && (input.extraParams() == null || input.extraParams().isBlank())) {
             return "A badge prize needs the badge code in the extra parameters";
@@ -224,6 +240,12 @@ public final class RewardTrackAdmin {
             return "The extra parameters are too long (up to " + TEXT_MAX_LENGTH + " characters)";
         }
         return null;
+    }
+
+    private static boolean isCurrency(String type) {
+        return type.equals(QuestRewards.TYPE_CREDITS)
+                || type.equals(QuestRewards.TYPE_DUCKETS)
+                || type.equals(QuestRewards.TYPE_DIAMONDS);
     }
 
     public static String validateDelete(String entity, String trackId, String id) {

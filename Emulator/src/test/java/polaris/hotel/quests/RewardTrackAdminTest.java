@@ -57,6 +57,52 @@ class RewardTrackAdminTest {
     }
 
     @Test
+    void aTaskWithAnUnknownActionIsSkippedByTheHotelButShownToTheEditor() {
+        RewardTrack.Task unknown = new RewardTrack.Task("old", "removed_action", "", false, 1);
+        RewardTrack.Task known = new RewardTrack.Task("talk", "chat_with_someone", "", false, 2);
+
+        assertNull(unknown.getGoalType());
+        assertFalse(RewardTrackManager.keepsTask(unknown, true), "the hotel could never move it");
+        assertTrue(RewardTrackManager.keepsTask(unknown, false), "the editor lists it so it can be fixed");
+        assertTrue(RewardTrackManager.keepsTask(known, true));
+    }
+
+    @Test
+    void aTaskWithMoreLevelsThanAllowedIsRefusedNotCut() {
+        assertEquals(0, RewardTrackAdmin.levelsToRead(-3));
+        assertEquals(50, RewardTrackAdmin.levelsToRead(50));
+        assertEquals(51, RewardTrackAdmin.levelsToRead(51));
+        assertEquals(51, RewardTrackAdmin.levelsToRead(Integer.MAX_VALUE), "a huge count reads one past the limit");
+
+        List<RewardTrack.Level> levels = new java.util.ArrayList<>();
+        for (int i = 1; i <= RewardTrackAdmin.levelsToRead(60); i++) {
+            levels.add(new RewardTrack.Level(i, 1, false));
+        }
+        assertEquals(
+                "A task can have up to 50 levels",
+                RewardTrackAdmin.validate(
+                        new RewardTrackAdmin.TaskInput("season_1", "talk", "chat_with_someone", "", false, 1, levels)));
+        assertNull(RewardTrackAdmin.validate(new RewardTrackAdmin.TaskInput(
+                "season_1", "talk", "chat_with_someone", "", false, 1, levels.subList(0, 50))));
+    }
+
+    @Test
+    void aCurrencyPrizeHandsOutSomethingAndABoostNeverLowersPoints() {
+        assertNotNull(RewardTrackAdmin.validate(
+                new RewardTrackAdmin.PrizeInput("season_1", "p1", 10, 0, "duckets", "", 0, false, 1)));
+        assertNull(RewardTrackAdmin.validate(
+                new RewardTrackAdmin.PrizeInput("season_1", "p1", 10, 0, "duckets", "", 1, false, 1)));
+        assertNotNull(RewardTrackAdmin.validate(
+                new RewardTrackAdmin.TrackInput("s", "blue", 0, 0, 0, true, 50, 0, 0, 0, true)));
+        assertNull(RewardTrackAdmin.validate(
+                new RewardTrackAdmin.TrackInput("s", "blue", 0, 0, 0, true, 0, 0, 0, 0, true)));
+        assertNull(
+                RewardTrackAdmin.validate(
+                        new RewardTrackAdmin.TrackInput("s", "blue", 0, 0, 0, false, 50, 0, 0, 0, true)),
+                "no premium, no boost check");
+    }
+
+    @Test
     void aNewOrRetargetedTaskStartsEveryoneAtZero() {
         List<RewardTrack.Level> levels = List.of(new RewardTrack.Level(5, 10, false));
         RewardTrackAdmin.TaskInput respect = task("give_respect", levels);

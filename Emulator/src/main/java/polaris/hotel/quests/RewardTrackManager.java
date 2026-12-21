@@ -14,12 +14,17 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntUnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
 import polaris.database.SqlQueries;
 import polaris.hotel.economy.EconomyLedger;
 import polaris.hotel.economy.EconomyOperation;
@@ -44,6 +49,16 @@ public class RewardTrackManager {
 
     /** Task saves queued and not started yet; such a save writes the newest progress when it runs. */
     private final Set<String> pendingTaskSaves = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Writes queued per user and not finished yet. A state dropped by {@link #reload()} or {@link #unload} can
+     * still have writes in the queue; a new load (or an offline points grant) waits for them, or it would read
+     * the rows before they land and the old writes would then overwrite the newer values.
+     */
+    private final Map<Integer, AtomicInteger> writesInFlight = new ConcurrentHashMap<>();
+
+    /** The longest a load waits for the queued writes of the same user, in milliseconds. */
+    private static final long WRITE_WAIT_MS = 2_000;
 
     /**
      * Result codes: 0 is success, the client localizes any other value as
@@ -76,9 +91,19 @@ public class RewardTrackManager {
     public static final int PREMIUM_FAILED = 9;
 
     static final String PREMIUM_REASON = "reward_track.premium";
+
+    /** Days after a track's end during which its earned prizes can still be claimed; 0 turns it off. */
+    static final String CLAIM_GRACE_DAYS_KEY = "hotel.rewardtrack.claim.grace.days";
+
+    static final int DEFAULT_CLAIM_GRACE_DAYS = 7;
     private static final int MAX_OPERATION_ID = 96;
 
-    private final Map<String, RewardTrack> tracks = new LinkedHashMap<>();
+    /**
+     * The loaded tracks, replaced as a whole (never changed in place): game and wired threads read it
+     * without a lock, so a reload never shows them an empty or half-filled list.
+     */
+    private volatile Map<String, RewardTrack> tracks = Map.of();
+
     private final Map<Integer, Map<String, UserRewardTrackState>> users = new ConcurrentHashMap<>();
 
     /** The localization texts of every track, by track id then key suffix, read with the tracks. */
@@ -100,17 +125,30 @@ public class RewardTrackManager {
      * database: every change to a state is written through, nothing in the cache is newer than the rows.
      */
     public synchronized void reload() {
-        this.tracks.clear();
-        this.users.clear();
-        this.texts.clear();
         if (!this.persistent) {
+            this.tracks = Map.of();
+            this.users.clear();
+            this.texts.clear();
             return;
         }
-        for (LoadedTrack loaded : loadFromDatabase(true)) {
-            this.register(loaded.track());
+        List<LoadedTrack> loaded;
+        try {
+            loaded = readFromDatabase(true);
+        } catch (SQLException exception) {
+            // A failed read keeps the running tracks and states: an empty list would hide every track.
+            LOGGER.error("Could not reload the reward tracks, keeping the loaded ones", exception);
+            return;
         }
-        this.texts.putAll(RewardTrackAdmin.loadTexts());
-        LOGGER.info("Reward Track Manager -> Loaded! ({} tracks)", this.tracks.size());
+        Map<String, RewardTrack> fresh = new LinkedHashMap<>();
+        for (LoadedTrack track : loaded) {
+            fresh.put(track.track().getId(), track.track());
+        }
+        Map<String, Map<String, String>> texts = RewardTrackAdmin.loadTexts();
+        this.tracks = Collections.unmodifiableMap(fresh);
+        this.users.clear();
+        this.texts.clear();
+        this.texts.putAll(texts);
+        LOGGER.info("Reward Track Manager -> Loaded! ({} tracks)", fresh.size());
     }
 
     /** Reloads the tracks and sends the fresh list to every client with a logged-in user. */
@@ -128,10 +166,28 @@ public class RewardTrackManager {
     public record LoadedTrack(RewardTrack track, boolean enabled) {}
 
     /**
-     * Reads the tracks with their tasks, levels and prizes. The hotel loads only the enabled ones;
-     * the staff editor reads them all.
+     * Reads the tracks with their tasks, levels and prizes. The hotel loads only the enabled ones and skips
+     * tasks with an unknown action; the staff editor reads them all.
      */
     public static List<LoadedTrack> loadFromDatabase(boolean onlyEnabled) {
+        try {
+            return readFromDatabase(onlyEnabled);
+        } catch (SQLException exception) {
+            LOGGER.error("Could not load the reward tracks", exception);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * The hotel skips a task whose action it does not know: it could never move. The staff editor (every track,
+     * {@code onlyEnabled} false) keeps it, so it can be seen and given a known action or deleted.
+     */
+    static boolean keepsTask(RewardTrack.Task task, boolean onlyEnabled) {
+        return task.getGoalType() != null || !onlyEnabled;
+    }
+
+    /** {@link #loadFromDatabase}, but a failed read throws instead of returning what was read so far. */
+    static List<LoadedTrack> readFromDatabase(boolean onlyEnabled) throws SQLException {
         Map<String, LoadedTrack> loaded = new LinkedHashMap<>();
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM reward_tracks"
@@ -166,7 +222,7 @@ public class RewardTrackManager {
                             set.getString("parameter"),
                             set.getBoolean("premium"),
                             set.getInt("sort_order"));
-                    if (task.getGoalType() == null) {
+                    if (!keepsTask(task, onlyEnabled)) {
                         LOGGER.warn(
                                 "Reward track task {}/{} has an unknown action type, skipped",
                                 track.track().getId(),
@@ -207,14 +263,14 @@ public class RewardTrackManager {
                     }
                 }
             }
-        } catch (SQLException exception) {
-            LOGGER.error("Could not load the reward tracks", exception);
         }
         return new ArrayList<>(loaded.values());
     }
 
     public synchronized void register(RewardTrack track) {
-        this.tracks.put(track.getId(), track);
+        Map<String, RewardTrack> next = new LinkedHashMap<>(this.tracks);
+        next.put(track.getId(), track);
+        this.tracks = Collections.unmodifiableMap(next);
     }
 
     public RewardTrack getTrack(String id) {
@@ -223,15 +279,43 @@ public class RewardTrackManager {
 
     /** The tracks running now, in display order. */
     public List<RewardTrack> activeTracks() {
-        int now = Emulator.getIntUnixTimestamp();
-        List<RewardTrack> active = new ArrayList<>();
+        int now = now();
+        return this.tracksWhere(track -> track.isActive(now));
+    }
+
+    /**
+     * The tracks whose prizes can be claimed now: the running ones, and the ones that ended less than the
+     * claim grace ({@value #CLAIM_GRACE_DAYS_KEY}, default {@value #DEFAULT_CLAIM_GRACE_DAYS} days) ago.
+     */
+    public List<RewardTrack> claimableTracks() {
+        int now = now();
+        int grace = this.claimGraceSeconds();
+        return this.tracksWhere(track -> track.isClaimable(now, grace));
+    }
+
+    private List<RewardTrack> tracksWhere(java.util.function.Predicate<RewardTrack> filter) {
+        List<RewardTrack> matching = new ArrayList<>();
         for (RewardTrack track : this.tracks.values()) {
-            if (track.isActive(now)) {
-                active.add(track);
+            if (filter.test(track)) {
+                matching.add(track);
             }
         }
-        active.sort(Comparator.comparingInt(RewardTrack::getSortOrder).thenComparing(RewardTrack::getId));
-        return Collections.unmodifiableList(active);
+        matching.sort(Comparator.comparingInt(RewardTrack::getSortOrder).thenComparing(RewardTrack::getId));
+        return Collections.unmodifiableList(matching);
+    }
+
+    /** The current unix time; tests override it. */
+    protected int now() {
+        return Emulator.getIntUnixTimestamp();
+    }
+
+    /** The claim grace in seconds, from the hotel configuration; 0 turns it off. */
+    protected int claimGraceSeconds() {
+        ConfigurationManager config = WiredPlatform.configuration();
+        int days = config == null
+                ? DEFAULT_CLAIM_GRACE_DAYS
+                : config.getInt(CLAIM_GRACE_DAYS_KEY, DEFAULT_CLAIM_GRACE_DAYS);
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, (long) days) * 86_400L);
     }
 
     // ------------------------------------------------------------------ user state
@@ -243,6 +327,10 @@ public class RewardTrackManager {
 
     /** The user's state on this track, null when it could not be loaded. */
     public UserRewardTrackState stateFor(int userId, RewardTrack track) {
+        Map<String, UserRewardTrackState> cached = this.users.get(userId);
+        if (cached == null || !cached.containsKey(track.getId())) {
+            this.awaitWrites(userId);
+        }
         Map<String, UserRewardTrackState> byTrack = this.users.computeIfAbsent(userId, _ -> new ConcurrentHashMap<>());
         // A failed load returns null and is not cached: an empty state would overwrite the stored progress.
         return byTrack.computeIfAbsent(track.getId(), trackId -> this.load(userId, trackId));
@@ -307,7 +395,7 @@ public class RewardTrackManager {
         if (!this.persistent) {
             return;
         }
-        this.runPersistence(() -> {
+        this.queueWrite(userId, () -> {
             synchronized (state.persistenceLock()) {
                 int points;
                 boolean premium;
@@ -325,11 +413,13 @@ public class RewardTrackManager {
         if (!this.persistent) {
             return;
         }
-        String key = userId + ":" + state.getTrackId() + ":" + taskId;
+        // The state's identity is part of the key: a state loaded after a reload must not skip its save because
+        // the dropped state's save of the same task is still queued.
+        String key = userId + ":" + state.getTrackId() + ":" + taskId + "#" + System.identityHashCode(state);
         if (!this.pendingTaskSaves.add(key)) {
             return;
         }
-        this.runPersistence(() -> {
+        this.queueWrite(userId, () -> {
             this.pendingTaskSaves.remove(key);
             synchronized (state.persistenceLock()) {
                 int count;
@@ -341,6 +431,49 @@ public class RewardTrackManager {
                 this.writeTaskProgress(userId, state.getTrackId(), taskId, count, peak);
             }
         });
+    }
+
+    /** Queues a write of the user's rows and counts it until it has run. */
+    private void queueWrite(int userId, Runnable write) {
+        AtomicInteger counter = this.writesInFlight.computeIfAbsent(userId, _ -> new AtomicInteger());
+        counter.incrementAndGet();
+        try {
+            this.runPersistence(() -> {
+                try {
+                    write.run();
+                } finally {
+                    if (counter.decrementAndGet() == 0) {
+                        this.writesInFlight.remove(userId, counter);
+                    }
+                }
+            });
+        } catch (RuntimeException exception) {
+            if (counter.decrementAndGet() == 0) {
+                this.writesInFlight.remove(userId, counter);
+            }
+            throw exception;
+        }
+    }
+
+    /** Waits, at most {@link #WRITE_WAIT_MS}, until the user's queued writes have run. */
+    void awaitWrites(int userId) {
+        long deadline = System.nanoTime() + WRITE_WAIT_MS * 1_000_000L;
+        while (true) {
+            AtomicInteger counter = this.writesInFlight.get(userId);
+            if (counter == null || counter.get() <= 0) {
+                return;
+            }
+            if (System.nanoTime() >= deadline) {
+                LOGGER.warn("Reward track writes of user {} still queued, loading anyway", userId);
+                return;
+            }
+            try {
+                Thread.sleep(5);
+            } catch (InterruptedException _) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 
     /** Runs a database write off the game thread. */
@@ -441,6 +574,26 @@ public class RewardTrackManager {
         return operationId("reward_track:" + userId + ":", trackId + ":" + prizeId, "");
     }
 
+    /**
+     * Ledger id of the grant of one claim. The stored claim row already makes a claim pay once; the claim's
+     * second tells this claim apart from one of a deleted prize that was re-created under the same id, whose
+     * grant the ledger would otherwise skip as a replay (or refuse, at another amount).
+     */
+    static String prizeOperationId(int userId, String trackId, String prizeId, long claimedAtSecond) {
+        return operationId("reward_track:" + userId + ":", trackId + ":" + prizeId, "@" + claimedAtSecond);
+    }
+
+    /**
+     * The track part of a premium ledger id: the id, plus the season window when it has one, so a track deleted
+     * and re-created under the same id for a new season is a new purchase instead of a replay of the old one.
+     */
+    static String premiumTrackKey(RewardTrack track) {
+        if (track.getStartsAt() == 0 && track.getEndsAt() == 0) {
+            return track.getId();
+        }
+        return track.getId() + "@" + track.getStartsAt() + "-" + track.getEndsAt();
+    }
+
     /** Ledger id of one premium debit; fixed per track so a retried purchase is not charged twice. */
     static String premiumOperationId(int userId, String trackId, String currency) {
         return operationId("reward_track_premium:" + userId + ":", trackId, ":" + currency);
@@ -465,7 +618,7 @@ public class RewardTrackManager {
         List<EconomyOperation> operations = new ArrayList<>(2);
         if (track.getPremiumCostCredits() > 0) {
             operations.add(new EconomyOperation(
-                    premiumOperationId(userId, track.getId(), "credits"),
+                    premiumOperationId(userId, premiumTrackKey(track), "credits"),
                     userId,
                     userId,
                     "credit_debit",
@@ -477,7 +630,7 @@ public class RewardTrackManager {
         }
         if (track.getPremiumCostDiamonds() > 0) {
             operations.add(new EconomyOperation(
-                    premiumOperationId(userId, track.getId(), "diamonds"),
+                    premiumOperationId(userId, premiumTrackKey(track), "diamonds"),
                     userId,
                     userId,
                     "currency_debit",
@@ -523,9 +676,8 @@ public class RewardTrackManager {
             // A furni prize travels with its sprite id and "<s|i>:<name>", what the client needs to draw it.
             int productItemTypeId = prize.getProductItemTypeId();
             String extraParams = prize.getExtraParams();
-            if (QuestRewards.TYPE_FURNI.equalsIgnoreCase(prize.getRewardType())
-                    && Emulator.getGameEnvironment() != null) {
-                Item item = Emulator.getGameEnvironment().getItemManager().getItem(prize.getExtraParams());
+            if (QuestRewards.TYPE_FURNI.equalsIgnoreCase(prize.getRewardType())) {
+                Item item = furniOf(prize);
                 if (item != null) {
                     productItemTypeId = item.getSpriteId();
                     extraParams = item.getType().code.toLowerCase() + ":" + item.getName();
@@ -543,6 +695,11 @@ public class RewardTrackManager {
             if (QuestRewards.TYPE_PET.equalsIgnoreCase(prize.getRewardType())) {
                 CompanionPrize.Pet pet = CompanionPrize.pet(prize.getExtraParams());
                 if (pet != null) extraParams = pet.figure();
+            }
+            // The client reads this as a signed short: a sprite or Habbicon id past 32767 would arrive negative,
+            // and one past 65535 would break the whole packet, so such an id travels as 0 (no picture).
+            if (productItemTypeId < 0 || productItemTypeId > Short.MAX_VALUE) {
+                productItemTypeId = 0;
             }
             prizes.add(new RewardTracksComposer.Prize(
                     prize.getId(),
@@ -573,13 +730,25 @@ public class RewardTrackManager {
 
     public RewardTracksComposer rewardTracks(User user, boolean reload) {
         List<RewardTracksComposer.Track> wire = new ArrayList<>();
-        for (RewardTrack track : this.activeTracks()) {
+        Map<String, Integer> claimOnlyUntil = new LinkedHashMap<>();
+        int now = now();
+        int grace = this.claimGraceSeconds();
+        for (RewardTrack track : this.claimableTracks()) {
             UserRewardTrackState state = this.stateFor(user, track);
-            if (state != null) {
-                wire.add(this.toWire(track, state));
+            if (state == null) {
+                continue;
             }
+            RewardTracksComposer.Track entry = this.toWire(track, state);
+            if (!track.isActive(now)) {
+                // In its claim grace: shown only to a player who still has a prize to collect.
+                if (entry.prizes().stream().noneMatch(prize -> prize.available() && !prize.claimed())) {
+                    continue;
+                }
+                claimOnlyUntil.put(track.getId(), track.claimEndsAt(grace));
+            }
+            wire.add(entry);
         }
-        return new RewardTracksComposer(this.tracks.isEmpty(), wire, reload);
+        return new RewardTracksComposer(this.tracks.isEmpty(), wire, reload, claimOnlyUntil);
     }
 
     public void sendRewardTracks(User user, boolean reload) {
@@ -609,7 +778,8 @@ public class RewardTrackManager {
     /** The texts of the active tracks as full localization keys, "reward_track.&lt;track&gt;.&lt;key&gt;". */
     public Map<String, String> activeTexts() {
         Map<String, String> full = new LinkedHashMap<>();
-        for (RewardTrack track : this.activeTracks()) {
+        // The tracks in their claim grace are listed too: a player collecting a prize sees their names.
+        for (RewardTrack track : this.claimableTracks()) {
             for (Map.Entry<String, String> entry :
                     this.texts.getOrDefault(track.getId(), Map.of()).entrySet()) {
                 full.put("reward_track." + track.getId() + "." + entry.getKey(), entry.getValue());
@@ -651,6 +821,7 @@ public class RewardTrackManager {
         if (userId <= 0 || track == null || amount <= 0) {
             return false;
         }
+        this.awaitWrites(userId);
         UserRewardTrackState[] held = new UserRewardTrackState[1];
         boolean[] stored = new boolean[1];
         // compute blocks the stateFor load of this user and track while the row is written.
@@ -718,11 +889,10 @@ public class RewardTrackManager {
                 if (task.getGoalType() != goalType || (task.isPremium() && !state.isPremium())) {
                     continue;
                 }
-                int before = state.progressOf(task.getId());
-                if (task.isComplete(before)) {
+                if (task.isComplete(state.progressOf(task.getId()))) {
                     continue;
                 }
-                this.moveTask(user, track, state, task, (int) Math.min(Integer.MAX_VALUE, (long) before + amount));
+                this.moveTask(user, track, state, task, before -> plus(before, amount));
             }
         }
     }
@@ -743,7 +913,30 @@ public class RewardTrackManager {
         if (task.isPremium() && !state.isPremium()) {
             return state.progressOf(task.getId());
         }
-        return this.moveTask(user, track, state, task, Math.max(0, target));
+        int after = Math.max(0, target);
+        return this.moveTask(user, track, state, task, before -> after);
+    }
+
+    /**
+     * Wired: adds {@code amount} to one task's progress, read and written under the state's lock, so two
+     * firings (or a firing and a normal action) at the same moment both count. Returns the progress after.
+     */
+    public int addTaskProgress(User user, RewardTrack track, RewardTrack.Task task, int amount) {
+        if (user == null || track == null || task == null || amount < 1) {
+            return 0;
+        }
+        UserRewardTrackState state = this.stateFor(user, track);
+        if (state == null) {
+            return 0;
+        }
+        if (task.isPremium() && !state.isPremium()) {
+            return state.progressOf(task.getId());
+        }
+        return this.moveTask(user, track, state, task, before -> plus(before, amount));
+    }
+
+    private static int plus(int before, int amount) {
+        return (int) Math.min(Integer.MAX_VALUE, (long) before + amount);
     }
 
     /** Wired: puts the tasks back to zero. Points, claims and the levels already paid stay. */
@@ -757,17 +950,21 @@ public class RewardTrackManager {
         }
         for (RewardTrack.Task task : tasks) {
             if (state.progressOf(task.getId()) > 0) {
-                this.moveTask(user, track, state, task, 0);
+                this.moveTask(user, track, state, task, before -> 0);
             }
         }
     }
 
-    private int moveTask(User user, RewardTrack track, UserRewardTrackState state, RewardTrack.Task task, int after) {
+    private int moveTask(
+            User user, RewardTrack track, UserRewardTrackState state, RewardTrack.Task task, IntUnaryOperator next) {
         int points;
         int total;
-        // Wired firings run on worker threads; one move at a time per user and track pays a level once.
+        int after;
+        // Wired firings run on worker threads; one move at a time per user and track pays a level once,
+        // and the new count is worked out from the count read under the same lock.
         synchronized (state) {
             int before = state.progressOf(task.getId());
+            after = next.applyAsInt(before);
             if (after == before) {
                 return after;
             }
@@ -793,6 +990,11 @@ public class RewardTrackManager {
     /** ClaimRewardTrackPrize(trackId, rewardId). */
     public int claim(User user, String trackId, String prizeId) {
         RewardTrack track = this.tracks.get(trackId);
+        // Prizes are claimed while the season runs and during the claim grace after its end, never before it
+        // starts or once the grace is over (a crafted packet, a window left open).
+        if (track != null && !this.claimableTracks().contains(track)) {
+            track = null;
+        }
         RewardTrack.Prize prize = track == null ? null : track.getPrize(prizeId);
         UserRewardTrackState state = prize == null ? null : this.stateFor(user, track);
         int result;
@@ -807,16 +1009,53 @@ public class RewardTrackManager {
                 result = this.claimLoaded(user, track, prize, state);
             }
             if (result == RESULT_OK) {
-                QuestRewards.grantTyped(
-                        user,
-                        prize.getRewardType(),
-                        prize.getExtraParams(),
-                        prize.getRewardAmount(),
-                        prizeOperationId(user.getUserInfo().getId(), trackId, prizeId));
+                try {
+                    QuestRewards.grantPrize(
+                            user,
+                            prize.getRewardType(),
+                            prize.getExtraParams(),
+                            prize.getRewardAmount(),
+                            prizeOperationId(
+                                    user.getUserInfo().getId(), trackId, prizeId, System.currentTimeMillis() / 1000L));
+                } catch (RuntimeException exception) {
+                    // The claim is stored; the answer still goes out so the client does not wait forever.
+                    LOGGER.error("Could not deliver reward track prize {}/{}", trackId, prizeId, exception);
+                }
             }
         }
         user.getClient().sendResponse(new RewardTrackClaimResultComposer(trackId, prizeId, result));
         return result;
+    }
+
+    private static boolean hasItemManager() {
+        return Emulator.getGameEnvironment() != null;
+    }
+
+    /** The items_base row a furni prize names, or null (unknown name, or no game environment yet). */
+    private static Item furniOf(RewardTrack.Prize prize) {
+        if (!hasItemManager()) {
+            return null;
+        }
+        String name =
+                prize.getExtraParams() == null ? "" : prize.getExtraParams().trim();
+        return Emulator.getGameEnvironment().getItemManager().getItem(name);
+    }
+
+    /** False when the prize names a furni, bot or pet the hotel cannot hand out. */
+    protected boolean canDeliver(RewardTrack.Prize prize) {
+        String type = prize.getRewardType() == null
+                ? ""
+                : prize.getRewardType().trim().toLowerCase(Locale.ROOT);
+        String extra =
+                prize.getExtraParams() == null ? "" : prize.getExtraParams().trim();
+        return switch (type) {
+            // Without a game environment (tests, start-up) there is nothing to check against.
+            case QuestRewards.TYPE_FURNI -> !hasItemManager() || furniOf(prize) != null;
+            case QuestRewards.TYPE_BOT -> CompanionPrize.bot(extra) != null;
+            case QuestRewards.TYPE_PET -> CompanionPrize.pet(extra) != null;
+            case QuestRewards.TYPE_HABBICON -> QuestRewards.habbiconIdOf(extra) > 0;
+            default -> true;
+        };
     }
 
     /** Checks the prize and stores the claim; RESULT_OK only when this call stored it. */
@@ -829,6 +1068,12 @@ public class RewardTrackManager {
         }
         if (state.getPoints() < prize.getRequiredPoints()) {
             return CLAIM_NOT_ENOUGH_POINTS;
+        }
+        if (!this.canDeliver(prize)) {
+            // Checked before the claim is stored: a furni renamed in items_base after the prize was made would
+            // otherwise mark the prize claimed and hand out nothing. Fixing the prize makes it claimable again.
+            LOGGER.warn("Reward track prize {}/{} cannot be delivered", track.getId(), prize.getId());
+            return CLAIM_FAILED;
         }
         int userId = user.getUserInfo().getId();
         boolean inserted;
@@ -883,6 +1128,11 @@ public class RewardTrackManager {
                     } else {
                         state.setPremium(true);
                         state.addPoints(track.getPremiumInstantPoints());
+                        // Premium levels already reached were skipped without the pass, and levels pay only
+                        // once the count passes its old peak: without this they would never be paid.
+                        for (RewardTrack.Task task : track.getTasks()) {
+                            state.addPoints(track.premiumBackPayFor(task, state.peakOf(task.getId())));
+                        }
                     }
                     points = state.getPoints();
                 }

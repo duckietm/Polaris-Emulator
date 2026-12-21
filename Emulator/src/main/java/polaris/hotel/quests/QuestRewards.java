@@ -61,6 +61,15 @@ public final class QuestRewards {
 
     /** With an operation id the ledger applies the grant at most once; null uses a fresh id. */
     public static void grantActivityPoints(User user, int activityPointType, int amount, String operationId) {
+        grantActivityPoints(user, activityPointType, amount, operationId, true);
+    }
+
+    /**
+     * {@code clubDuckets}: whether HC members get the quest rule's double duckets. A reward track prize shows
+     * its amount and pays exactly that, so it passes false.
+     */
+    static void grantActivityPoints(
+            User user, int activityPointType, int amount, String operationId, boolean clubDuckets) {
         if (user == null || amount < 1) {
             return;
         }
@@ -72,7 +81,7 @@ public final class QuestRewards {
             }
             return;
         }
-        int granted = activityPointType == Quest.REWARD_DUCKETS
+        int granted = activityPointType == Quest.REWARD_DUCKETS && clubDuckets
                 ? ducketAmount(amount, user.getUserStats().hasActiveClub())
                 : amount;
         if (operationId == null) {
@@ -94,13 +103,23 @@ public final class QuestRewards {
 
     /** As above; the operation id makes a currency grant idempotent in the ledger. */
     public static void grantTyped(User user, String rewardType, String extra, int amount, String operationId) {
+        grantTyped(user, rewardType, extra, amount, operationId, true);
+    }
+
+    /** A reward track prize: exactly the amount the track shows, no HC double duckets. */
+    static void grantPrize(User user, String rewardType, String extra, int amount, String operationId) {
+        grantTyped(user, rewardType, extra, amount, operationId, false);
+    }
+
+    private static void grantTyped(
+            User user, String rewardType, String extra, int amount, String operationId, boolean clubDuckets) {
         if (user == null || rewardType == null) {
             return;
         }
         switch (rewardType.trim().toLowerCase()) {
-            case TYPE_CREDITS -> grantActivityPoints(user, Quest.REWARD_CREDITS, amount, operationId);
-            case TYPE_DUCKETS -> grantActivityPoints(user, Quest.REWARD_DUCKETS, amount, operationId);
-            case TYPE_DIAMONDS -> grantActivityPoints(user, DIAMONDS_POINT_TYPE, amount, operationId);
+            case TYPE_CREDITS -> grantActivityPoints(user, Quest.REWARD_CREDITS, amount, operationId, clubDuckets);
+            case TYPE_DUCKETS -> grantActivityPoints(user, Quest.REWARD_DUCKETS, amount, operationId, clubDuckets);
+            case TYPE_DIAMONDS -> grantActivityPoints(user, DIAMONDS_POINT_TYPE, amount, operationId, clubDuckets);
             case TYPE_BADGE -> grantBadge(user, extra);
             case TYPE_FURNI -> grantFurni(user, extra, amount);
             case TYPE_HABBICON -> grantHabbicon(user, extra);
@@ -214,7 +233,8 @@ public final class QuestRewards {
         if (user == null || user.getClient() == null) {
             return;
         }
-        Item item = Emulator.getGameEnvironment().getItemManager().getItem(itemName);
+        // A name saved with stray blanks (an older editor kept them) still finds its furni.
+        Item item = Emulator.getGameEnvironment().getItemManager().getItem(itemName == null ? null : itemName.trim());
         if (item == null) {
             LOGGER.warn("Quest reward furni {} does not exist", itemName);
             return;

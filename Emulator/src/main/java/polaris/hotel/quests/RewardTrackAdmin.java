@@ -310,8 +310,8 @@ public final class RewardTrackAdmin {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement("INSERT INTO reward_tracks"
                         + " (id, theme, sort_order, starts_at, ends_at, has_premium, premium_task_points_boost,"
-                        + " premium_instant_points, premium_cost_diamonds, premium_cost_credits, enabled)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                        + " premium_instant_points, premium_cost_diamonds, premium_cost_credits, enabled, created_ms)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                         + " ON DUPLICATE KEY UPDATE theme = VALUES(theme), sort_order = VALUES(sort_order),"
                         + " starts_at = VALUES(starts_at), ends_at = VALUES(ends_at), has_premium = VALUES(has_premium),"
                         + " premium_task_points_boost = VALUES(premium_task_points_boost),"
@@ -329,6 +329,8 @@ public final class RewardTrackAdmin {
             statement.setInt(9, input.premiumCostDiamonds());
             statement.setInt(10, input.premiumCostCredits());
             statement.setBoolean(11, input.enabled());
+            // Only a new row takes it: ON DUPLICATE KEY UPDATE leaves created_ms of an edited track alone.
+            statement.setLong(12, System.currentTimeMillis());
             statement.execute();
         }
     }

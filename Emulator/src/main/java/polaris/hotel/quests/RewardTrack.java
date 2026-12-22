@@ -145,6 +145,7 @@ public final class RewardTrack {
     private final int premiumInstantPoints;
     private final int premiumCostDiamonds;
     private final int premiumCostCredits;
+    private long createdMs;
     private final List<Task> tasks = new ArrayList<>();
     private final List<Prize> prizes = new ArrayList<>();
 
@@ -173,6 +174,15 @@ public final class RewardTrack {
 
     public String getId() {
         return this.id;
+    }
+
+    /** When the stored row was created (unix ms); 0 for rows from before this was recorded. */
+    long getCreatedMs() {
+        return this.createdMs;
+    }
+
+    void setCreatedMs(long createdMs) {
+        this.createdMs = Math.max(0, createdMs);
     }
 
     public String getTheme() {

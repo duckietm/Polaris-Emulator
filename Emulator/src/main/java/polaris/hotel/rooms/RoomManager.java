@@ -36,6 +36,7 @@ import polaris.hotel.guilds.Guild;
 import polaris.hotel.items.interactions.InteractionArrow;
 import polaris.hotel.items.interactions.InteractionWired;
 import polaris.hotel.items.interactions.wired.chest.ChestAutoLock;
+import polaris.hotel.livecam.LivecamRuntime;
 import polaris.hotel.messenger.MessengerBuddy;
 import polaris.hotel.navigation.NavigatorFilterComparator;
 import polaris.hotel.navigation.NavigatorFilterField;
@@ -1099,6 +1100,7 @@ public class RoomManager {
                     client.sendResponse(new RoomUserStatusComposer(user.getRoomUnit()).compose());
                 }
             }
+            LivecamRuntime.userEntered(room, user);
 
             for (User h : visibleUsers) {
                 if (!h.getRoomUnit().isInvisible()) {

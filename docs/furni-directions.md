@@ -35,7 +35,6 @@ classname.
 | Wired **Match to Snapshot**, and applying a snapshot from the wired menu | The same rule as `@rotation` for the snapshot's rotation. When that is refused, the furni keeps its rotation; position and altitude still apply. |
 | Wired **Place furni** | The configured rotation follows the user placement rule. |
 
-
 ## Where the directions come from
 
 1. `furni.directions.assets_dir` if it is set, else `camera.render.assets.furniture_dir`: the

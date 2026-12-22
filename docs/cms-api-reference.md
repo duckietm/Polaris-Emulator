@@ -1144,6 +1144,22 @@ These reload server-side data after the CMS changes it in the database. Their
 | `updatesoundboard` | Reload soundboard data. |
 | `reloadcontent` | Reload one kind of content (`target`), as the matching `:update_*` command does. See [rcon-housekeeping.md](rcon-housekeeping.md). |
 
+### Livecam (group `livecam`)
+
+`livecamticket` gives a signed-in CMS user a one-time ticket for the hotel livecam
+(read-only viewers of the rooms in `livecam_rooms`, one room at a time,
+`hotel.livecam.rotate.seconds` each). It fails while `hotel.livecam.enabled` is off,
+or when the user (5) or the hotel (2000) has too many tickets waiting.
+
+| Field | Constraint |
+| ----- | ---------- |
+| `int user_id` * | > 0 — the signed-in CMS user |
+
+On success `message` is JSON: `{"ticket": "livecam.…"}`. The viewer page logs in
+with it as its login ticket within `hotel.livecam.ticket.ttl.seconds`; it works
+once. A livecam connection never logs a user in: it may only watch the room on
+air, sees names but chat as gibberish, and never whispers.
+
 ### Housekeeping (group `housekeeping`) and bans
 
 `housekeeping` runs the in-game housekeeping panel's actions (`data.action`),

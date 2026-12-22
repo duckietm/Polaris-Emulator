@@ -119,6 +119,7 @@
     "housekeeping",
     "banuser",
     "unbanuser",
-    "reloadcontent"
+    "reloadcontent",
+    "livecamticket"
   ]
 }

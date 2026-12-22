@@ -115,6 +115,7 @@
     "banuser",
     "unbanuser",
     "reloadcontent",
+    "livecamticket",
     "stressstart",
     "stressstatus",
     "stressstop"

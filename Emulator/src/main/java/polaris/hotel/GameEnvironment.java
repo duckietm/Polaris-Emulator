@@ -101,6 +101,7 @@ public class GameEnvironment {
     private polaris.hotel.quests.RewardTrackManager rewardTrackManager;
     private RentableFurnitureManager rentableFurnitureManager;
     private polaris.hotel.guilds.invitations.GroupInvitationManager groupInvitationManager;
+    private polaris.hotel.livecam.LivecamService livecamService;
 
     public GameEnvironment() {
         this(Runnable::run);
@@ -184,6 +185,8 @@ public class GameEnvironment {
                 "rentable furniture", RentableFurnitureManager::new, RentableFurnitureManager::dispose);
         this.groupInvitationManager = this.services.create(
                 "group invitations", polaris.hotel.guilds.invitations.GroupInvitationManager::live);
+        this.livecamService = this.services.create(
+                "livecam", polaris.hotel.livecam.LivecamRuntime::live, polaris.hotel.livecam.LivecamService::dispose);
 
         this.roomManager.loadPublicRooms();
         this.navigatorManager.loadNavigator();
@@ -438,6 +441,11 @@ public class GameEnvironment {
     /** Group invitations (AIR groups overview, invite friends, wf_act_invite_group). */
     public polaris.hotel.guilds.invitations.GroupInvitationManager getGroupInvitationManager() {
         return this.groupInvitationManager;
+    }
+
+    /** The hotel livecam (read-only room viewers for the CMS); off unless hotel.livecam.enabled is set. */
+    public polaris.hotel.livecam.LivecamService getLivecamService() {
+        return this.livecamService;
     }
 
     public AchievementManager getAchievementManager() {

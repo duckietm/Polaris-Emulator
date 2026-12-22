@@ -100,7 +100,9 @@ public final class CmsCommandScopes {
             Map.entry("updatewordfilter", "cache"),
             Map.entry("updatewheel", "cache"),
             Map.entry("updatesoundboard", "cache"),
-            Map.entry("reloadcontent", "cache"));
+            Map.entry("reloadcontent", "cache"),
+            // hotel livecam
+            Map.entry("livecamticket", "livecam"));
 
     private CmsCommandScopes() {}
 

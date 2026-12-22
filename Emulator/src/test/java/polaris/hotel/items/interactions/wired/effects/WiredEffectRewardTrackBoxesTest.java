@@ -62,11 +62,34 @@ class WiredEffectRewardTrackBoxesTest {
         assertFalse(
                 box.saveData(settings("season:1\tgames", 1, 5, 0), author(true)), "':' is the allow-list separator");
         assertFalse(box.saveData(settings("x".repeat(101) + "\tgames", 1, 5, 0), author(true)), "AIR: at most 100");
-        assertFalse(box.saveData(settings("season.1\tgames", 1, 5, 0), author(true)), "AIR: [a-zA-Z0-9_] only");
-        assertFalse(box.saveData(settings("season-1\tgames", 1, 5, 0), author(true)));
-        assertFalse(box.saveData(settings("s\u00e9ason\tgames", 1, 5, 0), author(true)), "ASCII letters only");
+        assertFalse(box.saveData(settings("season 1\tgames", 1, 5, 0), author(true)), "no blanks inside an id");
+        assertFalse(box.saveData(settings("season/1\tgames", 1, 5, 0), author(true)));
+        assertFalse(
+                box.saveData(settings("season-" + "x".repeat(64) + "\tgames", 1, 5, 0), author(true)),
+                "an id beyond AIR's characters is held to the staff editor's 64");
         assertTrue(box.saveData(settings("x".repeat(100) + "\t" + "y".repeat(100), 1, 5, 0), author(true)));
         assertEquals("x".repeat(100), box.getTrackId());
+    }
+
+    @Test
+    void theProgressBoxTargetsEveryIdTheStaffEditorAllows() throws Exception {
+        WiredEffectProgressRewardTrack box = progressBox();
+
+        assertTrue(box.saveData(settings("season.1\tgames-2", 1, 5, 0), author(true)));
+        assertEquals("season.1", box.getTrackId());
+        assertEquals("games-2", box.getTaskId());
+        assertEquals(
+                "season.1\tgames-2",
+                WiredEffectProgressAchievementTest.body(box).text());
+
+        assertTrue(box.saveData(settings("s\u00e9ason\tgames", 1, 5, 0), author(true)));
+        assertEquals("s\u00e9ason", box.getTrackId());
+
+        WiredEffectProgressRewardTrack loaded = progressBox();
+        box.saveData(settings("winter-2026.a\tsnow_ball", 1, 5, 0), author(true));
+        loaded.loadWiredData(row(box.getWiredData()), null);
+        assertEquals("winter-2026.a", loaded.getTrackId());
+        assertEquals("snow_ball", loaded.getTaskId());
     }
 
     @Test

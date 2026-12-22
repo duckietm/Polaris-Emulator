@@ -20,6 +20,7 @@ import polaris.hotel.bots.Bot;
 import polaris.hotel.commands.CommandHandler;
 import polaris.hotel.items.interactions.InteractionMuteArea;
 import polaris.hotel.items.interactions.InteractionTalkingFurniture;
+import polaris.hotel.livecam.LivecamRuntime;
 import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.raidprotection.RaidProtectionManager;
@@ -694,6 +695,8 @@ public class RoomChatManager {
             // Staff should be able to see the tent chat anyhow
             this.showTentChatMessageOutsideTentIfPermitted(h, roomChatMessage, tentRectangle);
         }
+        // Livecam viewers see that someone talks, in gibberish; never chat in a tent or hidden by wired.
+        if (tentRectangle == null && visibility == null) LivecamRuntime.roomChat(this.room, message);
     }
 
     /**
@@ -728,6 +731,7 @@ public class RoomChatManager {
             // Staff should be able to see the tent chat anyhow
             this.showTentChatMessageOutsideTentIfPermitted(h, roomChatMessage, tentRectangle);
         }
+        if (tentRectangle == null && visibility == null) LivecamRuntime.roomChat(this.room, message);
     }
 
     /** How long a listener looks at the speaker before the head returns to the body (AIR: 5 s). */

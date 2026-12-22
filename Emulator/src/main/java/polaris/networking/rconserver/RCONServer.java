@@ -65,6 +65,7 @@ import polaris.messages.rcon.Housekeeping;
 import polaris.messages.rcon.IgnoreUser;
 import polaris.messages.rcon.ImageAlertUser;
 import polaris.messages.rcon.ImageHotelAlert;
+import polaris.messages.rcon.LivecamTicket;
 import polaris.messages.rcon.ModifyUserSubscription;
 import polaris.messages.rcon.MuteUser;
 import polaris.messages.rcon.ProgressAchievement;
@@ -192,6 +193,7 @@ public class RCONServer extends Server {
         this.addRCONMessage("banuser", BanUser.class);
         this.addRCONMessage("unbanuser", UnbanUser.class);
         this.addRCONMessage("reloadcontent", ReloadContent.class);
+        this.addRCONMessage("livecamticket", LivecamTicket.class);
         if (stressEnabled) {
             this.addRCONMessage("stressstart", StressStart.class);
             this.addRCONMessage("stressstatus", StressStatus.class);

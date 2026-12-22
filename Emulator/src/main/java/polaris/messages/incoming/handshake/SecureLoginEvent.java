@@ -6,6 +6,7 @@ import java.util.OptionalInt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.core.ConfigurationManager;
 import polaris.hotel.MaintenanceMode;
 import polaris.hotel.achievements.TalentTrackType;
@@ -14,6 +15,8 @@ import polaris.hotel.gameclients.GameClientManager;
 import polaris.hotel.gameclients.SessionResumeManager;
 import polaris.hotel.guilds.invitations.GroupInvitationManager;
 import polaris.hotel.habbicons.HabbiconService;
+import polaris.hotel.livecam.LivecamRuntime;
+import polaris.hotel.livecam.LivecamService;
 import polaris.hotel.messenger.Messenger;
 import polaris.hotel.modtool.ModToolSanctionItem;
 import polaris.hotel.modtool.ModToolSanctions;
@@ -177,6 +180,11 @@ public class SecureLoginEvent extends MessageHandler {
             return;
         }
 
+        if (LivecamRuntime.isLivecamTicket(sso)) {
+            this.livecamLogin(sso, visitor, limits);
+            return;
+        }
+
         if (firePluginEvent(new SSOAuthenticationEvent(sso)).isCancelled()) {
             clients().disposeClient(this.client);
             LOGGER.debug("A plugin refused a ticket login. Closed connection...");
@@ -226,6 +234,22 @@ public class SecureLoginEvent extends MessageHandler {
 
         // Skip login-only events on session resume (welcome alerts, login events, etc.)
         if (!isSessionResume) this.completeFreshLogin(user);
+    }
+
+    /** A livecam ticket: a read-only viewer, never a user. A wrong ticket counts as a failed login. */
+    private void livecamLogin(String ticket, String visitor, GameConnectionLimits limits) {
+        LivecamService.Admission admission = LivecamRuntime.login(this.client, ticket);
+        if (admission == LivecamService.Admission.OK) {
+            return;
+        }
+        if (admission == LivecamService.Admission.BAD_TICKET) {
+            limits.recordFailedLogin(
+                    visitor,
+                    GameConnectionLimits.Settings.from(WiredPlatform.configuration()),
+                    System.currentTimeMillis());
+        }
+        LOGGER.info("Refused a livecam viewer from {}: {}", visitor, admission);
+        clients().forceDisposeClient(this.client);
     }
 
     /** A connection still holding this ticket is closed, so its session parks and can be resumed below. */

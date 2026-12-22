@@ -380,4 +380,33 @@ class RewardTrackSafetyTest {
                 RewardTrackManager.premiumOperations(7, winter).get(0).operationId(),
                 RewardTrackManager.premiumOperations(7, spring).get(0).operationId());
     }
+
+    @Test
+    void aTrackRecreatedWithTheSameIdAndNoWindowIsANewPremiumPurchase() {
+        RewardTrack legacy = new RewardTrack("season_1", "blue", 1, 0, 0, true, 1.5, 50, 25, 10);
+        RewardTrack first = new RewardTrack("season_1", "blue", 1, 0, 0, true, 1.5, 50, 25, 10);
+        first.setCreatedMs(1_790_000_000_000L);
+        RewardTrack again = new RewardTrack("season_1", "blue", 1, 0, 0, true, 1.5, 50, 25, 10);
+        again.setCreatedMs(1_790_000_600_000L);
+
+        // Rows from before created_ms keep the key old purchases were booked under.
+        assertEquals("season_1", RewardTrackManager.premiumTrackKey(legacy));
+        assertEquals("season_1#1790000000000", RewardTrackManager.premiumTrackKey(first));
+        assertNotEquals(
+                RewardTrackManager.premiumOperations(7, first).get(0).operationId(),
+                RewardTrackManager.premiumOperations(7, again).get(0).operationId());
+        assertNotEquals(
+                RewardTrackManager.premiumOperations(7, legacy).get(1).operationId(),
+                RewardTrackManager.premiumOperations(7, again).get(1).operationId());
+    }
+
+    @Test
+    void anEditedTrackKeepsItsPremiumKey() {
+        RewardTrack track = new RewardTrack("season_1", "blue", 1, 0, 0, true, 1.5, 50, 25, 10);
+        track.setCreatedMs(1_790_000_000_000L);
+        RewardTrack edited = new RewardTrack("season_1", "red", 4, 0, 0, true, 2.0, 80, 25, 10);
+        edited.setCreatedMs(1_790_000_000_000L);
+
+        assertEquals(RewardTrackManager.premiumTrackKey(track), RewardTrackManager.premiumTrackKey(edited));
+    }
 }

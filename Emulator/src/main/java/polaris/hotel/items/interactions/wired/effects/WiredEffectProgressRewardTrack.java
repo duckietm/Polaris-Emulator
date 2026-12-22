@@ -98,9 +98,11 @@ public class WiredEffectProgressRewardTrack extends InteractionWiredEffect imple
         if (ids.length != 2 && !(ids.length == 3 && ids[2].trim().matches("\\d{1,10}"))) {
             return false;
         }
-        // AIR: TextInputParam("", 100, null, -1, "a-zA-Z0-9_") for both ids.
-        String track = WiredHotelProgress.normalizeProgressRewardTrackId(ids[0]);
-        String task = WiredHotelProgress.normalizeProgressRewardTrackId(ids[1]);
+        // AIR: TextInputParam("", 100, null, -1, "a-zA-Z0-9_") for both ids. The staff editor also lets
+        // tracks and tasks use '-', '.' and other letters, so those ids are taken too, or the box could
+        // never target them.
+        String track = WiredHotelProgress.loadWiredRewardTrackId(ids[0], false);
+        String task = WiredHotelProgress.loadWiredRewardTrackId(ids[1], false);
         if (track.isEmpty() || task.isEmpty()) {
             return false;
         }

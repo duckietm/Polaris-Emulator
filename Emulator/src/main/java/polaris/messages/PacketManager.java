@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.livecam.LivecamRuntime;
 import polaris.messages.incoming.Incoming;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.incoming.UnsupportedIncoming;
@@ -810,6 +811,9 @@ public class PacketManager {
 
         try {
             EmulatorNetworkStats.recordIncoming(packet.bytesAvailable() + 6);
+
+            // A livecam viewer has no user; it may only enter the room on air and ask for its contents.
+            if (client.getUser() == null && LivecamRuntime.intercept(client, packet)) return;
 
             if (this.isRegistered(packet.getMessageId())) {
                 Class<? extends MessageHandler> handlerClass = this.incoming.get(packet.getMessageId());

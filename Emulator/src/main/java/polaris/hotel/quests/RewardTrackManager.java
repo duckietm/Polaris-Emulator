@@ -205,6 +205,7 @@ public class RewardTrackManager {
                             set.getInt("premium_instant_points"),
                             set.getInt("premium_cost_diamonds"),
                             set.getInt("premium_cost_credits"));
+                    track.setCreatedMs(set.getLong("created_ms"));
                     loaded.put(track.getId(), new LoadedTrack(track, set.getBoolean("enabled")));
                 }
             }
@@ -588,10 +589,12 @@ public class RewardTrackManager {
      * and re-created under the same id for a new season is a new purchase instead of a replay of the old one.
      */
     static String premiumTrackKey(RewardTrack track) {
-        if (track.getStartsAt() == 0 && track.getEndsAt() == 0) {
-            return track.getId();
-        }
-        return track.getId() + "@" + track.getStartsAt() + "-" + track.getEndsAt();
+        String key = track.getStartsAt() == 0 && track.getEndsAt() == 0
+                ? track.getId()
+                : track.getId() + "@" + track.getStartsAt() + "-" + track.getEndsAt();
+        // A track deleted and created again under the same id (and window) is a new purchase; rows from
+        // before created_ms keep their old key so a retried purchase still replays instead of charging twice.
+        return track.getCreatedMs() > 0 ? key + "#" + track.getCreatedMs() : key;
     }
 
     /** Ledger id of one premium debit; fixed per track so a retried purchase is not charged twice. */

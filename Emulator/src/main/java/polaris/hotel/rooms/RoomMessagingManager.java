@@ -2,6 +2,7 @@ package polaris.hotel.rooms;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import polaris.hotel.livecam.LivecamRuntime;
 import polaris.hotel.users.User;
 import polaris.messages.ServerMessage;
 import polaris.messages.ServerMessageFrame;
@@ -33,6 +34,7 @@ public class RoomMessagingManager {
 
             user.getClient().sendResponse(message);
         }
+        LivecamRuntime.roomBroadcast(this.room, message);
     }
 
     public void sendComposers(Collection<ServerMessage> messages) {
@@ -62,6 +64,9 @@ public class RoomMessagingManager {
 
             user.getClient().sendResponses(responses);
         }
+        for (ServerMessage response : responses) {
+            LivecamRuntime.roomBroadcast(this.room, response);
+        }
     }
 
     /**
@@ -90,6 +95,7 @@ public class RoomMessagingManager {
                 user.getClient().sendResponse(message);
             }
         }
+        LivecamRuntime.roomBroadcast(this.room, message);
     }
 
     /**
@@ -110,6 +116,7 @@ public class RoomMessagingManager {
                 user.getClient().sendResponse(message);
             }
         }
+        LivecamRuntime.roomBroadcast(this.room, message);
     }
 
     // ==================== ALERTS ====================

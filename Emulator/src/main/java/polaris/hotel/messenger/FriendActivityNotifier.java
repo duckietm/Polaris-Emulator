@@ -33,9 +33,6 @@ public final class FriendActivityNotifier {
     public static final String QUESTS = "hotel.friendbar.activity.quests";
     public static final String GAMES = "hotel.friendbar.activity.games";
 
-    /** The game name the client reads as {@code gamecenter.<name>.name} (SnowStorm). */
-    public static final String SNOWSTORM = "snowwar";
-
     private static final IntFunction<User> HOTEL_ONLINE = id -> {
         GameEnvironment environment = WiredPlatform.gameEnvironment();
         return environment == null ? null : environment.getUserManager().getUser(id);

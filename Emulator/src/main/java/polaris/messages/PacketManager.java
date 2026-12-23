@@ -187,8 +187,6 @@ import polaris.messages.incoming.gamecenter.GameCenterLoadGameEvent;
 import polaris.messages.incoming.gamecenter.GameCenterRequestAccountStatusEvent;
 import polaris.messages.incoming.gamecenter.GameCenterRequestGameStatusEvent;
 import polaris.messages.incoming.gamecenter.GameCenterRequestGamesEvent;
-import polaris.messages.incoming.gamecenter.GetSnowWarGameTokensOfferEvent;
-import polaris.messages.incoming.gamecenter.PurchaseSnowWarGameTokensOfferEvent;
 import polaris.messages.incoming.guardians.GuardianAcceptRequestEvent;
 import polaris.messages.incoming.guardians.GuardianNoUpdatesWantedEvent;
 import polaris.messages.incoming.guardians.GuardianVoteEvent;
@@ -732,7 +730,6 @@ public class PacketManager {
         this.registerCrafting();
         this.registerCamera();
         this.registerGameCenter();
-        this.registerSnowWar();
         this.registerEarnings();
 
         RuntimeValidationReport report = PacketRuntimeValidator.validateHandlers(this.incoming);
@@ -1648,83 +1645,9 @@ public class PacketManager {
         this.registerHandler(Incoming.PhotoCompetitionEvent, PhotoCompetitionEvent.class);
     }
 
-    void registerSnowWar() throws Exception {
-        // The UNKNOWN_SNOWSTORM_* constant names are frozen by the plugin ABI
-        // gate (PluginAbiCompatibilityTest) and duplicate ids are rejected by
-        // PacketNamesContractTest, so the legacy names stay canonical. The
-        // handler class names document what each header actually is.
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6000, // load stage ready
-                polaris.messages.incoming.snowwar.SnowStormLoadStageReadyEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6001, // exit game
-                polaris.messages.incoming.snowwar.SnowStormExitGameEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6010, // open arena editor (6002 is taken by ClickFurniEvent)
-                polaris.messages.incoming.snowwar.SnowStormEditRoomEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6003, // walk
-                polaris.messages.incoming.snowwar.SnowStormWalkEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6004, // throw at location
-                polaris.messages.incoming.snowwar.SnowStormThrowAtLocationEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6005, // throw at player
-                polaris.messages.incoming.snowwar.SnowStormThrowAtPlayerEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6006, // create snowball
-                polaris.messages.incoming.snowwar.SnowStormCreateSnowballEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6007, // request full game status
-                polaris.messages.incoming.snowwar.SnowStormRequestFullGameStatusEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6008, // play again
-                polaris.messages.incoming.snowwar.SnowStormPlayAgainEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6009, // game chat
-                polaris.messages.incoming.snowwar.SnowStormGameChatEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormJoinQueueEvent, polaris.messages.incoming.snowwar.SnowStormJoinQueueEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6013, // leave queue
-                polaris.messages.incoming.snowwar.SnowStormLeaveQueueEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6011, // save in-game arena editor layout
-                polaris.messages.incoming.snowwar.SnowStormSaveEditorEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6014, // close arena editor (release matchmaking lock)
-                polaris.messages.incoming.snowwar.SnowStormExitEditorEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6015, // lobby leader selects the next arena
-                polaris.messages.incoming.snowwar.SnowStormSelectArenaEvent.class);
-        this.registerHandler(
-                Incoming.UNKNOWN_SNOWSTORM_6016, // lobby leader selects teams or the cooperative mode
-                polaris.messages.incoming.snowwar.SnowStormSelectModeEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormGetAllTimeLeaderboardEvent,
-                polaris.messages.incoming.snowwar.SnowStormGetAllTimeLeaderboardEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormGetAllTimeFriendsLeaderboardEvent,
-                polaris.messages.incoming.snowwar.SnowStormGetAllTimeFriendsLeaderboardEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormGetWeeklyLeaderboardEvent,
-                polaris.messages.incoming.snowwar.SnowStormGetWeeklyLeaderboardEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormGetWeeklyFriendsLeaderboardEvent,
-                polaris.messages.incoming.snowwar.SnowStormGetWeeklyFriendsLeaderboardEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormGetTotalGroupLeaderboardEvent,
-                polaris.messages.incoming.snowwar.SnowStormGetTotalGroupLeaderboardEvent.class);
-        this.registerHandler(
-                Incoming.SnowStormGetWeeklyGroupLeaderboardEvent,
-                polaris.messages.incoming.snowwar.SnowStormGetWeeklyGroupLeaderboardEvent.class);
-    }
-
     void registerGameCenter() throws Exception {
         this.registerHandler(Incoming.GameCenterRequestGamesEvent, GameCenterRequestGamesEvent.class);
         this.registerHandler(Incoming.GameCenterRequestAccountStatusEvent, GameCenterRequestAccountStatusEvent.class);
-        this.registerHandler(Incoming.GetSnowWarGameTokensOfferEvent, GetSnowWarGameTokensOfferEvent.class);
-        this.registerHandler(Incoming.PurchaseSnowWarGameTokensOfferEvent, PurchaseSnowWarGameTokensOfferEvent.class);
         this.registerHandler(Incoming.GameCenterJoinGameEvent, GameCenterJoinGameEvent.class);
         this.registerHandler(Incoming.GameCenterLoadGameEvent, GameCenterLoadGameEvent.class);
         this.registerHandler(Incoming.GameCenterLeaveGameEvent, GameCenterLeaveGameEvent.class);

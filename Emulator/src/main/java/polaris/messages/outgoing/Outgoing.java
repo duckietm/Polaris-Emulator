@@ -757,17 +757,12 @@ public class Outgoing {
     public static final int SnowStormGenericErrorComposer = 5028;
     public static final int SnowStormUserRematchedComposer = 5029;
 
-    // AIR 13 game hub: all-time / group leaderboards, game notifications and
-    // the "get more games" token offers.
+    // AIR 13 game hub: all-time / group leaderboards and game notifications.
     public static final int Game2FriendsLeaderboardComposer = 47;
     public static final int Game2TotalLeaderboardComposer = 2594;
     public static final int Game2TotalGroupLeaderboardComposer = 1769;
     public static final int Game2WeeklyGroupLeaderboardComposer = 2956;
     public static final int Game2GameNotFoundComposer = 444;
-    public static final int Game2GameCancelledComposer = 3493;
-    public static final int Game2UserBlockedComposer = 3508;
-    public static final int Game2InArenaQueueComposer = 872;
-    public static final int SnowWarGameTokensComposer = 3419;
 
     // Furni Editor
     public static final int FurniEditorSearchComposer = 10040;

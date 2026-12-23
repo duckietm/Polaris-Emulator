@@ -26,7 +26,7 @@ import polaris.hotel.users.UserItem;
  *
  * <p>Only one competition is ever live, and it is cached for a minute: room entry asks for it, and
  * that would otherwise be a query per visit. A single final instance keeps the class free of mutable
- * statics, like the snowwar manager next door.
+ * statics.
  */
 public class RoomCompetitionManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(RoomCompetitionManager.class);

@@ -31,6 +31,7 @@ class GameCenterDirectoryStatusComposerTest {
                 .contains("Incoming.GameCenterCheckDirectoryStatusEvent, GameCenterCheckDirectoryStatusEvent.class"));
         assertTrue(Files.readString(Path.of(
                         "src/main/java/polaris/messages/incoming/gamecenter/GameCenterCheckDirectoryStatusEvent.java"))
-                .contains("SnowWarManager.getInstance()"));
+                .contains(
+                        "GameCenterDirectoryStatusComposer.STATUS_OK, NO_BLOCK, GAMES_PLAYED_NOT_TRACKED, UNLIMITED"));
     }
 }

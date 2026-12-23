@@ -12,6 +12,7 @@ import java.util.function.IntUnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.hotel.bots.Bot;
+import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.games.GamePlayer;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableFx;
@@ -53,6 +54,8 @@ public final class WiredVariableFxService implements WiredTickable {
     private final int roomId;
     private final Map<Integer, String> configSignatures = new HashMap<>();
     private final Map<Integer, WiredVariableFxViewer> viewers = new HashMap<>();
+    /** The visit each viewer's state belongs to; another one means their client starts empty. */
+    private final Map<Integer, Visit> visits = new HashMap<>();
     /** The room's own fx boxes past the cap at the last flush. */
     private int leftOutBoxes;
     /** Set from any thread by a Share box's Synchronize; the next flush starts every viewer over. */
@@ -65,6 +68,21 @@ public final class WiredVariableFxService implements WiredTickable {
     record Shown(WiredExtraVariableFx box, InteractionWiredExtra variableBox, IntUnaryOperator variableIds) {
         Shown(WiredExtraVariableFx box, InteractionWiredExtra variableBox) {
             this(box, variableBox, IntUnaryOperator.identity());
+        }
+    }
+
+    /**
+     * One stay of a player: the connection it runs on and the unit made when they opened the room. A player who
+     * reconnects or enters the same room again is back before the next flush, so being present alone does not tell
+     * the two apart.
+     */
+    private record Visit(GameClient client, RoomUnit unit) {
+        static Visit of(User user) {
+            return new Visit(user.getClient(), user.getRoomUnit());
+        }
+
+        boolean isSameAs(Visit other) {
+            return other != null && this.client == other.client && this.unit == other.unit;
         }
     }
 
@@ -110,6 +128,7 @@ public final class WiredVariableFxService implements WiredTickable {
             this.resyncRequested = false;
             this.configSignatures.clear();
             this.viewers.clear();
+            this.visits.clear();
         }
 
         List<Shown> boxes = fxBoxes(room);
@@ -117,7 +136,7 @@ public final class WiredVariableFxService implements WiredTickable {
         this.leftOutBoxes = boxes.size() < maxBoxes() ? 0 : WiredVariableFxLimit.noteLeftOut(room, this.leftOutBoxes);
         List<User> players = new ArrayList<>();
         for (User user : room.getUsers()) {
-            if (user != null && user.getClient() != null && user.getRoomUnit() != null) players.add(user);
+            if (hasEntered(user)) players.add(user);
         }
 
         if (boxes.isEmpty() && this.viewers.isEmpty() && !WiredVariableAddonSharing.importsFx(room)) {
@@ -127,6 +146,15 @@ public final class WiredVariableFxService implements WiredTickable {
 
         Set<Integer> resentConfigs = this.syncConfigs(boxes, players);
         this.syncStatuses(room, boxes, players, resentConfigs);
+    }
+
+    /** False while a player is still opening the room (again): their client drops all it has when the room is ready. */
+    private static boolean hasEntered(User user) {
+        return user != null
+                && user.getClient() != null
+                && user.getRoomUnit() != null
+                && user.getRoomUnit().isInRoom()
+                && user.getUserInfo().getLoadingRoom() == 0;
     }
 
     /** Sends the configs that changed; returns the ids of those resent, whose statuses go out again as initialized. */
@@ -156,6 +184,9 @@ public final class WiredVariableFxService implements WiredTickable {
             int userId = user.getUserInfo().getId();
             present.add(userId);
 
+            Visit visit = Visit.of(user);
+            if (!visit.isSameAs(this.visits.put(userId, visit))) this.viewers.remove(userId);
+
             if (!this.viewers.containsKey(userId)) {
                 this.viewers.put(userId, new WiredVariableFxViewer());
                 if (!configs.isEmpty())
@@ -168,6 +199,7 @@ public final class WiredVariableFxService implements WiredTickable {
             if (!changed.isEmpty()) user.getClient().sendResponse(new WiredVariableFxConfigsComposer(changed));
         }
         this.viewers.keySet().removeIf(userId -> !present.contains(userId));
+        this.visits.keySet().removeIf(userId -> !present.contains(userId));
 
         Set<Integer> resent = new HashSet<>();
         for (WiredVariableFxConfig config : changed) resent.add(config.configId());

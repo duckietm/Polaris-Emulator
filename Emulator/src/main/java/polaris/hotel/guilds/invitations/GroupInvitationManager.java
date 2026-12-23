@@ -230,10 +230,11 @@ public final class GroupInvitationManager {
 
     /**
      * wf_act_invite_group: invites the users to the group "by WIRED" (inviter 0) from the room, ignoring their
-     * settings and silently skipping the owner, members and users already invited. Stops after {@code max} new
-     * invitations and then runs {@code onLimit} once. The database work runs off the room thread.
+     * settings and silently skipping the owner, members and users already invited. A user the room's WIRED tried to
+     * invite too often lately ({@link GroupInvitationThrottle#allowsWired}) is skipped and {@code onLimit} runs. The
+     * database work runs off the room thread.
      */
-    public void inviteByWired(Guild guild, Collection<User> users, int roomId, int max, Runnable onLimit) {
+    public void inviteByWired(Guild guild, Collection<User> users, int roomId, Runnable onLimit) {
         if (guild == null || users == null || users.isEmpty()) return;
         List<Integer> targets = new ArrayList<>();
         for (User user : users) {
@@ -244,15 +245,16 @@ public final class GroupInvitationManager {
         }
         if (targets.isEmpty()) return;
         this.hotel.async(() -> {
-            int created = 0;
             for (int userId : targets) {
-                if (!this.throttle.allows(0, userId, guild.getId())) continue;
-                if (created >= max) {
-                    if (onLimit != null) onLimit.run();
-                    return;
-                }
                 try {
-                    if (this.create(guild, userId, 0, "", roomId) == GroupInvitationResults.OK) created++;
+                    if (this.store.forUser(userId).stream().anyMatch(pending -> pending.guildId() == guild.getId())) {
+                        continue;
+                    }
+                    if (!this.throttle.allowsWired(roomId, userId)) {
+                        if (onLimit != null) onLimit.run();
+                        continue;
+                    }
+                    this.create(guild, userId, 0, "", roomId);
                 } catch (SQLException | RuntimeException e) {
                     LOGGER.error("WIRED could not invite user {} to group {}", userId, guild.getId(), e);
                 }

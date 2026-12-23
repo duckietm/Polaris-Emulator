@@ -26,6 +26,7 @@ import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.messages.outgoing.MessageComposer;
+import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.messages.outgoing.wired.WiredEnvironmentComposer;
 import polaris.messages.outgoing.wiredui.WiredUICloseComposer;
 import polaris.messages.outgoing.wiredui.WiredUIConfigurationComposer;
@@ -68,6 +69,9 @@ public final class WiredUISupport {
         send(user, new WiredUIConfigurationComposer(furni.configuration().current(furni.getId()), furni.getId()));
     }
 
+    /** Tells the builder the word filter changed a text; the client has its words ({@code notification.<key>.*}). */
+    static final String MESSAGE_BLOCKED = "content_moderation.message_blocked";
+
     /** 2196: validates and stores a window, and answers 3596 with the result. Returns the result code. */
     public static int updateConfiguration(Room room, User user, WiredUIData sent) {
         if (room == null || user == null || sent == null) return WiredUIValidator.FURNI_GONE;
@@ -88,7 +92,15 @@ public final class WiredUISupport {
         int code = WiredUIValidator.validate(
                 sent, configuration.type(), identifier -> cutsceneIdentifierTaken(room, furni.getId(), identifier));
         if (code == WiredUIValidator.OK) {
-            configuration.replace(sent.withFilteredTexts(wordFilter()), furni.getId(), !furni.isTemporary());
+            boolean[] filtered = {false};
+            UnaryOperator<String> filter = wordFilter();
+            WiredUIData kept = sent.withFilteredTexts(text -> {
+                String clean = filter.apply(text);
+                if (clean != null && !clean.equals(text)) filtered[0] = true;
+                return clean;
+            });
+            configuration.replace(kept, furni.getId(), !furni.isTemporary());
+            if (filtered[0]) send(user, new BubbleAlertComposer(MESSAGE_BLOCKED, Map.of("context", "WIRED_CHAT")));
         }
         return code;
     }

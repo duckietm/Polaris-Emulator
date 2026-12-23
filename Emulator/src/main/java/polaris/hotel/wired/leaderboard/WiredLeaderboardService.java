@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableLeaderboard;
 import polaris.hotel.rooms.Room;
@@ -22,13 +23,12 @@ import polaris.messages.outgoing.wired.WiredLeaderboardSnapshotComposer;
  * panel when a player enters and whenever a panel changes, and the chunks of 50 rows each player
  * subscribed to, sent again whenever their rows or the total change.
  *
- * <p>As in Habbo, row updates go out on a fixed grid of {@link #PUSH_PERIOD_MS} (writes at +0.3 s and
- * +12.3 s reach the players at +10 s and +20 s), while a changed panel and the first chunks of a new
- * subscription go out at once. On each grid step chunks are only read again when the room's user
- * variables changed (or a panel did), and a slow refresh catches what that misses (a renamed user, a
- * new figure, a changed level-up box). Each chunk is read once per pass however many players look at
- * it, and only what differs from what a player was last sent goes out. Everything runs under this
- * service's lock: the tick and the subscribe requests both use it.
+ * <p>Row updates go out on the first look after a change, so a score shows within half a second (Habbo
+ * collects them for up to ten). Chunks are only read again when the room's user variables changed (or a
+ * panel did), a board that is slow to read waits longer before its next read, and a slow refresh catches
+ * what the version misses (a renamed user, a new figure, a changed level-up box). Each chunk is read once
+ * per pass however many players look at it, and only what differs from what a player was last sent goes
+ * out. Everything runs under this service's lock: the tick and the subscribe requests both use it.
  *
  * <p>Panels are numbered from 1 in the order of their boxes, and every revision comes from one counter
  * for the whole room, as the official server numbers them.
@@ -40,8 +40,8 @@ public final class WiredLeaderboardService implements WiredTickable {
     private static final int SERVICE_ID = -8_000_000;
     /** How often the panels are looked at. */
     private static final int FLUSH_MS = 500;
-    /** The grid row updates go out on. */
-    static final long PUSH_PERIOD_MS = 10_000;
+    /** After a read the next one waits this many times as long as it took, so big boards stay cheap. */
+    static final long READ_COST_FACTOR = 20;
     /** How often every subscribed chunk is read again even when no variable changed. */
     private static final int REFRESH_MS = 10_000;
     /** Panels per room; the client shows at most four. */
@@ -60,7 +60,9 @@ public final class WiredLeaderboardService implements WiredTickable {
     private String snapshotSignature = "";
     private long changeVersion = -1;
     private long lastRefreshMs;
-    private long lastPushSlot = -1;
+    private long nextReadNanos = System.nanoTime();
+    /** The connection each subscriber's rows were last sent on. */
+    private final Map<Integer, GameClient> connections = new HashMap<>();
     // Habbo counts one revision per room from 1, so the first saved board shows revision 2 (AIR WIN63-202610201032).
     private int roomRevision = 1;
 
@@ -111,30 +113,53 @@ public final class WiredLeaderboardService implements WiredTickable {
             return;
         }
 
+        boolean reconnected = this.restartReconnected(room);
         long now = System.currentTimeMillis();
-        long slot = pushSlot(now);
-        // Row updates wait for the next step of the grid; a changed panel goes out at once.
-        if (!panelsChanged && slot == this.lastPushSlot) return;
+        long startedNanos = System.nanoTime();
+        boolean atOnce = panelsChanged || reconnected;
+        if (!atOnce && startedNanos - this.nextReadNanos < 0) return;
 
         long version = room.getUserVariableManager().getChangeVersion();
         boolean refresh = now - this.lastRefreshMs >= REFRESH_MS;
-        if (!panelsChanged && !refresh && version == this.changeVersion) return;
+        if (!atOnce && !refresh && version == this.changeVersion) return;
 
-        this.lastPushSlot = slot;
         this.changeVersion = version;
         if (refresh) this.lastRefreshMs = now;
         this.pushChunks(room);
+
+        long finishedNanos = System.nanoTime();
+        this.nextReadNanos = finishedNanos + (finishedNanos - startedNanos) * READ_COST_FACTOR;
     }
 
-    /** The step of the push grid a time falls in. */
-    static long pushSlot(long nowMs) {
-        return Math.floorDiv(nowMs, PUSH_PERIOD_MS);
+    /**
+     * A subscriber whose connection was replaced while they stayed in the room missed what was sent in between: they
+     * get the panels again and every row they look at. True when there was one.
+     */
+    private boolean restartReconnected(Room room) {
+        this.connections.keySet().retainAll(this.subscriptions.keySet());
+        boolean restarted = false;
+        for (Map.Entry<Integer, Map<Integer, Subscription>> entry : this.subscriptions.entrySet()) {
+            User user = room.getUser(entry.getKey());
+            GameClient client = user != null ? user.getClient() : null;
+            if (client == null) continue;
+
+            GameClient previous = this.connections.put(entry.getKey(), client);
+            if (previous == null || previous == client) continue;
+
+            client.sendResponse(new WiredLeaderboardSnapshotComposer(this.descriptors()));
+            for (Subscription subscription : entry.getValue().values()) {
+                subscription.sent().clear();
+            }
+            restarted = true;
+        }
+        return restarted;
     }
 
     /** A player entered: they start without subscriptions and get every panel. */
     synchronized void hello(Room room, User user) {
         this.refreshPanels(room);
         this.subscriptions.remove(user.getUserInfo().getId());
+        this.connections.remove(user.getUserInfo().getId());
         user.getClient().sendResponse(new WiredLeaderboardSnapshotComposer(this.descriptors()));
     }
 
@@ -167,6 +192,7 @@ public final class WiredLeaderboardService implements WiredTickable {
 
         Subscription subscription = new Subscription(revision, variableId, requestedId, chunkIndices.clone());
         this.subscriptions.computeIfAbsent(userId, _ -> new HashMap<>()).put(overlayId, subscription);
+        this.connections.putIfAbsent(userId, user.getClient());
 
         for (int chunkIndex : subscription.chunks()) {
             WiredLeaderboardChunk chunk = WiredLeaderboardQuery.chunk(room, panel.config(), variableId, chunkIndex);

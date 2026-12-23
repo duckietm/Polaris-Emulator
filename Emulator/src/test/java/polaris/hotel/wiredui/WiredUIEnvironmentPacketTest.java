@@ -44,6 +44,7 @@ class WiredUIEnvironmentPacketTest {
     void theListenedInputsAndTheSafetyFlagFollowTheAchievements() {
         WiredUITestSupport world = new WiredUITestSupport();
         world.furni(10, "wf_ui_confirmation", null);
+        world.furni(11, "wf_ui_keyboard", WiredUITestSupport.keyboard("", 38));
         WiredTriggerUIInput trigger =
                 new WiredTriggerUIInput(1, 1, WiredUITestSupport.base("wf_trg_ui_input"), "", 0, 0);
         WiredSettings settings =

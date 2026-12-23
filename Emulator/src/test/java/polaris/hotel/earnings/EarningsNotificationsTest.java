@@ -48,6 +48,7 @@ class EarningsNotificationsTest {
         assertEquals(4, EarningsNotifications.airCategory(EarningsCategory.HC_PAYDAY));
         assertEquals(5, EarningsNotifications.airCategory(EarningsCategory.LEVEL_PROGRESS));
         assertEquals(11, EarningsNotifications.airCategory(EarningsCategory.GAMES));
+        assertEquals(12, EarningsNotifications.airCategory(EarningsCategory.WIRED_CHEST));
         assertEquals(13, EarningsNotifications.airCategory(EarningsCategory.AGENCY));
     }
 

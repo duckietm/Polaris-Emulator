@@ -15,9 +15,11 @@ import polaris.hotel.wired.protocol.WiredVariableIds;
 import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.hotel.wiredofficial.WiredCinematicOperation;
 import polaris.hotel.wiredofficial.WiredCinematicTarget;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 
 /**
- * wf_act_cine_darkness (AIR action 79): darkness with a spotlight for the viewers; needs no control. Int params:
+ * wf_act_cine_darkness (AIR action 79): darkness with a spotlight for the viewers; needs no control. Of several spot
+ * targets one is drawn at random, the same for every viewer. Int params:
  * action (0 on, 1 off), amount (option 0 the value / 1 a variable, the value 0-100, the variable's target), radius
  * in tiles (option, value 1-25, target), shape (0 circle, 1 isometric, 2 lights the target, 3 lights all inside), edge
  * (0 hard, 1 soft, 2 very soft), transition (0 fast, 1 slow) and whether the spot's target is a user. Variables: the
@@ -141,13 +143,7 @@ public class WiredEffectCineDarkness extends WiredCinematicEffect {
         if (amount == null || radius == null) return null;
         List<WiredCinematicTarget> spots = this.targets(ctx, state.intParam(SPOT_IS_USER) == 1, SPOT_FURNI, SPOT_USERS);
         return WiredCinematicOperation.darkness(
-                0,
-                clamp(amount, 0, 100),
-                clamp(radius, 1, 25),
-                shape,
-                edge,
-                transition,
-                spots.isEmpty() ? null : spots.getFirst());
+                0, clamp(amount, 0, 100), clamp(radius, 1, 25), shape, edge, transition, WiredRandomPicks.one(spots));
     }
 
     /** The amount (reference 0) or the radius (1): the box's value, or its variable's on the reference's holders. */
@@ -156,7 +152,7 @@ public class WiredEffectCineDarkness extends WiredCinematicEffect {
         WiredOfficialBoxState state = this.state();
         if (state.intParam(option) != 1) return state.intParam(literal);
         int furniSlot = reference == 0 ? AMOUNT_FURNI : RADIUS_FURNI;
-        return WiredValueVariable.read(
+        return WiredRandomPicks.value(
                 ctx,
                 room,
                 state.intParam(target),

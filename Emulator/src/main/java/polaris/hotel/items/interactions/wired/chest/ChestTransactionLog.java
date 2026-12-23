@@ -14,6 +14,7 @@ import polaris.Emulator;
 import polaris.WiredCompatibilityDiagnostics;
 import polaris.WiredPlatform;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
 
 /**
  * Durable, room-scoped transaction log for wired storage chests ({@code wired_chest_transactions}).
@@ -61,6 +62,8 @@ public final class ChestTransactionLog {
     public static final int METHOD_CONTRACT_PAYMENT = 2;
     public static final int METHOD_CONTRACT_REWARD = 3;
     public static final int METHOD_CONTRACT_TRADE = 4;
+    /** What a full chest passed on to its owner. */
+    static final int METHOD_AUTO_WITHDRAW = 5;
 
     /** AIR's list types: one chest's log, or the room's. */
     public static final int LIST_CHEST = 0;
@@ -176,11 +179,36 @@ public final class ChestTransactionLog {
             int withdrawn,
             int deposited,
             List<ChestFurniStoredItem> items) {
+        record(
+                roomId,
+                chestId,
+                chestKind,
+                type,
+                source,
+                user == null ? null : user.getUserInfo(),
+                currencyType,
+                withdrawn,
+                deposited,
+                items);
+    }
+
+    /** As above, for a user who may be offline. */
+    static void record(
+            int roomId,
+            int chestId,
+            int chestKind,
+            int type,
+            int source,
+            UserInfo user,
+            int currencyType,
+            int withdrawn,
+            int deposited,
+            List<ChestFurniStoredItem> items) {
         polaris.threading.ThreadPooling threading = WiredPlatform.threading();
         if (roomId <= 0 || chestId <= 0 || threading == null) return;
 
-        int userId = user == null ? 0 : user.getUserInfo().getId();
-        String userName = user == null ? "" : user.getUserInfo().getUsername();
+        int userId = user == null ? 0 : user.getId();
+        String userName = user == null ? "" : user.getUsername();
         String details = encodeDetails(items);
         int timestamp = Emulator.getIntUnixTimestamp();
         Running running = CURRENT.get();

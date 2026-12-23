@@ -38,7 +38,7 @@ public final class WiredOfficialContexts {
             return out -> writeEffects(out, WiredUserEffects.allowedEffects(roomOf(item)));
         }
         if (box instanceof WiredEffectInviteToGroup || box instanceof WiredEffectRemoveFromGroup) {
-            return out -> writeGroups(out, WiredGroupMembership.ownedGroups(roomOf(item)));
+            return out -> writeGroups(out, WiredGroupMembership.ownedGroups(item.getUserId()));
         }
         if (box instanceof WiredTriggerClickContextMenu) {
             return out -> writeContextMenuOptions(out, WiredContextMenus.buttons(roomOf(item)));

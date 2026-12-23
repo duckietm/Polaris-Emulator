@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -47,7 +48,7 @@ class WiredEffectBotTalkHideNameTest {
 
         runStatics(context(room), null, () -> box.execute(context(room)));
 
-        verify(bot).talk("hi", -1, true);
+        verify(bot).talk(eq("hi"), eq(-1), eq(true), any());
     }
 
     @Test
@@ -62,7 +63,7 @@ class WiredEffectBotTalkHideNameTest {
 
         runStatics(context(room), null, () -> box.execute(context(room)));
 
-        verify(bot).shout("hi", -1, false);
+        verify(bot).shout(eq("hi"), eq(-1), eq(false), any());
     }
 
     @Test
@@ -98,7 +99,7 @@ class WiredEffectBotTalkHideNameTest {
 
         runStatics(ctx, unit, () -> box.execute(ctx));
 
-        verify(bot).talk("alice: hi", -1, true);
+        verify(bot).talk(eq("alice: hi"), eq(-1), eq(true), any());
     }
 
     private static String talkData(int mode, boolean hideBotName) {

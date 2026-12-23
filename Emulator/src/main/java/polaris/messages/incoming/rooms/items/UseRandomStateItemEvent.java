@@ -6,6 +6,7 @@ import polaris.hotel.items.interactions.InteractionRandomState;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.incoming.MessageHandler;
 
 public class UseRandomStateItemEvent extends MessageHandler {
@@ -25,6 +26,7 @@ public class UseRandomStateItemEvent extends MessageHandler {
             Room room = this.client.getUser().getUserInfo().getCurrentRoom();
             // Outside a room this threw and was logged as an error for every packet.
             if (room == null) return;
+            if (WiredCinematic.interactionBlocked(room, this.client.getUser())) return;
 
             UserItem item = room.getUserItem(itemId);
 

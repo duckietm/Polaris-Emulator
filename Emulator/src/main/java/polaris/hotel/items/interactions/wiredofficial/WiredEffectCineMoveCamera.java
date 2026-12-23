@@ -12,11 +12,12 @@ import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.hotel.wiredofficial.WiredCinematicOperation;
 import polaris.hotel.wiredofficial.WiredCinematicTarget;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 
 /**
- * wf_act_cine_move_camera (AIR action 72): moves the viewers' controlled camera to the first camera target, a furni
+ * wf_act_cine_move_camera (AIR action 72): moves the viewers' controlled camera to the camera target, a furni
  * (furni selection 0) or a user (user selection 1, int param 2 set). Int params: time ms (100-20000) and easing (1
- * linear, 2 ease in, 3 ease out, 4 both; 0 reads as linear). Legacy code 175.
+ * linear, 2 ease in, 3 ease out, 4 both; 0 reads as linear). Of several targets each viewer gets a random one. Legacy code 175.
  */
 public class WiredEffectCineMoveCamera extends WiredCinematicEffect {
     public static final int LEGACY_CODE = 175;
@@ -66,9 +67,15 @@ public class WiredEffectCineMoveCamera extends WiredCinematicEffect {
         List<WiredCinematicTarget> targets =
                 this.targets(ctx, this.state().intParam(TARGET_IS_USERS) == 1, 0, TARGET_USERS);
         if (targets.isEmpty()) return;
-        WiredCinematicOperation move = WiredCinematicOperation.move(
-                this.state().intParam(0), this.state().intParam(1), targets.getFirst());
-        for (User viewer : this.viewers(ctx, room)) WiredCinematic.sendControlled(room, viewer, move);
+        List<User> viewers = this.controlledViewers(ctx, room);
+        List<WiredCinematicTarget> dealt = WiredRandomPicks.deal(targets, viewers.size());
+        for (int i = 0; i < viewers.size(); i++) {
+            WiredCinematic.sendControlled(
+                    room,
+                    viewers.get(i),
+                    WiredCinematicOperation.move(
+                            this.state().intParam(0), this.state().intParam(1), dealt.get(i)));
+        }
     }
 
     @Override

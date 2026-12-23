@@ -54,7 +54,7 @@ class WiredVariableFxServiceTest {
     /** A player in the room with a client that records what it is sent. */
     private static final class Player {
         final User user = mock(User.class);
-        final GameClient client = mock(GameClient.class);
+        GameClient client = mock(GameClient.class);
         final List<MessageComposer> sent = new ArrayList<>();
         final int userId;
 
@@ -67,10 +67,22 @@ class WiredVariableFxServiceTest {
                 when(player.getTeamColor()).thenReturn(team);
                 when(info.getGamePlayer()).thenReturn(player);
             }
+            when(this.user.getUserInfo()).thenReturn(info);
+            this.openRoom(roomUnitId);
+            this.connect();
+        }
+
+        /** A new unit, as opening the room makes. */
+        void openRoom(int roomUnitId) {
             RoomUnit unit = mock(RoomUnit.class);
             when(unit.getId()).thenReturn(roomUnitId);
-            when(this.user.getUserInfo()).thenReturn(info);
+            when(unit.isInRoom()).thenReturn(true);
             when(this.user.getRoomUnit()).thenReturn(unit);
+        }
+
+        /** A new connection, as a reconnect makes. */
+        void connect() {
+            this.client = mock(GameClient.class);
             when(this.user.getClient()).thenReturn(this.client);
             Mockito.doAnswer(invocation -> {
                         this.sent.add(invocation.getArgument(0));
@@ -164,6 +176,44 @@ class WiredVariableFxServiceTest {
             assertInstanceOf(WiredVariableFxConfigsComposer.class, player.sent.getFirst());
             assertInstanceOf(WiredVariableFxStatusComposer.class, player.sent.get(1));
         }
+    }
+
+    @Test
+    void aReconnectOrANewEntryStartsTheViewerOver() throws Exception {
+        Fixture fixture = new Fixture(WiredExtraVariableFx.VISIBILITY_EVERYONE);
+        Player holder = fixture.join(1, 100, null, 60);
+        Player watcher = fixture.join(2, 101, null, null);
+        WiredVariableFxService service = new WiredVariableFxService(81);
+        service.flush(fixture.room);
+        holder.sent.clear();
+        watcher.sent.clear();
+
+        watcher.connect();
+        service.flush(fixture.room);
+        assertEquals(2, watcher.sent.size());
+        assertInstanceOf(WiredVariableFxConfigsComposer.class, watcher.sent.getFirst());
+        assertInstanceOf(WiredVariableFxStatusComposer.class, watcher.sent.get(1));
+        assertTrue(holder.sent.isEmpty());
+
+        watcher.sent.clear();
+        watcher.openRoom(102);
+        service.flush(fixture.room);
+        assertEquals(1, watcher.sentOf(WiredVariableFxConfigsComposer.class).size());
+        assertEquals(1, watcher.sentOf(WiredVariableFxStatusComposer.class).size());
+    }
+
+    @Test
+    void aPlayerStillOpeningTheRoomWaitsUntilTheyAreIn() throws Exception {
+        Fixture fixture = new Fixture(WiredExtraVariableFx.VISIBILITY_EVERYONE);
+        Player holder = fixture.join(1, 100, null, 60);
+        WiredVariableFxService service = new WiredVariableFxService(81);
+        when(holder.user.getUserInfo().getLoadingRoom()).thenReturn(81);
+        service.flush(fixture.room);
+        assertTrue(holder.sent.isEmpty());
+
+        when(holder.user.getUserInfo().getLoadingRoom()).thenReturn(0);
+        service.flush(fixture.room);
+        assertEquals(2, holder.sent.size());
     }
 
     @Test

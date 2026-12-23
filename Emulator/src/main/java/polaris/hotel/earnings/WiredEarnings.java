@@ -33,6 +33,9 @@ public class WiredEarnings {
     /** AIR earnings categories the wired boxes offer. */
     public static final int CATEGORY_GAMES = 11;
 
+    /** Not offered by a box: what a full coin chest passes on to its owner. */
+    public static final int CATEGORY_WIRED_CHEST = 12;
+
     public static final int CATEGORY_AGENCY = 13;
 
     private static final AtomicReference<WiredEarnings> CURRENT =
@@ -55,8 +58,9 @@ public class WiredEarnings {
         return CURRENT.getAndSet(next == null ? new WiredEarnings(new HotelConfig(), new JdbcStore()) : next);
     }
 
-    /** The earnings row of an AIR category: 13 is the agency row, anything else the games row. */
+    /** The earnings row of an AIR category: 12 wired chests, 13 agency, anything else the games row. */
     public static EarningsCategory categoryFor(int airCategory) {
+        if (airCategory == CATEGORY_WIRED_CHEST) return EarningsCategory.WIRED_CHEST;
         return airCategory == CATEGORY_AGENCY ? EarningsCategory.AGENCY : EarningsCategory.GAMES;
     }
 
@@ -64,6 +68,7 @@ public class WiredEarnings {
     public static int airCategoryOf(EarningsCategory category) {
         if (category == EarningsCategory.GAMES) return CATEGORY_GAMES;
         if (category == EarningsCategory.AGENCY) return CATEGORY_AGENCY;
+        if (category == EarningsCategory.WIRED_CHEST) return CATEGORY_WIRED_CHEST;
         return -1;
     }
 
@@ -108,6 +113,36 @@ public class WiredEarnings {
         return false;
     }
 
+    /** Whether {@link #payChestOwner} can pay now: the window collects the row, or the owner is online for the purse. */
+    public boolean canPayChestOwner(User owner) {
+        return this.collectsInWindow(CATEGORY_WIRED_CHEST) || (owner != null && owner.getUserInfo() != null);
+    }
+
+    /**
+     * Pays the credits a full coin chest could not keep to its owner, online or not: into the wired chests row, else
+     * into the purse of an owner who is online.
+     *
+     * @param owner the owner when they are online, else null
+     * @return false when nothing was paid; the caller keeps the credits in the chest then
+     */
+    public boolean payChestOwner(int ownerId, User owner, int credits) {
+        if (ownerId <= 0 || credits <= 0) return false;
+        if (this.collectsInWindow(CATEGORY_WIRED_CHEST)) {
+            try {
+                this.store.add(ownerId, EarningsCategory.WIRED_CHEST.getKey(), credits);
+                if (owner != null && owner.getClient() != null) {
+                    owner.getClient().sendResponse(new IncomeRewardNotificationComposer(CATEGORY_WIRED_CHEST));
+                }
+                return true;
+            } catch (SQLException e) {
+                LOGGER.error("Wired chest earnings could not be stored userId={} credits={}", ownerId, credits, e);
+            }
+        }
+        if (owner == null || owner.getUserInfo() == null) return false;
+        owner.giveCredits(credits);
+        return true;
+    }
+
     /** The credits waiting in a row. */
     public int pending(User user, EarningsCategory category) throws SQLException {
         if (user == null || user.getUserInfo() == null || airCategoryOf(category) < 0) return 0;
@@ -140,7 +175,7 @@ public class WiredEarnings {
     }
 
     private static int normalize(int airCategory) {
-        return airCategory == CATEGORY_AGENCY ? CATEGORY_AGENCY : CATEGORY_GAMES;
+        return airCategoryOf(categoryFor(airCategory));
     }
 
     /** Where the waiting credits live. */

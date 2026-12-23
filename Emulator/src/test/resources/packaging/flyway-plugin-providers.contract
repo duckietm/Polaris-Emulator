@@ -29,6 +29,7 @@ org.flywaydb.core.internal.proprietaryStubs.ModelCommandExtensionStub
 org.flywaydb.core.internal.proprietaryStubs.OfflinePermitConfigurationExtensionStub
 org.flywaydb.core.internal.proprietaryStubs.PATTokenConfigurationExtensionStub
 org.flywaydb.core.internal.proprietaryStubs.PrepareCommandExtensionStub
+org.flywaydb.core.internal.proprietaryStubs.RiskMetadataCommandExtensionStub
 org.flywaydb.core.internal.proprietaryStubs.ShouldExecuteEvaluatorStub
 org.flywaydb.core.internal.proprietaryStubs.UndoCommandExtensionStub
 org.flywaydb.core.internal.resource.CoreResourceTypeProvider

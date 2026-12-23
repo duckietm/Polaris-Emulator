@@ -46,7 +46,7 @@ public class ChestSaveOptionsEvent extends MessageHandler {
             synchronized (c) {
                 c.setLocked(locked);
                 c.setAutoLock(autoLock);
-                c.setCapacity(capacity == 0 ? c.getCapacityMax() : capacity);
+                c.setCapacity(capacity);
             }
         } else {
             boolean mayLock = room.isOwner(user) || (c.isWiredEnabled() && room.canModifyWired(user));

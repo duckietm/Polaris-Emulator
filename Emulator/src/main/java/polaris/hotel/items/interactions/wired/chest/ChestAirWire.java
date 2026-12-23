@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import polaris.hotel.items.CreditFurni;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract.Term;
@@ -111,13 +112,14 @@ public final class ChestAirWire {
     /**
      * The coins a credit furni ({@code CF_<n>} / {@code CFC_<n>}) is worth, or 0 for any other furni.
      * Unlike a room trade this does not depend on {@code redeem.currency.trade}: credit furni are
-     * how coins reach a coin chest at all.
+     * how coins reach a coin chest at all. Where the hotel does not redeem CFC_ furni ({@link CreditFurni#SETTING})
+     * they are plain furni here too, or a chest would turn them into credits.
      */
     public static int creditValue(UserItem item) {
         if (item == null || item.getBaseItem() == null || item.getBaseItem().getName() == null) return 0;
 
         String name = item.getBaseItem().getName();
-        if (!name.startsWith("CF_") && !name.startsWith("CFC_")) return 0;
+        if (!CreditFurni.isRedeemableCreditName(name)) return 0;
         try {
             return Math.max(0, Integer.parseInt(name.split("_")[1]));
         } catch (RuntimeException _) {

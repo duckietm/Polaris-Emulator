@@ -1,6 +1,8 @@
 package polaris.hotel.wired.core;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +21,17 @@ import polaris.hotel.items.interactions.wired.effects.WiredEffectRemoveVariable;
 import polaris.hotel.items.interactions.wired.effects.WiredEffectToggleFurni;
 import polaris.hotel.items.interactions.wired.effects.WiredEffectUserToFurni;
 import polaris.hotel.items.interactions.wired.effects.WiredEffectWhisper;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCameraFx;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCameraShake;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineCloseSpeech;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineControlCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineDarkness;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineFollowObject;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineMoveCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineSpeech;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineStopCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectCineZoomCamera;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectUserWalkToFurni;
 import polaris.hotel.wired.api.IWiredEffect;
 
 /**
@@ -86,12 +99,46 @@ final class WiredObservedEffectOrder {
                 if (!moved) break;
             }
 
+            cinematicLast(group);
+
             for (int position = 0; position < slots.size(); position++) {
                 ordered.set(slots.get(position), group.get(position));
             }
         }
 
         return ordered;
+    }
+
+    /**
+     * The cinematic actions run behind all others, in the order of {@link #cinematicPlace}. Boxes of the same place
+     * compete for a viewer's camera; which of them runs last, and so stays, is random.
+     */
+    private static void cinematicLast(List<IWiredEffect> group) {
+        List<IWiredEffect> cinematic = new ArrayList<>();
+        for (IWiredEffect effect : group) if (cinematicPlace(effect) >= 0) cinematic.add(effect);
+        if (cinematic.isEmpty()) return;
+        group.removeAll(cinematic);
+        Collections.shuffle(cinematic);
+        cinematic.sort(Comparator.comparingInt(WiredObservedEffectOrder::cinematicPlace));
+        group.addAll(cinematic);
+    }
+
+    /** Control first, so what needs the control works in the same firing; -1 for any other action. */
+    private static int cinematicPlace(IWiredEffect effect) {
+        return switch (effect) {
+            case WiredEffectCineControlCamera _ -> 0;
+            case WiredEffectCineCameraShake _ -> 1;
+            case WiredEffectCineMoveCamera _ -> 2;
+            case WiredEffectCineFollowObject _ -> 2;
+            case WiredEffectCineZoomCamera _ -> 3;
+            case WiredEffectCineCameraFx _ -> 4;
+            case WiredEffectCineStopCamera _ -> 5;
+            case WiredEffectCineDarkness _ -> 6;
+            case WiredEffectCineSpeech _ -> 7;
+            case WiredEffectCineCloseSpeech _ -> 8;
+            case WiredEffectUserWalkToFurni _ -> 9;
+            case null, default -> -1;
+        };
     }
 
     private static boolean setsClock(IWiredEffect effect) {

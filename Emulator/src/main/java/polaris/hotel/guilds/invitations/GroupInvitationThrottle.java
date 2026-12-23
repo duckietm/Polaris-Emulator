@@ -16,11 +16,16 @@ final class GroupInvitationThrottle {
     static final long TARGET_WINDOW_NS = 30_000_000_000L;
     static final int PER_INVITER = 20;
     static final long INVITER_WINDOW_NS = 60_000_000_000L;
+    /** Of the invite box, per room and invited user (AIR's monitor error 9). */
+    static final int PER_WIRED = 10;
+
+    static final long WIRED_WINDOW_NS = 60_000_000_000L;
     private static final int MAX_TRACKED = 10_000;
 
     private final LongSupplier nanos;
     private final Map<Integer, Deque<Long>> byTarget = new ConcurrentHashMap<>();
     private final Map<Long, Long> byTargetGroup = new ConcurrentHashMap<>();
+    private final Map<Long, Deque<Long>> byWired = new ConcurrentHashMap<>();
     private final Map<Integer, Deque<Long>> byInviter = new ConcurrentHashMap<>();
 
     GroupInvitationThrottle(LongSupplier nanos) {
@@ -44,6 +49,22 @@ final class GroupInvitationThrottle {
         this.byTarget.computeIfAbsent(targetId, _ -> new ArrayDeque<>()).addLast(now);
         if (inviterId > 0)
             this.byInviter.computeIfAbsent(inviterId, _ -> new ArrayDeque<>()).addLast(now);
+    }
+
+    /**
+     * Counts a try of the room's WIRED to invite the user and says whether it may go: at most {@link #PER_WIRED} in any
+     * {@link #WIRED_WINDOW_NS}, refused tries included.
+     */
+    synchronized boolean allowsWired(int roomId, int targetId) {
+        long now = this.nanos.getAsLong();
+        if (this.byWired.size() > MAX_TRACKED) {
+            this.byWired.values().removeIf(times -> recent(times, now, WIRED_WINDOW_NS) == 0);
+        }
+        Deque<Long> tries = this.byWired.computeIfAbsent(key(roomId, targetId), _ -> new ArrayDeque<>());
+        boolean allowed = recent(tries, now, WIRED_WINDOW_NS) < PER_WIRED;
+        if (!allowed) tries.removeFirst();
+        tries.addLast(now);
+        return allowed;
     }
 
     private void forgetOld(long now) {

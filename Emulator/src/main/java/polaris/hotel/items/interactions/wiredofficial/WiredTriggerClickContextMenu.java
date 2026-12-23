@@ -21,7 +21,7 @@ import polaris.messages.ServerMessage;
  * wf_trg_click_context_menu (AIR trigger 35): a user clicked the wired context menu button in the string param, of the
  * menu type in int param 0 (0 furni, 1 user). The clicker is the triggering user, a clicked unit the clicked user
  * (source 11) and a clicked furni the triggering furni. The editor lists the room's buttons in context entry 11; a save
- * must name one of them for that menu type ({@link #INVALID_ITEM}).
+ * names one of them for that menu type ({@link #INVALID_ITEM}) or none.
  */
 public class WiredTriggerClickContextMenu extends InteractionWiredTrigger {
     public static final int CODE = 35;
@@ -110,7 +110,7 @@ public class WiredTriggerClickContextMenu extends InteractionWiredTrigger {
         String buttonId = settings.getStringParam() == null
                 ? ""
                 : settings.getStringParam().trim();
-        if (!WiredContextMenus.hasButton(settings.getRoom(), menuType, buttonId)) {
+        if (!buttonId.isEmpty() && !WiredContextMenus.hasButton(settings.getRoom(), menuType, buttonId)) {
             throw new WiredSaveRefusedException(INVALID_ITEM);
         }
         settings.setStringParam(buttonId);

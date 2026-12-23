@@ -226,14 +226,13 @@ public final class WiredInputSourcesConf {
                 "wf_act_invite_group",
                 "wf_act_remove_group",
                 "wf_act_set_speech_visibility");
-        // Pet Move: the target furni, and the pets of a user selection (a selector by default).
         put(
                 "wf_act_pet_move",
                 new WiredInputSourcesConf(
                         new int[][] {FURNI_NO_SECOND_PICKS},
-                        new int[][] {USERS},
+                        new int[][] {{0, 102, 200, 201}},
                         new int[] {100},
-                        new int[] {200},
+                        new int[] {102},
                         false));
         // Play Trax Sound (AIR mergedSelections [[1, 1]]): the custom pack furni and the audience, then the sample
         // variable's reference slots.

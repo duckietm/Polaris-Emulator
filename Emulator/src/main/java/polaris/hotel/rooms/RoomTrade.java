@@ -347,6 +347,11 @@ public class RoomTrade {
     private void returnItems() {
         for (RoomTradeUser user : this.users) {
             user.putItemsIntoInventory();
+
+            User trader = user.getUser();
+            if (!user.getItems().isEmpty() && trader.getClient() != null) {
+                trader.getClient().sendResponse(new InventoryRefreshComposer());
+            }
         }
     }
 

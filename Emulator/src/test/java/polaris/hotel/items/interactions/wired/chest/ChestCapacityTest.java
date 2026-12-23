@@ -110,4 +110,19 @@ class ChestCapacityTest {
         assertTrue(storage.upgradeCapacity(max, ChestStorage.KIND_FURNI, false));
         assertEquals(max, storage.getCapacityLevel());
     }
+
+    @Test
+    void aCapacityOfNothingIsKept() {
+        ChestStorage storage = new ChestStorage();
+        storage.setCapacity(0);
+        assertEquals(0, storage.getCapacity());
+
+        ChestStorage loaded = ChestStorage.fromStore(
+                storage.toSettingsJson(), 0, 0, java.util.List.of(), ChestStorage.KIND_CURRENCY, false);
+        assertEquals(0, loaded.getCapacity(), "after a restart too");
+        assertTrue(loaded.upgradeCapacity(1, ChestStorage.KIND_CURRENCY, false));
+        assertEquals(0, loaded.getCapacity(), "buying room does not undo the owner's choice");
+        loaded.setCapacity(5);
+        assertEquals(5, loaded.getCapacity());
+    }
 }

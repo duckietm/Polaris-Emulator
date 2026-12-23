@@ -171,7 +171,7 @@ class GroupInvitationManagerTest {
         User target = this.user(TARGET);
         Runnable onLimit = mock(Runnable.class);
 
-        this.manager.inviteByWired(this.guild, List.of(owner, member, target, target), ROOM, 50, onLimit);
+        this.manager.inviteByWired(this.guild, List.of(owner, member, target, target), ROOM, onLimit);
 
         assertEquals(1, this.store.invitations.size());
         GroupInvitation invitation = this.store.invitations.values().iterator().next();
@@ -194,27 +194,38 @@ class GroupInvitationManagerTest {
 
     @Test
     void wiredStopsAtTheLimitAndSaysSoOnce() throws Exception {
-        List<User> users = new ArrayList<>();
-        for (int id = 100; id < 104; id++) users.add(this.user(id));
+        User target = this.user(TARGET);
         Runnable onLimit = mock(Runnable.class);
 
-        this.manager.inviteByWired(this.guild, users, ROOM, 2, onLimit);
+        for (int i = 0; i < GroupInvitationThrottle.PER_WIRED; i++) {
+            this.manager.inviteByWired(this.guild(100 + i, GuildState.OPEN), List.of(target), ROOM, onLimit);
+        }
+        assertEquals(GroupInvitationThrottle.PER_WIRED, this.store.invitations.size());
+        verify(onLimit, never()).run();
 
-        assertEquals(2, this.store.invitations.size());
+        Guild next = this.guild(200, GuildState.OPEN);
+        this.manager.inviteByWired(next, List.of(target), ROOM, onLimit);
+        assertEquals(GroupInvitationThrottle.PER_WIRED, this.store.invitations.size());
+        verify(onLimit).run();
+
+        this.manager.inviteByWired(next, List.of(target), ROOM + 1, onLimit);
+        this.nanos += GroupInvitationThrottle.WIRED_WINDOW_NS;
+        this.manager.inviteByWired(this.guild(201, GuildState.OPEN), List.of(target), ROOM, onLimit);
+        assertEquals(GroupInvitationThrottle.PER_WIRED + 2, this.store.invitations.size());
         verify(onLimit).run();
     }
 
     @Test
-    void wiredIgnoresTheSettingButRefreshesAPendingInvitation() throws Exception {
+    void wiredIgnoresTheSettingAndSkipsAPendingInvitation() throws Exception {
         User target = this.user(TARGET);
         this.store.modes.put(TARGET, GroupInvitationManager.MODE_NOBODY);
-        this.manager.inviteByWired(this.guild, List.of(target), ROOM, 50, null);
+        this.manager.inviteByWired(this.guild, List.of(target), ROOM, null);
         assertEquals(1, this.store.invitations.size());
 
         this.nanos += GroupInvitationThrottle.TARGET_WINDOW_NS;
-        this.manager.inviteByWired(this.guild, List.of(target), ROOM + 1, 50, null);
+        this.manager.inviteByWired(this.guild, List.of(target), ROOM + 1, null);
         assertEquals(1, this.store.invitations.size(), "one pending invitation per group and user");
-        assertEquals(ROOM + 1, this.store.invitations.values().iterator().next().roomId());
+        assertEquals(ROOM, this.store.invitations.values().iterator().next().roomId());
     }
 
     @Test

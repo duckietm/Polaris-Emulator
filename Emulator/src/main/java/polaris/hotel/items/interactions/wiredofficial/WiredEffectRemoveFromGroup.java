@@ -43,7 +43,7 @@ public class WiredEffectRemoveFromGroup extends WiredEffectGroupMembershipBase {
     public void execute(WiredContext ctx) {
         Room room = ctx.room();
         int guildId = this.state().intParam(0);
-        if (room == null || guildId <= 0 || !WiredGroupMembership.usable(room, guildId)) return;
+        if (room == null || guildId <= 0 || !WiredGroupMembership.usable(room, this, guildId)) return;
         GameEnvironment environment = WiredPlatform.gameEnvironment();
         Guild guild = environment != null && environment.getGuildManager() != null
                 ? environment.getGuildManager().getGuild(guildId)

@@ -88,7 +88,9 @@ public class WiredTriggerUIInput extends InteractionWiredTrigger {
         String refusal = WiredUISupport.pickRefusal(room, settings.getFurniIds());
         if (refusal != null) throw new WiredSaveRefusedException(refusal);
         List<String> identifiers = WiredUIInputs.parseTriggerInputs(settings.getStringParam());
-        if (identifiers == null) throw new WiredSaveRefusedException(WiredUISupport.INPUTS_INVALID);
+        if (identifiers == null
+                || (room != null && !WiredUISupport.inputOptions(room).containsAll(identifiers)))
+            throw new WiredSaveRefusedException(WiredUISupport.INPUTS_INVALID);
 
         this.picks = List.copyOf(WiredUIBoxData.picks(settings.getFurniIds()));
         this.inputs = identifiers;

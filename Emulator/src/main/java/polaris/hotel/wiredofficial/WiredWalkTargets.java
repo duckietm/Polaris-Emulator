@@ -33,6 +33,11 @@ public final class WiredWalkTargets {
         return null;
     }
 
+    /** As {@link #reachableTile}, of a random one of the furni a path leads to. */
+    public static RoomTile randomReachableTile(Room room, RoomUnit unit, List<UserItem> targets) {
+        return targets == null ? null : reachableTile(room, unit, WiredRandomPicks.deal(targets, targets.size()));
+    }
+
     /** The free tiles of (or around) the furni, nearest to the unit first. */
     static List<RoomTile> candidates(Room room, RoomUnit unit, UserItem item) {
         RoomLayout layout = room.getLayout();

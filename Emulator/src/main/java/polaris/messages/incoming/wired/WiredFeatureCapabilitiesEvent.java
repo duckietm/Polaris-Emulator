@@ -8,14 +8,16 @@ import polaris.messages.outgoing.rooms.WiredFurniOpacityComposer;
 public class WiredFeatureCapabilitiesEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
-        Room room = currentRoom();
-        if (room == null || this.packet.bytesAvailable() < 8) {
+        if (this.packet.bytesAvailable() < 8) {
             return;
         }
 
         int protocolVersion = this.packet.readInt();
         int capabilities = this.packet.readInt();
         this.client.setWiredFeatureCapabilities(protocolVersion, capabilities);
+
+        Room room = currentRoom();
+        if (room == null) return;
 
         if (this.client.supportsWiredFeature(
                 GameClient.WIRED_FEATURE_PROTOCOL_VERSION, GameClient.WIRED_FEATURE_OPACITY)) {

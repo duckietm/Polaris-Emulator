@@ -2,6 +2,7 @@ package polaris.hotel.rooms;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.function.Predicate;
 import polaris.hotel.livecam.LivecamRuntime;
 import polaris.hotel.users.User;
 import polaris.messages.ServerMessage;
@@ -102,6 +103,11 @@ public class RoomMessagingManager {
      * Sends a bot chat message to all Habbos who don't ignore bots.
      */
     public void botChat(ServerMessage message) {
+        this.botChat(message, _ -> true);
+    }
+
+    /** As {@link #botChat(ServerMessage)}, for the users {@code receives} lets through (a wired line's chat limits). */
+    public void botChat(ServerMessage message, Predicate<User> receives) {
         if (message == null) {
             return;
         }
@@ -112,7 +118,7 @@ public class RoomMessagingManager {
             if (user == null) {
                 continue;
             }
-            if (!user.getUserStats().ignoreBots) {
+            if (!user.getUserStats().ignoreBots && receives.test(user)) {
                 user.getClient().sendResponse(message);
             }
         }

@@ -45,6 +45,20 @@ class WiredFeatureCapabilitiesEventTest {
     }
 
     @Test
+    void capabilitiesSentBeforeTheRoomIsEnteredAreKept() throws Exception {
+        Fixture fixture = fixture();
+        when(fixture.client.getUser().getUserInfo().getCurrentRoom()).thenReturn(null);
+
+        event(fixture, GameClient.WIRED_FEATURE_PROTOCOL_VERSION, GameClient.WIRED_FEATURE_OPACITY)
+                .handle();
+
+        verify(fixture.client)
+                .setWiredFeatureCapabilities(
+                        GameClient.WIRED_FEATURE_PROTOCOL_VERSION, GameClient.WIRED_FEATURE_OPACITY);
+        verify(fixture.client, never()).sendResponse(any(MessageComposer.class));
+    }
+
+    @Test
     void truncatedPacketDoesNotChangeCapabilitiesOrReadRoomState() throws Exception {
         Fixture fixture = fixture();
         WiredFeatureCapabilitiesEvent event = new WiredFeatureCapabilitiesEvent();

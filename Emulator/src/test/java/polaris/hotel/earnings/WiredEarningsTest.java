@@ -101,6 +101,8 @@ class WiredEarningsTest {
         assertEquals(EarningsCategory.GAMES, WiredEarnings.categoryFor(WiredEarnings.CATEGORY_GAMES));
         assertEquals(EarningsCategory.GAMES, WiredEarnings.categoryFor(0), "anything else is games");
         assertEquals(13, WiredEarnings.airCategoryOf(EarningsCategory.AGENCY));
+        assertEquals(EarningsCategory.WIRED_CHEST, WiredEarnings.categoryFor(12));
+        assertEquals(12, WiredEarnings.airCategoryOf(EarningsCategory.WIRED_CHEST));
         assertEquals(-1, WiredEarnings.airCategoryOf(EarningsCategory.MARKETPLACE));
     }
 
@@ -184,5 +186,27 @@ class WiredEarningsTest {
         assertFalse(new WiredEarnings(windowOn(), new Store()).pay(user, 0, 11));
         verify(user, never()).giveCredits(anyInt());
         verify(user, never()).giveCredits(anyInt(), anyString());
+    }
+
+    @Test
+    void aFullChestPaysAnOwnerWhoIsOfflineIntoTheWindow() {
+        Store store = new Store();
+        WiredEarnings earnings = new WiredEarnings(windowOn(), store);
+        assertTrue(earnings.canPayChestOwner(null));
+        assertTrue(earnings.payChestOwner(PLAYER, null, 30));
+        assertEquals(30, store.pending(PLAYER, "wired_chest"));
+    }
+
+    @Test
+    void withoutTheWindowOnlyAnOnlineChestOwnerIsPaidIntoThePurse() {
+        Store store = new Store();
+        WiredEarnings earnings = new WiredEarnings(new Config(), store);
+        assertFalse(earnings.canPayChestOwner(null));
+        assertFalse(earnings.payChestOwner(PLAYER, null, 30));
+
+        User owner = this.player();
+        assertTrue(earnings.payChestOwner(PLAYER, owner, 30));
+        verify(owner).giveCredits(30);
+        assertEquals(0, store.pending(PLAYER, "wired_chest"));
     }
 }

@@ -3,6 +3,7 @@ package polaris.messages.incoming.wired;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.wired.core.WiredErrorLogs;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredRuntimeErrors;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.wired.WiredErrorLogsComposer;
 
@@ -22,9 +23,11 @@ public class WiredErrorLogsClearEvent extends MessageHandler {
         }
 
         WiredManager.clearDiagnosticsLogs(room.getId());
+        WiredRuntimeErrors.clearMonitor(room);
 
-        this.client.sendResponse(new WiredErrorLogsComposer(
-                WiredErrorLogs.rows(WiredManager.getDiagnosticsSnapshot(room.getId()), System.currentTimeMillis())));
+        long now = System.currentTimeMillis();
+        this.client.sendResponse(new WiredErrorLogsComposer(WiredRuntimeErrors.monitorRows(
+                room, WiredErrorLogs.rows(WiredManager.getDiagnosticsSnapshot(room.getId()), now), now)));
     }
 
     @Override

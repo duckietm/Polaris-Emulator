@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -19,6 +20,7 @@ import polaris.hotel.rooms.RoomUserAction;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.rooms.users.RoomUserActionComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserShoutComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserTalkComposer;
@@ -257,14 +259,20 @@ public class Bot implements Runnable {
 
     /** A wired "bot talk" may hide the bot's name; the bubble still points at the bot. */
     public void talk(String message, int bubbleWidthOverride, boolean hideUsername) {
+        this.talk(message, bubbleWidthOverride, hideUsername, null);
+    }
+
+    /** As above, for the users {@code receives} lets through; null for everybody. */
+    public void talk(String message, int bubbleWidthOverride, boolean hideUsername, Predicate<User> receives) {
         if (this.room != null) {
             BotChatEvent event = new BotTalkEvent(this, message);
             if (Emulator.getPluginManager().fireEvent(event).isCancelled()) return;
 
             this.chatTimestamp = Emulator.getIntUnixTimestamp();
-            this.room.botChat(
+            this.broadcast(
                     new RoomUserTalkComposer(this.chatMessage(event.message, bubbleWidthOverride, hideUsername))
-                            .compose());
+                            .compose(),
+                    receives);
             // AIR: avatars in the room turn their heads toward a bot that speaks aloud.
             RoomChatManager.turnHeadsTowardSpeaker(this.room, this.roomUnit);
 
@@ -283,14 +291,20 @@ public class Bot implements Runnable {
     }
 
     public void shout(String message, int bubbleWidthOverride, boolean hideUsername) {
+        this.shout(message, bubbleWidthOverride, hideUsername, null);
+    }
+
+    /** As above, for the users {@code receives} lets through; null for everybody. */
+    public void shout(String message, int bubbleWidthOverride, boolean hideUsername, Predicate<User> receives) {
         if (this.room != null) {
             BotChatEvent event = new BotShoutEvent(this, message);
             if (Emulator.getPluginManager().fireEvent(event).isCancelled()) return;
 
             this.chatTimestamp = Emulator.getIntUnixTimestamp();
-            this.room.botChat(
+            this.broadcast(
                     new RoomUserShoutComposer(this.chatMessage(event.message, bubbleWidthOverride, hideUsername))
-                            .compose());
+                            .compose(),
+                    receives);
             // AIR: avatars in the room turn their heads toward a bot that speaks aloud.
             RoomChatManager.turnHeadsTowardSpeaker(this.room, this.roomUnit);
 
@@ -298,6 +312,11 @@ public class Bot implements Runnable {
                 this.room.sendComposer(new RoomUserActionComposer(this.roomUnit, RoomUserAction.WAVE).compose());
             }
         }
+    }
+
+    private void broadcast(ServerMessage line, Predicate<User> receives) {
+        if (receives == null) this.room.botChat(line);
+        else this.room.getMessagingManager().botChat(line, receives);
     }
 
     public void whisper(String message, User user) {

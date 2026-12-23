@@ -1,10 +1,12 @@
 package polaris.messages.incoming.selfdonation;
 
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.LimitedEditions;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
@@ -26,6 +28,8 @@ import polaris.messages.outgoing.selfdonation.SelfDonationResultComposer;
 public class SelfDonationEvent extends MessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SelfDonationEvent.class);
+
+    private static final Pattern POSTER_ID = Pattern.compile("[A-Za-z0-9_]{1,20}");
 
     @Override
     public int getRatelimit() {
@@ -57,12 +61,12 @@ public class SelfDonationEvent extends MessageHandler {
 
         Item baseItem = findItem(typeId, isWallItem);
 
-        if (baseItem == null) {
+        if (baseItem == null || LimitedEditions.isLimited(baseItem)) {
             this.client.sendResponse(new SelfDonationResultComposer(SelfDonationResultComposer.FAILED));
             return;
         }
 
-        String extraData = legacyPosterId == null ? "" : legacyPosterId.trim();
+        String extraData = posterId(baseItem, legacyPosterId);
         int created = 0;
 
         for (int i = 0; i < amount; i++) {
@@ -77,15 +81,21 @@ public class SelfDonationEvent extends MessageHandler {
             created++;
         }
 
-        if (created == 0) {
-            this.client.sendResponse(new SelfDonationResultComposer(SelfDonationResultComposer.FAILED));
-            return;
-        }
-
-        this.client.sendResponse(new InventoryRefreshComposer());
-        this.client.sendResponse(new SelfDonationResultComposer(SelfDonationResultComposer.SUCCESS));
+        if (created > 0) this.client.sendResponse(new InventoryRefreshComposer());
+        this.client.sendResponse(new SelfDonationResultComposer(
+                created == amount ? SelfDonationResultComposer.SUCCESS : SelfDonationResultComposer.FAILED));
+        if (created == 0) return;
 
         LOGGER.info("Self donation: {} received {}x {}", user.getUserInfo().getUsername(), created, baseItem.getName());
+    }
+
+    /** The picture of a poster; any other furni starts without data, or the tool could set the state of any furni. */
+    static String posterId(Item baseItem, String sent) {
+        String id = sent == null ? "" : sent.trim();
+        return "poster".equalsIgnoreCase(baseItem.getName())
+                        && POSTER_ID.matcher(id).matches()
+                ? id
+                : "";
     }
 
     /** The client sends the furnidata sprite id, not the {@code items_base} id. */

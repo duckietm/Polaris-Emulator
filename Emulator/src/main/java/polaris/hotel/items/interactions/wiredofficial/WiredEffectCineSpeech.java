@@ -4,9 +4,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
+import polaris.WiredPlatform;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.wired.WiredSaveRefusedException;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.rooms.variables.RoomWiredVariableCatalog;
@@ -20,6 +24,7 @@ import polaris.hotel.wired.protocol.WiredVariableIds;
 import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.hotel.wiredofficial.WiredCinematicSpeech;
 import polaris.hotel.wiredofficial.WiredCinematicTarget;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 import polaris.hotel.wiredofficial.WiredVariableOperations;
 
 /**
@@ -28,7 +33,7 @@ import polaris.hotel.wiredofficial.WiredVariableOperations;
  * "next" button on, its delay ms (0-60000), completion operator, operand option (0 value, 1 variable; 0 for an operator
  * without operand), operand value, operand variable target, speaker side (0 left, 1 right) and the completion reasons
  * (bit 0 next, 1 timeout, 2 replaced, 3 closed by wired, 4 speaker left). The string is the text (at most {@link
- * #MAX_TEXT} characters). Variables: the viewer's user variable the operator changes, then the operand's. Furni
+ * #MAX_TEXT} characters and {@link #MAX_LINES} lines, saved through the word filter). Variables: the viewer's user variable the operator changes, then the operand's. Furni
  * selections: the speakers, the operand's reference; user selections: the viewers, the speakers, the operand's
  * reference. Legacy code 180.
  */
@@ -36,6 +41,8 @@ public class WiredEffectCineSpeech extends WiredCinematicEffect {
     public static final int LEGACY_CODE = 180;
     public static final int MAX_TEXT = 400;
     public static final String TOO_MUCH_TEXT = "wiredfurni.error.too_much_text";
+    static final int MAX_LINES = 8;
+    static final String TOO_MANY_NEWLINES = "wiredfurni.error.too_many_newlines";
     public static final String MISSING_VARIABLE = "wiredfurni.error.reference_not_found";
 
     static final int SPEAKERS_ARE_USERS = 0;
@@ -94,6 +101,11 @@ public class WiredEffectCineSpeech extends WiredCinematicEffect {
         if (text.length() > MAX_TEXT) {
             throw new WiredSaveRefusedException(TOO_MUCH_TEXT, Map.of("limit", String.valueOf(MAX_TEXT)));
         }
+        if (text.chars().filter(c -> c == '\n').count() >= MAX_LINES) {
+            throw new WiredSaveRefusedException(TOO_MANY_NEWLINES);
+        }
+        String filtered = filterLines(text);
+        settings.setStringParam(filtered.length() > MAX_TEXT ? filtered.substring(0, MAX_TEXT) : filtered);
         int operator = WiredVariableOperations.normalize(ints[OPERATOR]);
         int option = WiredVariableOperations.isUnary(operator) ? 0 : bool(ints[OPERAND_OPTION]);
         int[] kept = {
@@ -118,6 +130,19 @@ public class WiredEffectCineSpeech extends WiredCinematicEffect {
             }
         }
         return kept;
+    }
+
+    /** The text through the hotel's word filter, line by line, without a user: a filtered word never mutes the builder. */
+    private static String filterLines(String text) {
+        GameEnvironment environment = WiredPlatform.gameEnvironment();
+        WordFilter filter = environment == null ? null : environment.getWordFilter();
+        if (filter == null || text.isEmpty()) return text;
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String filtered = lines[i].isEmpty() ? null : filter.filter(lines[i], null);
+            if (filtered != null) lines[i] = filtered;
+        }
+        return String.join("\n", lines);
     }
 
     /** Whether the save's first variable is a user variable of the room with a value that boxes may write. */
@@ -145,10 +170,10 @@ public class WiredEffectCineSpeech extends WiredCinematicEffect {
 
         int reasons = state.intParam(REASONS);
         int variableId = 0;
-        Integer operand = null;
+        Supplier<Integer> operand = () -> null;
         if (reasons != 0) {
             variableId = WiredPointerVariableSupport.resolve(ctx, room, WiredVariableIds.boxIdOf(state.variableId()));
-            operand = this.operand(ctx, room);
+            operand = () -> this.operand(ctx, room);
         }
         for (User viewer : viewers) {
             WiredCinematic.speak(
@@ -168,11 +193,11 @@ public class WiredEffectCineSpeech extends WiredCinematicEffect {
         }
     }
 
-    /** The operand, read when the bubble opens: the value, or the variable's (null when it has none). */
+    /** The operand, read when a bubble ends: the value, or the variable's (null when it has none). */
     Integer operand(WiredContext ctx, Room room) {
         WiredOfficialBoxState state = this.state();
         if (state.intParam(OPERAND_OPTION) != 1) return state.intParam(OPERAND);
-        return WiredValueVariable.read(
+        return WiredRandomPicks.value(
                 ctx,
                 room,
                 state.intParam(OPERAND_TARGET),

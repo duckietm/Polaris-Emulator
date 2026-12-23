@@ -7,6 +7,7 @@ import polaris.hotel.items.interactions.InteractionWiredTrigger;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessage;
+import polaris.hotel.rooms.RoomChatType;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -45,7 +46,10 @@ public class WiredTriggerUserSaysKeyword extends InteractionWiredTrigger {
         RoomUnit roomUnit = event.getActor().orElse(null);
         Room room = event.getRoom();
 
-        if (text == null || roomUnit == null || room == null || !this.matchesText(text)) {
+        if (text == null
+                || roomUnit == null
+                || room == null
+                || !(this.matchesText(text) || this.firesForWhisper(event))) {
             return false;
         }
 
@@ -166,6 +170,11 @@ public class WiredTriggerUserSaysKeyword extends InteractionWiredTrigger {
 
     public int getMatchMode() {
         return this.matchMode;
+    }
+
+    /** A whisper reaches wired without its words, so only the box that takes every line can fire for it. */
+    private boolean firesForWhisper(WiredEvent event) {
+        return this.matchMode == MATCH_ALL_WORDS && event.getChatType() == RoomChatType.WHISPER.ordinal();
     }
 
     private boolean matchesText(String text) {

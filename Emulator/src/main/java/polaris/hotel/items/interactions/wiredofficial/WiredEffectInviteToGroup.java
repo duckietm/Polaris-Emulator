@@ -47,7 +47,7 @@ public class WiredEffectInviteToGroup extends WiredEffectGroupMembershipBase {
     public void execute(WiredContext ctx) {
         Room room = ctx.room();
         int guildId = this.state().intParam(0);
-        if (room == null || guildId <= 0 || !WiredGroupMembership.usable(room, guildId)) return;
+        if (room == null || guildId <= 0 || !WiredGroupMembership.usable(room, this, guildId)) return;
         GameEnvironment environment = WiredPlatform.gameEnvironment();
         Guild guild = environment != null && environment.getGuildManager() != null
                 ? environment.getGuildManager().getGuild(guildId)
@@ -59,7 +59,6 @@ public class WiredEffectInviteToGroup extends WiredEffectGroupMembershipBase {
                 guild,
                 users,
                 room.getId(),
-                WiredGroupMembership.MAX_INVITES_PER_RUN,
                 () -> WiredRuntimeErrors.send(room, WiredGroupMembership.INVITATION_LIMIT_ERROR));
     }
 }

@@ -1481,28 +1481,6 @@
       "fields": []
     },
     {
-      "name": "PURCHASE_SNOWWAR_GAME_TOKENS_OFFER",
-      "direction": "client_to_server",
-      "header": 391,
-      "java": {
-        "symbol": "PurchaseSnowWarGameTokensOfferEvent",
-        "className": "PurchaseSnowWarGameTokensOfferEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/gamecenter/PurchaseSnowWarGameTokensOfferEvent.java"
-      },
-      "typescript": {
-        "symbol": "PURCHASE_SNOWWAR_GAME_TOKENS_OFFER",
-        "className": "PurchaseSnowWarGameTokensOfferComposer",
-        "path": "packages/communication/src/messages/outgoing/catalog/PurchaseSnowWarGameTokensOfferComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "offerId"
-        }
-      ]
-    },
-    {
       "name": "HAS_CLAIMED_PRODUCT_REQUEST",
       "direction": "client_to_server",
       "header": 395,
@@ -2625,22 +2603,6 @@
           "name": "userTypeFilter"
         }
       ]
-    },
-    {
-      "name": "GET_SNOWWAR_GAME_TOKENS_OFFER",
-      "direction": "client_to_server",
-      "header": 980,
-      "java": {
-        "symbol": "GetSnowWarGameTokensOfferEvent",
-        "className": "GetSnowWarGameTokensOfferEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/gamecenter/GetSnowWarGameTokensOfferEvent.java"
-      },
-      "typescript": {
-        "symbol": "GET_SNOWWAR_GAME_TOKENS_OFFER",
-        "className": "GetSnowWarGameTokensOfferComposer",
-        "path": "packages/communication/src/messages/outgoing/catalog/GetSnowWarGameTokensOfferComposer.ts"
-      },
-      "fields": []
     },
     {
       "name": "ROOM_BAN_REMOVE",
@@ -4489,48 +4451,6 @@
           "kind": "scalar",
           "type": "int",
           "name": "pollId"
-        }
-      ]
-    },
-    {
-      "name": "GAME2GETTOTALGROUPLEADERBOARD",
-      "direction": "client_to_server",
-      "header": 1776,
-      "java": {
-        "symbol": "SnowStormGetTotalGroupLeaderboardEvent",
-        "className": "SnowStormGetTotalGroupLeaderboardEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGetTotalGroupLeaderboardEvent.java"
-      },
-      "typescript": {
-        "symbol": "GAME2GETTOTALGROUPLEADERBOARD",
-        "className": "Game2GetTotalGroupLeaderboardComposer",
-        "path": "packages/communication/src/messages/outgoing/game/score/Game2GetTotalGroupLeaderboardComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "gameTypeId"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "startRank"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "viewSize"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "windowSize"
         }
       ]
     },
@@ -6662,53 +6582,6 @@
         "path": "packages/communication/src/messages/outgoing/quest/GetCommunityGoalEarnedPrizesMessageComposer.ts"
       },
       "fields": []
-    },
-    {
-      "name": "GAME2GETWEEKLYGROUPLEADERBOARD",
-      "direction": "client_to_server",
-      "header": 2691,
-      "java": {
-        "symbol": "SnowStormGetWeeklyGroupLeaderboardEvent",
-        "className": "SnowStormGetWeeklyGroupLeaderboardEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGetWeeklyGroupLeaderboardEvent.java"
-      },
-      "typescript": {
-        "symbol": "GAME2GETWEEKLYGROUPLEADERBOARD",
-        "className": "Game2GetWeeklyGroupLeaderboardComposer",
-        "path": "packages/communication/src/messages/outgoing/game/score/Game2GetWeeklyGroupLeaderboardComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "gameTypeId"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "weekOffset"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "startRank"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "viewSize"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "windowSize"
-        }
-      ]
     },
     {
       "name": "USER_RESPECT",
@@ -10455,22 +10328,6 @@
       ]
     },
     {
-      "name": "SNOWWAR_EXIT_GAME",
-      "direction": "client_to_server",
-      "header": 6001,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6001",
-        "className": "SnowStormExitGameEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormExitGameEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_EXIT_GAME",
-        "className": "SnowWarExitGameComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarExitGameComposer.ts"
-      },
-      "fields": []
-    },
-    {
       "name": "CLICK_FURNI",
       "direction": "client_to_server",
       "header": 6002,
@@ -10494,346 +10351,6 @@
           "kind": "scalar",
           "type": "int",
           "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_REQUEST_FULL_GAME_STATUS",
-      "direction": "client_to_server",
-      "header": 6007,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6007",
-        "className": "SnowStormRequestFullGameStatusEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormRequestFullGameStatusEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_REQUEST_FULL_GAME_STATUS",
-        "className": "SnowWarRequestFullGameStatusComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarRequestFullGameStatusComposer.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_PLAY_AGAIN",
-      "direction": "client_to_server",
-      "header": 6008,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6008",
-        "className": "SnowStormPlayAgainEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormPlayAgainEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_PLAY_AGAIN",
-        "className": "SnowWarPlayAgainComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarPlayAgainComposer.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_GAME_CHAT",
-      "direction": "client_to_server",
-      "header": 6009,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6009",
-        "className": "SnowStormGameChatEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGameChatEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GAME_CHAT",
-        "className": "SnowWarGameChatComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarGameChatComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": "message"
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_EDIT_ROOM",
-      "direction": "client_to_server",
-      "header": 6010,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6010",
-        "className": "SnowStormEditRoomEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormEditRoomEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_EDIT_ROOM",
-        "className": "SnowWarEditRoomComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarEditRoomComposer.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_JOIN_QUEUE",
-      "direction": "client_to_server",
-      "header": 6012,
-      "java": {
-        "symbol": "SnowStormJoinQueueEvent",
-        "className": "SnowStormJoinQueueEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormJoinQueueEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_JOIN_QUEUE",
-        "className": "SnowWarJoinQueueComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarJoinQueueComposer.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_LEAVE_QUEUE",
-      "direction": "client_to_server",
-      "header": 6013,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6013",
-        "className": "SnowStormLeaveQueueEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormLeaveQueueEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_LEAVE_QUEUE",
-        "className": "SnowWarLeaveQueueComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarLeaveQueueComposer.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_EXIT_EDITOR",
-      "direction": "client_to_server",
-      "header": 6014,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6014",
-        "className": "SnowStormExitEditorEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormExitEditorEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_EXIT_EDITOR",
-        "className": "SnowWarExitEditorComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarExitEditorComposer.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_SELECT_ARENA",
-      "direction": "client_to_server",
-      "header": 6015,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6015",
-        "className": "SnowStormSelectArenaEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormSelectArenaEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_SELECT_ARENA",
-        "className": "SnowWarSelectArenaComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarSelectArenaComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_SELECT_MODE",
-      "direction": "client_to_server",
-      "header": 6016,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6016",
-        "className": "SnowStormSelectModeEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormSelectModeEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_SELECT_MODE",
-        "className": "SnowWarSelectModeComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarSelectModeComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_GET_ALL_TIME_LEADERBOARD",
-      "direction": "client_to_server",
-      "header": 6027,
-      "java": {
-        "symbol": "SnowStormGetAllTimeLeaderboardEvent",
-        "className": "SnowStormGetAllTimeLeaderboardEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGetAllTimeLeaderboardEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GET_ALL_TIME_LEADERBOARD",
-        "className": "SnowWarGetAllTimeLeaderboardComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarGetAllTimeLeaderboardComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "gameTypeId"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "startRank"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "viewSize"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "windowSize"
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_GET_ALL_TIME_FRIENDS_LEADERBOARD",
-      "direction": "client_to_server",
-      "header": 6028,
-      "java": {
-        "symbol": "SnowStormGetAllTimeFriendsLeaderboardEvent",
-        "className": "SnowStormGetAllTimeFriendsLeaderboardEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGetAllTimeFriendsLeaderboardEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GET_ALL_TIME_FRIENDS_LEADERBOARD",
-        "className": "SnowWarGetAllTimeFriendsLeaderboardComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarGetAllTimeFriendsLeaderboardComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "gameTypeId"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "startRank"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "viewSize"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "windowSize"
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_GET_WEEKLY_LEADERBOARD",
-      "direction": "client_to_server",
-      "header": 6029,
-      "java": {
-        "symbol": "SnowStormGetWeeklyLeaderboardEvent",
-        "className": "SnowStormGetWeeklyLeaderboardEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGetWeeklyLeaderboardEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GET_WEEKLY_LEADERBOARD",
-        "className": "SnowWarGetWeeklyLeaderboardComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarGetWeeklyLeaderboardComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "gameTypeId"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "weekOffset"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "startRank"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "viewSize"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "windowSize"
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_GET_WEEKLY_FRIENDS_LEADERBOARD",
-      "direction": "client_to_server",
-      "header": 6030,
-      "java": {
-        "symbol": "SnowStormGetWeeklyFriendsLeaderboardEvent",
-        "className": "SnowStormGetWeeklyFriendsLeaderboardEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormGetWeeklyFriendsLeaderboardEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GET_WEEKLY_FRIENDS_LEADERBOARD",
-        "className": "SnowWarGetWeeklyFriendsLeaderboardComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarGetWeeklyFriendsLeaderboardComposer.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "gameTypeId"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "weekOffset"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "startRank"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "viewSize"
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": "windowSize"
         }
       ]
     },
@@ -17395,28 +16912,6 @@
           "type": "string",
           "name": ""
         },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "GAME_CENTER_IN_ARENA_QUEUE",
-      "direction": "server_to_client",
-      "header": 872,
-      "java": {
-        "symbol": "Game2InArenaQueueComposer",
-        "className": "Game2InArenaQueueComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/gamecenter/Game2InArenaQueueComposer.java"
-      },
-      "typescript": {
-        "symbol": "GAME_CENTER_IN_ARENA_QUEUE",
-        "className": "Game2InArenaQueueMessageParser",
-        "path": "packages/communication/src/messages/parser/game/directory/Game2InArenaQueueMessageParser.ts"
-      },
-      "fields": [
         {
           "kind": "scalar",
           "type": "int",
@@ -24908,22 +24403,6 @@
       ]
     },
     {
-      "name": "GAME_CENTER_GAME_CANCELLED",
-      "direction": "server_to_client",
-      "header": 3493,
-      "java": {
-        "symbol": "Game2GameCancelledComposer",
-        "className": "Game2GameCancelledComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/gamecenter/Game2GameCancelledComposer.java"
-      },
-      "typescript": {
-        "symbol": "GAME_CENTER_GAME_CANCELLED",
-        "className": "Game2GameCancelledMessageParser",
-        "path": "packages/communication/src/messages/parser/game/directory/Game2GameCancelledMessageParser.ts"
-      },
-      "fields": []
-    },
-    {
       "name": "COMPETITION_VOTING_INFO",
       "direction": "server_to_client",
       "header": 3506,
@@ -24953,28 +24432,6 @@
           "type": "int",
           "name": ""
         },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "GAME_CENTER_USER_BLOCKED",
-      "direction": "server_to_client",
-      "header": 3508,
-      "java": {
-        "symbol": "Game2UserBlockedComposer",
-        "className": "Game2UserBlockedComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/gamecenter/Game2UserBlockedComposer.java"
-      },
-      "typescript": {
-        "symbol": "GAME_CENTER_USER_BLOCKED",
-        "className": "Game2UserBlockedMessageParser",
-        "path": "packages/communication/src/messages/parser/game/directory/Game2UserBlockedMessageParser.ts"
-      },
-      "fields": [
         {
           "kind": "scalar",
           "type": "int",
@@ -26462,283 +25919,6 @@
           "type": "int",
           "name": ""
         },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_QUEUE_POSITION",
-      "direction": "server_to_client",
-      "header": 5001,
-      "java": {
-        "symbol": "SnowStormQuePositionComposer",
-        "className": "SnowStormQuePositionComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormQuePositionComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_QUEUE_POSITION",
-        "className": "SnowWarQueuePositionParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarQueuePositionParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_START_LOBBY_COUNTER",
-      "direction": "server_to_client",
-      "header": 5003,
-      "java": {
-        "symbol": "SnowStormStartLobbyCounterComposer",
-        "className": "SnowStormStartLobbyCounterComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormStartLobbyCounterComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_START_LOBBY_COUNTER",
-        "className": "SnowWarStartLobbyCounterParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarStartLobbyCounterParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_GAME_ENDED",
-      "direction": "server_to_client",
-      "header": 5006,
-      "java": {
-        "symbol": "SnowStormGameEndedComposer",
-        "className": "SnowStormGameEndedComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormGameEndedComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GAME_ENDED",
-        "className": "SnowWarGameEndedParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarGameEndedParser.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_GAMES_LEFT",
-      "direction": "server_to_client",
-      "header": 5010,
-      "java": {
-        "symbol": "SnowStormGamesLeftComposer",
-        "className": "SnowStormGamesLeftComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormGamesLeftComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GAMES_LEFT",
-        "className": "SnowWarGamesLeftParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarGamesLeftParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_ON_STAGE_START",
-      "direction": "server_to_client",
-      "header": 5017,
-      "java": {
-        "symbol": "SnowStormOnStageStartComposer",
-        "className": "SnowStormOnStageStartComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormOnStageStartComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_ON_STAGE_START",
-        "className": "SnowWarOnStageStartParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarOnStageStartParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_INIT_ARENA",
-      "direction": "server_to_client",
-      "header": 5018,
-      "java": {
-        "symbol": "SnowStormIntializeGameArenaViewComposer",
-        "className": "SnowStormIntializeGameArenaViewComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormIntializeGameArenaViewComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_INIT_ARENA",
-        "className": "SnowWarInitArenaParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarInitArenaParser.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_REJOIN_PREVIOUS_ROOM",
-      "direction": "server_to_client",
-      "header": 5019,
-      "java": {
-        "symbol": "SnowStormRejoinPreviousRoomComposer",
-        "className": "SnowStormRejoinPreviousRoomComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormRejoinPreviousRoomComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_REJOIN_PREVIOUS_ROOM",
-        "className": "SnowWarRejoinPreviousRoomParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarRejoinPreviousRoomParser.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_USER_CHAT",
-      "direction": "server_to_client",
-      "header": 5023,
-      "java": {
-        "symbol": "SnowStormUserChatMessageComposer",
-        "className": "SnowStormUserChatMessageComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormUserChatMessageComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_USER_CHAT",
-        "className": "SnowWarUserChatParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarUserChatParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_ON_STAGE_RUNNING",
-      "direction": "server_to_client",
-      "header": 5024,
-      "java": {
-        "symbol": "SnowStormOnStageRunningComposer",
-        "className": "SnowStormOnStageRunningComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormOnStageRunningComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_ON_STAGE_RUNNING",
-        "className": "SnowWarOnStageRunningParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarOnStageRunningParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_ON_STAGE_ENDING",
-      "direction": "server_to_client",
-      "header": 5025,
-      "java": {
-        "symbol": "SnowStormOnStageEndingComposer",
-        "className": "SnowStormOnStageEndingComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormOnStageEndingComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_ON_STAGE_ENDING",
-        "className": "SnowWarOnStageEndingParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarOnStageEndingParser.ts"
-      },
-      "fields": []
-    },
-    {
-      "name": "SNOWWAR_PLAYER_EXITED_ARENA",
-      "direction": "server_to_client",
-      "header": 5027,
-      "java": {
-        "symbol": "SnowStormOnPlayerExitedArenaComposer",
-        "className": "SnowStormOnPlayerExitedArenaComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormOnPlayerExitedArenaComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_PLAYER_EXITED_ARENA",
-        "className": "SnowWarPlayerExitedArenaParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarPlayerExitedArenaParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_GENERIC_ERROR",
-      "direction": "server_to_client",
-      "header": 5028,
-      "java": {
-        "symbol": "SnowStormGenericErrorComposer",
-        "className": "SnowStormGenericErrorComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormGenericErrorComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GENERIC_ERROR",
-        "className": "SnowWarGenericErrorParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarGenericErrorParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        }
-      ]
-    },
-    {
-      "name": "SNOWWAR_USER_REMATCHED",
-      "direction": "server_to_client",
-      "header": 5029,
-      "java": {
-        "symbol": "SnowStormUserRematchedComposer",
-        "className": "SnowStormUserRematchedComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormUserRematchedComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_USER_REMATCHED",
-        "className": "SnowWarUserRematchedParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarUserRematchedParser.ts"
-      },
-      "fields": [
         {
           "kind": "scalar",
           "type": "int",
@@ -29849,6 +29029,14 @@
     {
       "direction": "client_to_server",
       "side": "typescript",
+      "header": 1776,
+      "symbol": "GAME2GETTOTALGROUPLEADERBOARD",
+      "path": "packages/communication/src/messages/outgoing/game/score/Game2GetTotalGroupLeaderboardComposer.ts",
+      "reason": "Header is registered only by the Octane Renderer packet registry"
+    },
+    {
+      "direction": "client_to_server",
+      "side": "typescript",
       "header": 1849,
       "symbol": "GET_FAQ_TEXT",
       "path": "packages/communication/src/messages/outgoing/help/GetFaqTextMessageComposer.ts",
@@ -29980,6 +29168,14 @@
       "header": 2668,
       "symbol": "ROOM_AD_EVENT_TAB_VIEWED",
       "path": "packages/communication/src/messages/outgoing/navigator/RoomAdEventTabViewedComposer.ts",
+      "reason": "Header is registered only by the Octane Renderer packet registry"
+    },
+    {
+      "direction": "client_to_server",
+      "side": "typescript",
+      "header": 2691,
+      "symbol": "GAME2GETWEEKLYGROUPLEADERBOARD",
+      "path": "packages/communication/src/messages/outgoing/game/score/Game2GetWeeklyGroupLeaderboardComposer.ts",
       "reason": "Header is registered only by the Octane Renderer packet registry"
     },
     {
@@ -30172,6 +29368,14 @@
       "header": 761,
       "symbol": "IS_OFFER_GIFTABLE",
       "path": "packages/communication/src/messages/parser/catalog/IsOfferGiftableMessageParser.ts",
+      "reason": "Header is registered only by the Octane Renderer packet registry"
+    },
+    {
+      "direction": "server_to_client",
+      "side": "typescript",
+      "header": 872,
+      "symbol": "GAME_CENTER_IN_ARENA_QUEUE",
+      "path": "packages/communication/src/messages/parser/game/directory/Game2InArenaQueueMessageParser.ts",
       "reason": "Header is registered only by the Octane Renderer packet registry"
     },
     {
@@ -30372,6 +29576,22 @@
       "header": 3191,
       "symbol": "GAME_CENTER_STOP_COUNTER",
       "path": "packages/communication/src/messages/parser/game/directory/Game2StopCounterMessageParser.ts",
+      "reason": "Header is registered only by the Octane Renderer packet registry"
+    },
+    {
+      "direction": "server_to_client",
+      "side": "typescript",
+      "header": 3493,
+      "symbol": "GAME_CENTER_GAME_CANCELLED",
+      "path": "packages/communication/src/messages/parser/game/directory/Game2GameCancelledMessageParser.ts",
+      "reason": "Header is registered only by the Octane Renderer packet registry"
+    },
+    {
+      "direction": "server_to_client",
+      "side": "typescript",
+      "header": 3508,
+      "symbol": "GAME_CENTER_USER_BLOCKED",
+      "path": "packages/communication/src/messages/parser/game/directory/Game2UserBlockedMessageParser.ts",
       "reason": "Header is registered only by the Octane Renderer packet registry"
     },
     {
@@ -31935,102 +31155,6 @@
         "path": "packages/communication/src/messages/outgoing/handshake/ClientHelloMessageComposer.ts"
       },
       "reason": "TypeScript analyzer: Outgoing value `NITRO-${OctaneVersion.RENDERER_VERSION.replaceAll(\u0027.\u0027, \u0027-\u0027)}` has no statically resolvable wire type"
-    },
-    {
-      "name": "SNOWWAR_LOAD_STAGE_READY",
-      "direction": "client_to_server",
-      "header": 6000,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6000",
-        "className": "SnowStormLoadStageReadyEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormLoadStageReadyEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_LOAD_STAGE_READY",
-        "className": "SnowWarLoadStageReadyComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarLoadStageReadyComposer.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [] versus TypeScript [int]"
-    },
-    {
-      "name": "SNOWWAR_WALK",
-      "direction": "client_to_server",
-      "header": 6003,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6003",
-        "className": "SnowStormWalkEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormWalkEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_WALK",
-        "className": "SnowWarWalkComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarWalkComposer.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, int] versus TypeScript [int, int, int, int]"
-    },
-    {
-      "name": "SNOWWAR_THROW_AT_LOCATION",
-      "direction": "client_to_server",
-      "header": 6004,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6004",
-        "className": "SnowStormThrowAtLocationEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormThrowAtLocationEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_THROW_AT_LOCATION",
-        "className": "SnowWarThrowAtLocationComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarThrowAtLocationComposer.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, int, int] versus TypeScript [int, int, int, int, int]"
-    },
-    {
-      "name": "SNOWWAR_THROW_AT_PLAYER",
-      "direction": "client_to_server",
-      "header": 6005,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6005",
-        "className": "SnowStormThrowAtPlayerEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormThrowAtPlayerEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_THROW_AT_PLAYER",
-        "className": "SnowWarThrowAtPlayerComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarThrowAtPlayerComposer.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, int] versus TypeScript [int, int, int, int]"
-    },
-    {
-      "name": "SNOWWAR_CREATE_SNOWBALL",
-      "direction": "client_to_server",
-      "header": 6006,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6006",
-        "className": "SnowStormCreateSnowballEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormCreateSnowballEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_CREATE_SNOWBALL",
-        "className": "SnowWarCreateSnowballComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarCreateSnowballComposer.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [] versus TypeScript [int, int]"
-    },
-    {
-      "name": "SNOWWAR_SAVE_EDITOR",
-      "direction": "client_to_server",
-      "header": 6011,
-      "java": {
-        "symbol": "UNKNOWN_SNOWSTORM_6011",
-        "className": "SnowStormSaveEditorEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/snowwar/SnowStormSaveEditorEvent.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_SAVE_EDITOR",
-        "className": "SnowWarSaveEditorComposer",
-        "path": "packages/communication/src/messages/outgoing/game/snowwar/SnowWarSaveEditorComposer.ts"
-      },
-      "reason": "Java analyzer: Data-dependent packet operations in ForStmt inside handle; TypeScript analyzer: Outgoing value item.imageUrl ?? \u0027\u0027 has no statically resolvable wire type"
     },
     {
       "name": "YOUTUBE_ROOM_PLAY",
@@ -35057,22 +34181,6 @@
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal"
     },
     {
-      "name": "SNOWWAR_GAME_TOKENS",
-      "direction": "server_to_client",
-      "header": 3419,
-      "java": {
-        "symbol": "SnowWarGameTokensComposer",
-        "className": "SnowWarGameTokensComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/gamecenter/SnowWarGameTokensComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GAME_TOKENS",
-        "className": "SnowWarGameTokensMessageParser",
-        "path": "packages/communication/src/messages/parser/catalog/SnowWarGameTokensMessageParser.ts"
-      },
-      "reason": "TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
-    },
-    {
       "name": "MODTOOL_ROOM_CHATLOG",
       "direction": "server_to_client",
       "header": 3434,
@@ -35503,102 +34611,6 @@
         "path": "packages/communication/src/messages/parser/mentions/MentionsPageParser.ts"
       },
       "reason": "TypeScript analyzer: Conditional packet read wrapper.readBoolean() inside a list item or a delegated reader"
-    },
-    {
-      "name": "SNOWWAR_LOBBY_TEAMS",
-      "direction": "server_to_client",
-      "header": 5007,
-      "java": {
-        "symbol": "SnowStormLobbyTeamsComposer",
-        "className": "SnowStormLobbyTeamsComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormLobbyTeamsComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_LOBBY_TEAMS",
-        "className": "SnowWarLobbyTeamsParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarLobbyTeamsParser.ts"
-      },
-      "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal"
-    },
-    {
-      "name": "SNOWWAR_GAMES_INFORMATION",
-      "direction": "server_to_client",
-      "header": 5012,
-      "java": {
-        "symbol": "SnowStormGamesInformationComposer",
-        "className": "SnowStormGamesInformationComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormGamesInformationComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GAMES_INFORMATION",
-        "className": "SnowWarGamesInformationParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarGamesInformationParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, int, int, boolean] versus TypeScript [int, int, optional\u003cbytesAvailable:[int, boolean]\u003e]"
-    },
-    {
-      "name": "SNOWWAR_GAME_STATUS",
-      "direction": "server_to_client",
-      "header": 5015,
-      "java": {
-        "symbol": "SnowStormGameStatusComposer",
-        "className": "SnowStormGameStatusComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormGameStatusComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_GAME_STATUS",
-        "className": "SnowWarGameStatusParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarGameStatusParser.ts"
-      },
-      "reason": "Java analyzer: Packet fields delegated to external serializer serialize inside composeInternal: SnowWarGameEvent is abstract, the method cannot be resolved exactly; TypeScript analyzer: Data-dependent packet operations in SwitchStatement inside SnowWarSubturnEventData constructor"
-    },
-    {
-      "name": "SNOWWAR_FULL_GAME_STATUS",
-      "direction": "server_to_client",
-      "header": 5016,
-      "java": {
-        "symbol": "SnowStormFullGameStatusComposer",
-        "className": "SnowStormFullGameStatusComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormFullGameStatusComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_FULL_GAME_STATUS",
-        "className": "SnowWarFullGameStatusParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarFullGameStatusParser.ts"
-      },
-      "reason": "Java analyzer: Packet fields delegated to external serializer serialize inside composeInternal: SnowWarGameObject is abstract, the method cannot be resolved exactly; TypeScript analyzer: Data-dependent packet operations in SwitchStatement inside SnowWarGameObjectData constructor"
-    },
-    {
-      "name": "SNOWWAR_LEVEL_DATA",
-      "direction": "server_to_client",
-      "header": 5021,
-      "java": {
-        "symbol": "SnowStormLevelDataComposer",
-        "className": "SnowStormLevelDataComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormLevelDataComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_LEVEL_DATA",
-        "className": "SnowWarLevelDataParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarLevelDataParser.ts"
-      },
-      "reason": "TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
-    },
-    {
-      "name": "SNOWWAR_ON_GAME_ENDING",
-      "direction": "server_to_client",
-      "header": 5022,
-      "java": {
-        "symbol": "SnowStormOnGameEndingComposer",
-        "className": "SnowStormOnGameEndingComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/snowwar/SnowStormOnGameEndingComposer.java"
-      },
-      "typescript": {
-        "symbol": "SNOWWAR_ON_GAME_ENDING",
-        "className": "SnowWarOnGameEndingParser",
-        "path": "packages/communication/src/messages/parser/game/snowwar/SnowWarOnGameEndingParser.ts"
-      },
-      "reason": "Java analyzer: Data-dependent packet operations in ForStmt inside composeInternal"
     },
     {
       "name": "NOTIFICATION_SIMPLE_ALERT",

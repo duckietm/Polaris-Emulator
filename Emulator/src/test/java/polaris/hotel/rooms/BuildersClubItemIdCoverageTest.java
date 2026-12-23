@@ -101,8 +101,6 @@ class BuildersClubItemIdCoverageTest {
     static {
         reviewed("hotel/catalog/CatalogItem.java :: this.itemId", "catalogue offer product list (base item ids)");
         reviewed("hotel/catalog/marketplace/MarketPlace.java :: itemId", "marketplace statistics by furni type");
-        reviewed("hotel/games/snowwar/", "SnowWar game object ids, not furni");
-        reviewed("messages/outgoing/snowwar/", "SnowWar game object ids, not furni");
         reviewed("messages/outgoing/catalog/catalogadmin/", "catalogue studio entity ids (pages, offers)");
         reviewed(
                 "messages/outgoing/catalog/marketplace/MarketplaceOffersComposer.java :: offer.getItemId()",
@@ -160,7 +158,6 @@ class BuildersClubItemIdCoverageTest {
         reviewed(
                 "messages/incoming/rooms/promotions/BuyRoomPromotionEvent.java :: itemId = this.packet.readInt()",
                 "catalogue offer id");
-        reviewed("messages/incoming/snowwar/", "SnowWar game object ids, not furni");
         reviewed(
                 "messages/incoming/wired/WiredConditionSaveAdapter.java :: save",
                 "room-less overload kept for plugin binaries; the save event passes settings it already translated");

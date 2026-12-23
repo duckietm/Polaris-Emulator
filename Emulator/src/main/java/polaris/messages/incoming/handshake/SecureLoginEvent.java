@@ -510,8 +510,6 @@ public class SecureLoginEvent extends MessageHandler {
         messages.add(new FavoriteRoomsCountComposer(user).compose());
         messages.add(new GameCenterGameListComposer().compose());
         messages.add(new GameCenterAccountInfoComposer(3, 100).compose());
-        // Game 0 (SnowWar) has a real games-left counter; the hub asks for
-        // it when it opens (Game2GetAccountGameStatus), no placeholder here.
 
         messages.add(new UserClubComposer(user, SubscriptionClub.CLUB, UserClubComposer.RESPONSE_TYPE_LOGIN).compose());
 

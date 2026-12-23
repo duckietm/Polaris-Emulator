@@ -122,10 +122,10 @@ class FriendActivityNotifierTest {
         this.wire();
 
         assertEquals(0, FriendActivityNotifier.questCompleted(actor, "2013CNY1", "1358934006765"));
-        assertEquals(1, FriendActivityNotifier.playingGame(actor, FriendActivityNotifier.SNOWSTORM));
+        assertEquals(1, FriendActivityNotifier.playingGame(actor, "snowwar"));
 
         this.settings.put(FriendActivityNotifier.ENABLED, false);
-        assertEquals(0, FriendActivityNotifier.finishedGame(actor, FriendActivityNotifier.SNOWSTORM));
+        assertEquals(0, FriendActivityNotifier.finishedGame(actor, "snowwar"));
         assertEquals(0, FriendActivityNotifier.roomEventStarted(actor, ""), "nothing to show");
     }
 
@@ -134,15 +134,12 @@ class FriendActivityNotifierTest {
         String achievements = source("hotel/achievements/AchievementManager.java");
         String quests = source("hotel/quests/QuestManager.java");
         String promotion = source("messages/incoming/rooms/promotions/BuyRoomPromotionEvent.java");
-        String snowwar = source("hotel/games/snowwar/SnowWarGame.java");
 
         assertTrue(achievements.contains("FriendActivityNotifier.achievementUnlocked(user, badge.getCode())"));
         assertTrue(quests.contains(
                 "FriendActivityNotifier.questCompleted(user, quest.getCampaignCode(), quest.getCode())"));
         assertTrue(
                 promotion.contains("if (newEvent)") && promotion.contains("FriendActivityNotifier.roomEventStarted("));
-        assertTrue(snowwar.contains("FriendActivityNotifier.playingGame("));
-        assertTrue(snowwar.contains("FriendActivityNotifier.finishedGame("));
     }
 
     private static String source(String path) throws Exception {

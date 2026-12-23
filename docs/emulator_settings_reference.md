@@ -289,33 +289,6 @@ Gamecenter launchers and theme settings (FastFood is played from the CMS and has
 
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
-| `gamecenter.snowwar.artic.bg` | `http://localhost/swf/c_images/gamecenter_snowwar/snst_bg_1_a_big.png` | `url` | Background image used for the SnowWar Arctic map. |
-| `gamecenter.snowwar.assets` | `http://localhost/swf/c_images/gamecenter_snowwar/` | `url` | Asset base URL used by the SnowWar game client. |
-| `gamecenter.snowwar.dragoncave.bg` | `http://localhost/swf/c_images/gamecenter_snowwar/snst_bg_2_big.png` | `url` | Background image used for the SnowWar Dragon Cave map. |
-| `gamecenter.snowwar.enabled` | `true` | `boolean` | Enable the SnowWar gamecenter integration. |
-| `gamecenter.snowwar.fightnight.bg` | `http://localhost/swf/c_images/gamecenter_snowwar/snst_bg_3_noscale.png` | `url` | Background image used for the SnowWar Fight Night map. |
-| `gamecenter.snowwar.game.background.color` | `93d4f3` | `string` | Background color used by the SnowWar launcher UI. |
-| `gamecenter.snowwar.game.start.time` | `15` | `integer` | Countdown in seconds before a SnowWar round starts. |
-| `gamecenter.snowwar.game.text.color` | `000000` | `integer` | Text color used by the SnowWar launcher UI. |
-| `gamecenter.snowwar.players.min` | `2` | `integer` | Minimum number of players required to start SnowWar. |
-| `gamecenter.snowwar.pve.bot.accuracy.percent` | `60` | `integer` | SnowWar cooperative mode: how often a snow bandit throws on target. |
-| `gamecenter.snowwar.pve.bot.aggro.percent` | `30` | `integer` | SnowWar cooperative mode: how often a snow bandit throws at a nearby player instead of the snowman. |
-| `gamecenter.snowwar.pve.bot.health` | `2` | `integer` | SnowWar cooperative mode: hits that knock a snow bandit out. |
-| `gamecenter.snowwar.pve.bot.throw.max.ms` | `5000` | `integer` | SnowWar cooperative mode: longest time between two throws of a snow bandit. |
-| `gamecenter.snowwar.pve.bot.throw.min.ms` | `3000` | `integer` | SnowWar cooperative mode: shortest time between two throws of a snow bandit. |
-| `gamecenter.snowwar.pve.enabled` | `0` | `boolean` | SnowWar cooperative mode: the cooperative "Snowman defence" mode is on: the lobby leader may pick it instead of the team battle. |
-| `gamecenter.snowwar.pve.game.length.seconds` | `300` | `integer` | SnowWar cooperative mode: longest a cooperative match lasts; the players win when the snowman still stands at the end. |
-| `gamecenter.snowwar.pve.players.max` | `4` | `integer` | SnowWar cooperative mode: most players in one cooperative match. |
-| `gamecenter.snowwar.pve.players.min` | `1` | `integer` | SnowWar cooperative mode: players needed before a cooperative match starts. |
-| `gamecenter.snowwar.pve.scores.enabled` | `0` | `boolean` | SnowWar cooperative mode: cooperative matches count for the SnowWar score lists. |
-| `gamecenter.snowwar.pve.snowman.hitpoints` | `25` | `integer` | SnowWar cooperative mode: hits the snowman takes before it falls; restored at each new wave. |
-| `gamecenter.snowwar.pve.wave.delay.seconds` | `5` | `integer` | SnowWar cooperative mode: pause between a cleared wave and the next one. |
-| `gamecenter.snowwar.pve.wave.enemies.base` | `2` | `integer` | SnowWar cooperative mode: snow bandits in the first wave. |
-| `gamecenter.snowwar.pve.wave.enemies.max` | `10` | `integer` | SnowWar cooperative mode: most snow bandits in one wave. |
-| `gamecenter.snowwar.pve.wave.enemies.per.player` | `1` | `integer` | SnowWar cooperative mode: extra snow bandits per player beyond the first. |
-| `gamecenter.snowwar.pve.wave.enemies.step` | `1` | `integer` | SnowWar cooperative mode: extra snow bandits each next wave. |
-| `gamecenter.snowwar.pve.waves` | `5` | `integer` | SnowWar cooperative mode: number of waves of snow bandits. |
-| `gamecenter.snowwar.room.id` | `0` | `boolean` | Room ID used as the SnowWar lobby or host room. |
 
 ## `gamedata`
 
@@ -551,7 +524,6 @@ Static client image path helpers.
 
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
-| `images.gamecenter.snowwar` | `c_images/gamecenter_snowwar/` | `string` | Client asset path used for the snowwar gamecenter images. |
 
 ## `info`
 

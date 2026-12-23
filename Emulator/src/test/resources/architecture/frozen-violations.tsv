@@ -338,8 +338,6 @@ U|polaris/hotel/commands/ShutdownCommand.java|CALL|getTexts|4
 U|polaris/hotel/commands/ShutdownCommand.java|CALL|getThreading|1
 U|polaris/hotel/commands/SitCommand.java|CALL|getTexts|1
 U|polaris/hotel/commands/SitDownCommand.java|CALL|getTexts|1
-U|polaris/hotel/commands/SnowWarSaveCommand.java|CALL|getDatabase|3
-U|polaris/hotel/commands/SnowWarSaveCommand.java|CALL|getTexts|4
 U|polaris/hotel/commands/SoftKickCommand.java|CALL|getTexts|3
 U|polaris/hotel/commands/StaffAlertCommand.java|CALL|getGameEnvironment|1
 U|polaris/hotel/commands/StaffAlertCommand.java|CALL|getGameServer|1
@@ -453,18 +451,6 @@ U|polaris/hotel/games/freeze/FreezeGame.java|CALL|getGameEnvironment|2
 U|polaris/hotel/games/freeze/FreezeGame.java|CALL|getRandom|2
 U|polaris/hotel/games/freeze/FreezeGame.java|CALL|getThreading|3
 U|polaris/hotel/games/freeze/FreezeGamePlayer.java|CALL|getGameEnvironment|1
-U|polaris/hotel/games/snowwar/SnowWarGame.java|CALL|getConfig|4
-U|polaris/hotel/games/snowwar/SnowWarGame.java|CALL|getGameEnvironment|1
-U|polaris/hotel/games/snowwar/SnowWarGame.java|CALL|getThreading|4
-U|polaris/hotel/games/snowwar/SnowWarGameTask.java|CALL|getGameEnvironment|1
-U|polaris/hotel/games/snowwar/SnowWarGameTask.java|CALL|getThreading|1
-U|polaris/hotel/games/snowwar/SnowWarManager.java|CALL|getConfig|6
-U|polaris/hotel/games/snowwar/SnowWarManager.java|CALL|getDatabase|1
-U|polaris/hotel/games/snowwar/SnowWarManager.java|CALL|getGameEnvironment|7
-U|polaris/hotel/games/snowwar/SnowWarManager.java|CALL|getThreading|2
-U|polaris/hotel/games/snowwar/mapping/SnowWarMapsManager.java|CALL|getConfig|1
-U|polaris/hotel/games/snowwar/mapping/SnowWarMapsManager.java|CALL|getDatabase|1
-U|polaris/hotel/games/snowwar/mapping/SnowWarMapsManager.java|CALL|getGameEnvironment|1
 U|polaris/hotel/games/tag/TagGame.java|CALL|getThreading|1
 U|polaris/hotel/guides/GuardianTicket.java|CALL|getConfig|4
 U|polaris/hotel/guides/GuardianTicket.java|CALL|getGameEnvironment|6
@@ -1271,7 +1257,6 @@ U|polaris/messages/incoming/furnieditor/FurniEditorUpdateFurnidataEvent.java|CAL
 U|polaris/messages/incoming/furnieditor/FurniEditorUpdateFurnidataEvent.java|CALL|getGameEnvironment|4
 U|polaris/messages/incoming/furnieditor/FurnidataAuditLog.java|CALL|getDatabase|1
 U|polaris/messages/incoming/furnieditor/FurnidataAuditLog.java|CALL|getIntUnixTimestamp|1
-U|polaris/messages/incoming/gamecenter/GameCenterJoinGameEvent.java|CALL|getConfig|1
 U|polaris/messages/incoming/guardians/GuardianAcceptRequestEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/guardians/GuardianNoUpdatesWantedEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/guardians/GuardianVoteEvent.java|CALL|getGameEnvironment|1
@@ -1688,8 +1673,6 @@ U|polaris/messages/incoming/rooms/users/RoomUserWhisperEvent.java|CALL|getThread
 U|polaris/messages/incoming/rooms/users/UnmuteUserEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/selfdonation/SelfDonationEvent.java|CALL|getConfig|2
 U|polaris/messages/incoming/selfdonation/SelfDonationEvent.java|CALL|getGameEnvironment|2
-U|polaris/messages/incoming/snowwar/SnowStormSaveEditorEvent.java|CALL|getDatabase|1
-U|polaris/messages/incoming/snowwar/SnowStormSaveEditorEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/soundboard/SoundboardCatalogReorderEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/soundboard/SoundboardCatalogRequestEvent.java|CALL|getGameEnvironment|1
 U|polaris/messages/incoming/soundboard/SoundboardCatalogUpsertEvent.java|CALL|getGameEnvironment|1
@@ -1776,7 +1759,6 @@ U|polaris/messages/outgoing/catalog/marketplace/MarketplaceOwnItemsComposer.java
 U|polaris/messages/outgoing/commands/AvailableCommandsComposer.java|CALL|getTexts|1
 U|polaris/messages/outgoing/friends/FriendChatMessageComposer.java|CALL|getGameEnvironment|1
 U|polaris/messages/outgoing/friends/FriendChatMessageComposer.java|CALL|getIntUnixTimestamp|1
-U|polaris/messages/outgoing/gamecenter/GameCenterGameListComposer.java|CALL|getConfig|1
 U|polaris/messages/outgoing/gamecenter/basejump/BaseJumpLoadGameComposer.java|CALL|getConfig|4
 U|polaris/messages/outgoing/gamecenter/basejump/BaseJumpLoadGameComposer.java|FIELD|version|1
 U|polaris/messages/outgoing/guardians/GuardianNewReportReceivedComposer.java|CALL|getConfig|1
@@ -1822,7 +1804,6 @@ U|polaris/messages/outgoing/rooms/pets/breeding/PetBreedingResultComposer.java|C
 U|polaris/messages/outgoing/rooms/promotions/RoomPromotionMessageComposer.java|CALL|getIntUnixTimestamp|2
 U|polaris/messages/outgoing/rooms/users/RoomUnitOnRollerComposer.java|CALL|getThreading|1
 U|polaris/messages/outgoing/rooms/users/RoomUsersComposer.java|CALL|getGameEnvironment|2
-U|polaris/messages/outgoing/snowwar/SnowStormEditorDataComposer.java|CALL|getConfig|1
 U|polaris/messages/outgoing/users/FavoriteRoomsCountComposer.java|CALL|getConfig|1
 U|polaris/messages/outgoing/users/UserCitizinShipComposer.java|CALL|getGameEnvironment|1
 U|polaris/messages/outgoing/users/UserClothesComposer.java|CALL|getGameEnvironment|1
@@ -2442,7 +2423,6 @@ D|polaris/messages/incoming/rooms/items/RedeemClothingEvent.java|1
 D|polaris/messages/incoming/rooms/items/RedeemItemTransaction.java|1
 D|polaris/messages/incoming/rooms/pets/CompostMonsterplantEvent.java|1
 D|polaris/messages/incoming/rooms/pets/HorseRemoveSaddleEvent.java|1
-D|polaris/messages/incoming/snowwar/SnowStormSaveEditorEvent.java|1
 D|polaris/messages/incoming/users/ChangeEmailEvent.java|1
 D|polaris/messages/incoming/users/ConfirmChangeNameEvent.java|1
 D|polaris/messages/incoming/users/GetIgnoredUsersEvent.java|1

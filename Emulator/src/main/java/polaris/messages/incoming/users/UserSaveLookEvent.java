@@ -70,7 +70,8 @@ public class UserSaveLookEvent extends MessageHandler {
         if (SoldClothingCheck.ENABLED.get() && environment != null && environment.getCatalogManager() != null) {
             List<Integer> unowned = SoldClothingCheck.unownedSoldSets(
                     lookEvent.newLook,
-                    environment.getCatalogManager()::isSoldClothingSet,
+                    setId -> environment.getCatalogManager().isSoldClothingSet(setId)
+                            && !SoldClothingCheck.FIGURE_SETS.isFree(setId),
                     this.client.getUser().getInventory().getWardrobeComponent().getWearableSets());
             if (!unowned.isEmpty()) {
                 LOGGER.info(

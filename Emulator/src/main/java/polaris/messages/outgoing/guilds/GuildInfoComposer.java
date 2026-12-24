@@ -9,6 +9,8 @@ import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.invitations.GroupInvitationManager;
+import polaris.hotel.guilds.invitations.GroupInvitationStore;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
@@ -70,6 +72,8 @@ public class GuildInfoComposer extends MessageComposer {
                         ? this.guild.getRequestCount()
                         : 0); // Guild invites count.
         this.response.appendBoolean(this.guild.hasForum());
+        this.response.appendInt(GroupInvitationStore.MAX_MEMBERS);
+        this.response.appendBoolean(GroupInvitationManager.ownerOnlyFor(this.client.getUser(), this.guild));
         return this.response;
     }
 

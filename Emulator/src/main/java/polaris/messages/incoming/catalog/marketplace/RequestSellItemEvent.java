@@ -8,8 +8,8 @@ import polaris.messages.outgoing.catalog.marketplace.MarketplaceSellItemComposer
 
 /**
  * The can-make-offer check (848) the official client sends before it opens the make-offer window. The answer
- * carries a result code and the seller's token count: 1 opens the window, 2 says selling is not allowed and 4
- * opens the buy-tokens window ({@code MarketplaceModel.proceedOfferMaking}).
+ * carries a result code and the seller's token count: 1 opens the window, 2 says selling is not allowed, 4
+ * opens the buy-tokens window and 6 says the account is trade locked ({@code MarketplaceModel.proceedOfferMaking}).
  */
 public class RequestSellItemEvent extends MessageHandler {
     @Override
@@ -29,7 +29,7 @@ public class RequestSellItemEvent extends MessageHandler {
         User user = this.client.getUser();
         // A trade-locked player may not move furni through the marketplace either; no trading pass is needed.
         if (user != null && user.getUserStats() != null && user.getUserStats().isTradeLocked()) {
-            this.client.sendResponse(new MarketplaceSellItemComposer(MarketplaceSellItemComposer.NOT_ALLOWED, 0));
+            this.client.sendResponse(new MarketplaceSellItemComposer(MarketplaceSellItemComposer.TRADE_LOCKED, 0));
             return;
         }
         if (tokens == null || user == null || !tokens.settings().enabled()) {

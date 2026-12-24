@@ -30,6 +30,7 @@ import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
+import polaris.hotel.wired.core.WiredMovementPhysics;
 import polaris.hotel.wired.core.WiredSimulation;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.migrate.WiredEvents;
@@ -97,6 +98,43 @@ public class WiredEffectMoveFurniTowards extends InteractionWiredEffect {
         return availableDirections;
     }
 
+    /**
+     * Whether the chase sees the tile {@code between} tiles further on: it never looks at its own tiles (a user who
+     * stands on the furni is ignored), and a 1x1 furni needs a clear line, tiles it could move onto. Users do not
+     * block the line, and a furni it could stack on or a roller does not either.
+     */
+    boolean isInSight(
+            Room room,
+            UserItem item,
+            RoomLayout layout,
+            int x,
+            int y,
+            RoomUserRotation direction,
+            int between,
+            WiredContext ctx) {
+        int width = item.getBaseItem().getWidth();
+        int length = item.getBaseItem().getLength();
+        RoomTile tile = layout.getTile((short) x, (short) y);
+        if (tile == null) return false;
+        Set<RoomTile> own =
+                width == 1 && length == 1 ? null : layout.getTilesAt(tile, width, length, item.getRotation());
+
+        for (int step = 0; step < between; step++) {
+            tile = layout.getTileInFront(tile, direction.getValue());
+            if (tile == null) return false;
+            if (own == null && !this.couldStandOn(room, item, tile, ctx)) return false;
+        }
+        if (own == null) return true;
+        RoomTile seen = layout.getTileInFront(tile, direction.getValue());
+        return seen != null && !own.contains(seen);
+    }
+
+    private boolean couldStandOn(Room room, UserItem item, RoomTile tile, WiredContext ctx) {
+        WiredMovementPhysics physics = WiredMoveCarryHelper.getUserMovementPhysics(room, this, ctx);
+        return room.furnitureFitsAtWithPhysics(tile, item, item.getRotation(), false, physics)
+                == FurnitureMovementError.NONE;
+    }
+
     @Override
     public void execute(WiredContext ctx) {
         Room room = ctx.room();
@@ -155,7 +193,9 @@ public class WiredEffectMoveFurniTowards extends InteractionWiredEffect {
                         startTile = layout.getTileInFront(startTile, rot.getValue());
                     }
 
-                    if (startTile != null && layout.tileExists(startTile.x, startTile.y)) {
+                    if (startTile != null
+                            && layout.tileExists(startTile.x, startTile.y)
+                            && this.isInSight(room, item, layout, item.getX(), item.getY(), rot, i, ctx)) {
                         for (RoomUnit unit : room.getRoomUnitsAt(startTile)) {
                             if (unit != null && unit.getRoomUnitType() == RoomUnitType.USER) {
                                 ring.add(unit);
@@ -289,7 +329,9 @@ public class WiredEffectMoveFurniTowards extends InteractionWiredEffect {
                         startTile = layout.getTileInFront(startTile, rot.getValue());
                     }
 
-                    if (startTile != null && layout.tileExists(startTile.x, startTile.y)) {
+                    if (startTile != null
+                            && layout.tileExists(startTile.x, startTile.y)
+                            && this.isInSight(room, item, layout, currentPos.x, currentPos.y, rot, i, ctx)) {
                         target = room.getRoomUnitsAt(startTile).stream()
                                 .filter(unit -> unit != null && unit.getRoomUnitType() == RoomUnitType.USER)
                                 .findFirst()

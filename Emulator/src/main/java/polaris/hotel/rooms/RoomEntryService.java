@@ -7,6 +7,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
+import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.GuildMembershipStatus;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.generic.alerts.GenericErrorCode;
@@ -160,7 +162,20 @@ final class RoomEntryService {
                 || user.hasPermission(Permission.ACC_ENTERANYROOM)
                 || room.hasRights(user)
                 || (room.getState() == RoomState.FRIENDS_ONLY && isFriendOfOwner(user, room))
-                || (room.hasGuild() && room.getGuildRightLevel(user).isGreaterThan(RoomRightLevels.GUILD_RIGHTS));
+                || (room.hasGuild() && room.getGuildRightLevel(user).isGreaterThan(RoomRightLevels.GUILD_RIGHTS))
+                || ((room.getState() == RoomState.LOCKED || room.getState() == RoomState.PASSWORD)
+                        && isGroupMember(user, room));
+    }
+
+    /** The official group room rule: every member walks into the group's room, past its doorbell or password. */
+    static boolean isGroupMember(User user, Room room) {
+        if (!room.hasGuild()) return false;
+
+        GuildMember member = room.gameEnvironment()
+                .getGuildManager()
+                .getGuildMember(room.getGuildId(), user.getUserInfo().getId());
+
+        return member != null && member.getMembershipStatus() == GuildMembershipStatus.MEMBER;
     }
 
     /** Whether the user is on the owner's friends list (friendships are mutual, so the user's own list says it). */

@@ -11,7 +11,8 @@ import polaris.util.SqlLikeEscaper;
  *
  * <p>The listings are aggregated in one pass that also names the cheapest one, the catalog link
  * and the sales of the day are each computed once and joined, and the requested order is
- * applied to the final rows before the result cap. Only furni the catalog sells are listed.
+ * applied to the final rows before the result cap. Furni the catalog no longer sells are listed too,
+ * and every poster number is a furni of its own.
  * Prices stay without the sale commission: the offers composer adds it.
  */
 final class MarketplaceOffersQuery {
@@ -21,7 +22,15 @@ final class MarketplaceOffersQuery {
     /** Listings older than this are expired and no longer offered. */
     static final int LISTING_WINDOW_SECONDS = 172800;
 
+    /** The search's average price is that of the sales of this many days, as AIR labels it. */
+    static final int AVERAGE_DAYS = 7;
+
     private MarketplaceOffersQuery() {}
+
+    /** Every poster is one base furni; the number in its data says which poster it is. Empty for any other furni. */
+    static String posterOf(String base, String item) {
+        return "(CASE WHEN " + base + ".item_name = 'poster' THEN " + item + ".extra_data ELSE '' END)";
+    }
 
     /** AIR's "Type" menu of the search (offer source): every offer, collectibles only, furni only. */
     static final int SOURCE_ALL = 0;
@@ -75,20 +84,20 @@ final class MarketplaceOffersQuery {
         StringBuilder sql = new StringBuilder(1600);
 
         sql.append("SELECT m.id, m.item_id, m.user_id, m.price, m.timestamp, m.sold_timestamp, m.state,")
-                .append(" m.nft, g.base_item_id, mi.limited_data AS ltd_data,")
-                .append(" g.avg, g.minPrice, g.maxPrice, g.number,")
+                .append(" m.nft, g.base_item_id, mi.limited_data AS ltd_data, g.poster,")
+                .append(" COALESCE(s.sold_avg, 0) AS avg, g.minPrice, g.maxPrice, g.number,")
                 .append(" COALESCE(s.sold_today, 0) AS sold_count_today\n");
 
-        // Every active listing of a furni, in the listing window and the price band. The average is
-        // whole credits, the unit the offer reads it in.
         sql.append("FROM (\n")
-                .append("    SELECT li.item_id AS base_item_id, l.nft AS nft, FLOOR(AVG(l.price)) AS avg,")
-                .append(" MIN(l.price) AS minPrice,")
+                .append("    SELECT li.item_id AS base_item_id, l.nft AS nft, ")
+                .append(posterOf("lb", "li"))
+                .append(" AS poster, MIN(l.price) AS minPrice,")
                 .append(" MAX(l.price) AS maxPrice, COUNT(*) AS number,\n")
                 .append("        CAST(SUBSTRING_INDEX(GROUP_CONCAT(l.id ORDER BY l.price ASC, l.id ASC SEPARATOR ','),")
                 .append(" ',', 1) AS UNSIGNED) AS cheapest_id\n")
                 .append("    FROM marketplace_items l\n")
                 .append("    INNER JOIN items li ON li.id = l.item_id\n")
+                .append("    INNER JOIN items_base lb ON lb.id = li.item_id\n")
                 // A private offer is for its recipient alone and never listed.
                 .append("    WHERE l.state = 1 AND l.recipient_id = 0")
                 .append(" AND ((l.nft = 0 AND l.timestamp > ?) OR (l.nft = 1 AND l.timestamp > ?))")
@@ -109,42 +118,41 @@ final class MarketplaceOffersQuery {
         // A collectible offer and an older credit offer of the same nft_* furni stay separate rows.
         sql.append(
                         request.combineUniques()
-                                ? "    GROUP BY li.item_id, l.nft\n"
-                                : "    GROUP BY li.item_id, l.nft, li.limited_data\n")
+                                ? "    GROUP BY li.item_id, l.nft, poster\n"
+                                : "    GROUP BY li.item_id, l.nft, poster, li.limited_data\n")
                 .append(") g\n")
                 .append("INNER JOIN items_base bi ON bi.id = g.base_item_id\n");
 
-        // The furni the catalog sells. item_ids is text: its numeric value is the furni it
-        // links, which is how a listing has always been matched to the catalog. Grouping keeps
-        // a furni sold on several catalog rows from multiplying its listings. A collectible is
-        // listed without a catalog row: the catalog does not sell them.
-        sql.append("LEFT JOIN (\n").append("    SELECT (ci.item_ids + 0) AS base_item_id");
         if (request.hasSearch()) {
-            sql.append(", MAX(ci.catalog_name LIKE ?) AS name_match");
+            sql.append("LEFT JOIN (\n")
+                    .append("    SELECT (ci.item_ids + 0) AS base_item_id, MAX(ci.catalog_name LIKE ?) AS name_match\n")
+                    .append("    FROM catalog_items ci\n")
+                    .append("    GROUP BY (ci.item_ids + 0)\n")
+                    .append(") cat ON cat.base_item_id = g.base_item_id\n");
         }
-        sql.append("\n")
-                .append("    FROM catalog_items ci\n")
-                .append("    GROUP BY (ci.item_ids + 0)\n")
-                .append(") cat ON cat.base_item_id = g.base_item_id\n");
 
         // The cheapest listing represents the furni.
         sql.append("INNER JOIN marketplace_items m ON m.id = g.cheapest_id\n")
                 .append("INNER JOIN items mi ON mi.id = m.item_id\n");
 
-        // Sales of the day, per furni, whatever the serial.
         sql.append("LEFT JOIN (\n")
-                .append("    SELECT si.item_id AS base_item_id, COUNT(*) AS sold_today\n")
+                .append("    SELECT si.item_id AS base_item_id, sl.nft AS nft, ")
+                .append(posterOf("sb", "si"))
+                .append(" AS poster, FLOOR(AVG(sl.price)) AS sold_avg,\n")
+                .append("        SUM(sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE())) AS sold_today\n")
                 .append("    FROM marketplace_items sl\n")
                 .append("    INNER JOIN items si ON si.id = sl.item_id\n")
+                .append("    INNER JOIN items_base sb ON sb.id = si.item_id\n")
                 .append("    WHERE sl.state = 2 AND sl.recipient_id = 0")
-                .append(" AND sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE())")
+                .append(" AND sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE() - INTERVAL ")
+                .append(AVERAGE_DAYS)
+                .append(" DAY)")
                 .append(" AND sl.sold_timestamp < UNIX_TIMESTAMP(CURDATE() + INTERVAL 1 DAY)\n")
-                .append("    GROUP BY si.item_id\n")
-                .append(") s ON s.base_item_id = g.base_item_id\n");
+                .append("    GROUP BY si.item_id, sl.nft, poster\n")
+                .append(") s ON s.base_item_id = g.base_item_id AND s.nft = g.nft AND s.poster = g.poster\n");
 
-        sql.append("WHERE (cat.base_item_id IS NOT NULL OR g.nft = 1)\n");
         if (request.hasSearch()) {
-            sql.append("    AND (bi.public_name LIKE ? OR cat.name_match = 1)\n");
+            sql.append("WHERE (bi.public_name LIKE ? OR cat.name_match = 1)\n");
         }
 
         return sql.append("ORDER BY ")

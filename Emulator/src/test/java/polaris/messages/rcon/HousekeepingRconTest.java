@@ -297,12 +297,12 @@ class HousekeepingRconTest {
             filter.when(() -> HousekeepingWordFilterEvent.edit(any(), anyString(), any(), any(), any()))
                     .thenReturn(HousekeepingResult.fail("housekeeping.error.word_not_found"));
 
-            Housekeeping command = this.run("{\"action\":\"hotel.wordfilter.remove\",\"word\":\"darn\"}");
+            Housekeeping command = this.run("{\"action\":\"hotel.wordfilter.remove\",\"word\":\"test1\"}");
 
             assertEquals(RCONMessage.STATUS_ERROR, command.status);
             assertEquals("housekeeping.error.word_not_found", command.message);
             filter.verify(() -> HousekeepingWordFilterEvent.edit(
-                    eq(HousekeepingOperator.system()), eq("remove"), eq("darn"), eq(""), any()));
+                    eq(HousekeepingOperator.system()), eq("remove"), eq("test1"), eq(""), any()));
         }
     }
 

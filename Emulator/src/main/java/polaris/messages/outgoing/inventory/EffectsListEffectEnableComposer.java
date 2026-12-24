@@ -17,7 +17,7 @@ public class EffectsListEffectEnableComposer extends MessageComposer {
         this.response.init(Outgoing.EffectsListEffectEnableComposer);
         this.response.appendInt(this.effect.effect); // Type
         this.response.appendInt(this.effect.duration); // Duration
-        this.response.appendBoolean(this.effect.enabled); // activated
+        this.response.appendBoolean(this.effect.duration <= 0); // is perm
         return this.response;
     }
 

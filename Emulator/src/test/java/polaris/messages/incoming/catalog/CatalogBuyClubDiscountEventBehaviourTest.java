@@ -52,6 +52,7 @@ import polaris.messages.outgoing.catalog.AlertPurchaseUnavailableComposer;
 import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
 import polaris.messages.outgoing.catalog.PurchaseOKComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
+import polaris.messages.outgoing.users.UserClubComposer;
 
 /**
  * Records what {@link CatalogBuyClubDiscountEvent#handle} does with one purchase packet from the club extend window:
@@ -121,6 +122,7 @@ class CatalogBuyClubDiscountEventBehaviourTest {
         this.composer(AlertPurchaseUnavailableComposer.class, "AlertPurchaseUnavailable");
         this.composer(NotEnoughPointsTypeComposer.class, "NotEnoughPointsType");
         this.composer(PurchaseOKComposer.class, "PurchaseOK");
+        this.composer(UserClubComposer.class, "UserClub");
         this.composer(InventoryRefreshComposer.class, "InventoryRefresh");
     }
 

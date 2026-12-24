@@ -8,10 +8,9 @@ import polaris.messages.outgoing.rooms.RoomRightsListComposer;
 public class RequestRoomRightsEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
-        int requestedRoomId = this.packet.readInt();
-        Room room = this.client.getUser().getUserInfo().getCurrentRoom();
+        Room room = RequestRoomSettingsEvent.room(this.packet.readInt());
 
-        if (room == null || room.getId() != requestedRoomId) return;
+        if (room == null) return;
 
         if (room.getOwnerId() == this.client.getUser().getUserInfo().getId()
                 || this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER)) {

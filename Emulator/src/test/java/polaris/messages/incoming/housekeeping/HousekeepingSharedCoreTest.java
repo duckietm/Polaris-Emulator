@@ -130,7 +130,7 @@ class HousekeepingSharedCoreTest {
                         .message());
         assertEquals(
                 "housekeeping.error.input_too_long",
-                HousekeepingWordFilterEvent.edit(SYSTEM, "add", "darn", "x".repeat(17), () -> {})
+                HousekeepingWordFilterEvent.edit(SYSTEM, "add", "test1", "x".repeat(17), () -> {})
                         .message());
     }
 

@@ -11,17 +11,21 @@ import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
 import polaris.hotel.guilds.invitations.GroupInvitationManager;
 import polaris.hotel.guilds.invitations.RoomGroupRoles;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectInviteToGroup;
+import polaris.hotel.items.interactions.wiredofficial.WiredEffectRemoveFromGroup;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.messages.outgoing.generic.alerts.UpdateFailedComposer;
 import polaris.messages.outgoing.guilds.GuildFavoriteRoomUserUpdateComposer;
 import polaris.messages.outgoing.guilds.GuildInfoComposer;
 import polaris.plugin.PluginManager;
 import polaris.plugin.events.guilds.GuildRemovedMemberEvent;
 
 /**
- * Group membership for the official group boxes: the groups a box may use (those the room owner owns), the group
+ * Group membership for the official group boxes: the groups a box may use (those its owner owns), the group
  * membership trigger's event and the remove-from-group action. The invite action ({@code wf_act_invite_group}) hands
  * its users to the group invitations ({@link GroupInvitationManager}).
  */
@@ -29,8 +33,8 @@ public final class WiredGroupMembership {
     public static final String GROUP_NOT_OWNED = "wiredfurni.error.group_not_owned";
     /** Runtime error key (without {@code room.error.wired.}) of too many invitations in one run. */
     public static final String INVITATION_LIMIT_ERROR = "group_invitation_limit";
-    /** At most this many invitations per run of an invite box. */
-    public static final int MAX_INVITES_PER_RUN = 50;
+    /** Only the box's owner reads and changes a group box: it acts on that owner's groups. */
+    public static final String OWNER_ONLY = "wiredfurni.error.owner_only";
     /** Whether the invite action can invite: Polaris has group invitations. */
     public static final boolean INVITE_SUPPORTED = true;
 
@@ -42,23 +46,38 @@ public final class WiredGroupMembership {
 
     private WiredGroupMembership() {}
 
-    /** The groups the room's owner owns, by id (wired context entry 9). */
-    public static List<Guild> ownedGroups(Room room) {
+    /** The groups the box's owner owns, by id (wired context entry 9). */
+    public static List<Guild> ownedGroups(int ownerId) {
         GuildManager manager = manager();
-        if (room == null || manager == null || room.getOwnerId() <= 0) return List.of();
-        List<Guild> owned = new ArrayList<>(manager.getOwnedGuilds(room.getOwnerId()));
-        owned.removeIf(guild -> guild == null || guild.getOwnerId() != room.getOwnerId());
+        if (manager == null || ownerId <= 0) return List.of();
+        List<Guild> owned = new ArrayList<>(manager.getOwnedGuilds(ownerId));
+        owned.removeIf(guild -> guild == null || guild.getOwnerId() != ownerId);
         owned.sort(Comparator.comparingInt(Guild::getId));
         return owned;
     }
 
-    /** Whether a box in the room may use the group: 0 (no group) or a group of the room's owner. */
-    public static boolean usable(Room room, int guildId) {
-        if (guildId == 0) return true;
-        if (guildId < 0 || room == null) return false;
+    /** Whether the user owns the group. */
+    public static boolean owns(int userId, int guildId) {
+        if (guildId <= 0 || userId <= 0) return false;
         GuildManager manager = manager();
         Guild guild = manager != null ? manager.getGuild(guildId) : null;
-        return guild != null && guild.getOwnerId() == room.getOwnerId();
+        return guild != null && guild.getOwnerId() == userId;
+    }
+
+    /**
+     * Whether a box may act on its group now: its owner still owns it. A box saved before group boxes were their
+     * owner's alone may hold a group of the room's owner, which keeps working.
+     */
+    public static boolean usable(Room room, UserItem box, int guildId) {
+        return owns(box.getUserId(), guildId) || (room != null && owns(room.getOwnerId(), guildId));
+    }
+
+    /** Whether the furni is a group box of somebody else; the user is then told it is closed to them. */
+    public static boolean refuses(UserItem box, User user) {
+        if (!(box instanceof WiredEffectInviteToGroup || box instanceof WiredEffectRemoveFromGroup)) return false;
+        if (user == null || user.getUserInfo() == null || user.getUserInfo().getId() == box.getUserId()) return false;
+        if (user.getClient() != null) user.getClient().sendResponse(new UpdateFailedComposer(OWNER_ONLY));
+        return true;
     }
 
     /**

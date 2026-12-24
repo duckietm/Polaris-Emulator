@@ -109,4 +109,18 @@ class WiredObservedEffectOrderTest {
         field.setInt(effect, operator);
         return effect;
     }
+
+    @Test
+    void cinematicBoxesRunLastAndTheControlFirstOfThem() {
+        IWiredEffect speech =
+                new polaris.hotel.items.interactions.wiredofficial.WiredEffectCineSpeech(1, 1, BASE, "", 0, 0);
+        IWiredEffect move =
+                new polaris.hotel.items.interactions.wiredofficial.WiredEffectCineMoveCamera(2, 1, BASE, "", 0, 0);
+        IWiredEffect control =
+                new polaris.hotel.items.interactions.wiredofficial.WiredEffectCineControlCamera(3, 1, BASE, "", 0, 0);
+        IWiredEffect other = _ -> {};
+        assertEquals(
+                List.of(other, control, move, speech),
+                WiredObservedEffectOrder.apply(List.of(speech, move, other, control)));
+    }
 }

@@ -135,6 +135,12 @@ public class ChestStorage {
      */
     private int capacity = DEFAULT_CAPACITY;
 
+    /**
+     * The stored form of a capacity set to 0 ({@code wiredchests.capacity_info.rule_4}): every contract payment goes on
+     * to the owner. A stored 0 is a chest from before the setting existed and means everything it bought.
+     */
+    private static final int KEEPS_NOTHING = -1;
+
     /** How many capacity upgrades were bought (AIR {@code capacity_level}). */
     private int capacityLevel = 0;
 
@@ -147,7 +153,7 @@ public class ChestStorage {
      */
     public synchronized void configureCapacity(int kind, boolean starter) {
         this.capacityLevel = Math.max(0, Math.min(this.capacityLevel, ChestCapacity.maxLevel(kind, starter)));
-        boolean wasUsingEverything = this.capacity <= 0 || this.capacity >= this.capacityMax;
+        boolean wasUsingEverything = this.capacity == 0 || this.capacity >= this.capacityMax;
         this.capacityMax = ChestCapacity.maxCapacity(kind, starter, this.capacityLevel);
         if (wasUsingEverything || this.capacity > this.capacityMax) this.capacity = this.capacityMax;
     }
@@ -164,7 +170,7 @@ public class ChestStorage {
     public synchronized boolean upgradeCapacity(int levels, int kind, boolean starter) {
         if (levels <= 0 || levels > ChestCapacity.maxLevel(kind, starter) - this.capacityLevel) return false;
 
-        boolean wasUsingEverything = this.capacity <= 0 || this.capacity >= this.capacityMax;
+        boolean wasUsingEverything = this.capacity == 0 || this.capacity >= this.capacityMax;
         this.capacityLevel += levels;
         this.capacityMax = ChestCapacity.maxCapacity(kind, starter, this.capacityLevel);
         if (wasUsingEverything) this.capacity = this.capacityMax;
@@ -623,11 +629,13 @@ public class ChestStorage {
 
     /** The effective ceiling: what the owner asked for, never above what they own. */
     public synchronized int getCapacity() {
+        if (this.capacity == KEEPS_NOTHING) return 0;
         return Math.min(this.capacity <= 0 ? this.capacityMax : this.capacity, this.capacityMax);
     }
 
+    /** The owner's ceiling, at most what they bought; 0 keeps nothing in the chest. */
     public synchronized void setCapacity(int capacity) {
-        this.capacity = Math.max(1, Math.min(capacity, this.capacityMax));
+        this.capacity = capacity == 0 ? KEEPS_NOTHING : Math.max(1, Math.min(capacity, this.capacityMax));
     }
 
     /**
@@ -641,7 +649,7 @@ public class ChestStorage {
     public synchronized void growCapacity(int extra) {
         if (extra <= 0) return;
 
-        boolean wasUsingEverything = this.capacity >= this.capacityMax || this.capacity <= 0;
+        boolean wasUsingEverything = this.capacity >= this.capacityMax || this.capacity == 0;
         this.setCapacityMax(this.capacityMax + extra);
         if (wasUsingEverything) this.capacity = this.capacityMax;
     }
@@ -781,7 +789,7 @@ public class ChestStorage {
         this.wiredEnabled = (data.wiredEnabled == null) ? legacyWiredDefault : data.wiredEnabled;
         this.previewMode = data.previewMode;
         this.previewAmount = data.previewAmount <= 0 ? 1 : data.previewAmount;
-        this.capacity = data.capacity > 0 ? data.capacity : this.capacityMax;
+        this.capacity = data.capacity > 0 || data.capacity == KEEPS_NOTHING ? data.capacity : this.capacityMax;
         if (data.log != null) {
             for (LogEntry le : data.log) {
                 if (le != null) this.log.add(le);
@@ -827,7 +835,8 @@ public class ChestStorage {
                 chest.previewAmount = data.previewAmount <= 0 ? 1 : data.previewAmount;
                 // Absent in a payload written before the owner could set one: fall back to the
                 // bought capacity, which is what the chest behaved as.
-                chest.capacity = data.capacity > 0 ? data.capacity : chest.capacityMax;
+                chest.capacity =
+                        data.capacity > 0 || data.capacity == KEEPS_NOTHING ? data.capacity : chest.capacityMax;
                 if (data.log != null) {
                     for (LogEntry le : data.log) {
                         if (le != null) chest.log.add(le);

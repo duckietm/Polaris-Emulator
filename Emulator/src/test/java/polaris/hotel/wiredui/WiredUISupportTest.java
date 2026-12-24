@@ -322,12 +322,17 @@ class WiredUISupportTest {
         this.world.furni(10, "wf_ui_keyboard", WiredUITestSupport.keyboard("", 32, 65));
         this.world.furni(11, "wf_ui_cutscene_options", WiredUITestSupport.cutscene("q", new WiredUIOption("", "A")));
         this.listening("keyboard.key_space", "cutscene.q.1");
-        this.listening("cutscene.q.1", "warning.close");
+        this.listening("cutscene.q.1");
+        assertEquals(
+                WiredUISupport.INPUTS_INVALID,
+                org.junit.jupiter.api.Assertions.assertThrows(
+                                polaris.hotel.items.interactions.wired.WiredSaveRefusedException.class,
+                                () -> this.listening("warning.close"))
+                        .getMessage(),
+                "no window offers it");
 
         assertTrue(WiredUISupport.hasCustomInputUI(this.world.room));
-        assertEquals(
-                List.of("keyboard.key_space", "cutscene.q.1", "warning.close"),
-                WiredUISupport.listenedInputs(this.world.room));
+        assertEquals(List.of("keyboard.key_space", "cutscene.q.1"), WiredUISupport.listenedInputs(this.world.room));
         assertEquals(
                 List.of("keyboard.key_space", "cutscene.q.1"),
                 WiredUISupport.inputOptions(this.world.room),

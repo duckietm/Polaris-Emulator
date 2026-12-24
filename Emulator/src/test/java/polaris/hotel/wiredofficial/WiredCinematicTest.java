@@ -128,7 +128,14 @@ class WiredCinematicTest {
     }
 
     private static WiredCinematic.Speech speech(int reasonMask, int operator, Integer operand) {
-        return new WiredCinematic.Speech(4000, true, 1000, false, "Hello", reasonMask, operator, operand, VARIABLE);
+        return new WiredCinematic.Speech(
+                4000, true, 1000, false, "Hello", reasonMask, operator, () -> operand, VARIABLE);
+    }
+
+    /** The client's report once every timer of {@link #speech} ran out. */
+    private boolean completed(Room room, User user, int roomId, int speechId, int result) {
+        return WiredCinematic.speechCompleted(
+                room, user, roomId, speechId, result, System.nanoTime() / 1_000_000L + 4000);
     }
 
     private static WiredCinematicTarget speaker(int unitId) {
@@ -353,20 +360,20 @@ class WiredCinematicTest {
         int add = WiredEffectChangeVariableValue.OP_ADD;
 
         int next = this.speak(5, speech(WiredCinematicSpeech.REASON_NEXT, add, 1));
-        assertTrue(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, next, 0));
+        assertTrue(this.completed(room, this.viewer, ROOM_ID, next, 0));
         assertEquals(11, this.value());
 
         int timeout = this.speak(5, speech(WiredCinematicSpeech.REASON_TIMEOUT, add, 2));
-        assertTrue(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, timeout, 1));
+        assertTrue(this.completed(room, this.viewer, ROOM_ID, timeout, 1));
         assertEquals(13, this.value());
 
         int cancel = this.speak(5, speech(WiredCinematicSpeech.REASON_SPEAKER_LEFT, add, 4));
-        assertTrue(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, cancel, 2));
+        assertTrue(this.completed(room, this.viewer, ROOM_ID, cancel, 2));
         assertEquals(17, this.value());
 
         // A reason outside the mask ends the bubble without touching the variable.
         int outside = this.speak(5, speech(WiredCinematicSpeech.REASON_NEXT, add, 100));
-        assertTrue(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, outside, 1));
+        assertTrue(this.completed(room, this.viewer, ROOM_ID, outside, 1));
         assertEquals(17, this.value());
         assertEquals(0, WiredCinematic.openSpeeches(room, this.viewer));
     }
@@ -377,12 +384,12 @@ class WiredCinematicTest {
         WiredCinematic.control(room, this.viewer, control(0, 0, 0, 0, 0));
         int id = this.speak(5, speech(WiredCinematicSpeech.ALL_REASONS, ADD, 1));
 
-        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID + 1, id, 0), "another room");
-        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 7), "unknown result");
-        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id + 1000, 0), "unknown id");
-        assertFalse(WiredCinematic.speechCompleted(room, this.other, ROOM_ID, id, 0), "another player's bubble");
-        assertTrue(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 0));
-        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 0), "a repeat");
+        assertFalse(this.completed(room, this.viewer, ROOM_ID + 1, id, 0), "another room");
+        assertFalse(this.completed(room, this.viewer, ROOM_ID, id, 7), "unknown result");
+        assertFalse(this.completed(room, this.viewer, ROOM_ID, id + 1000, 0), "unknown id");
+        assertFalse(this.completed(room, this.other, ROOM_ID, id, 0), "another player's bubble");
+        assertTrue(this.completed(room, this.viewer, ROOM_ID, id, 0));
+        assertFalse(this.completed(room, this.viewer, ROOM_ID, id, 0), "a repeat");
         assertEquals(11, this.value());
     }
 
@@ -395,7 +402,7 @@ class WiredCinematicTest {
 
         assertEquals(15, this.value());
         assertEquals(1, WiredCinematic.openSpeeches(room, this.viewer));
-        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, first, 0), "already ended");
+        assertFalse(this.completed(room, this.viewer, ROOM_ID, first, 0), "already ended");
     }
 
     @Test
@@ -448,17 +455,17 @@ class WiredCinematicTest {
         int set = WiredEffectChangeVariableValue.OP_ASSIGN;
 
         int id = this.speak(5, speech(WiredCinematicSpeech.REASON_NEXT, set, -3));
-        WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 0);
+        this.completed(room, this.viewer, ROOM_ID, id, 0);
         assertEquals(WiredVariableOperations.applyNormalized(set, 10, -3), this.value(), "same as the box");
 
         // A binary operator without an operand (its variable had no value) changes nothing.
         int missing = this.speak(5, speech(WiredCinematicSpeech.REASON_NEXT, ADD, null));
-        WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, missing, 0);
+        this.completed(room, this.viewer, ROOM_ID, missing, 0);
         assertEquals(-3, this.value());
 
         // A unary operator needs none.
         int abs = this.speak(5, speech(WiredCinematicSpeech.REASON_NEXT, WiredEffectChangeVariableValue.OP_ABS, null));
-        WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, abs, 0);
+        this.completed(room, this.viewer, ROOM_ID, abs, 0);
         assertEquals(3, this.value());
     }
 
@@ -468,7 +475,7 @@ class WiredCinematicTest {
         WiredCinematic.control(room, this.viewer, control(0, 0, 0, 0, 0));
         this.world.define(VARIABLE, false, false);
         int id = this.speak(5, speech(WiredCinematicSpeech.REASON_NEXT, ADD, 1));
-        WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 0);
+        this.completed(room, this.viewer, ROOM_ID, id, 0);
         verify(this.world.userVariables, never()).updateVariableValue(anyInt(), anyInt(), any());
     }
 
@@ -494,7 +501,7 @@ class WiredCinematicTest {
         WiredCinematic.control(room, this.viewer, control(0, 0, 0, 1, 0));
 
         assertTrue(WiredCinematic.skip(room, this.viewer));
-        assertEquals(WiredCinematicOperation.stop(WiredCinematic.SKIP_ZOOM_BACK_MS, false), this.last());
+        assertEquals(WiredCinematicOperation.stop(800, false), this.last());
         assertFalse(WiredCinematic.isControlled(room, this.viewer));
         assertEquals(1, this.raised.size());
         WiredEvent event = this.raised.getFirst();
@@ -536,10 +543,10 @@ class WiredCinematicTest {
     @Test
     void theSpeechCompletedHandlerReadsRoomSpeechAndResult() throws Exception {
         WiredCinematic.control(this.world.room, this.viewer, control(0, 0, 0, 0, 0));
-        int id = this.speak(5, speech(WiredCinematicSpeech.REASON_TIMEOUT, ADD, 4));
+        int id = this.speak(5, speech(WiredCinematicSpeech.REASON_SPEAKER_LEFT, ADD, 4));
         this.handle(
                 new CinematicSpeechCompletedEvent(),
-                Unpooled.buffer().writeInt(ROOM_ID).writeInt(id).writeInt(1));
+                Unpooled.buffer().writeInt(ROOM_ID).writeInt(id).writeInt(2));
         assertEquals(14, this.value());
         assertEquals(0, WiredCinematic.openSpeeches(this.world.room, this.viewer));
     }
@@ -586,5 +593,17 @@ class WiredCinematicTest {
         WiredCinematic.stop(room, this.viewer, 800, true);
         verify(this.world.userVariables, times(0)).updateVariableValue(anyInt(), anyInt(), any());
         assertEquals(0, WiredCinematic.openSpeeches(room, this.viewer));
+    }
+
+    @Test
+    void aCompletionBeforeItsTimeIsIgnored() {
+        Room room = this.world.room;
+        WiredCinematic.control(room, this.viewer, control(0, 0, 0, 0, 0));
+        int id = this.speak(5, speech(WiredCinematicSpeech.ALL_REASONS, ADD, 1));
+        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 0), "next is not shown yet");
+        assertFalse(WiredCinematic.speechCompleted(room, this.viewer, ROOM_ID, id, 1), "still open");
+        assertEquals(1, WiredCinematic.openSpeeches(room, this.viewer));
+        assertTrue(this.completed(room, this.viewer, ROOM_ID, id, 1));
+        assertEquals(11, this.value());
     }
 }

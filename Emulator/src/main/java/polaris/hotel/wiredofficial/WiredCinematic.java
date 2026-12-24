@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomPlayTestSupport;
 import polaris.hotel.rooms.RoomUnit;
@@ -42,15 +44,18 @@ public final class WiredCinematic {
     public static final String SPEECH_LIMIT_ERROR = "cinematic_speech_limit";
     /** The text of the custom event a skip raises (trigger wf_trg_cine_skip_camera). */
     public static final String SKIP_EVENT_TEXT = "cinematic_skip_camera";
-    /** How long the camera takes to zoom back after a skip. */
-    public static final int SKIP_ZOOM_BACK_MS = 800;
+    /** A client's timer may run this much ahead of the server's. */
+    static final long CLOCK_TOLERANCE_MS = 250;
 
     private static final Map<Integer, Map<Integer, WiredCinematicViewer>> ROOMS = new ConcurrentHashMap<>();
     private static final AtomicInteger NEXT_SPEECH_ID = new AtomicInteger();
 
     private WiredCinematic() {}
 
-    /** What a speech box shows and does when the bubble ends. */
+    /**
+     * What a speech box shows and does when the bubble ends. The operand is read at that moment; null when its
+     * variable has no value then.
+     */
     public record Speech(
             int autoCloseMs,
             boolean reveal,
@@ -59,7 +64,7 @@ public final class WiredCinematic {
             String text,
             int reasonMask,
             int operator,
-            Integer operand,
+            Supplier<Integer> operand,
             int variableId) {}
 
     // ----- state -----
@@ -174,7 +179,10 @@ public final class WiredCinematic {
                     speech.reasonMask(),
                     speech.operator(),
                     speech.operand(),
-                    speech.variableId());
+                    speech.variableId(),
+                    speech.autoCloseMs(),
+                    speech.nextAfterMs(),
+                    now());
             WiredCinematicViewer.Opened opened = viewer.open(bubble);
             if (opened.refused()) {
                 limited = true;
@@ -221,25 +229,32 @@ public final class WiredCinematic {
     // ----- what the client sends -----
 
     /**
-     * 1992: the bubble ended in the client (0 next, 1 timeout, 2 cancel). Unknown ids, other rooms and repeats are
-     * ignored.
+     * 1992: the bubble ended in the client (0 next, 1 timeout, 2 cancel). Unknown ids, other rooms, repeats, and a
+     * next or timeout the bubble does not offer or whose time has not come are ignored. A cancel whose speaker is
+     * still in the room closes the bubble without changing the variable.
      *
      * @return whether a bubble ended
      */
     public static boolean speechCompleted(Room room, User user, int roomId, int speechId, int result) {
+        return speechCompleted(room, user, roomId, speechId, result, now());
+    }
+
+    static boolean speechCompleted(Room room, User user, int roomId, int speechId, int result, long now) {
         if (room == null || room.getId() != roomId) return false;
         int reason = WiredCinematicSpeech.reasonOfResult(result);
         WiredCinematicViewer viewer = viewer(room, user, false);
         if (reason == 0 || viewer == null) return false;
-        WiredCinematicSpeech speech = viewer.complete(speechId);
+        WiredCinematicSpeech speech = viewer.complete(speechId, reason, now + CLOCK_TOLERANCE_MS);
         if (speech == null) return false;
+        if (reason == WiredCinematicSpeech.REASON_SPEAKER_LEFT && speakerPresent(room, speech)) return true;
         applyCompletion(room, userId(user), speech, reason);
         return true;
     }
 
     /**
      * 628: a skip. Accepted from a controlled player whose control allows skipping, or who may change the room's wired
-     * and is not in playtest: the camera goes back (op 70), then the skip triggers fire with the player.
+     * and is not in playtest: the camera goes back (op 70) in the time the control box set, the bubbles close without
+     * changing variables, then the skip triggers fire with the player.
      *
      * @return whether it was accepted
      */
@@ -249,7 +264,9 @@ public final class WiredCinematic {
         boolean allowed = viewer.control(WiredCinematicViewer.SKIP) != 0
                 || (room.canModifyWired(user) && !RoomPlayTestSupport.isPlayTestMode(user));
         if (!allowed) return false;
-        stop(room, user, SKIP_ZOOM_BACK_MS, false);
+        int zoomBackMs = viewer.control(WiredCinematicViewer.ZOOM_BACK_MS);
+        release(room, user, viewer, false, 0);
+        send(room, user, List.of(WiredCinematicOperation.stop(zoomBackMs, false)));
         RoomUnit unit = user.getRoomUnit();
         if (unit != null) {
             WiredManager.handleEvent(WiredEvent.builder(WiredEvent.Type.CUSTOM, room)
@@ -306,11 +323,10 @@ public final class WiredCinematic {
         if (holder == 0 || variables == null) return false;
         WiredVariableDefinitionInfo definition = variables.getDefinitionInfo(speech.variableId());
         if (definition == null || !definition.hasValue() || definition.isReadOnly()) return false;
-        if (speech.operand() == null && !WiredVariableOperations.isUnary(speech.operator())) {
-            return false;
-        }
+        Integer operand = speech.operand() == null ? null : speech.operand().get();
+        if (operand == null && !WiredVariableOperations.isUnary(speech.operator())) return false;
         int current = variables.getCurrentValue(holder, speech.variableId());
-        int next = WiredVariableOperations.applyNormalized(speech.operator(), current, speech.operand());
+        int next = WiredVariableOperations.applyNormalized(speech.operator(), current, operand);
         return variables.updateVariableValue(holder, speech.variableId(), next);
     }
 
@@ -326,7 +342,8 @@ public final class WiredCinematic {
         if (viewers != null && viewer.idle()) viewers.remove(userId(user), viewer);
     }
 
-    private static boolean requireControl(Room room, User user) {
+    /** Whether WIRED controls the player's camera; false is reported to the room. */
+    public static boolean requireControl(Room room, User user) {
         if (room == null || user == null) return false;
         if (isControlled(room, user)) return true;
         WiredRuntimeErrors.send(room, NOT_CONTROLLED_ERROR);
@@ -342,6 +359,19 @@ public final class WiredCinematic {
         }
         return ROOMS.computeIfAbsent(room.getId(), _ -> new ConcurrentHashMap<>())
                 .computeIfAbsent(userId, _ -> new WiredCinematicViewer());
+    }
+
+    /** Whether the bubble's speaker is still in the room. */
+    private static boolean speakerPresent(Room room, WiredCinematicSpeech speech) {
+        if (speech.category() != WiredCinematicOperation.CATEGORY_UNIT) {
+            return room.getUserItem(BuildersClubItemIds.fromWire(room, speech.speakerId())) != null;
+        }
+        return room.getRoomUnits() != null
+                && room.getRoomUnits().stream().anyMatch(unit -> unit.getId() == speech.speakerId());
+    }
+
+    private static long now() {
+        return System.nanoTime() / 1_000_000L;
     }
 
     private static int userId(User user) {

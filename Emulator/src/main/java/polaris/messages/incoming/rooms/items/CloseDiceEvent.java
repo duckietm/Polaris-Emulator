@@ -8,6 +8,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomDiceDisableSupport;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.incoming.MessageHandler;
 
 public class CloseDiceEvent extends MessageHandler {
@@ -18,6 +19,7 @@ public class CloseDiceEvent extends MessageHandler {
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
 
         if (room == null) return;
+        if (WiredCinematic.interactionBlocked(room, this.client.getUser())) return;
 
         // The room's dice are switched off: closing one must not change it either (InteractionDice.onClick).
         if (RoomDiceDisableSupport.isActive(room)) return;

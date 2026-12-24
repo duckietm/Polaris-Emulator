@@ -29,28 +29,13 @@ class PetPackageNameContractTest {
     void validatesNameAndTileBeforeCreatingPet() throws Exception {
         String source = source();
 
-        int nameValidation = source.indexOf("int nameError = validatePetPackageName(name)");
+        int nameValidation = source.indexOf("int nameError = PetNameRules.check(name, this.client.getUser()");
         int tileLookup = source.indexOf("RoomTile tile = room.getLayout().getTile", nameValidation);
         int createPet = source.indexOf("createPet", tileLookup);
 
         assertTrue(nameValidation > -1, "pet package handler should validate package pet names");
         assertTrue(tileLookup > nameValidation, "tile lookup should happen after name validation");
         assertTrue(createPet > tileLookup, "pet creation must happen after validating the target tile");
-    }
-
-    @Test
-    void packageNamesUseNormalPetNamePolicy() throws Exception {
-        String source = source();
-
-        assertTrue(
-                source.contains("CheckPetNameEvent.PET_NAME_LENGTH_MINIMUM"),
-                "package pet names should use the configured minimum pet-name length");
-        assertTrue(
-                source.contains("CheckPetNameEvent.PET_NAME_LENGTH_MAXIMUM"),
-                "package pet names should use the configured maximum pet-name length");
-        assertTrue(
-                source.contains("StringUtils.isAlphanumeric(name)"),
-                "package pet names should use alphanumeric validation");
     }
 
     @Test

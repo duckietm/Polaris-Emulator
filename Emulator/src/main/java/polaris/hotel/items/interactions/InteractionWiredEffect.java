@@ -15,6 +15,7 @@ import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.api.IWiredEffect;
 import polaris.hotel.wired.core.WiredContext;
+import polaris.hotel.wiredofficial.WiredGroupMembership;
 import polaris.messages.incoming.wired.WiredSaveException;
 import polaris.messages.outgoing.wired.WiredEffectDataComposer;
 
@@ -78,7 +79,7 @@ public abstract class InteractionWiredEffect extends InteractionWired implements
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
         if (client != null) {
-            if (room.canInspectWired(client.getUser())) {
+            if (room.canInspectWired(client.getUser()) && !WiredGroupMembership.refuses(this, client.getUser())) {
                 client.sendResponse(new WiredEffectDataComposer(this, room));
                 this.activateBox(room);
             }

@@ -62,7 +62,7 @@
     "group_invitations": ["created_at", "guild_id", "id", "inviter_id", "room_id", "user_id"],
     "guide_tours": ["ended_at", "help_request", "helper_id", "id", "messages", "noob_id", "recommended", "started_at"],
     "guild_forum_views": ["guild_id", "id", "timestamp", "user_id"],
-    "guilds": ["badge", "color_one", "color_two", "date_created", "description", "forum", "id", "mod_forum", "name", "post_messages", "post_threads", "read_forum", "rights", "room_id", "state", "user_id"],
+    "guilds": ["allow_private_invitations", "badge", "color_one", "color_two", "date_created", "description", "forum", "id", "mod_forum", "name", "post_messages", "post_threads", "read_forum", "rights", "room_id", "state", "user_id"],
     "guilds_elements": ["enabled", "firstvalue", "id", "secondvalue", "type"],
     "guilds_forums_comments": ["admin_id", "created_at", "id", "message", "state", "thread_id", "user_id"],
     "guilds_forums_threads": ["admin_id", "created_at", "guild_id", "id", "locked", "opener_id", "pinned", "posts_count", "state", "subject", "updated_at"],

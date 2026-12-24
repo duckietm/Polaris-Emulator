@@ -14,6 +14,7 @@ import polaris.hotel.users.UserGender;
 import polaris.messages.ISerialize;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.friends.FriendChatMessageComposer;
+import polaris.messages.outgoing.friends.MessengerMessageAckComposer;
 
 public class MessengerBuddy implements Runnable, ISerialize {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessengerBuddy.class);
@@ -199,6 +200,12 @@ public class MessengerBuddy implements Runnable, ISerialize {
         if (WordFilter.ENABLED_FRIENDCHAT) {
             chatMessage.setMessage(
                     Emulator.getGameEnvironment().getWordFilter().filter(chatMessage.getMessage(), from));
+
+            if (!chatMessage.getMessage().equals(message) && from.getClient() != null) {
+                from.getClient()
+                        .sendResponse(MessengerMessageAckComposer.filtered(
+                                from.getUserInfo().getId(), this.id, message, chatMessage.getMessage()));
+            }
         }
 
         // The console text goes into the conversation history too, as the messenger packet stores it: text that only

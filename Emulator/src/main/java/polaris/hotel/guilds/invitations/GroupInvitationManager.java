@@ -159,20 +159,29 @@ public final class GroupInvitationManager {
 
     /**
      * Owners and admins may invite (staff with the group admin permission too); in a private (closed) group only
-     * the owner, as AIR's "only the owner can manually invite to this private group" says: Polaris has no group
-     * setting that lets admins invite there.
+     * the owner, unless the group's settings let its admins invite there too.
      */
     int mayInvite(User inviter, Guild guild) {
+        if (alwaysMayInvite(inviter, guild)) return GroupInvitationResults.OK;
         int inviterId = inviter.getUserInfo().getId();
-        if (guild.getOwnerId() == inviterId || inviter.hasPermission(Permission.ACC_GUILD_ADMIN)) {
-            return GroupInvitationResults.OK;
-        }
         GuildMember member = this.hotel.member(guild.getId(), inviterId);
         if (member == null || member.getRank() != GuildRank.ADMIN) return GroupInvitationResults.NO_PERMISSION;
-        if (guild.getState() == GuildState.CLOSED || guild.getState() == GuildState.LARGE_CLOSED) {
-            return GroupInvitationResults.OWNER_ONLY;
-        }
-        return GroupInvitationResults.OK;
+        return ownerOnly(guild) ? GroupInvitationResults.OWNER_ONLY : GroupInvitationResults.OK;
+    }
+
+    private static boolean alwaysMayInvite(User inviter, Guild guild) {
+        return guild.getOwnerId() == inviter.getUserInfo().getId() || inviter.hasPermission(Permission.ACC_GUILD_ADMIN);
+    }
+
+    /** Whether this user hears that inviting is the owner's alone; never the owner or staff, who may invite. */
+    public static boolean ownerOnlyFor(User user, Guild guild) {
+        return ownerOnly(guild) && !alwaysMayInvite(user, guild);
+    }
+
+    /** A private group whose settings leave inviting to the owner. */
+    static boolean ownerOnly(Guild guild) {
+        return (guild.getState() == GuildState.CLOSED || guild.getState() == GuildState.LARGE_CLOSED)
+                && !guild.allowsPrivateInvitations();
     }
 
     private int invitePlayer(User inviter, Guild guild, int userId, int roomId, boolean checkSetting) {
@@ -230,10 +239,11 @@ public final class GroupInvitationManager {
 
     /**
      * wf_act_invite_group: invites the users to the group "by WIRED" (inviter 0) from the room, ignoring their
-     * settings and silently skipping the owner, members and users already invited. Stops after {@code max} new
-     * invitations and then runs {@code onLimit} once. The database work runs off the room thread.
+     * settings and silently skipping the owner, members and users already invited. A user the room's WIRED tried to
+     * invite too often lately ({@link GroupInvitationThrottle#allowsWired}) is skipped and {@code onLimit} runs. The
+     * database work runs off the room thread.
      */
-    public void inviteByWired(Guild guild, Collection<User> users, int roomId, int max, Runnable onLimit) {
+    public void inviteByWired(Guild guild, Collection<User> users, int roomId, Runnable onLimit) {
         if (guild == null || users == null || users.isEmpty()) return;
         List<Integer> targets = new ArrayList<>();
         for (User user : users) {
@@ -244,15 +254,16 @@ public final class GroupInvitationManager {
         }
         if (targets.isEmpty()) return;
         this.hotel.async(() -> {
-            int created = 0;
             for (int userId : targets) {
-                if (!this.throttle.allows(0, userId, guild.getId())) continue;
-                if (created >= max) {
-                    if (onLimit != null) onLimit.run();
-                    return;
-                }
                 try {
-                    if (this.create(guild, userId, 0, "", roomId) == GroupInvitationResults.OK) created++;
+                    if (this.store.forUser(userId).stream().anyMatch(pending -> pending.guildId() == guild.getId())) {
+                        continue;
+                    }
+                    if (!this.throttle.allowsWired(roomId, userId)) {
+                        if (onLimit != null) onLimit.run();
+                        continue;
+                    }
+                    this.create(guild, userId, 0, "", roomId);
                 } catch (SQLException | RuntimeException e) {
                     LOGGER.error("WIRED could not invite user {} to group {}", userId, guild.getId(), e);
                 }
@@ -574,8 +585,16 @@ public final class GroupInvitationManager {
         return mode < MODE_FRIENDS || mode > MODE_NOBODY ? MODE_FRIENDS : mode;
     }
 
-    /** C→S 2562: a chunk of one of the overview's lists, answered with 9501. */
+    /** The overview's list without a chosen order. */
     public void sendGroupList(User user, int requestId, int listType, int chunkIndex, String query) {
+        this.sendGroupList(user, requestId, listType, chunkIndex, query, GroupListOrder.UNSORTED);
+    }
+
+    /**
+     * C→S 2562: a chunk of one of the overview's lists, answered with 9501. The order ({@link GroupListOrder}) is for
+     * the user's own lists; the invitations, trending and newest lists have theirs.
+     */
+    public void sendGroupList(User user, int requestId, int listType, int chunkIndex, String query, int sortOrder) {
         if (user == null) return;
         String normalized = normalizeQuery(query);
         int code = GroupInvitationResults.OK;
@@ -586,7 +605,7 @@ public final class GroupInvitationManager {
         } else {
             try {
                 List<GroupListEntry> all = new ArrayList<>();
-                total = this.listChunk(user, listType, chunkIndex, normalized, all);
+                total = this.listChunk(user, listType, chunkIndex, normalized, sortOrder, all);
                 entries = all;
             } catch (SQLException | RuntimeException e) {
                 LOGGER.error(
@@ -609,7 +628,8 @@ public final class GroupInvitationManager {
         return trimmed.length() > MAX_QUERY_LENGTH ? trimmed.substring(0, MAX_QUERY_LENGTH) : trimmed;
     }
 
-    private int listChunk(User user, int listType, int chunkIndex, String query, List<GroupListEntry> out)
+    private int listChunk(
+            User user, int listType, int chunkIndex, String query, int sortOrder, List<GroupListEntry> out)
             throws SQLException {
         int userId = user.getUserInfo().getId();
         int offset = chunkIndex * CHUNK_SIZE;
@@ -650,14 +670,17 @@ public final class GroupInvitationManager {
             }
         } else {
             List<GroupInvitationStore.Membership> memberships = this.store.memberships(userId);
+            List<GroupListOrder.Row> own = new ArrayList<>();
             for (GroupInvitationStore.Membership membership : memberships) {
                 Guild guild = this.hotel.guild(membership.guildId());
                 if (guild == null || !matches(guild, query)) continue;
                 int role = role(guild, userId, memberships);
                 if (listType == GroupListEntry.LIST_OWNED && role != GroupSummary.ROLE_OWNER) continue;
                 if (listType == GroupListEntry.LIST_ADMINISTRATED && role != GroupSummary.ROLE_ADMIN) continue;
-                rows.add(GroupListEntry.of(GroupSummary.of(guild, role)));
+                own.add(new GroupListOrder.Row(GroupListEntry.of(GroupSummary.of(guild, role)), membership.since()));
             }
+            GroupListOrder.sort(own, sortOrder);
+            for (GroupListOrder.Row row : own) rows.add(row.entry());
         }
         int from = Math.min(offset, rows.size());
         out.addAll(rows.subList(from, Math.min(rows.size(), from + CHUNK_SIZE)));

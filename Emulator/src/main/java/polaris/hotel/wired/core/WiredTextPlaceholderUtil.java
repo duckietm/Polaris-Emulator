@@ -28,7 +28,7 @@ import polaris.hotel.wired.arrays.WiredArrayView;
 
 public final class WiredTextPlaceholderUtil {
     private static final char PRESERVED_SPACE = '\u00A0';
-    private static final int MAX_PLACEHOLDER_EXPANSION_LENGTH = 16384;
+    private static final int MAX_PLACEHOLDER_EXPANSION_LENGTH = 1000;
     private static final int MAX_PLACEHOLDER_REPLACEMENTS = 512;
     private static final int MAX_GLOBAL_PLACEHOLDERS = 64;
 

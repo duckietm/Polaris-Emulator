@@ -59,13 +59,13 @@ class MarketplaceInputContractTest {
 
         assertTrue(
                 handler.contains("int category = this.packet.readInt();")
-                        && handler.contains("new MarketplaceItemInfoComposer(category, id)"),
+                        && handler.contains("new MarketplaceItemInfoComposer(category, id, posterNumber)"),
                 "the item stats answer must carry the category the client asked for (it drops mismatches)");
         assertTrue(
                 marketPlace.contains("message.appendInt(category);"),
                 "serializeItemInfo must echo the requested category instead of always 1");
         assertTrue(
-                marketPlace.contains("ORDER BY DATE(from_unixtime(marketplace_items.timestamp)) ASC"),
+                marketPlace.contains("ORDER BY DATE(from_unixtime(marketplace_items.sold_timestamp)) ASC"),
                 "the price history is drawn as one line, so its rows must run oldest day first");
     }
 }

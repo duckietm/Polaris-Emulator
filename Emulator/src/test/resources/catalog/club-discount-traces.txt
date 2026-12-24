@@ -7,6 +7,7 @@ ann <- AlertPurchaseUnavailable(0)
 == offer / the deal in the last hour counts as one day
 payment.tryTake(20 credits, 5 of 5) -> true
 stats.createSubscription(HABBO_CLUB, 2678400s) -> hc
+ann <- UserClub(ann, HABBO_CLUB, 2)
 ann <- PurchaseOK(null)
 ann <- InventoryRefresh()
 stats.run()
@@ -14,6 +15,7 @@ stats.run()
 == offer / the deal inside its window
 payment.tryTake(20 credits, 5 of 5) -> true
 stats.createSubscription(HABBO_CLUB, 2678400s) -> hc
+ann <- UserClub(ann, HABBO_CLUB, 2)
 ann <- PurchaseOK(null)
 ann <- InventoryRefresh()
 stats.run()
@@ -33,6 +35,7 @@ ann <- AlertPurchaseUnavailable(0)
 == offer / the regular offer at full price
 payment.tryTake(30 credits, 0 of 5) -> true
 stats.createSubscription(HABBO_CLUB, 2678400s) -> hc
+ann <- UserClub(ann, HABBO_CLUB, 2)
 ann <- PurchaseOK(null)
 ann <- InventoryRefresh()
 stats.run()
@@ -52,6 +55,7 @@ ann <- NotEnoughPointsType(false, true, 5)
 == price / staff with infinite credits and points
 payment.tryTake(0 credits, 0 of 5) -> true
 stats.createSubscription(HABBO_CLUB, 2678400s) -> hc
+ann <- UserClub(ann, HABBO_CLUB, 2)
 ann <- PurchaseOK(null)
 ann <- InventoryRefresh()
 stats.run()

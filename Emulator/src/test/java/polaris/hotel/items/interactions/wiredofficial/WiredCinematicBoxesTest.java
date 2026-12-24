@@ -432,7 +432,7 @@ class WiredCinematicBoxesTest {
     @Test
     void speechWithCompletionReasonsNeedsAWritableUserVariable() {
         WiredEffectCineSpeech speech = this.box(newSpeech());
-        int[] ints = {0, 0, 4000, 0, 0, 1000, WiredEffectChangeVariableValue.OP_ADD, 0, 1, 0, 0, 33};
+        int[] ints = {0, 0, 4000, 0, 1, 0, WiredEffectChangeVariableValue.OP_ADD, 0, 1, 0, 0, 33};
 
         WiredSettings none = this.settings("", new int[0], ints);
         assertEquals(WiredEffectCineSpeech.MISSING_VARIABLE, refusal(speech, none));
@@ -646,7 +646,7 @@ class WiredCinematicBoxesTest {
         when(this.userVariables.getCurrentValue(1, 40)).thenReturn(5);
         WiredEffectCineSpeech speech = this.box(newSpeech());
         int[] ints = {
-            0, 0, 4000, 0, 0, 1000, WiredEffectChangeVariableValue.OP_ADD, 0, 3, 0, 0, WiredCinematicSpeech.REASON_NEXT
+            0, 0, 4000, 0, 1, 0, WiredEffectChangeVariableValue.OP_ADD, 0, 3, 0, 0, WiredCinematicSpeech.REASON_NEXT
         };
         WiredSettings settings = this.settings(
                 "Hi", new int[] {this.furni((short) 0, (short) 0, 0).getId()}, ints);

@@ -387,14 +387,14 @@ class WiredContextMenusTest {
     }
 
     @Test
-    void aPlayerInARunningGameGetsNoMenus() {
+    void aRunningGameKeepsTheMenus() {
         this.world.item(10, 0, Edit.user("a", "b"));
         this.world.team(this.viewer, GameTeamColors.RED);
         this.world.game(GameState.IDLE);
         assertEquals(1, this.rowsFor(this.other.getRoomUnit()).size());
         this.world.game(GameState.RUNNING);
-        assertTrue(this.rowsFor(this.other.getRoomUnit()).isEmpty());
-        assertFalse(WiredContextMenus.click(
+        assertEquals(1, this.rowsFor(this.other.getRoomUnit()).size());
+        assertTrue(WiredContextMenus.click(
                 this.world.room, this.viewer, true, this.other.getRoomUnit().getId(), 10));
     }
 
@@ -533,7 +533,8 @@ class WiredContextMenusTest {
         assertThrows(WiredSaveRefusedException.class, () -> trigger.saveData(wrongMenu, null));
         WiredSettings empty = new WiredSettings(new int[] {1}, " ", new int[0], 0);
         empty.setRoom(this.world.room);
-        assertThrows(WiredSaveRefusedException.class, () -> trigger.saveData(empty, null));
+        assertTrue(trigger.saveData(empty, null), "a box may be set up before its menu exists");
+        assertFalse(trigger.matches(trigger, this.event("context_menu:1:")));
 
         WiredSettings wave = new WiredSettings(new int[] {1}, " wave ", new int[0], 0);
         wave.setRoom(this.world.room);

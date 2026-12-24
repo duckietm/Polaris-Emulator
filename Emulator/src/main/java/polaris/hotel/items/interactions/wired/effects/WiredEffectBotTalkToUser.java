@@ -177,12 +177,15 @@ public class WiredEffectBotTalkToUser extends InteractionWiredEffect implements 
 
                 if (!WiredManager.triggerUserSays(room, bot.getRoomUnit(), botMessage)) {
                     if (this.mode == 1) {
-                        bot.whisper(botMessage, user, this.bubbleWidthOverride, this.hideBotName);
+                        if (WiredEffectWhisper.withinChatLimits(room).test(user)) {
+                            bot.whisper(botMessage, user, this.bubbleWidthOverride, this.hideBotName);
+                        }
                     } else {
                         bot.talk(
                                 user.getUserInfo().getUsername() + ": " + botMessage,
                                 this.bubbleWidthOverride,
-                                this.hideBotName);
+                                this.hideBotName,
+                                WiredEffectWhisper.withinChatLimits(room));
                     }
                 }
             }

@@ -11,11 +11,29 @@ final class PacketContractVerifier {
 
     static void verify(List<WireSchema> expected, List<WireSchema> observed, PacketContractContext context) {
         List<String> errors = new ArrayList<>();
-        compareList(expected, observed, "fields", errors);
+        compareList(alwaysSent(expected, observed, context), observed, "fields", errors);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException("Packet contract " + context.name() + " (" + context.direction()
                     + ") in " + context.sourcePath() + " mismatched: " + errors.getFirst());
         }
+    }
+
+    /**
+     * Fields the client reads only when they are there, for older servers, may be sent every time by this one: the
+     * trailing optional is then compared field by field.
+     */
+    private static List<WireSchema> alwaysSent(
+            List<WireSchema> expected, List<WireSchema> observed, PacketContractContext context) {
+        if (!"server_to_client".equals(context.direction())
+                || observed.size() < expected.size()
+                || expected.isEmpty()
+                || !(expected.getLast() instanceof OptionalSchema optional)
+                || !(observed.getLast() instanceof ScalarSchema)) {
+            return expected;
+        }
+        List<WireSchema> fields = new ArrayList<>(expected.subList(0, expected.size() - 1));
+        fields.addAll(optional.fields());
+        return fields;
     }
 
     private static void compareList(

@@ -348,10 +348,10 @@ class RoomChatManagerTalkTest {
     void theRoomWordFilter() throws Exception {
         User speaker = this.person("speaker", 3, 3);
         this.person("listener", 4, 3);
-        filterWords(this.chat).add("darn");
-        this.say("filter / masked", speaker, "Darn it, darn", RoomChatType.TALK);
+        filterWords(this.chat).add("test1");
+        this.say("filter / masked", speaker, "Test1 it, test1", RoomChatType.TALK);
         this.grant(speaker, Permission.ACC_CHAT_NO_FILTER);
-        this.say("filter / speaker exempt", speaker, "darn it", RoomChatType.TALK);
+        this.say("filter / speaker exempt", speaker, "test1 it", RoomChatType.TALK);
     }
 
     @Test

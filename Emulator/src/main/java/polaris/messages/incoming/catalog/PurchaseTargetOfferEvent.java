@@ -7,7 +7,10 @@ import polaris.hotel.catalog.TargetOffer;
 import polaris.hotel.users.User;
 import polaris.hotel.users.cache.UserOfferPurchase;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
 import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
+import polaris.messages.outgoing.catalog.TargetedOfferComposer;
+import polaris.messages.outgoing.catalog.TargetedOfferNotFoundComposer;
 
 public class PurchaseTargetOfferEvent extends MessageHandler {
 
@@ -28,39 +31,48 @@ public class PurchaseTargetOfferEvent extends MessageHandler {
 
         if (amount <= 0 || offerId <= 0) return;
         // Only the offer the hotel shows can be bought: any other one could be bought by its id at its own price.
-        if (offerId != TargetOffer.ACTIVE_TARGET_OFFER_ID) return;
-
-        if (Emulator.getIntUnixTimestamp() - this.client.getUser().getUserStats().lastPurchaseTimestamp
-                >= CatalogManager.PURCHASE_COOLDOWN) {
-            this.client.getUser().getUserStats().lastPurchaseTimestamp = Emulator.getIntUnixTimestamp();
-
-            TargetOffer offer =
-                    Emulator.getGameEnvironment().getCatalogManager().getTargetOffer(offerId);
-            if (offer == null) return;
-
-            UserOfferPurchase purchase = UserOfferPurchase.getOrCreate(this.client.getUser(), offerId);
-
-            if (purchase != null) {
-                amount = TargetOfferPurchaseGuard.purchasableAmount(
-                        amount, offer.getPurchaseLimit(), purchase.getAmount());
-                if (amount <= 0) return;
-
-                int now = Emulator.getIntUnixTimestamp();
-                if (offer.getExpirationTime() > now) {
-                    CatalogItem item =
-                            Emulator.getGameEnvironment().getCatalogManager().getCatalogItem(offer.getCatalogItem());
-                    if (item == null) return;
-                    if (item.isLimited()) {
-                        amount = 1;
-                    }
-
-                    int delivered = this.buyAtOfferPrice(offer, item, amount);
-
-                    // The limit counts what was delivered: it used to be taken before the purchase, which could fail.
-                    if (delivered > 0) purchase.update(delivered, now);
-                }
-            }
+        TargetOffer offer = offerId == TargetOffer.ACTIVE_TARGET_OFFER_ID
+                ? Emulator.getGameEnvironment().getCatalogManager().getTargetOffer(offerId)
+                : null;
+        int now = Emulator.getIntUnixTimestamp();
+        if (offer == null || offer.isExpired(now)) {
+            this.client.sendResponse(new TargetedOfferNotFoundComposer());
+            this.refuse();
+            return;
         }
+
+        if (now - this.client.getUser().getUserStats().lastPurchaseTimestamp < CatalogManager.PURCHASE_COOLDOWN) {
+            this.refuse();
+            return;
+        }
+        this.client.getUser().getUserStats().lastPurchaseTimestamp = now;
+
+        UserOfferPurchase purchase = UserOfferPurchase.getOrCreate(this.client.getUser(), offerId);
+        CatalogItem item = Emulator.getGameEnvironment().getCatalogManager().getCatalogItem(offer.getCatalogItem());
+        if (purchase == null || item == null) {
+            this.refuse();
+            return;
+        }
+
+        amount = TargetOfferPurchaseGuard.purchasableAmount(amount, offer.getPurchaseLimit(), purchase.getAmount());
+        if (amount <= 0) {
+            this.client.sendResponse(new TargetedOfferComposer(this.client.getUser(), offer));
+            this.refuse();
+            return;
+        }
+        if (item.isLimited()) {
+            amount = 1;
+        }
+
+        int delivered = this.buyAtOfferPrice(offer, item, amount);
+
+        // The limit counts what was delivered: it used to be taken before the purchase, which could fail.
+        if (delivered > 0) purchase.update(delivered, now);
+    }
+
+    /** Every refused purchase is answered, so the offer window does not wait for nothing. */
+    private void refuse() {
+        this.client.sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
     }
 
     /**
@@ -74,7 +86,10 @@ public class PurchaseTargetOfferEvent extends MessageHandler {
         long points = (long) Math.max(0, offer.getPriceInActivityPoints()) * amount;
         int pointsType = offer.getActivityPointsType();
 
-        if (credits > Integer.MAX_VALUE || points > Integer.MAX_VALUE) return 0;
+        if (credits > Integer.MAX_VALUE || points > Integer.MAX_VALUE) {
+            this.refuse();
+            return 0;
+        }
 
         if (user.getUserInfo().getCredits() < credits
                 || (points > 0 && user.getUserInfo().getCurrencyAmount(pointsType) < points)) {
@@ -85,10 +100,14 @@ public class PurchaseTargetOfferEvent extends MessageHandler {
             return 0;
         }
 
-        if (credits > 0 && !user.tryTakeCredits((int) credits)) return 0;
+        if (credits > 0 && !user.tryTakeCredits((int) credits)) {
+            this.refuse();
+            return 0;
+        }
 
         if (points > 0 && !user.tryTakePoints(pointsType, (int) points)) {
             if (credits > 0) user.giveCredits((int) credits, "catalog.targetoffer.refund");
+            this.refuse();
             return 0;
         }
 

@@ -171,7 +171,7 @@ class GroupInvitationManagerTest {
         User target = this.user(TARGET);
         Runnable onLimit = mock(Runnable.class);
 
-        this.manager.inviteByWired(this.guild, List.of(owner, member, target, target), ROOM, 50, onLimit);
+        this.manager.inviteByWired(this.guild, List.of(owner, member, target, target), ROOM, onLimit);
 
         assertEquals(1, this.store.invitations.size());
         GroupInvitation invitation = this.store.invitations.values().iterator().next();
@@ -194,27 +194,38 @@ class GroupInvitationManagerTest {
 
     @Test
     void wiredStopsAtTheLimitAndSaysSoOnce() throws Exception {
-        List<User> users = new ArrayList<>();
-        for (int id = 100; id < 104; id++) users.add(this.user(id));
+        User target = this.user(TARGET);
         Runnable onLimit = mock(Runnable.class);
 
-        this.manager.inviteByWired(this.guild, users, ROOM, 2, onLimit);
+        for (int i = 0; i < GroupInvitationThrottle.PER_WIRED; i++) {
+            this.manager.inviteByWired(this.guild(100 + i, GuildState.OPEN), List.of(target), ROOM, onLimit);
+        }
+        assertEquals(GroupInvitationThrottle.PER_WIRED, this.store.invitations.size());
+        verify(onLimit, never()).run();
 
-        assertEquals(2, this.store.invitations.size());
+        Guild next = this.guild(200, GuildState.OPEN);
+        this.manager.inviteByWired(next, List.of(target), ROOM, onLimit);
+        assertEquals(GroupInvitationThrottle.PER_WIRED, this.store.invitations.size());
+        verify(onLimit).run();
+
+        this.manager.inviteByWired(next, List.of(target), ROOM + 1, onLimit);
+        this.nanos += GroupInvitationThrottle.WIRED_WINDOW_NS;
+        this.manager.inviteByWired(this.guild(201, GuildState.OPEN), List.of(target), ROOM, onLimit);
+        assertEquals(GroupInvitationThrottle.PER_WIRED + 2, this.store.invitations.size());
         verify(onLimit).run();
     }
 
     @Test
-    void wiredIgnoresTheSettingButRefreshesAPendingInvitation() throws Exception {
+    void wiredIgnoresTheSettingAndSkipsAPendingInvitation() throws Exception {
         User target = this.user(TARGET);
         this.store.modes.put(TARGET, GroupInvitationManager.MODE_NOBODY);
-        this.manager.inviteByWired(this.guild, List.of(target), ROOM, 50, null);
+        this.manager.inviteByWired(this.guild, List.of(target), ROOM, null);
         assertEquals(1, this.store.invitations.size());
 
         this.nanos += GroupInvitationThrottle.TARGET_WINDOW_NS;
-        this.manager.inviteByWired(this.guild, List.of(target), ROOM + 1, 50, null);
+        this.manager.inviteByWired(this.guild, List.of(target), ROOM + 1, null);
         assertEquals(1, this.store.invitations.size(), "one pending invitation per group and user");
-        assertEquals(ROOM + 1, this.store.invitations.values().iterator().next().roomId());
+        assertEquals(ROOM, this.store.invitations.values().iterator().next().roomId());
     }
 
     @Test
@@ -361,6 +372,66 @@ class GroupInvitationManagerTest {
         this.store.level(14, ADMIN, GuildRank.ADMIN.type);
         assertEquals(GroupInvitationResults.OWNER_ONLY, this.manager.inviteFriend(admin, 14, TARGET));
         assertEquals(GroupInvitationResults.GROUP_GONE, this.manager.inviteFriend(admin, 99, TARGET));
+    }
+
+    @Test
+    void anAdminInvitesInAPrivateGroupThatAllowsIt() throws Exception {
+        User admin = this.user(ADMIN);
+        this.user(TARGET);
+        Guild closed = this.guild(14, GuildState.CLOSED);
+        this.store.level(14, ADMIN, GuildRank.ADMIN.type);
+        assertTrue(GroupInvitationManager.ownerOnly(closed));
+        assertTrue(GroupInvitationManager.ownerOnlyFor(admin, closed));
+        assertFalse(GroupInvitationManager.ownerOnlyFor(this.user(OWNER), closed));
+
+        when(closed.allowsPrivateInvitations()).thenReturn(true);
+
+        assertFalse(GroupInvitationManager.ownerOnly(closed));
+        assertFalse(GroupInvitationManager.ownerOnly(this.guild), "an open group is never the owner's alone");
+        assertEquals(GroupInvitationResults.OK, this.manager.inviteFriend(admin, 14, TARGET));
+    }
+
+    @Test
+    void theUsersOwnListsComeInTheChosenOrder() throws Exception {
+        User owner = this.user(OWNER);
+        this.sortable(20, "beta", 300, 5);
+        this.sortable(21, "Alpha", 100, 9);
+        this.sortable(22, "gamma", 200, 7);
+        this.store.levels.remove(GUILD);
+
+        assertEquals(List.of(20, 21, 22), this.listed(owner, GroupListOrder.UNSORTED));
+        assertEquals(List.of(21, 20, 22), this.listed(owner, GroupListOrder.NAME_ASCENDING));
+        assertEquals(List.of(22, 20, 21), this.listed(owner, GroupListOrder.NAME_DESCENDING));
+        assertEquals(List.of(21, 22, 20), this.listed(owner, GroupListOrder.OLDEST_JOIN));
+        assertEquals(List.of(20, 22, 21), this.listed(owner, GroupListOrder.NEWEST_JOIN));
+        assertEquals(List.of(21, 22, 20), this.listed(owner, GroupListOrder.MOST_MEMBERS));
+        assertEquals(List.of(20, 22, 21), this.listed(owner, GroupListOrder.FEWEST_MEMBERS));
+        assertEquals(List.of(20, 21, 22), this.listed(owner, 99), "an unknown order changes nothing");
+    }
+
+    private void sortable(int id, String name, int since, int members) {
+        Guild group = this.guild(id, GuildState.OPEN);
+        when(group.getName()).thenReturn(name);
+        when(group.getMemberCount()).thenReturn(members);
+        this.store.level(id, OWNER, GuildRank.OWNER.type);
+        this.store.joinedAt.put(id, since);
+    }
+
+    private List<Integer> listed(User user, int order) {
+        this.manager.sendGroupList(user, 1, GroupListEntry.LIST_ALL, 0, "", order);
+        ByteBuf in = last(user, 9501);
+        in.skipBytes(20);
+        assertEquals("", string(in));
+        in.skipBytes(4);
+        List<Integer> ids = new ArrayList<>();
+        for (int left = in.readInt(); left > 0; left--) {
+            ids.add(in.readInt());
+            string(in);
+            string(in);
+            string(in);
+            in.skipBytes(12);
+        }
+        return ids;
     }
 
     @Test

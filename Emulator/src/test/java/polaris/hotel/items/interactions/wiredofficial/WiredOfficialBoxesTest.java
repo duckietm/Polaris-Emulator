@@ -20,6 +20,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -425,7 +427,9 @@ class WiredOfficialBoxesTest {
         assertEquals(
                 WiredGroupMembership.GROUP_NOT_OWNED, refusal(() -> save(invite, this.settings("", new int[0], 999))));
         save(remove, this.settings("", new int[0], 12, 1));
-        save(invite, this.settings("", new int[0], 0));
+        assertEquals(
+                WiredGroupMembership.GROUP_NOT_OWNED, refusal(() -> save(invite, this.settings("", new int[0], 0))));
+        save(invite, this.settings("", new int[0], 12));
         assertEquals(12, remove.state().intParam(0));
         assertEquals(1, remove.state().intParam(1));
     }
@@ -682,13 +686,7 @@ class WiredOfficialBoxesTest {
 
         ArgumentCaptor<Runnable> onLimit = ArgumentCaptor.forClass(Runnable.class);
         verify(invitations)
-                .inviteByWired(
-                        Mockito.same(guild),
-                        Mockito.eq(List.of(user)),
-                        Mockito.eq(ROOM_ID),
-                        Mockito.eq(WiredGroupMembership.MAX_INVITES_PER_RUN),
-                        onLimit.capture());
-        assertEquals(50, WiredGroupMembership.MAX_INVITES_PER_RUN);
+                .inviteByWired(Mockito.same(guild), Mockito.eq(List.of(user)), Mockito.eq(ROOM_ID), onLimit.capture());
         assertTrue(WiredGroupMembership.INVITE_SUPPORTED);
     }
 
@@ -728,11 +726,17 @@ class WiredOfficialBoxesTest {
         RoomUnit rex = this.petUnit("Rex");
         RoomUnit max = this.petUnit("Max");
         this.resolvedUsers.addAll(List.of(rex, max));
+        Int2ObjectMap<Pet> pets = new Int2ObjectOpenHashMap<>();
+        pets.put(1, this.room.getPet(rex));
+        pets.put(2, this.room.getPet(max));
+        when(this.room.getCurrentPets()).thenReturn(pets);
         RoomTile tile = mock(RoomTile.class);
         try (MockedStatic<WiredWalkTargets> walk = mockStatic(WiredWalkTargets.class)) {
-            walk.when(() -> WiredWalkTargets.reachableTile(any(), any(), any())).thenReturn(tile);
+            walk.when(() -> WiredWalkTargets.randomReachableTile(any(), any(), any()))
+                    .thenReturn(tile);
             box.execute(this.context(null));
         }
+        assertEquals(Boolean.TRUE, rex.getCacheable().get(Pet.SENT_BY_WIRED_KEY));
         verify(rex).setGoalLocation(tile);
         verify(max, never()).setGoalLocation(any());
     }
@@ -765,6 +769,8 @@ class WiredOfficialBoxesTest {
         when(unit.getRoomUnitType()).thenReturn(RoomUnitType.PET);
         Pet pet = mock(Pet.class);
         when(pet.getName()).thenReturn(name);
+        when(pet.getRoomUnit()).thenReturn(unit);
+        when(unit.getCacheable()).thenReturn(new HashMap<>());
         when(this.room.getPet(unit)).thenReturn(pet);
         return unit;
     }
@@ -793,12 +799,12 @@ class WiredOfficialBoxesTest {
 
     private static WiredEffectInviteToGroup newInvite() {
         return new WiredEffectInviteToGroup(
-                id(), 1, base("wf_act_invite_group", WiredEffectInviteToGroup.class), "", 0, 0);
+                id(), OWNER, base("wf_act_invite_group", WiredEffectInviteToGroup.class), "", 0, 0);
     }
 
     private static WiredEffectRemoveFromGroup newRemove() {
         return new WiredEffectRemoveFromGroup(
-                id(), 1, base("wf_act_remove_group", WiredEffectRemoveFromGroup.class), "", 0, 0);
+                id(), OWNER, base("wf_act_remove_group", WiredEffectRemoveFromGroup.class), "", 0, 0);
     }
 
     private static WiredTriggerGroupMembership newTrigger() {
@@ -828,5 +834,32 @@ class WiredOfficialBoxesTest {
     private static WiredEffectMoveFurniTowardsTarget newTowards() {
         return new WiredEffectMoveFurniTowardsTarget(
                 id(), 1, base("wf_act_move_furni_towards", WiredEffectMoveFurniTowardsTarget.class), "", 0, 0);
+    }
+
+    private static void saveAs(
+            WiredEffectInviteToGroup box, WiredSettings settings, polaris.hotel.gameclients.GameClient client) {
+        try {
+            box.saveData(settings, client);
+        } catch (polaris.messages.incoming.wired.WiredSaveException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    void onlyTheOwnerChangesAGroupBox() throws Exception {
+        this.guild(12, OWNER);
+        WiredEffectInviteToGroup box = this.box(newInvite());
+        User other = mock(User.class, Mockito.RETURNS_DEEP_STUBS);
+        when(other.getUserInfo().getId()).thenReturn(OWNER + 1);
+        polaris.hotel.gameclients.GameClient client = mock(polaris.hotel.gameclients.GameClient.class);
+        when(client.getUser()).thenReturn(other);
+        assertEquals(
+                WiredGroupMembership.OWNER_ONLY, refusal(() -> saveAs(box, this.settings("", new int[0], 12), client)));
+        assertTrue(WiredGroupMembership.refuses(box, other));
+        assertFalse(WiredGroupMembership.refuses(this.box(newPet()), other), "other boxes stay open");
+
+        when(other.getUserInfo().getId()).thenReturn(OWNER);
+        assertTrue(box.saveData(this.settings("", new int[0], 12), client));
+        assertFalse(WiredGroupMembership.refuses(box, other));
     }
 }

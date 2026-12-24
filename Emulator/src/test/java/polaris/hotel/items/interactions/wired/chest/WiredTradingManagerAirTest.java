@@ -1123,4 +1123,135 @@ class WiredTradingManagerAirTest {
         ChestTransactionFailures.noteOnMonitor(this.room, ChestTransactionFailures.TIMEOUT, "x", 1);
         this.verifyNothingCountedOnTheMonitor();
     }
+
+    /** An earnings window that keeps what it is paid; off without {@code windowOn}. */
+    private static final class Earnings implements polaris.hotel.earnings.WiredEarnings.Store {
+        private final Map<String, Integer> paid = new HashMap<>();
+        private boolean failing;
+
+        @Override
+        public void add(int userId, String category, int credits) throws java.sql.SQLException {
+            if (this.failing) throw new java.sql.SQLException("down");
+            this.paid.merge(userId + ":" + category, credits, Integer::sum);
+        }
+
+        @Override
+        public int pending(int userId, String category) {
+            return this.paid.getOrDefault(userId + ":" + category, 0);
+        }
+
+        @Override
+        public boolean take(int userId, String category, int credits) {
+            return false;
+        }
+    }
+
+    private static void withEarnings(boolean windowOn, Earnings store, Runnable body) {
+        polaris.hotel.earnings.EarningsCenterManager.ConfigSource config =
+                mock(polaris.hotel.earnings.EarningsCenterManager.ConfigSource.class);
+        when(config.getBoolean(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(windowOn);
+        var previous =
+                polaris.hotel.earnings.WiredEarnings.use(new polaris.hotel.earnings.WiredEarnings(config, store));
+        try {
+            body.run();
+        } finally {
+            polaris.hotel.earnings.WiredEarnings.use(previous);
+        }
+    }
+
+    private static InteractionWiredChestCurrency coinChest(int id, int capacity) {
+        InteractionWiredChestCurrency chest =
+                wiredChest(new InteractionWiredChestCurrency(id, OWNER, chestFurni(), "", 0, 0));
+        chest.getContents().setCapacity(capacity);
+        return chest;
+    }
+
+    private boolean donate(List<InteractionWiredChest> chests, Integer... items) {
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        assertNotNull(manager.openDonation(this.user, "", "games", 60, chests));
+        assertEquals(items.length, manager.offer(this.user, List.of(items), false));
+        return this.acceptAndConfirm(manager);
+    }
+
+    @Test
+    void furniPastAFullChestGoToItsOwner() {
+        InteractionWiredChestFurni furni =
+                wiredChest(new InteractionWiredChestFurni(40, OWNER, chestFurni(), "", 0, 0));
+        furni.getContents().setCapacity(1);
+        give(301, "chair", 3);
+        give(302, "table", 4);
+        give(303, "lamp", 5);
+
+        assertTrue(this.donate(List.of(furni), 301, 302, 303));
+
+        assertEquals(1, furni.getContents().furniItemCount());
+        assertEquals(2, this.store.inventoryCount(OWNER));
+        assertEquals(0, this.store.inventoryCount(PLAYER));
+    }
+
+    @Test
+    void aChestThatKeepsNothingPassesEverythingOn() {
+        InteractionWiredChestCurrency coins = coinChest(30, 0);
+        Earnings earnings = new Earnings();
+        give(301, "CF_50", 1);
+        withEarnings(true, earnings, () -> assertTrue(this.donate(List.of(coins), 301)));
+
+        assertEquals(0, coins.getContents().getCoins());
+        assertEquals(Map.of(OWNER + ":wired_chest", 50), earnings.paid);
+    }
+
+    @Test
+    void coinsFillTheOtherChestsBeforeTheOwnerGetsTheRest() {
+        InteractionWiredChestCurrency first = coinChest(30, 10);
+        InteractionWiredChestCurrency second = coinChest(31, 15);
+        Earnings earnings = new Earnings();
+        give(301, "CF_50", 1);
+        withEarnings(true, earnings, () -> assertTrue(this.donate(List.of(first, second), 301)));
+
+        assertEquals(10, first.getContents().getCoins());
+        assertEquals(15, second.getContents().getCoins());
+        assertEquals(Map.of(OWNER + ":wired_chest", 25), earnings.paid);
+    }
+
+    @Test
+    void coinsThatCannotReachTheOwnerAreRefusedAsBefore() {
+        InteractionWiredChestCurrency coins = coinChest(30, 10);
+        Earnings earnings = new Earnings();
+        give(301, "CF_50", 1);
+        withEarnings(false, earnings, () -> assertFalse(this.donate(List.of(coins), 301)));
+
+        assertEquals(0, coins.getContents().getCoins());
+        assertTrue(this.inventory.containsKey(301), "the player has the furni back");
+        assertEquals(
+                ChestTransactionFailures.CHEST_FULL,
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
+    }
+
+    @Test
+    void coinsTheEarningsWindowRefusesStayInTheChest() {
+        InteractionWiredChestCurrency coins = coinChest(30, 10);
+        Earnings earnings = new Earnings();
+        earnings.failing = true;
+        give(301, "CF_50", 1);
+        withEarnings(true, earnings, () -> assertTrue(this.donate(List.of(coins), 301)));
+
+        assertEquals(50, coins.getContents().getCoins(), "over its capacity, never lost");
+    }
+
+    @Test
+    void aRefusedTradePassesNothingOn() {
+        InteractionWiredChestCurrency coins = coinChest(30, 0);
+        InteractionWiredChestFurni trophies = this.trophyChest(2);
+        Earnings earnings = new Earnings();
+        give(301, "CF_30", 1);
+        withEarnings(true, earnings, () -> {
+            WiredTradingManager manager = new WiredTradingManager(this.room);
+            manager.open(this.user, this.thirtyCoinsForTrophies(5), 1, "", "generic", 60, List.of(coins, trophies));
+            manager.offer(this.user, List.of(301), false);
+            assertFalse(this.acceptAndConfirm(manager));
+        });
+        assertTrue(earnings.paid.isEmpty());
+        assertTrue(this.inventory.containsKey(301));
+    }
 }

@@ -1,6 +1,7 @@
 package polaris.messages.incoming.catalog;
 
-import org.apache.commons.lang3.StringUtils;
+import polaris.WiredPlatform;
+import polaris.hotel.pets.PetNameRules;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.catalog.PetNameErrorComposer;
 
@@ -16,16 +17,8 @@ public class CheckPetNameEvent extends MessageHandler {
         String petName = this.packet.readString();
         this.packet.readInt(); // Name-validation type; this handler validates pet names only.
 
-        if (petName.length() < PET_NAME_LENGTH_MINIMUM) {
-            this.client.sendResponse(
-                    new PetNameErrorComposer(PetNameErrorComposer.NAME_TO_SHORT, PET_NAME_LENGTH_MINIMUM + ""));
-        } else if (petName.length() > PET_NAME_LENGTH_MAXIMUM) {
-            this.client.sendResponse(
-                    new PetNameErrorComposer(PetNameErrorComposer.NAME_TO_LONG, PET_NAME_LENGTH_MAXIMUM + ""));
-        } else if (!StringUtils.isAlphanumeric(petName)) {
-            this.client.sendResponse(new PetNameErrorComposer(PetNameErrorComposer.FORBIDDEN_CHAR, petName));
-        } else {
-            this.client.sendResponse(new PetNameErrorComposer(PetNameErrorComposer.NAME_OK, petName));
-        }
+        int error = PetNameRules.check(petName, this.client.getUser(), WiredPlatform.gameEnvironment());
+        this.client.sendResponse(new PetNameErrorComposer(
+                error, error == PetNameErrorComposer.NAME_OK ? petName : PetNameRules.detail(error, petName)));
     }
 }

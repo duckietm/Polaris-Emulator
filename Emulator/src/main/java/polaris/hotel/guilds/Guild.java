@@ -28,6 +28,7 @@ public class Guild implements Runnable {
     private int memberCount;
     private int requestCount;
     private boolean forum = false;
+    private boolean allowPrivateInvitations = false;
     private SettingsState readForum = SettingsState.ADMINS;
     private SettingsState postMessages = SettingsState.ADMINS;
     private SettingsState postThreads = SettingsState.ADMINS;
@@ -48,6 +49,7 @@ public class Guild implements Runnable {
         this.badge = set.getString("badge");
         this.dateCreated = set.getInt("date_created");
         this.forum = set.getString("forum").equalsIgnoreCase("1");
+        this.allowPrivateInvitations = set.getBoolean("allow_private_invitations");
         this.readForum = SettingsState.valueOf(set.getString("read_forum"));
         this.postMessages = SettingsState.valueOf(set.getString("post_messages"));
         this.postThreads = SettingsState.valueOf(set.getString("post_threads"));
@@ -113,7 +115,7 @@ public class Guild implements Runnable {
         if (this.needsUpdate) {
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                     PreparedStatement statement = connection.prepareStatement(
-                            "UPDATE guilds SET name = ?, description = ?, state = ?, rights = ?, color_one = ?, color_two = ?, badge = ?, read_forum = ?, post_messages = ?, post_threads = ?, mod_forum = ?, forum = ? WHERE id = ?")) {
+                            "UPDATE guilds SET name = ?, description = ?, state = ?, rights = ?, color_one = ?, color_two = ?, badge = ?, read_forum = ?, post_messages = ?, post_threads = ?, mod_forum = ?, forum = ?, allow_private_invitations = ? WHERE id = ?")) {
                 statement.setString(1, this.name);
                 statement.setString(2, this.description);
                 statement.setInt(3, this.state.state);
@@ -126,7 +128,8 @@ public class Guild implements Runnable {
                 statement.setString(10, this.postThreads.name());
                 statement.setString(11, this.modForum.name());
                 statement.setString(12, this.forum ? "1" : "0");
-                statement.setInt(13, this.id);
+                statement.setInt(13, this.allowPrivateInvitations ? 1 : 0);
+                statement.setInt(14, this.id);
                 statement.execute();
 
                 this.needsUpdate = false;
@@ -166,6 +169,15 @@ public class Guild implements Runnable {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    /** Whether the admins may invite too while the group is private; the owner always may. */
+    public boolean allowsPrivateInvitations() {
+        return this.allowPrivateInvitations;
+    }
+
+    public void setAllowPrivateInvitations(boolean allowPrivateInvitations) {
+        this.allowPrivateInvitations = allowPrivateInvitations;
     }
 
     public int getRoomId() {

@@ -876,8 +876,8 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     public void setName(String name) {
         this.name = name;
 
-        if (this.name.length() > 50) {
-            this.name = this.name.substring(0, 50);
+        if (this.name.length() > 60) {
+            this.name = this.name.substring(0, 60);
         }
 
         if (this.hasGuild()) {
@@ -896,8 +896,8 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     public void setDescription(String description) {
         this.description = description;
 
-        if (this.description.length() > 250) {
-            this.description = this.description.substring(0, 250);
+        if (this.description.length() > 255) {
+            this.description = this.description.substring(0, 255);
         }
     }
 
@@ -932,8 +932,8 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
     public void setPassword(String password) {
         this.password = password;
 
-        if (this.password.length() > 20) {
-            this.password = this.password.substring(0, 20);
+        if (this.password.length() > 30) {
+            this.password = this.password.substring(0, 30);
         }
     }
 

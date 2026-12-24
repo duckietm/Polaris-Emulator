@@ -44,6 +44,7 @@ public final class EarningsNotifications {
             case MYSTERY_BOXES -> 9;
             case GAMES -> WiredEarnings.CATEGORY_GAMES;
             case AGENCY -> WiredEarnings.CATEGORY_AGENCY;
+            case WIRED_CHEST -> WiredEarnings.CATEGORY_WIRED_CHEST;
             case CLUB_JOB -> 0;
         };
     }

@@ -39,7 +39,7 @@ class MarketplaceOffersQueryTest {
         assertTrue(sql.contains("INNER JOIN marketplace_items m ON m.id = g.cheapest_id"), sql);
         assertFalse(sql.contains("MIN(e.price)"), "no correlated minimum-price subquery");
         assertFalse(sql.contains("marketplace_items a"), "no self-join around the result");
-        assertTrue(sql.contains("FLOOR(AVG(l.price)) AS avg"), "the average is whole credits");
+        assertTrue(sql.contains("COALESCE(s.sold_avg, 0) AS avg"));
         assertTrue(sql.endsWith("LIMIT 250"), sql);
     }
 
@@ -48,7 +48,7 @@ class MarketplaceOffersQueryTest {
         String sql = MarketplaceOffersQuery.sql(plain(1, false));
 
         assertFalse(sql.contains("from_unixtime"), "the sale time is compared as stored, so an index can serve it");
-        assertTrue(sql.contains("sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE())"), sql);
+        assertTrue(sql.contains("SUM(sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE())) AS sold_today"), sql);
         assertTrue(sql.contains("sl.sold_timestamp < UNIX_TIMESTAMP(CURDATE() + INTERVAL 1 DAY)"), sql);
         assertTrue(sql.contains("COALESCE(s.sold_today, 0) AS sold_count_today"), sql);
     }
@@ -57,11 +57,11 @@ class MarketplaceOffersQueryTest {
     // offer of the same nft_* furni are two rows, priced in two currencies.
     @Test
     void keepsOneRowPerSerialUnlessSerialsAreCombined() {
-        assertTrue(
-                MarketplaceOffersQuery.sql(plain(1, false)).contains("GROUP BY li.item_id, l.nft, li.limited_data\n"));
+        assertTrue(MarketplaceOffersQuery.sql(plain(1, false))
+                .contains("GROUP BY li.item_id, l.nft, poster, li.limited_data\n"));
 
         String combined = MarketplaceOffersQuery.sql(plain(1, true));
-        assertTrue(combined.contains("GROUP BY li.item_id, l.nft\n"), combined);
+        assertTrue(combined.contains("GROUP BY li.item_id, l.nft, poster\n"), combined);
         assertFalse(combined.contains("li.limited_data"), combined);
     }
 
@@ -74,8 +74,6 @@ class MarketplaceOffersQueryTest {
 
     @Test
     void filtersTheOfferSourceOfAIRsTypeMenu() {
-        assertTrue(collectibles(MarketplaceOffersQuery.SOURCE_ALL)
-                .contains("WHERE (cat.base_item_id IS NOT NULL OR g.nft = 1)"));
         assertFalse(collectibles(MarketplaceOffersQuery.SOURCE_ALL).contains("AND l.nft ="));
         assertTrue(collectibles(MarketplaceOffersQuery.SOURCE_COLLECTIBLES).contains("AND l.nft = 1\n"));
         assertTrue(collectibles(MarketplaceOffersQuery.SOURCE_FURNI).contains("AND l.nft = 0\n"));
@@ -145,12 +143,12 @@ class MarketplaceOffersQueryTest {
     }
 
     @Test
-    void listsOnlyFurniTheCatalogSellsAndCountsEachListingOnce() {
-        String sql = MarketplaceOffersQuery.sql(plain(1, false));
+    void listsFurniTheCatalogNoLongerSellsAndCountsEachListingOnce() {
+        assertFalse(MarketplaceOffersQuery.sql(plain(1, false)).contains("catalog_items"));
 
-        assertTrue(sql.contains("SELECT (ci.item_ids + 0) AS base_item_id"), sql);
+        String sql = MarketplaceOffersQuery.sql(request(-1, -1, "sofa", 1, false));
+        assertTrue(sql.contains("LEFT JOIN (\n    SELECT (ci.item_ids + 0) AS base_item_id"), sql);
         assertTrue(sql.contains("GROUP BY (ci.item_ids + 0)\n) cat ON cat.base_item_id = g.base_item_id"), sql);
-        assertFalse(sql.contains("LIKE"), sql);
     }
 
     @Test
@@ -158,7 +156,7 @@ class MarketplaceOffersQueryTest {
         String sql = MarketplaceOffersQuery.sql(request(-1, -1, "sofa", 1, false));
 
         assertTrue(sql.contains("MAX(ci.catalog_name LIKE ?) AS name_match"), sql);
-        assertTrue(sql.contains("    AND (bi.public_name LIKE ? OR cat.name_match = 1)"), sql);
+        assertTrue(sql.contains("WHERE (bi.public_name LIKE ? OR cat.name_match = 1)"), sql);
         assertFalse(sql.contains("sofa"), "the search text must never reach the statement text");
     }
 
@@ -209,5 +207,15 @@ class MarketplaceOffersQueryTest {
         order.verify(statement).setString(7, pattern);
         order.verify(statement).setString(8, pattern);
         verifyNoMoreInteractions(statement);
+    }
+
+    /** "Average price of the last 7 days" was the average of what sellers asked right now. */
+    @Test
+    void theAveragePriceIsThatOfTheSalesOfTheLastWeek() {
+        String sql = MarketplaceOffersQuery.sql(plain(1, false));
+
+        assertTrue(sql.contains("FLOOR(AVG(sl.price)) AS sold_avg"), sql);
+        assertTrue(sql.contains("sl.sold_timestamp >= UNIX_TIMESTAMP(CURDATE() - INTERVAL 7 DAY)"), sql);
+        assertTrue(sql.contains("s.nft = g.nft AND s.poster = g.poster"), sql);
     }
 }

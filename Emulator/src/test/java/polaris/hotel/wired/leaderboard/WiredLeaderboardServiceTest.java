@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,8 +34,9 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.wired.WiredLeaderboardChunkComposer;
+import polaris.messages.outgoing.wired.WiredLeaderboardSnapshotComposer;
 
-/** Panel numbering, the room's revision counter, the push grid and the row times. */
+/** Panel numbering, the room's revision counter, prompt row updates and the row times. */
 class WiredLeaderboardServiceTest {
     private final Room room = mock(Room.class);
     private final RoomSpecialTypes specialTypes = mock(RoomSpecialTypes.class);
@@ -127,9 +129,55 @@ class WiredLeaderboardServiceTest {
     }
 
     @Test
-    void rowUpdatesGoOutOnATenSecondGrid() {
-        assertEquals(WiredLeaderboardService.pushSlot(10_300), WiredLeaderboardService.pushSlot(19_999));
-        assertTrue(WiredLeaderboardService.pushSlot(20_000) > WiredLeaderboardService.pushSlot(19_999));
+    void aChangedScoreGoesOutOnTheNextLookAndAReconnectStartsTheRowsOver() throws Exception {
+        board(20);
+        RoomUserVariableStore store = mock(RoomUserVariableStore.class);
+        when(userVariables.getStore()).thenReturn(store);
+        when(specialTypes.getExtra(900)).thenReturn(coins);
+        when(store.figures(any())).thenReturn(Map.of());
+        User user = mock(User.class);
+        UserInfo info = mock(UserInfo.class);
+        GameClient client = mock(GameClient.class);
+        when(user.getUserInfo()).thenReturn(info);
+        when(info.getId()).thenReturn(5);
+        when(user.getClient()).thenReturn(client);
+        when(room.getUsers()).thenReturn(List.of(user));
+        when(room.getUser(5)).thenReturn(user);
+        score(store, 1, 10);
+        WiredLeaderboardService service = new WiredLeaderboardService(1);
+        service.flush(room);
+        int revision = service.descriptors().getFirst().revision();
+        service.subscribe(room, user, 1, revision, "user:900", new int[] {0});
+        assertEquals(1, chunksSentTo(client));
+
+        for (int change = 2; change <= 4; change++) {
+            Thread.sleep(400);
+            score(store, change, change * 10);
+            service.flush(room);
+            assertEquals(change, chunksSentTo(client), "every change is out on the next look");
+        }
+        service.flush(room);
+        assertEquals(4, chunksSentTo(client), "nothing changed, nothing goes out");
+
+        GameClient reconnected = mock(GameClient.class);
+        when(user.getClient()).thenReturn(reconnected);
+        service.flush(room);
+        assertEquals(1, chunksSentTo(reconnected));
+        verify(reconnected).sendResponse(any(WiredLeaderboardSnapshotComposer.class));
+    }
+
+    private void score(RoomUserVariableStore store, long version, int value) {
+        when(userVariables.getChangeVersion()).thenReturn(version);
+        when(store.count(900)).thenReturn(1);
+        when(store.page(900, RoomUserVariableStore.Order.VALUE, true, 0, WiredLeaderboardChunk.SIZE))
+                .thenReturn(List.of(new RoomUserVariableStore.Holder(5, "ann", value, 100, 200)));
+    }
+
+    private static long chunksSentTo(GameClient client) {
+        return mockingDetails(client).getInvocations().stream()
+                .filter(call -> call.getArguments().length == 1
+                        && call.getArguments()[0] instanceof WiredLeaderboardChunkComposer)
+                .count();
     }
 
     @Test

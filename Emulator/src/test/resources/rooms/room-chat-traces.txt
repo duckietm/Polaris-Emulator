@@ -12,8 +12,8 @@ speaker chat counter 1, muted count 0, singing false
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, :about, 2, 0)
-WiredManager.triggerUserSays(room, unit, :about, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(:about)
 returned
 line ":about" command false delivered false
@@ -24,7 +24,7 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-CommandHandler.handleChatCommand(Darn it, darn)
+CommandHandler.handleChatCommand(Test1 it, test1)
 WiredManager.shouldSuppressUserSaysOutput(room, unit, bobba it, bobba, 0, 0)
 WiredManager.triggerUserSays(room, unit, bobba it, bobba, 0, 0)
 speaker <- Talk(bobba it, bobba)
@@ -40,15 +40,15 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-CommandHandler.handleChatCommand(darn it)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, darn it, 0, 0)
-WiredManager.triggerUserSays(room, unit, darn it, 0, 0)
-speaker <- Talk(darn it)
-listener <- Talk(darn it)
+CommandHandler.handleChatCommand(test1 it)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, test1 it, 0, 0)
+WiredManager.triggerUserSays(room, unit, test1 it, 0, 0)
+speaker <- Talk(test1 it)
+listener <- Talk(test1 it)
 listener turns its head NORTH_WEST
 threading.run(task, 5000)
 returned
-line "darn it" command false delivered true
+line "test1 it" command false delivered true
 speaker chat counter 2, muted count 0, singing false
 
 == flood / fifth line, protection 1
@@ -235,8 +235,8 @@ speaker chat counter 0, muted count 0, singing false
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 2, 0)
-WiredManager.triggerUserSays(room, unit, hello, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(hello)
 returned
 line "hello" command false delivered false
@@ -308,8 +308,8 @@ speaker chat counter 1, muted count 0, singing false
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 2, 0)
-WiredManager.triggerUserSays(room, unit, hello, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(hello)
 returned
 line "hello" command false delivered false
@@ -439,8 +439,8 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 2, 0)
-WiredManager.triggerUserSays(room, unit, hello, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- NameChanged(speaker)
 speaker <- Whisper(hello)
 speaker <- NameChanged(speaker)
@@ -558,8 +558,8 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, hello, 2, 0)
-WiredManager.triggerUserSays(room, unit, hello, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(hello)
 outsider <- Whisper(hello)
 returned
@@ -659,8 +659,8 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, psst, 2, 0)
-WiredManager.triggerUserSays(room, unit, psst, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(psst)
 returned
 line "psst" command false delivered false
@@ -671,8 +671,8 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, psst, 2, 0)
-WiredManager.triggerUserSays(room, unit, psst, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(psst)
 staff <- Whisper(To target: psst)
 returned
@@ -684,8 +684,8 @@ QuestProgressEvents.progress(speaker, TALK_IN_ROOM, 1)
 plugin event UserIdleEvent
 room.unIdle(speaker)
 room <- Typing(unit)
-WiredManager.shouldSuppressUserSaysOutput(room, unit, psst, 2, 0)
-WiredManager.triggerUserSays(room, unit, psst, 2, 0)
+WiredManager.shouldSuppressUserSaysOutput(room, unit, , 2, 0)
+WiredManager.triggerUserSays(room, unit, , 2, 0)
 speaker <- Whisper(psst)
 target <- Whisper(psst)
 staff <- Whisper(To target: psst)

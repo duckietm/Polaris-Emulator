@@ -14,6 +14,7 @@ import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredSourceUtil;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.hotel.wiredofficial.WiredCinematicTarget;
 
 /**
@@ -82,6 +83,13 @@ abstract class WiredCinematicEffect extends WiredOfficialEffect {
             if (user != null && user.getUserInfo() != null && !users.contains(user)) users.add(user);
         }
         return users;
+    }
+
+    /** The viewers whose camera WIRED controls; one without the control is reported ({@link WiredCinematic}). */
+    final List<User> controlledViewers(WiredContext ctx, Room room) {
+        List<User> controlled = this.viewers(ctx, room);
+        controlled.removeIf(viewer -> !WiredCinematic.requireControl(room, viewer));
+        return controlled;
     }
 
     /** The furni of a selection this run: source 100 the first picks, 101 the second, any other its own furni. */

@@ -9,6 +9,8 @@ public class MarketplaceSellItemComposer extends MessageComposer {
     public static final int NOT_ALLOWED = 2;
     public static final int NO_TRADE_PASS = 3;
     public static final int NO_ADS_LEFT = 4;
+    /** Shows the client's own trade lock text. */
+    public static final int TRADE_LOCKED = 6;
 
     private final int errorCode;
     private final int tokenCount;

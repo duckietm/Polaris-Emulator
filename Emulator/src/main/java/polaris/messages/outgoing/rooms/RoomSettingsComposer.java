@@ -61,6 +61,9 @@ public class RoomSettingsComposer extends MessageComposer {
         this.response.appendInt(this.room.getIdleAutokickTimeoutSeconds());
         // AIR hiddenByBc: the room is hidden because it holds Builders Club furni without a membership.
         this.response.appendBoolean(this.room.isBuildersClubTrialLocked());
+        this.response.appendInt(this.room.getGuildId());
+        this.response.appendBoolean(
+                this.room.getPassword() != null && !this.room.getPassword().isEmpty());
         return this.response;
     }
 

@@ -2,6 +2,7 @@ package polaris.messages.incoming.wired;
 
 import polaris.hotel.rooms.Room;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredRuntimeErrors;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.wired.WiredMonitorDataComposer;
 
@@ -29,6 +30,7 @@ public class WiredMonitorRequestEvent extends MessageHandler {
 
         if ((action == ACTION_CLEAR_LOGS) && room.canModifyWired(this.client.getUser())) {
             WiredManager.clearDiagnosticsLogs(room.getId());
+            WiredRuntimeErrors.clearMonitor(room);
         }
 
         this.client.sendResponse(new WiredMonitorDataComposer(WiredManager.getDiagnosticsSnapshot(room.getId())));

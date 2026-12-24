@@ -1,12 +1,24 @@
 package polaris.hotel.wiredofficial;
 
+import java.util.function.Supplier;
+
 /**
  * One open cinematic speech bubble of a viewer: its id (op 80 param 5, echoed in 1992), its speaker, and what the box
  * does when it ends: the completion reasons of its mask apply {@code operator} with {@code operand} to the viewer's
- * user variable {@code variableId} (0: no variable).
+ * user variable {@code variableId} (0: no variable). It closes itself after {@code autoCloseMs} (0: never) and offers next
+ * after {@code nextAfterMs} (-1: never).
  */
 public record WiredCinematicSpeech(
-        int speechId, int category, int speakerId, int reasonMask, int operator, Integer operand, int variableId) {
+        int speechId,
+        int category,
+        int speakerId,
+        int reasonMask,
+        int operator,
+        Supplier<Integer> operand,
+        int variableId,
+        int autoCloseMs,
+        int nextAfterMs,
+        long openedAt) {
     /** Completion reasons, as the bits of the speech box's mask (int param 11). */
     public static final int REASON_NEXT = 1;
 
@@ -24,6 +36,15 @@ public record WiredCinematicSpeech(
             case 1 -> REASON_TIMEOUT;
             case 2 -> REASON_SPEAKER_LEFT;
             default -> 0;
+        };
+    }
+
+    /** Whether the client may end the bubble for the reason at {@code now}. */
+    boolean mayEnd(int reason, long now) {
+        return switch (reason) {
+            case REASON_NEXT -> this.nextAfterMs >= 0 && now - this.openedAt >= this.nextAfterMs;
+            case REASON_TIMEOUT -> this.autoCloseMs > 0 && now - this.openedAt >= this.autoCloseMs;
+            default -> true;
         };
     }
 

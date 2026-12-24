@@ -24,6 +24,7 @@ class RoomModerationOptionsTest {
     private static final int OWNER = 1;
     private static final int RIGHTS = 2;
     private static final int VISITOR = 3;
+    private static final int ADMIN = 4;
 
     private static User user(int id) {
         UserInfo info = mock(UserInfo.class);
@@ -73,6 +74,41 @@ class RoomModerationOptionsTest {
         assertFalse(manager.canMute(user(VISITOR)), "mute has no everyone level");
         assertFalse(manager.canBan(user(VISITOR)), "ban has no everyone level");
         assertTrue(manager.canMute(user(RIGHTS)), "a stored 2 still lets rights holders mute");
+    }
+
+    @Test
+    void theGroupChoicesTellAdminsAndRightsHoldersApart() {
+        User admin = user(ADMIN);
+        RoomUnit unit = mock(RoomUnit.class);
+        when(unit.getRightsLevel()).thenReturn(RoomRightLevels.GUILD_ADMIN);
+        when(admin.getRoomUnit()).thenReturn(unit);
+
+        assertFalse(groupRights(1, admin).canMute(admin), "rights holders only: the group's admins are another choice");
+        assertTrue(groupRights(1, admin).canMute(user(RIGHTS)));
+        assertTrue(groupRights(4, admin).canMute(admin));
+        assertFalse(groupRights(4, admin).canMute(user(RIGHTS)));
+        assertFalse(groupRights(4, admin).canKick(user(VISITOR)), "4 is not everyone");
+        assertTrue(groupRights(5, admin).canBan(admin));
+        assertTrue(groupRights(5, admin).canBan(user(RIGHTS)));
+        assertFalse(groupRights(5, admin).canKick(user(VISITOR)));
+    }
+
+    private static RoomRightsManager groupRights(int option, User admin) {
+        Room room = mock(Room.class);
+        when(room.getOwnerId()).thenReturn(OWNER);
+        when(room.getMuteOption()).thenReturn(option);
+        when(room.getKickOption()).thenReturn(option);
+        when(room.getBanOption()).thenReturn(option);
+        java.util.concurrent.ConcurrentHashMap<Integer, User> present = new java.util.concurrent.ConcurrentHashMap<>();
+        present.put(ADMIN, admin);
+        when(room.getCurrentUsers()).thenReturn(present);
+        return new RoomRightsManager(
+                room, IntArrayList.of(RIGHTS), new Int2ObjectOpenHashMap<>(), new Int2IntOpenHashMap()) {
+            @Override
+            public RoomRightLevels getGuildRightLevel(User user) {
+                return user == admin ? RoomRightLevels.GUILD_ADMIN : RoomRightLevels.NONE;
+            }
+        };
     }
 
     @Test

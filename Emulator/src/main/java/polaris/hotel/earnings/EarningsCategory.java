@@ -15,7 +15,9 @@ public enum EarningsCategory {
     MYSTERY_BOXES("mystery_boxes"),
     CLUB_JOB("club_job"),
     /** AIR earnings category 13 ("Agency"), filled by wired credits (see {@link WiredEarnings}). */
-    AGENCY("agency");
+    AGENCY("agency"),
+    /** AIR earnings category 12 ("Wired chests"): credits a full coin chest passed on to its owner. */
+    WIRED_CHEST("wired_chest");
 
     private final String key;
 

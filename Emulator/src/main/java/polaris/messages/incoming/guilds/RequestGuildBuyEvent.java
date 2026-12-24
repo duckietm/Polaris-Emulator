@@ -7,6 +7,7 @@ import polaris.core.ConfigurationManager;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildBadgeBuilder;
 import polaris.hotel.guilds.GuildBadgeInput;
+import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
@@ -82,8 +83,8 @@ public class RequestGuildBuyEvent extends MessageHandler {
         int colorOne = this.packet.readInt();
         int colorTwo = this.packet.readInt();
 
-        if (!Emulator.getGameEnvironment().getGuildManager().symbolColor(colorOne)
-                || !Emulator.getGameEnvironment().getGuildManager().backgroundColor(colorTwo)) {
+        GuildManager guilds = Emulator.getGameEnvironment().getGuildManager();
+        if (!guilds.symbolColor(colorOne) || !guilds.backgroundColor(colorTwo)) {
             this.client.sendResponse(new GuildEditFailComposer(GuildEditFailComposer.INVALID_GUILD_NAME));
             return;
         }
@@ -95,6 +96,11 @@ public class RequestGuildBuyEvent extends MessageHandler {
         String badge = GuildBadgeBuilder.readBadge(this.packet, count);
         if (badge == null || !GuildBadgeInput.isAcceptable(badge, config, imager)) {
             this.client.sendResponse(new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR));
+            return;
+        }
+
+        if (!guilds.mayCreateGuild(this.client.getUser().getUserInfo().getId())) {
+            this.client.sendResponse(new GuildEditFailComposer(GuildEditFailComposer.MAX_GUILDS_JOINED));
             return;
         }
 
@@ -117,9 +123,8 @@ public class RequestGuildBuyEvent extends MessageHandler {
             }
         }
 
-        Guild guild = Emulator.getGameEnvironment()
-                .getGuildManager()
-                .createGuild(this.client.getUser(), roomId, r.getName(), name, description, badge, colorOne, colorTwo);
+        Guild guild = guilds.createGuild(
+                this.client.getUser(), roomId, r.getName(), name, description, badge, colorOne, colorTwo);
 
         if (guild == null) {
             if (charged > 0) {
@@ -133,7 +138,7 @@ public class RequestGuildBuyEvent extends MessageHandler {
         r.removeAllRights();
         r.setNeedsUpdate(true);
 
-        Emulator.getGameEnvironment().getGuildManager().addGuild(guild);
+        guilds.addGuild(guild);
 
         if (imager != null && config.getBoolean("imager.internal.enabled")) {
             imager.generate(guild);

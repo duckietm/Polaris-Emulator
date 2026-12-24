@@ -384,12 +384,12 @@ public class RoomChatManager {
             return;
         }
 
-        // A whisper fires User Says Something like a spoken line; one a stack takes is not delivered.
+        String wiredHeard = chatType == RoomChatType.WHISPER ? "" : wiredSayMessage;
         boolean suppressSaysOutput = !ignoreWired
                 && WiredManager.shouldSuppressUserSaysOutput(
                         user.getUserInfo().getCurrentRoom(),
                         user.getRoomUnit(),
-                        wiredSayMessage,
+                        wiredHeard,
                         chatType.ordinal(),
                         roomChatMessage.getBubble() != null
                                 ? roomChatMessage.getBubble().getType()
@@ -412,7 +412,7 @@ public class RoomChatManager {
             WiredBoxFlashes.runSayPass(() -> WiredManager.triggerUserSays(
                     user.getUserInfo().getCurrentRoom(),
                     user.getRoomUnit(),
-                    wiredSayMessage,
+                    wiredHeard,
                     chatType.ordinal(),
                     roomChatMessage.getBubble() != null
                             ? roomChatMessage.getBubble().getType()
@@ -421,7 +421,7 @@ public class RoomChatManager {
         // A speech visibility action of the line's stack limits who sees a spoken or shouted line (not a whisper,
         // not a line the trigger hides) and colours its indicator.
         WiredSpeechVisibility.Visibility seen =
-                runsWired ? WiredSpeechVisibility.take(user.getRoomUnit(), wiredSayMessage) : null;
+                runsWired ? WiredSpeechVisibility.take(user.getRoomUnit(), wiredHeard) : null;
         if (seen != null && chatType != RoomChatType.WHISPER && !suppressSaysOutput) {
             roomChatMessage.setSpeechIndicatorColor(seen.color());
         } else {

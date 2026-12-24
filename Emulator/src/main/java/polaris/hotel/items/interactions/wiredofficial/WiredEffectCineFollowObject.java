@@ -12,10 +12,11 @@ import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.hotel.wiredofficial.WiredCinematicOperation;
 import polaris.hotel.wiredofficial.WiredCinematicTarget;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 
 /**
- * wf_act_cine_follow_object (AIR action 73): the viewers' controlled camera follows the first target, a furni (furni
- * selection 0) or a user (user selection 1, int param 0 set). Legacy code 176.
+ * wf_act_cine_follow_object (AIR action 73): the viewers' controlled camera follows the target, a furni (furni
+ * selection 0) or a user (user selection 1, int param 0 set). Of several targets each viewer gets a random one. Legacy code 176.
  */
 public class WiredEffectCineFollowObject extends WiredCinematicEffect {
     public static final int LEGACY_CODE = 176;
@@ -64,8 +65,11 @@ public class WiredEffectCineFollowObject extends WiredCinematicEffect {
         List<WiredCinematicTarget> targets =
                 this.targets(ctx, this.state().intParam(TARGET_IS_USERS) == 1, 0, TARGET_USERS);
         if (targets.isEmpty()) return;
-        WiredCinematicOperation follow = WiredCinematicOperation.follow(targets.getFirst());
-        for (User viewer : this.viewers(ctx, room)) WiredCinematic.sendControlled(room, viewer, follow);
+        List<User> viewers = this.controlledViewers(ctx, room);
+        List<WiredCinematicTarget> dealt = WiredRandomPicks.deal(targets, viewers.size());
+        for (int i = 0; i < viewers.size(); i++) {
+            WiredCinematic.sendControlled(room, viewers.get(i), WiredCinematicOperation.follow(dealt.get(i)));
+        }
     }
 
     @Override

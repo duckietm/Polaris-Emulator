@@ -158,9 +158,17 @@ public class WiredEffectBotTalk extends InteractionWiredEffect implements WiredO
 
             if (!WiredManager.triggerUserSays(room, bot.getRoomUnit(), botMessage)) {
                 if (this.mode == 1) {
-                    bot.shout(botMessage, this.bubbleWidthOverride, this.hideBotName);
+                    bot.shout(
+                            botMessage,
+                            this.bubbleWidthOverride,
+                            this.hideBotName,
+                            WiredEffectWhisper.withinChatLimits(room));
                 } else {
-                    bot.talk(botMessage, this.bubbleWidthOverride, this.hideBotName);
+                    bot.talk(
+                            botMessage,
+                            this.bubbleWidthOverride,
+                            this.hideBotName,
+                            WiredEffectWhisper.withinChatLimits(room));
                 }
             }
         }

@@ -1,6 +1,7 @@
 package polaris.messages.outgoing.guilds;
 
 import java.util.Collection;
+import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.rooms.Room;
 import polaris.messages.ServerMessage;
@@ -9,9 +10,16 @@ import polaris.messages.outgoing.Outgoing;
 
 public class GuildBuyRoomsComposer extends MessageComposer {
     private final Collection<Room> rooms;
+    private final Set<Integer> roomsWithRights;
 
     public GuildBuyRoomsComposer(Collection<Room> rooms) {
+        this(rooms, Set.of());
+    }
+
+    /** {@code roomsWithRights}: the rooms where someone was given rights, which the creator warns about. */
+    public GuildBuyRoomsComposer(Collection<Room> rooms, Set<Integer> roomsWithRights) {
         this.rooms = rooms;
+        this.roomsWithRights = roomsWithRights;
     }
 
     @Override
@@ -23,7 +31,7 @@ public class GuildBuyRoomsComposer extends MessageComposer {
         for (Room room : this.rooms) {
             this.response.appendInt(room.getId());
             this.response.appendString(room.getName());
-            this.response.appendBoolean(false);
+            this.response.appendBoolean(this.roomsWithRights.contains(room.getId()));
         }
 
         this.response.appendInt(5);

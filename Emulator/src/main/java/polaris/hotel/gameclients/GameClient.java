@@ -54,6 +54,7 @@ public class GameClient {
     // and executor threads afterwards.
     private volatile int wiredFeatureProtocolVersion;
     private volatile int wiredFeatureCapabilities;
+    private final AtomicBoolean roomCaughtUp = new AtomicBoolean();
 
     public final ConcurrentHashMap<Integer, Integer> incomingPacketCounter = new ConcurrentHashMap<>(25);
     public final ConcurrentHashMap<Class<? extends MessageHandler>, Long> messageTimestamps = new ConcurrentHashMap<>();
@@ -89,6 +90,11 @@ public class GameClient {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    /** True the first time only: one connection resumes at most one session, so it catches up with its room once. */
+    public boolean takeRoomCatchUp() {
+        return this.roomCaughtUp.compareAndSet(false, true);
     }
 
     /** Stores only the WIRED capabilities understood by this emulator build. */

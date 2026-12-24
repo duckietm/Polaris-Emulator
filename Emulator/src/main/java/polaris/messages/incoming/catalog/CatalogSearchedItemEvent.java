@@ -2,6 +2,7 @@ package polaris.messages.incoming.catalog;
 
 import polaris.Emulator;
 import polaris.hotel.catalog.CatalogItem;
+import polaris.hotel.catalog.CatalogManager;
 import polaris.hotel.catalog.CatalogPage;
 import polaris.hotel.catalog.CatalogPageAccessPolicy;
 import polaris.messages.incoming.MessageHandler;
@@ -17,18 +18,16 @@ public class CatalogSearchedItemEvent extends MessageHandler {
     public void handle() throws Exception {
         int offerId = this.packet.readInt();
 
-        int catalogItemId =
-                Emulator.getGameEnvironment().getCatalogManager().offerDefs.get(offerId);
+        CatalogManager catalogManager = Emulator.getGameEnvironment().getCatalogManager();
+        int catalogItemId = catalogManager.offerDefs.get(offerId);
 
         if (catalogItemId != 0) {
-            CatalogItem requestedItem =
-                    Emulator.getGameEnvironment().getCatalogManager().getCatalogItem(catalogItemId);
+            CatalogItem requestedItem = catalogManager.getCatalogItem(catalogItemId);
             if (requestedItem == null) {
                 return;
             }
 
-            CatalogPage page =
-                    Emulator.getGameEnvironment().getCatalogManager().getCatalogPage(requestedItem.getPageId());
+            CatalogPage page = catalogManager.getCatalogPage(requestedItem.getPageId());
 
             if (page != null
                     && mayShow(
@@ -42,6 +41,23 @@ public class CatalogSearchedItemEvent extends MessageHandler {
                     }
                 }
             }
+        } else {
+            this.answerLimitedOffer(catalogManager, offerId);
+        }
+    }
+
+    /** The shop asks again what is left of a limited offer it shows, by the offer's own id. */
+    private void answerLimitedOffer(CatalogManager catalogManager, int offerId) {
+        CatalogItem item = catalogManager.getCatalogItem(offerId);
+        if (item == null || !item.isLimited()) return;
+
+        CatalogPage page = catalogManager.getCatalogPage(item.getPageId());
+        if (page != null
+                && mayShow(
+                        page,
+                        this.client.getUser().getUserInfo().getRank().getId(),
+                        this.client.getUser().getUserStats().hasActiveClub())) {
+            this.client.sendResponse(new CatalogSearchResultComposer(item));
         }
     }
 

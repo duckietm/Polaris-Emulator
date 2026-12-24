@@ -190,6 +190,31 @@ class JavaPacketSignatureExtractorTest {
     }
 
     @Test
+    void verifierAcceptsOptionalFieldsTheServerAlwaysSends() {
+        List<WireSchema> expected = List.of(
+                new ScalarSchema("int", "id"),
+                new OptionalSchema(
+                        "bytesAvailable",
+                        List.of(new ScalarSchema("int", "userId"), new ScalarSchema("string", "figure"))));
+        PacketContractContext context =
+                new PacketContractContext("OPTIONAL_FIXTURE", "server_to_client", "Fixture.java");
+
+        PacketContractVerifier.verify(
+                expected,
+                List.of(new ScalarSchema("int", ""), new ScalarSchema("int", ""), new ScalarSchema("string", "")),
+                context);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PacketContractVerifier.verify(
+                        expected,
+                        List.of(
+                                new ScalarSchema("int", ""),
+                                new ScalarSchema("string", ""),
+                                new ScalarSchema("int", "")),
+                        context));
+    }
+
+    @Test
     void extractsAListAfterItsSizeCounter() throws Exception {
         assertEquals("list<int>[int,string],boolean", outgoingShape("ListOutgoingFixture.java", "composeInternal"));
     }

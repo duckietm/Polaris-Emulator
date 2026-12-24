@@ -16,6 +16,7 @@ import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.core.WiredValueVariable;
 import polaris.hotel.wired.protocol.WiredVariableIds;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 import polaris.hotel.wiredofficial.WiredRuntimeErrors;
 import polaris.hotel.wiredofficial.WiredTraxSounds;
 import polaris.messages.outgoing.wiredofficial.WiredSamplePlayComposer;
@@ -115,11 +116,14 @@ public class WiredEffectPlayTraxSound extends WiredOfficialEffect {
                 return;
             }
         } else {
+            List<Integer> packs = new ArrayList<>();
             for (UserItem item : state.items(ctx, 0)) {
-                pack = WiredTraxSounds.packOf(item);
-                if (pack > 0) break;
+                int packOfItem = WiredTraxSounds.packOf(item);
+                if (packOfItem > 0) packs.add(packOfItem);
             }
-            if (pack <= 0) return;
+            Integer drawn = WiredRandomPicks.one(packs);
+            if (drawn == null) return;
+            pack = drawn;
         }
 
         Integer index = this.sampleIndex(ctx, room);
@@ -133,7 +137,7 @@ public class WiredEffectPlayTraxSound extends WiredOfficialEffect {
         }
     }
 
-    /** The sample index this run: the constant, or the variable's value clamped to 1-9 (null without a value). */
+    /** The sample index this run: the constant, or the variable's value; null (nothing plays) unless it is 1-9. */
     Integer sampleIndex(WiredContext ctx, Room room) {
         WiredOfficialBoxState state = this.state();
         if (state.intParam(OPERAND) != 1) {
@@ -143,7 +147,7 @@ public class WiredEffectPlayTraxSound extends WiredOfficialEffect {
         int variableId = WiredVariableIds.boxIdOf(state.variableId());
         int furniSource = state.furniSource(1);
         if (furniSource == WiredOfficialBoxState.SOURCE_SECOND_PICKS) furniSource = WiredSourceUtil.SOURCE_SELECTED;
-        Integer value = WiredValueVariable.read(
+        Integer value = WiredRandomPicks.value(
                 ctx,
                 room,
                 WiredValueVariable.normalizeTarget(state.intParam(VARIABLE_TARGET)),
@@ -151,8 +155,7 @@ public class WiredEffectPlayTraxSound extends WiredOfficialEffect {
                 furniSource,
                 state.pickedItems(room, 1),
                 state.userSource(1));
-        if (value == null) return null;
-        return Math.max(1, Math.min(WiredTraxSounds.SAMPLES_PER_PACK, value));
+        return value != null && WiredTraxSounds.validSample(value) ? value : null;
     }
 
     /** Who hears it: everyone in the room, or the players of the first user selection. */

@@ -47,7 +47,7 @@ class PurchaseTargetOfferContractTest {
     void onlyTheActiveOfferCanBeBought() throws Exception {
         String event = Files.readString(EVENT);
 
-        int guard = event.indexOf("if (offerId != TargetOffer.ACTIVE_TARGET_OFFER_ID) return;");
+        int guard = event.indexOf("offerId == TargetOffer.ACTIVE_TARGET_OFFER_ID");
         int lookup = event.indexOf("getTargetOffer(offerId)");
         assertTrue(guard > 0 && lookup > guard);
     }

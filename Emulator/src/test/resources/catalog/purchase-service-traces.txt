@@ -27,6 +27,7 @@ purchasing flag true
 == club / habbo club bought
 CatalogPaymentService.tryTake(credits 25, type 5, points 0) -> true
 stats.createSubscription(HABBO_CLUB, 2678400s) -> created
+buyer <- UserClubComposer
 buyer <- PurchaseOK(null)
 buyer <- InventoryRefresh()
 stats.run()
@@ -36,6 +37,7 @@ purchasing flag false
 == club / habbo club for 3 periods
 CatalogPaymentService.tryTake(credits 75, type 5, points 0) -> true
 stats.createSubscription(HABBO_CLUB, 8035200s) -> created
+buyer <- UserClubComposer
 buyer <- PurchaseOK(null)
 buyer <- InventoryRefresh()
 stats.run()
@@ -92,8 +94,8 @@ returned
 purchasing flag false
 
 == gate / inventory full
-buyer <- AlertPurchaseFailed(0)
 buyer alerted "<inventory.full %amount%>"
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
@@ -115,6 +117,7 @@ purchasing flag false
 == loyalty vip / offer paid in points
 CatalogPaymentService.tryTake(credits 0, type 5, points 50) -> true
 stats.createSubscription(HABBO_CLUB, 2678400s) -> created
+buyer <- UserClubComposer
 buyer <- PurchaseOK(null)
 buyer <- InventoryRefresh()
 stats.run()
@@ -123,7 +126,7 @@ purchasing flag false
 
 == offer / bot inventory full
 buyer alerted "<error.bots.max.inventory 25>"
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
@@ -183,7 +186,7 @@ purchasing flag false
 
 == offer / pet inventory full
 buyer alerted "<error.pets.max.inventory 25>"
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 

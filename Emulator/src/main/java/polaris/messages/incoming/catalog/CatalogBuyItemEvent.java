@@ -24,7 +24,8 @@ public class CatalogBuyItemEvent extends MessageHandler {
     public void handle() {
         // Free offers never reach the wallet, so the safety lock is checked here as well.
         if (this.client.getUser().refusesPurchaseWhileSafetyLocked()) {
-            this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+            this.client.sendResponse(
+                    new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
             return;
         }
 

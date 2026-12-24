@@ -42,6 +42,7 @@ public class GuildDeclineMembershipEvent extends MessageHandler {
                 GuildMember target =
                         Emulator.getGameEnvironment().getGuildManager().getGuildMember(guildId, userId);
                 if (target == null || target.getRank().type != GuildRank.REQUESTED.type) {
+                    this.client.sendResponse(new GuildRefreshMembersListComposer(guild));
                     return;
                 }
 

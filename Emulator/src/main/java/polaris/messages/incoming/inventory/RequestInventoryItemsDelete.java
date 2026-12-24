@@ -3,7 +3,7 @@ package polaris.messages.incoming.inventory;
 import java.util.ArrayList;
 import java.util.List;
 import polaris.Emulator;
-import polaris.hotel.items.Item;
+import polaris.hotel.items.InventoryCategory;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -42,7 +42,8 @@ public class RequestInventoryItemsDelete extends MessageHandler {
     }
 
     /**
-     * The chosen item first, then other copies of the same base that stack with it in the client. A limited or rented
+     * The chosen item first, then other copies the client shows in the same stack (the same poster, the
+     * same group, only empty chests). A limited or rented
      * item is unique, so it is deleted only on its own: any other instance of the base could be the wrong one.
      */
     static List<UserItem> selectItemsToDelete(User user, UserItem chosen, int amount) {
@@ -50,11 +51,10 @@ public class RequestInventoryItemsDelete extends MessageHandler {
         selected.add(chosen);
         if (isUnique(chosen)) return amount == 1 ? selected : null;
 
-        Item item = chosen.getBaseItem();
         for (UserItem other : user.getInventory().getItemsComponent().getItemsAsValueCollection()) {
             if (selected.size() >= amount) break;
-            if (other == chosen || other.getBaseItem() != item || isUnique(other)) continue;
-            selected.add(other);
+            if (other == chosen || isUnique(other)) continue;
+            if (InventoryCategory.stacksTogether(chosen, other)) selected.add(other);
         }
         return selected.size() == amount ? selected : null;
     }

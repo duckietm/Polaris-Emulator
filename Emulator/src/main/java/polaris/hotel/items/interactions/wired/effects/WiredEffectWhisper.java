@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
 import polaris.Emulator;
 import polaris.hotel.bots.Bot;
 import polaris.hotel.gameclients.GameClient;
@@ -350,6 +351,14 @@ public class WiredEffectWhisper extends InteractionWiredEffect {
 
     private static boolean reachedBySignal(WiredContext ctx) {
         return ctx.event() != null && ctx.event().getType() == WiredEvent.Type.SIGNAL_RECEIVED;
+    }
+
+    /**
+     * The same limits for a wired bot's lines: they count with the Show Message texts, and a user over them misses
+     * only that line.
+     */
+    static Predicate<User> withinChatLimits(Room room) {
+        return user -> admitMessage(room, user.getRoomUnit());
     }
 
     /** AIR shows a user at most 10 wired messages in any 5 s and 40 in any 30 s, and drops the rest. */

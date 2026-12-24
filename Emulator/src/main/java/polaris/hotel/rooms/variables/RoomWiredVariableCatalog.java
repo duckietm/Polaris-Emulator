@@ -6,7 +6,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import polaris.hotel.items.interactions.wired.extra.WiredExtraQuestChain;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableEcho;
+import polaris.hotel.quests.WiredQuestVariables;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomWiredInternalVariables;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
@@ -287,6 +289,29 @@ public final class RoomWiredVariableCatalog {
             return this.hasValue;
         }
 
+        /** The same variable whose value the boxes may only read. */
+        Variable withoutValueWrites() {
+            return new Variable(
+                    this.variableId,
+                    this.variableType,
+                    this.variableName,
+                    this.availabilityType,
+                    this.variableTarget,
+                    this.alwaysAvailable,
+                    this.canCreateAndDelete,
+                    this.hasValue,
+                    false,
+                    this.canInterceptChanges,
+                    this.invisible,
+                    this.requiresExecutionContext,
+                    this.canReadCreationTime,
+                    this.canReadLastUpdateTime,
+                    this.textConnected,
+                    this.readOnly,
+                    this.textConnector,
+                    this.textConnectorFallback);
+        }
+
         public boolean canWriteValue() {
             return this.canWriteValue;
         }
@@ -514,7 +539,7 @@ public final class RoomWiredVariableCatalog {
             boolean hasValue,
             boolean textConnected,
             boolean readOnly) {
-        return new Variable(
+        Variable variable = new Variable(
                 variableId(target, definitionItemId),
                 isSubVariable(room, target, definitionItemId) ? TYPE_SUB : TYPE_CREATED,
                 name,
@@ -526,6 +551,15 @@ public final class RoomWiredVariableCatalog {
                 textConnector(room, definitionItemId),
                 WiredVariableTextConnectorSupport.fallbackText(room, definitionItemId),
                 WiredPointerVariableSupport.isPointer(room, definitionItemId));
+        return isQuestChain(room, definitionItemId) ? variable.withoutValueWrites() : variable;
+    }
+
+    /** A quest chain can be given (it starts the current step); its value, the finished steps, is only read. */
+    private static boolean isQuestChain(Room room, int definitionItemId) {
+        return room != null
+                && room.getRoomSpecialTypes() != null
+                && room.getRoomSpecialTypes().getExtra(definitionItemId) instanceof WiredExtraQuestChain chain
+                && WiredQuestVariables.isLinked(chain);
     }
 
     /** What the client is told for an Echo variable, whatever the variable it echoes has. */

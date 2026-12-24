@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
+import polaris.hotel.catalog.CatalogGiftRules;
 import polaris.hotel.catalog.CatalogItem;
 import polaris.hotel.catalog.CatalogLimitedConfiguration;
 import polaris.hotel.catalog.CatalogManager;
@@ -52,6 +53,7 @@ import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
 import polaris.messages.outgoing.catalog.AlertPurchaseUnavailableComposer;
 import polaris.messages.outgoing.catalog.GiftConfigurationComposer;
 import polaris.messages.outgoing.catalog.GiftReceiverNotFoundComposer;
+import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
 import polaris.messages.outgoing.catalog.PurchaseOKComposer;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertKeys;
@@ -109,7 +111,8 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
         if (this.client.getUser().refusesPurchaseWhileSafetyLocked()) {
-            this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+            this.client.sendResponse(
+                    new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
             return;
         }
 
@@ -618,6 +621,14 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
         return item;
     }
 
+    /** Which of the two the sender is short of, so the client can say it and offer to get more. */
+    private static NotEnoughPointsTypeComposer notEnough(User user, int credits, int points, int pointsType) {
+        return new NotEnoughPointsTypeComposer(
+                credits > user.getUserInfo().getCredits(),
+                points > user.getUserInfo().getCurrencyAmount(pointsType),
+                pointsType);
+    }
+
     private record GiftPrice(int credits, int points) {}
 
     /** What the gift costs with its wrapping, when the sender can pay it; null once the sender has been answered. */
@@ -642,7 +653,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
                     totalCredits,
                     totalPoints,
                     item.getPointsType());
-            this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+            this.client.sendResponse(notEnough(this.client.getUser(), totalCredits, totalPoints, item.getPointsType()));
             return null;
         }
 
@@ -663,6 +674,8 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
                                         "%itemname%",
                                         item.getBaseItems().iterator().next().getDisplayName())
                                 .replace("%limit%", ltdLimit + ""));
+                this.client.sendResponse(
+                        new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
                 return true;
             }
 
@@ -677,6 +690,8 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
                                         "%itemname%",
                                         item.getBaseItems().iterator().next().getDisplayName())
                                 .replace("%limit%", ltdLimit + ""));
+                this.client.sendResponse(
+                        new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
                 return true;
             }
         }
@@ -732,14 +747,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
 
         // Reject unsupported shapes before creating recipient-owned rows.
         for (Item baseItem : item.getBaseItems()) {
-            if (baseItem == null
-                    || item.getItemAmount(baseItem.getId()) > 1
-                    || baseItem.getType() == FurnitureType.BADGE
-                    || Item.isBot(baseItem)
-                    || Item.isPet(baseItem)
-                    || baseItem.getName().contains("avatar_effect")
-                    || baseItem.getInteractionType().getType() == InteractionGuildFurni.class
-                    || baseItem.getInteractionType().getType() == InteractionGuildGate.class) {
+            if (!CatalogGiftRules.fitsGift(item, baseItem)) {
                 this.client.sendResponse(
                         new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
                 return true;
@@ -1095,7 +1103,8 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
 
         if (totalCredits > this.client.getUser().getUserInfo().getCredits()
                 || totalPoints > this.client.getUser().getUserInfo().getCurrencyAmount(offer.getPointsType())) {
-            this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+            this.client.sendResponse(
+                    notEnough(this.client.getUser(), totalCredits, totalPoints, offer.getPointsType()));
             return;
         }
 

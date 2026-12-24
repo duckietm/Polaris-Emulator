@@ -26,9 +26,11 @@ public class ClickFurniEvent extends MessageHandler {
         int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
         this.packet.readInt();
 
-        // A wall item comes as its negative id (AIR); only the wired furni menu answers it.
         if (itemId < 0) {
-            this.answerContextMenu(room, WiredContextMenus.furniByWireId(room, itemId));
+            UserItem wallItem = WiredContextMenus.furniByWireId(room, itemId);
+            if (wallItem == null) return;
+            WiredManager.queueUserClicksFurni(room, this.client.getUser().getRoomUnit(), wallItem);
+            this.answerContextMenu(room, wallItem);
             return;
         }
 

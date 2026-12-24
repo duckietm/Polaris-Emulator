@@ -8,7 +8,7 @@ import polaris.core.ConfigurationManager;
 /**
  * The hotel's rule for CFC_ credit furni. Habbo names every CFC_ furni a "Non-redeemable item": it stays furni in
  * the exchange window, the redeem command and a trade. A hotel that wants that sets {@link #SETTING} to 0; without
- * the setting they are redeemed like CF_ furni, as before. Wired chest payments count their value either way.
+ * the setting they are redeemed like CF_ furni, as before. Wired chests follow the same rule.
  */
 public final class CreditFurni {
     public static final String SETTING = "hotel.furni.cfc.redeemable";

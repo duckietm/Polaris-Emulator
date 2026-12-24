@@ -29,8 +29,8 @@ import polaris.messages.outgoing.catalog.marketplace.MarketplaceOwnItemsComposer
 public class SellMultipleItemsEvent extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(SellMultipleItemsEvent.class);
 
-    /** The official inventory selection is capped; refuse anything that cannot be a real selection. */
-    public static final int MAXIMUM_ITEMS_PER_OFFER = 100;
+    /** The official client's own bulk limit; refuse anything that cannot be a real selection. */
+    public static final int MAXIMUM_ITEMS_PER_OFFER = 500;
 
     @Override
     public int getRatelimit() {

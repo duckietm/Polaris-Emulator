@@ -17,6 +17,7 @@ final class WiredCinematicViewer {
 
     static final int WALK = 0;
     static final int CHAT = 1;
+    static final int ZOOM_BACK_MS = 4;
     static final int INTERACT = 5;
     static final int SKIP = 6;
     static final int ROOM_BUBBLES = 7;
@@ -117,9 +118,13 @@ final class WiredCinematicViewer {
         return closed;
     }
 
-    /** Takes the bubble out as completed by the client; null for an unknown or already completed id. */
-    synchronized WiredCinematicSpeech complete(int speechId) {
-        return this.speeches.remove(speechId);
+    /**
+     * Takes the bubble out as completed by the client; null for an unknown or already completed id, or a reason the
+     * bubble cannot end for yet.
+     */
+    synchronized WiredCinematicSpeech complete(int speechId, int reason, long now) {
+        WiredCinematicSpeech speech = this.speeches.get(speechId);
+        return speech != null && speech.mayEnd(reason, now) ? this.speeches.remove(speechId) : null;
     }
 
     synchronized int openSpeeches() {

@@ -1,6 +1,6 @@
 package polaris.messages.incoming.trading;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.RoomTrade;
@@ -17,7 +17,7 @@ public class TradeOfferMultipleItemsEvent extends MessageHandler {
 
         if (trade == null) return;
 
-        Set<UserItem> items = new HashSet<>();
+        Set<UserItem> items = new LinkedHashSet<>();
 
         int count = this.packet.readInt();
         if (count <= 0 || count > RoomTrade.MAX_OFFERED_ITEMS) return;

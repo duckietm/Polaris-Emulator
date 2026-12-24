@@ -23,12 +23,14 @@ import polaris.messages.outgoing.rooms.ShowEnforceRoomCategoryDialogComposer;
 public class RoomSettingsSaveEvent extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(RoomSettingsSaveEvent.class);
     private static final int MAX_TAGS = 2;
-    private static final int MAX_ROOM_PASSWORD_LENGTH = 64;
+    private static final int MAX_ROOM_PASSWORD_LENGTH = 30;
     private static final int MIN_USERS_MAX = 1;
     private static final int MAX_USERS_MAX = 200;
     private static final int MIN_WALL_OR_FLOOR_SIZE = -2;
     private static final int MAX_WALL_OR_FLOOR_SIZE = 1;
     private static final int MAX_OPTION_LEVEL = 2;
+    private static final int GROUP_ADMINS_OPTION = 4;
+    private static final int GROUP_ADMINS_AND_RIGHTS_OPTION = 5;
     private static final int MIN_CHAT_DISTANCE = 1;
     private static final int MAX_CHAT_DISTANCE = 99;
 
@@ -183,7 +185,7 @@ public class RoomSettingsSaveEvent extends MessageHandler {
             return null;
         }
         for (int i = 0; i < count; i++) {
-            String tag = this.packet.readString();
+            String tag = withoutHash(this.packet.readString());
 
             // The client marks the tag field whose text equals the info string (AIR RoomSettingsCtrl).
             if (tag.length() > 15) {
@@ -198,7 +200,7 @@ public class RoomSettingsSaveEvent extends MessageHandler {
                         room.getId(), RoomEditSettingsErrorComposer.RESTRICTED_TAGS, tag));
                 return null;
             }
-            if (!uniqueTags.contains(tag)) {
+            if (!tag.isEmpty() && !uniqueTags.contains(tag)) {
                 uniqueTags.add(tag);
                 tags.append(tag).append(";");
             }
@@ -300,9 +302,9 @@ public class RoomSettingsSaveEvent extends MessageHandler {
         if (!isInRange(tradeMode, 0, MAX_OPTION_LEVEL)
                 || !isInRange(wallSize, MIN_WALL_OR_FLOOR_SIZE, MAX_WALL_OR_FLOOR_SIZE)
                 || !isInRange(floorSize, MIN_WALL_OR_FLOOR_SIZE, MAX_WALL_OR_FLOOR_SIZE)
-                || !isInRange(muteOption, 0, MAX_OPTION_LEVEL)
-                || !isInRange(kickOption, 0, MAX_OPTION_LEVEL)
-                || !isInRange(banOption, 0, MAX_OPTION_LEVEL)
+                || !isModerationOption(muteOption)
+                || !isModerationOption(kickOption)
+                || !isModerationOption(banOption)
                 || !isInRange(chatMode, 0, MAX_OPTION_LEVEL)
                 || !isInRange(chatWeight, 0, MAX_OPTION_LEVEL)
                 || !isInRange(chatSpeed, 0, MAX_OPTION_LEVEL)
@@ -329,18 +331,41 @@ public class RoomSettingsSaveEvent extends MessageHandler {
                 chatProtection);
     }
 
+    /**
+     * Hidden walls and other wall and floor thicknesses are for Habbo Club. Without it a room keeps the look it has,
+     * and may only go back to the normal one.
+     */
+    private void applyClubLook(Room room, RoomOptions options) {
+        boolean club = this.client.getUser().getUserStats().hasActiveClub();
+
+        if (club || !options.hideWall()) room.setHideWall(options.hideWall());
+        if (club || options.wallSize() == 0) room.setWallSize(options.wallSize());
+        if (club || options.floorSize() == 0) room.setFloorSize(options.floorSize());
+    }
+
+    /** Who may mute, kick or ban: owner, rights holders, everyone, a group's admins (4), or admins and rights (5). */
+    static boolean isModerationOption(int option) {
+        return isInRange(option, 0, MAX_OPTION_LEVEL)
+                || isInRange(option, GROUP_ADMINS_OPTION, GROUP_ADMINS_AND_RIGHTS_OPTION);
+    }
+
+    /** A room whose group is gone has no group admins: the choice falls back to the same one without them. */
+    static int moderationOption(int option, Room room) {
+        if (room.hasGuild() || option < GROUP_ADMINS_OPTION) return option;
+
+        return option == GROUP_ADMINS_OPTION ? 0 : 1;
+    }
+
     private void applyOptions(Room room, StringBuilder tags, RoomOptions options) {
         room.setTags(tags.toString());
         room.setTradeMode(options.tradeMode());
         room.setAllowPets(options.allowPets());
         room.setAllowPetsEat(options.allowPetsEat());
         room.setAllowWalkthrough(options.allowWalkthrough());
-        room.setHideWall(options.hideWall());
-        room.setWallSize(options.wallSize());
-        room.setFloorSize(options.floorSize());
-        room.setMuteOption(options.muteOption());
-        room.setKickOption(options.kickOption());
-        room.setBanOption(options.banOption());
+        this.applyClubLook(room, options);
+        room.setMuteOption(moderationOption(options.muteOption(), room));
+        room.setKickOption(moderationOption(options.kickOption(), room));
+        room.setBanOption(moderationOption(options.banOption(), room));
         room.setChatMode(options.chatMode());
         room.setChatWeight(options.chatWeight());
         room.setChatSpeed(options.chatSpeed());
@@ -444,6 +469,11 @@ public class RoomSettingsSaveEvent extends MessageHandler {
 
     /** First tag the predicate rejects, or "" when none does on its own. */
     /** A tag without the ";" that separates the stored tags, and without control characters. */
+    /** The tag without the "#" a player may type in front of it: it is shown with one, and searched without. */
+    static String withoutHash(String tag) {
+        return tag != null && tag.startsWith("#") ? tag.substring(1) : tag;
+    }
+
     static boolean isAcceptableTag(String tag) {
         if (tag == null) return false;
 

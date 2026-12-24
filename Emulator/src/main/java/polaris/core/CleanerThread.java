@@ -123,7 +123,7 @@ public class CleanerThread implements Runnable {
             }
 
             try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE users_effects SET total = total - 1 WHERE activation_timestamp + duration < ? AND activation_timestamp > 0 AND duration > 0")) {
+                    "UPDATE users_effects SET total = total - 1, activation_timestamp = -1 WHERE activation_timestamp + duration < ? AND activation_timestamp > 0 AND duration > 0")) {
                 statement.setInt(1, Emulator.getIntUnixTimestamp());
                 statement.execute();
             }

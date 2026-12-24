@@ -7,7 +7,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildDetailsNotice;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildState;
 import polaris.hotel.guilds.forums.ForumThread;
@@ -39,7 +41,8 @@ public class GuildChangeSettingsEvent extends MessageHandler {
             return;
         }
 
-        Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        Guild guild = environment.getGuildManager().getGuild(guildId);
 
         if (guild != null) {
             if (guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
@@ -61,6 +64,7 @@ public class GuildChangeSettingsEvent extends MessageHandler {
 
                 // Read forum toggle
                 boolean forumEnabled = this.packet.readBoolean();
+                if (this.packet.bytesAvailable() > 0) guild.setAllowPrivateInvitations(this.packet.readBoolean());
                 boolean wasForumEnabled = guild.hasForum();
 
                 if (forumEnabled != wasForumEnabled) {
@@ -94,7 +98,7 @@ public class GuildChangeSettingsEvent extends MessageHandler {
                     }
                 }
 
-                Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(guild.getRoomId());
+                Room room = environment.getRoomManager().getRoom(guild.getRoomId());
                 if (room != null) {
                     room.refreshGuild(guild);
                 }
@@ -104,9 +108,9 @@ public class GuildChangeSettingsEvent extends MessageHandler {
                 Emulator.getThreading().run(guild);
 
                 // Send updated group info back to client so hasForum flag refreshes immediately
-                GuildMember member =
-                        Emulator.getGameEnvironment().getGuildManager().getGuildMember(guild, this.client.getUser());
+                GuildMember member = environment.getGuildManager().getGuildMember(guild, this.client.getUser());
                 this.client.sendResponse(new GuildInfoComposer(guild, this.client, false, member));
+                GuildDetailsNotice.send(environment, guild);
             }
         }
     }

@@ -88,7 +88,7 @@ public class UsernameEvent extends MessageHandler {
                     .getCatalogManager()
                     .getTargetOffer(TargetOffer.ACTIVE_TARGET_OFFER_ID);
 
-            if (offer != null) {
+            if (offer != null && !offer.isExpired(Emulator.getIntUnixTimestamp())) {
                 this.client.sendResponse(new TargetedOfferComposer(this.client.getUser(), offer));
             }
         }

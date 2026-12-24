@@ -670,6 +670,7 @@ public class WiredTradingManager {
         List<Term> reward = settled.getRule();
         List<InteractionWiredChest> chests = this.usableHere(negotiation);
         WiredEvent.TransactionTotals[] totals = {null};
+        ChestOverflow overflow = new ChestOverflow();
 
         int method = reward.isEmpty()
                 ? ChestTransactionLog.METHOD_CONTRACT_PAYMENT
@@ -701,7 +702,7 @@ public class WiredTradingManager {
                     int room = storeFailure(chests, furniPayment, creditPayment);
                     if (room != ChestTransactionFailures.NONE) return room;
 
-                    Payment payment = pay(user, negotiation, chests, furniPayment, creditPayment);
+                    Payment payment = pay(user, negotiation, chests, furniPayment, creditPayment, overflow);
 
                     // Paid in part (a chest or the database refused some of it): the reward used to be handed out
                     // anyway, and what was not taken went back to the player when the table closed. Now what
@@ -728,6 +729,7 @@ public class WiredTradingManager {
             cancelWithReason(user, failure);
             return false;
         }
+        overflow.settle(this.room);
 
         complete(
                 user,
@@ -772,28 +774,35 @@ public class WiredTradingManager {
         return worth == Math.max(0, coins) ? credits : null;
     }
 
-    /** Whether the chests have room for a payment; {@link ChestTransactionFailures#NONE} when they do. */
+    /**
+     * Whether the chests can take a payment; {@link ChestTransactionFailures#NONE} when they do. A full chest passes the
+     * rest on to its owner ({@link ChestOverflow}), so only a missing chest, or coins that cannot reach the owner,
+     * refuse it.
+     */
     private static int storeFailure(List<InteractionWiredChest> chests, List<UserItem> furni, List<UserItem> credits) {
-        long furniRoom = 0;
-        long coinRoom = 0;
-        boolean furniChest = false;
-        boolean coinChest = false;
-        for (InteractionWiredChest chest : chests) {
-            ChestStorage storage = chest.getContents();
-            if (chest.chestKind() == ChestStorage.KIND_FURNI) {
-                furniChest = true;
-                furniRoom += Math.max(0, storage.getCapacity() - storage.furniItemCount());
-            } else {
-                coinChest = true;
-                coinRoom = Math.max(coinRoom, storage.getCapacity() - (long) storage.getCoins());
-            }
-        }
+        InteractionWiredChest coinChest = firstOfKind(chests, ChestStorage.KIND_CURRENCY);
         long coins = credits.stream().mapToLong(ChestAirWire::creditValue).sum();
-        if ((!furni.isEmpty() && !furniChest) || (coins > 0 && !coinChest)) {
+        if ((!furni.isEmpty() && firstOfKind(chests, ChestStorage.KIND_FURNI) == null)
+                || (coins > 0 && coinChest == null)) {
             return ChestTransactionFailures.NO_OR_LOCKED_CHESTS;
         }
-        if (furni.size() > furniRoom || coins > coinRoom) return ChestTransactionFailures.CHEST_FULL;
+        if (coins == 0) return ChestTransactionFailures.NONE;
+        long coinRoom = 0;
+        for (InteractionWiredChest chest : chests) {
+            if (chest.chestKind() == ChestStorage.KIND_CURRENCY) coinRoom += coinRoom(chest);
+        }
+        if (coins > coinRoom && !ChestOverflow.canPassCoins(coinChest)) return ChestTransactionFailures.CHEST_FULL;
         return ChestTransactionFailures.NONE;
+    }
+
+    private static InteractionWiredChest firstOfKind(List<InteractionWiredChest> chests, int kind) {
+        for (InteractionWiredChest chest : chests) if (chest.chestKind() == kind) return chest;
+        return null;
+    }
+
+    private static int coinRoom(InteractionWiredChest chest) {
+        return Math.max(
+                0, chest.getContents().getCapacity() - chest.getContents().getCoins());
     }
 
     /** What a payment moved: every item id that left the table, and the furni ids each chest took. */
@@ -822,7 +831,8 @@ public class WiredTradingManager {
             Negotiation negotiation,
             List<InteractionWiredChest> chests,
             List<UserItem> furni,
-            List<UserItem> credits) {
+            List<UserItem> credits,
+            ChestOverflow overflow) {
         List<Integer> consumed = new ArrayList<>();
         Map<InteractionWiredChest, List<Integer>> furniByChest = new LinkedHashMap<>();
         int userId = user.getUserInfo().getId();
@@ -831,32 +841,85 @@ public class WiredTradingManager {
         for (InteractionWiredChest chest : chests) {
             if (remaining.isEmpty()) break;
             if (chest.chestKind() != ChestStorage.KIND_FURNI) continue;
-
-            List<UserItem> accepted = chest.depositFurni(userId, remaining);
-            for (UserItem item : accepted) {
-                negotiation.vault().release(item.getId());
-                consumed.add(item.getId());
-                furniByChest.computeIfAbsent(chest, _ -> new ArrayList<>()).add(item.getId());
+            this.payFurni(user, negotiation, chest, remaining, true, consumed, furniByChest);
+        }
+        if (!remaining.isEmpty()) {
+            InteractionWiredChest full = firstOfKind(chests, ChestStorage.KIND_FURNI);
+            if (full != null) {
+                overflow.furni(full, this.payFurni(user, negotiation, full, remaining, false, consumed, furniByChest));
             }
-            remaining.removeAll(accepted);
-            if (!accepted.isEmpty()) this.afterDeposit(chest, user, accepted.size(), 0, accepted);
         }
 
         int coins = credits.stream().mapToInt(ChestAirWire::creditValue).sum();
         if (coins > 0 && remaining.isEmpty()) {
-            for (InteractionWiredChest chest : chests) {
-                if (chest.chestKind() != ChestStorage.KIND_CURRENCY) continue;
-                if (chest.redeemCreditFurni(userId, credits, coins)) {
-                    for (UserItem item : credits) {
-                        negotiation.vault().release(item.getId());
-                        consumed.add(item.getId());
-                    }
-                    this.afterDeposit(chest, user, 0, coins, List.of());
-                    break;
+            if (this.payCoins(user, chests, credits, coins, overflow)) {
+                for (UserItem item : credits) {
+                    negotiation.vault().release(item.getId());
+                    consumed.add(item.getId());
                 }
             }
         }
         return new Payment(consumed, furniByChest);
+    }
+
+    /** Moves what the chest accepts of {@code remaining} off the table into it; the ids it took. */
+    private List<Integer> payFurni(
+            User user,
+            Negotiation negotiation,
+            InteractionWiredChest chest,
+            List<UserItem> remaining,
+            boolean withinCapacity,
+            List<Integer> consumed,
+            Map<InteractionWiredChest, List<Integer>> furniByChest) {
+        List<UserItem> accepted = chest.depositFurni(user.getUserInfo().getId(), remaining, withinCapacity);
+        List<Integer> ids = new ArrayList<>();
+        for (UserItem item : accepted) {
+            negotiation.vault().release(item.getId());
+            ids.add(item.getId());
+        }
+        if (ids.isEmpty()) return ids;
+        consumed.addAll(ids);
+        furniByChest.computeIfAbsent(chest, _ -> new ArrayList<>()).addAll(ids);
+        remaining.removeAll(accepted);
+        this.afterDeposit(chest, user, accepted.size(), 0, accepted);
+        return ids;
+    }
+
+    /**
+     * Redeems the credit furni into the first coin chest that holds all their coins. When none does, the first one
+     * takes them and shares what is past its capacity with the others; the rest is the owner's.
+     */
+    private boolean payCoins(
+            User user, List<InteractionWiredChest> chests, List<UserItem> credits, int coins, ChestOverflow overflow) {
+        int userId = user.getUserInfo().getId();
+        for (InteractionWiredChest chest : chests) {
+            if (chest.chestKind() != ChestStorage.KIND_CURRENCY) continue;
+            if (chest.redeemCreditFurni(userId, credits, coins)) {
+                this.afterDeposit(chest, user, 0, coins, List.of());
+                return true;
+            }
+        }
+
+        InteractionWiredChest first = firstOfKind(chests, ChestStorage.KIND_CURRENCY);
+        if (first == null) return false;
+        int past = coins - coinRoom(first);
+        if (past <= 0 || !first.redeemCreditFurni(userId, credits, coins, false)) return false;
+        int kept = coins;
+        for (InteractionWiredChest chest : chests) {
+            if (past <= 0) break;
+            if (chest == first || chest.chestKind() != ChestStorage.KIND_CURRENCY) continue;
+            int moved = first.takeCoins(Math.min(past, coinRoom(chest)));
+            if (moved <= 0) continue;
+            int accepted = chest.addCoins(moved);
+            if (accepted < moved) first.returnCoins(moved - accepted);
+            if (accepted <= 0) continue;
+            past -= accepted;
+            kept -= accepted;
+            this.afterDeposit(chest, user, 0, accepted, List.of());
+        }
+        if (kept > 0) this.afterDeposit(first, user, 0, kept, List.of());
+        if (past > 0) overflow.coins(first, past);
+        return true;
     }
 
     /**
@@ -907,8 +970,8 @@ public class WiredTradingManager {
 
     /**
      * Move everything on a donation's table into its chests: furni into the furni chests, credit furni into a coin
-     * chest as coins. Unlike a deposit nothing is handed back: when the chests cannot take all of it, nothing moves
-     * and the player is told why.
+     * chest as coins. Unlike a deposit nothing is handed back: what the chests cannot keep goes on to their owner
+     * ({@link ChestOverflow}).
      */
     private boolean settleDonation(User user, Negotiation negotiation) {
         List<UserItem> offered = negotiation.vault().heldItems();
@@ -922,6 +985,7 @@ public class WiredTradingManager {
         for (UserItem item : offered) (ChestAirWire.creditValue(item) > 0 ? credits : furni).add(item);
 
         List<InteractionWiredChest> chests = this.usableHere(negotiation);
+        ChestOverflow overflow = new ChestOverflow();
         int failure = this.logged(
                 negotiation,
                 ChestTransactionLog.METHOD_CONTRACT_PAYMENT,
@@ -933,7 +997,7 @@ public class WiredTradingManager {
 
                     negotiation
                             .session()
-                            .consume(pay(user, negotiation, chests, furni, credits)
+                            .consume(pay(user, negotiation, chests, furni, credits, overflow)
                                     .consumed());
                     return ChestTransactionFailures.NONE;
                 }));
@@ -942,6 +1006,7 @@ public class WiredTradingManager {
             cancelWithReason(user, failure);
             return false;
         }
+        overflow.settle(this.room);
 
         complete(
                 user,

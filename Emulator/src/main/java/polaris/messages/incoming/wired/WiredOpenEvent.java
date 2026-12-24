@@ -6,6 +6,7 @@ import polaris.hotel.items.interactions.InteractionWiredTrigger;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.wiredofficial.WiredGroupMembership;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.wired.WiredConditionDataComposer;
 import polaris.messages.outgoing.wired.WiredEffectDataComposer;
@@ -32,7 +33,7 @@ public class WiredOpenEvent extends MessageHandler {
 
         UserItem item = room.getUserItem(BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt()));
 
-        if (item == null) return;
+        if (item == null || WiredGroupMembership.refuses(item, this.client.getUser())) return;
 
         if (item instanceof InteractionWiredTrigger trigger) {
             this.client.sendResponse(new WiredTriggerDataComposer(trigger, room));

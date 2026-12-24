@@ -6,9 +6,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.inventory.EffectsListAddComposer;
 import polaris.messages.outgoing.inventory.EffectsListEffectEnableComposer;
@@ -27,6 +30,8 @@ public class EffectsComponent {
      */
     private volatile int commandEffect = 0;
 
+    private volatile int lastExpiryCheck = 0;
+
     public EffectsComponent(User user) {
         this.user = user;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
@@ -41,8 +46,14 @@ public class EffectsComponent {
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
         }
+        this.expireFinishedEffects(now());
+
         if (user.getUserInfo().getRank().getRoomEffect() > 0)
             this.createRankEffect(user.getUserInfo().getRank().getRoomEffect());
+    }
+
+    private static int now() {
+        return Emulator.getIntUnixTimestamp();
     }
 
     public UserEffect createEffect(int effectId) {
@@ -108,7 +119,7 @@ public class EffectsComponent {
         UserEffect rankEffect = new UserEffect(effectId, user.getUserInfo().getId());
         rankEffect.duration = 0;
         rankEffect.isRankEnable = true;
-        rankEffect.activationTimestamp = Emulator.getIntUnixTimestamp();
+        rankEffect.activationTimestamp = now();
         rankEffect.enabled = true;
         this.effects.put(effectId, rankEffect);
         this.activatedEffect = effectId; // enabled by default
@@ -188,13 +199,50 @@ public class EffectsComponent {
         return this.effects.containsKey(effectId);
     }
 
+    /**
+     * Ends every timed effect whose time is over: one copy leaves the stack and the client is told, as the official
+     * server does the moment it happens. The clock of an effect also runs while another one is worn.
+     */
+    public void expireFinishedEffects(int now) {
+        if (now == this.lastExpiryCheck) return;
+        this.lastExpiryCheck = now;
+
+        List<UserEffect> expired = new ArrayList<>();
+        synchronized (this.effects) {
+            for (UserEffect effect : this.effects.values()) {
+                if (effect.duration > 0
+                        && effect.isActivated()
+                        && (long) effect.activationTimestamp + effect.duration <= now) {
+                    expired.add(effect);
+                }
+            }
+
+            for (UserEffect effect : expired) {
+                effect.activationTimestamp = -1;
+                effect.total--;
+                if (this.activatedEffect == effect.effect) this.activatedEffect = 0;
+                if (effect.total <= 0) {
+                    this.effects.remove(effect.effect);
+                    WiredPlatform.threading().runPersistence(effect::delete);
+                }
+            }
+        }
+
+        if (expired.isEmpty() || this.user.getClient() == null) return;
+        for (UserEffect effect : expired) {
+            this.user.getClient().sendResponse(new EffectsListRemoveComposer(effect));
+        }
+    }
+
     public void activateEffect(int effectId) {
+        this.expireFinishedEffects(now());
+
         UserEffect effect = this.effects.get(effectId);
 
         if (effect != null) {
             if (effect.isRemaining()) {
                 // A running timer keeps its start: restarting it on every activate made a timed effect last forever.
-                if (!effect.isActivated()) effect.activationTimestamp = Emulator.getIntUnixTimestamp();
+                if (!effect.isActivated()) effect.activationTimestamp = now();
             } else {
                 this.user.getClient().sendResponse(new EffectsListRemoveComposer(effect));
             }
@@ -211,7 +259,17 @@ public class EffectsComponent {
 
     /** The effect an avatar walks into a room with: the commanded one first, else the worn owned one. */
     public int entryEffect() {
+        this.expireFinishedEffects(now());
+
         return entryEffect(this.commandEffect, this.activatedEffect);
+    }
+
+    /** How long the {@link #entryEffect()} still lasts, in seconds; -1 when it does not run out. */
+    public int entryEffectDuration() {
+        if (this.commandEffect > 0) return -1;
+
+        UserEffect worn = this.effects.get(this.activatedEffect);
+        return worn == null || worn.duration <= 0 ? -1 : worn.remainingTime();
     }
 
     static int entryEffect(int commandEffect, int activatedEffect) {
@@ -219,6 +277,8 @@ public class EffectsComponent {
     }
 
     public void enableEffect(int effectId) {
+        this.expireFinishedEffects(now());
+
         UserEffect effect = this.effects.get(effectId);
 
         if (effect != null) {
@@ -284,7 +344,7 @@ public class EffectsComponent {
 
             if (this.total > 0) {
                 if (this.activationTimestamp >= 0) {
-                    if (Emulator.getIntUnixTimestamp() - this.activationTimestamp >= this.duration) {
+                    if (now() - this.activationTimestamp >= this.duration) {
                         this.activationTimestamp = -1;
                         this.total--;
                     }
@@ -300,7 +360,7 @@ public class EffectsComponent {
 
             if (this.activationTimestamp < 0) return this.duration;
 
-            return Math.max(0, this.activationTimestamp + this.duration - Emulator.getIntUnixTimestamp());
+            return Math.max(0, this.activationTimestamp + this.duration - now());
         }
 
         public void insert() {

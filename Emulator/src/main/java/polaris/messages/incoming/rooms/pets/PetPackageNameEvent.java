@@ -1,12 +1,13 @@
 package polaris.messages.incoming.rooms.pets;
 
-import org.apache.commons.lang3.StringUtils;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetManager;
+import polaris.hotel.pets.PetNameRules;
 import polaris.hotel.pets.PetPackage;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.FurnitureMovementError;
@@ -15,7 +16,6 @@ import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
-import polaris.messages.incoming.catalog.CheckPetNameEvent;
 import polaris.messages.incoming.rooms.items.RoomItemInputGuard;
 import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
 import polaris.messages.outgoing.generic.alerts.PetErrorComposer;
@@ -67,7 +67,7 @@ public class PetPackageNameEvent extends MessageHandler {
                         return;
                     }
 
-                    int nameError = validatePetPackageName(name);
+                    int nameError = PetNameRules.check(name, this.client.getUser(), WiredPlatform.gameEnvironment());
                     if (nameError == PetPackageNameValidationComposer.CLOSE_WIDGET) {
                         RoomTile tile = room.getLayout().getTile(item.getX(), item.getY());
                         if (tile == null) {
@@ -216,34 +216,10 @@ public class PetPackageNameEvent extends MessageHandler {
      * short", the characters that are not allowed for "invalid characters", nothing for the rest.
      */
     static String errorDetail(int nameError, String name) {
-        if (nameError == PetPackageNameValidationComposer.NAME_TOO_LONG) {
-            return Integer.toString(CheckPetNameEvent.PET_NAME_LENGTH_MAXIMUM);
-        }
-        if (nameError == PetPackageNameValidationComposer.NAME_TOO_SHORT) {
-            return Integer.toString(CheckPetNameEvent.PET_NAME_LENGTH_MINIMUM);
-        }
-        if (nameError != PetPackageNameValidationComposer.CONTAINS_INVALID_CHARS || name == null) {
-            return "";
-        }
-
-        StringBuilder refused = new StringBuilder();
-        name.codePoints().filter(c -> !Character.isLetterOrDigit(c)).distinct().forEach(refused::appendCodePoint);
-        return refused.toString();
+        return PetNameRules.detail(nameError, name);
     }
 
     static int validatePetPackageName(String name) {
-        if (name == null || name.length() < CheckPetNameEvent.PET_NAME_LENGTH_MINIMUM) {
-            return PetPackageNameValidationComposer.NAME_TOO_SHORT;
-        }
-
-        if (name.length() > CheckPetNameEvent.PET_NAME_LENGTH_MAXIMUM) {
-            return PetPackageNameValidationComposer.NAME_TOO_LONG;
-        }
-
-        if (!StringUtils.isAlphanumeric(name)) {
-            return PetPackageNameValidationComposer.CONTAINS_INVALID_CHARS;
-        }
-
-        return PetPackageNameValidationComposer.CLOSE_WIDGET;
+        return PetNameRules.check(name, null, null);
     }
 }

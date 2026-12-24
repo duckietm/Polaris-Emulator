@@ -166,12 +166,17 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
      * @return the items now in the chest
      */
     public List<UserItem> depositFurni(int fromUserId, List<UserItem> items) {
+        return this.depositFurni(fromUserId, items, true);
+    }
+
+    /** As above; without {@code withinCapacity} for a payment whose excess moves on to the owner at once. */
+    List<UserItem> depositFurni(int fromUserId, List<UserItem> items, boolean withinCapacity) {
         List<UserItem> accepted = new ArrayList<>();
         if (items == null || items.isEmpty() || this.chestKind() != ChestStorage.KIND_FURNI) return accepted;
 
         ChestStorage storage = this.getContents();
         synchronized (storage) {
-            int room = storage.getCapacity() - storage.furniItemCount();
+            int room = withinCapacity ? storage.getCapacity() - storage.furniItemCount() : Integer.MAX_VALUE;
             List<UserItem> fitting = new ArrayList<>();
             for (UserItem item : items) {
                 if (fitting.size() >= room) break;
@@ -252,6 +257,16 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         }
     }
 
+    /** Puts back coins taken a moment ago, past the capacity when they were past it before. */
+    void returnCoins(int amount) {
+        ChestStorage storage = this.getContents();
+        synchronized (storage) {
+            if (ChestStores.current().addCoins(this.getId(), amount)) {
+                storage.add(ChestStorage.KIND_CURRENCY, ChestStorage.COINS_TYPE, amount);
+            }
+        }
+    }
+
     /**
      * Take up to {@code amount} coins out of this coin chest; a negative amount takes them all.
      *
@@ -276,12 +291,18 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
      * @return true when they were redeemed
      */
     public boolean redeemCreditFurni(int fromUserId, List<UserItem> creditFurni, int coins) {
+        return this.redeemCreditFurni(fromUserId, creditFurni, coins, true);
+    }
+
+    /** As above; without {@code withinCapacity} for a payment whose excess moves on to the owner at once. */
+    boolean redeemCreditFurni(int fromUserId, List<UserItem> creditFurni, int coins, boolean withinCapacity) {
         if (creditFurni == null || creditFurni.isEmpty() || coins <= 0) return false;
         if (this.chestKind() != ChestStorage.KIND_CURRENCY) return false;
 
         ChestStorage storage = this.getContents();
         synchronized (storage) {
-            if (storage.getCoins() + (long) coins > storage.getCapacity()) return false;
+            long total = storage.getCoins() + (long) coins;
+            if (total > (withinCapacity ? storage.getCapacity() : Integer.MAX_VALUE)) return false;
             if (!ChestStores.current()
                     .redeemCreditFurni(
                             this.getId(),

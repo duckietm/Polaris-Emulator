@@ -39,15 +39,19 @@ public class FriendRequestEvent extends MessageHandler {
                 // Building a Habbo loads the whole account (inventory, friends, requests): the cheap refusals are
                 // checked on a small row first, so a repeated request to an offline user no longer loads it each time.
                 try (PreparedStatement statement = connection.prepareStatement(
-                        "SELECT users.id, users_settings.block_friendrequests FROM users INNER JOIN users_settings ON users.id = users_settings.user_id WHERE username = ? LIMIT 1")) {
-                    statement.setString(1, username);
+                        "SELECT users.id, users_settings.block_friendrequests, EXISTS(SELECT 1 FROM users_blocked WHERE users_blocked.user_id = users.id AND users_blocked.target_id = ?) AS blocks_sender FROM users INNER JOIN users_settings ON users.id = users_settings.user_id WHERE username = ? LIMIT 1")) {
+                    statement.setInt(1, this.client.getUser().getUserInfo().getId());
+                    statement.setString(2, username);
                     try (ResultSet set = statement.executeQuery()) {
                         if (!set.next()) {
                             this.client.sendResponse(
                                     new FriendRequestErrorComposer(FriendRequestErrorComposer.TARGET_NOT_FOUND));
                             return;
                         }
-                        if (this.refusedBeforeLoading(set.getInt("id"), set.getBoolean("block_friendrequests"))) {
+                        if (this.refusedBeforeLoading(
+                                set.getInt("id"),
+                                set.getBoolean("block_friendrequests"),
+                                set.getBoolean("blocks_sender"))) {
                             return;
                         }
                     }
@@ -74,6 +78,7 @@ public class FriendRequestEvent extends MessageHandler {
         }
 
         int targetId = targetUser.getUserInfo().getId();
+        int userId = this.client.getUser().getUserInfo().getId();
         boolean targetBlocksFriendRequests = targetUser.getUserStats().blockFriendRequests;
 
         // Making friends with yourself would be very pathetic, we try to avoid that
@@ -84,6 +89,8 @@ public class FriendRequestEvent extends MessageHandler {
         if (Messenger.friendRequested(
                         targetId, this.client.getUser().getUserInfo().getId())
                 || Messenger.friendRequested(this.client.getUser().getUserInfo().getId(), targetId)) return;
+
+        if (this.refusedByBlock(targetId, targetUser.getUserStats().userBlocked(userId))) return;
 
         // Target Habbo exists
         // Check if Habbo is accepting friend requests
@@ -127,11 +134,12 @@ public class FriendRequestEvent extends MessageHandler {
     }
 
     /** The refusals that need only the target's id and setting: themselves, a friend, a pending request, blocked. */
-    private boolean refusedBeforeLoading(int targetId, boolean targetBlocksFriendRequests) {
+    private boolean refusedBeforeLoading(int targetId, boolean targetBlocksFriendRequests, boolean targetBlocksSender) {
         int userId = this.client.getUser().getUserInfo().getId();
         if (targetId == userId) return true;
         if (this.client.getUser().getMessenger().getFriends().containsKey(targetId)) return true;
         if (Messenger.friendRequested(targetId, userId) || Messenger.friendRequested(userId, targetId)) return true;
+        if (this.refusedByBlock(targetId, targetBlocksSender)) return true;
 
         if (targetBlocksFriendRequests) {
             this.client.sendResponse(
@@ -139,5 +147,20 @@ public class FriendRequestEvent extends MessageHandler {
             return true;
         }
         return false;
+    }
+
+    /** The official refusal between two players of whom one blocked the other; answered with who blocked whom. */
+    private boolean refusedByBlock(int targetId, boolean targetBlocksSender) {
+        int errorCode = blockError(this.client.getUser().getUserStats().userBlocked(targetId), targetBlocksSender);
+        if (errorCode == 0) return false;
+
+        this.client.sendResponse(new FriendRequestErrorComposer(errorCode));
+        return true;
+    }
+
+    /** The error of a block between the two, the sender's own block first; 0 when neither blocked the other. */
+    static int blockError(boolean senderBlocksTarget, boolean targetBlocksSender) {
+        if (senderBlocksTarget) return FriendRequestErrorComposer.BLOCKED_BY_YOU;
+        return targetBlocksSender ? FriendRequestErrorComposer.BLOCKED_BY_THEM : 0;
     }
 }

@@ -60,7 +60,9 @@ public class PetPlaceEvent extends MessageHandler {
         RoomTile tile;
         RoomTile playerTile = this.client.getUser().getRoomUnit().getCurrentLocation();
 
-        if ((x == 0 && y == 0) || !room.isOwner(this.client.getUser())) {
+        boolean placedByServer = (x == 0 && y == 0) || !room.isOwner(this.client.getUser());
+
+        if (placedByServer) {
             // Place the pet in front of the player.
             tile = room.getLayout()
                     .getTileInFront(
@@ -72,10 +74,6 @@ public class PetPlaceEvent extends MessageHandler {
                                     .getValue());
 
             boolean frontFree = tile != null && tile.isWalkable() && !isTaken(room, tile);
-
-            if (!frontFree) {
-                this.client.sendResponse(new PetErrorComposer(PetErrorComposer.ROOM_ERROR_PETS_NO_FREE_TILES));
-            }
 
             // Check if tile exists, is walkable and free. Else place it in the current location the Habbo is standing.
             if (!frontFree) {
@@ -97,7 +95,10 @@ public class PetPlaceEvent extends MessageHandler {
         }
 
         if (tile == null || !tile.isWalkable() || !tile.getAllowStack()) {
-            this.client.sendResponse(new PetErrorComposer(PetErrorComposer.ROOM_ERROR_PETS_SELECTED_TILE_NOT_FREE));
+            this.client.sendResponse(new PetErrorComposer(
+                    placedByServer
+                            ? PetErrorComposer.ROOM_ERROR_PETS_NO_FREE_TILES
+                            : PetErrorComposer.ROOM_ERROR_PETS_SELECTED_TILE_NOT_FREE));
             return;
         }
 

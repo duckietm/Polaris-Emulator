@@ -6,9 +6,7 @@ import java.util.List;
 import polaris.WiredPlatform;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.bots.Bot;
-import polaris.hotel.games.Game;
 import polaris.hotel.games.GamePlayer;
-import polaris.hotel.games.GameState;
 import polaris.hotel.games.GameTeamColors;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
@@ -84,7 +82,6 @@ public final class WiredContextMenus {
         if (room == null || viewer == null || viewer.getRoomUnit() == null || (clicked == null && furni == null)) {
             return rows;
         }
-        if (inRunningGame(room, viewer)) return rows;
         for (WiredExtraContextMenuItem item : items(room)) {
             if (rows.size() >= MAX_ROWS) break;
             WiredContextMenuItemData data = item.data();
@@ -174,16 +171,6 @@ public final class WiredContextMenus {
         return team != null ? team : GameTeamColors.NONE;
     }
 
-    /** Whether the viewer plays in a running game of the room (AIR shows no wired menus in game mode). */
-    static boolean inRunningGame(Room room, User viewer) {
-        if (viewer.getUserInfo() == null || viewer.getUserInfo().getGamePlayer() == null) return false;
-        if (room.getGames() == null) return false;
-        for (Game game : room.getGames()) {
-            if (game != null && game.getState() == GameState.RUNNING) return true;
-        }
-        return false;
-    }
-
     /**
      * The row's text with its placeholders, as the show message action fills them: {@code %user%} (the viewer),
      * {@code %online_count%}, {@code %room_count%}, then the placeholder add-ons on the item's stack and the room's
@@ -235,7 +222,6 @@ public final class WiredContextMenus {
         RoomUnit clicked = isUnit ? unitByIndex(room, target) : null;
         UserItem furni = isUnit ? null : furniByWireId(room, target);
         if (clicked == null && furni == null) return false;
-        if (inRunningGame(room, viewer)) return false;
         WiredContextMenuItemData data = item.data();
         if (!visible(room, viewer, clicked, furni, data) || !enabled(room, viewer, clicked, furni, data)) return false;
         WiredManager.handleEvent(WiredEvent.builder(WiredEvent.Type.CUSTOM, room)

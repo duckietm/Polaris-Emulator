@@ -6,7 +6,7 @@ purchasing flag false
 
 == amount / more than 100 items
 buyer alerted "Whoops! You tried to buy this 120 times. This must've been a mistake."
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
@@ -117,7 +117,7 @@ purchasing flag false
 
 == gate / chat style already owned
 buyer <- BubbleAlert(admin.transient, {display=BUBBLE, message=You already own this chat bubble.})
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
@@ -133,19 +133,19 @@ purchasing flag false
 
 == gate / web api ownership refusal
 buyer <- BubbleAlert(web api says no)
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
 == limited / daily item limit reached
 buyer alerted "<error.catalog.buy.limited.daily.item %username% throne display 1 %badge% %pagename%>"
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
 == limited / daily total reached
 buyer alerted "<error.catalog.buy.limited.daily.total %username% throne display 2 %badge% %pagename%>"
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- AlertPurchaseUnavailable(2)
 returned
 purchasing flag false
 
@@ -512,7 +512,7 @@ purchasing flag false
 == payment / a plugin raises the price above the balance
 items.createItem(chair, stack 0, number 0, "") -> item#501
 plugin event UserCatalogItemPurchasedEvent(credits 5005, points 2, items 1, badges [ACH_1])
-buyer <- AlertPurchaseUnavailable(0)
+buyer <- NotEnoughPointsType(true, false, 5)
 items.deleteItem(item#501)
 returned
 purchasing flag false

@@ -104,12 +104,15 @@ final class RoomSearchService {
         return result;
     }
 
-    ArrayList<Room> roomsWithTag(String tag) {
+    /** The rooms with that tag; a "#" in front of the asked or the stored tag does not count. */
+    ArrayList<Room> roomsWithTag(String asked) {
+        String tag = withoutHash(asked);
+
         return new ArrayList<>(this.cached(new SearchKey("tag-" + tag.toLowerCase(Locale.ROOT), 0, false), () -> {
             ArrayList<Room> result = new ArrayList<>();
             for (Room room : this.rooms.get()) {
                 for (String roomTag : room.getTags().split(";")) {
-                    if (roomTag.equalsIgnoreCase(tag)) {
+                    if (withoutHash(roomTag).equalsIgnoreCase(tag)) {
                         result.add(room);
                         break;
                     }
@@ -118,6 +121,10 @@ final class RoomSearchService {
             Collections.sort(result);
             return List.copyOf(result);
         }));
+    }
+
+    private static String withoutHash(String tag) {
+        return tag.startsWith("#") ? tag.substring(1) : tag;
     }
 
     void invalidate() {

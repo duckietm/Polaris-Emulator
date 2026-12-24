@@ -16,5 +16,11 @@
         "header": 848,
         "name": "WIRED_CINEMATIC_OPERATIONS",
         "reason": "New packet, previously unpaired on the renderer side: each operation carries a parameter list of its own length and only the speech operation (code 80) adds a text, so the field list depends on the data and neither analyzer can fix it as a contract."
+    },
+    {
+        "direction": "server_to_client",
+        "header": 1702,
+        "name": "GROUP_INFO",
+        "reason": "The server always sends the member maximum and the owner-only invitation flag after the original fields, and the renderer reads them only while bytes are available, so it accepts older servers. The manifest cannot express that."
     }
 ]

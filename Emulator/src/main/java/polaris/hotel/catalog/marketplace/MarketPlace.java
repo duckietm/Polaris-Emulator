@@ -64,7 +64,9 @@ public class MarketPlace {
         Set<MarketPlaceOffer> offers = new HashSet<>();
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT items_base.type AS type, items.item_id AS base_item_id, items.limited_data AS ltd_data, marketplace_items.* FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE marketplace_items.user_id = ? AND marketplace_items.seller_claimed = 0")) {
+                        "SELECT items_base.type AS type, items.item_id AS base_item_id, items.limited_data AS ltd_data, "
+                                + MarketplaceOffersQuery.posterOf("items_base", "items")
+                                + " AS poster, marketplace_items.* FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE marketplace_items.user_id = ? AND marketplace_items.seller_claimed = 0")) {
             statement.setInt(1, user.getUserInfo().getId());
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
@@ -320,16 +322,27 @@ public class MarketPlace {
      * suggested asking price (see {@link #suggestedPrice}). Older clients stop reading before them.
      */
     public static void serializeItemInfo(int category, int itemId, ServerMessage message) {
-        int recentSalesAverage = averageLastXDays(itemId, 7);
-        int[] openOffers = openOffers(itemId);
+        serializeItemInfo(category, itemId, "", message);
+    }
+
+    /**
+     * @param posterNumber which poster the figures are asked for; empty for any other furni. A sale counts on the day
+     *     it was made, not on the day the offer was put up, and limited furni have a history like any other.
+     */
+    public static void serializeItemInfo(int category, int itemId, String posterNumber, ServerMessage message) {
+        int recentSalesAverage = averageLastXDays(itemId, posterNumber, MarketplaceOffersQuery.AVERAGE_DAYS);
+        int[] openOffers = openOffers(itemId, posterNumber);
         int lowestOpenPrice = openOffers[1];
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT avg(marketplace_items.price) as price, COUNT(*) as sold, (datediff(NOW(), DATE(from_unixtime(marketplace_items.timestamp)))) as day FROM marketplace_items INNER JOIN items ON items.id = marketplace_items.item_id INNER JOIN items_base ON items.item_id = items_base.id WHERE items.limited_data = '0:0' AND marketplace_items.state = 2 AND marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0 AND items_base.sprite_id = ? AND DATE(from_unixtime(marketplace_items.timestamp)) >= NOW() - INTERVAL 30 DAY GROUP BY DATE(from_unixtime(marketplace_items.timestamp)) ORDER BY DATE(from_unixtime(marketplace_items.timestamp)) ASC",
+                        "SELECT avg(marketplace_items.price) as price, COUNT(*) as sold, (datediff(NOW(), DATE(from_unixtime(marketplace_items.sold_timestamp)))) as day FROM marketplace_items INNER JOIN items ON items.id = marketplace_items.item_id INNER JOIN items_base ON items.item_id = items_base.id WHERE marketplace_items.state = 2 AND marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0 AND items_base.sprite_id = ?"
+                                + POSTER_FILTER
+                                + " AND marketplace_items.sold_timestamp >= UNIX_TIMESTAMP(CURDATE() - INTERVAL 30 DAY) GROUP BY DATE(from_unixtime(marketplace_items.sold_timestamp)) ORDER BY DATE(from_unixtime(marketplace_items.sold_timestamp)) ASC",
                         ResultSet.TYPE_SCROLL_INSENSITIVE,
                         ResultSet.CONCUR_READ_ONLY)) {
             statement.setInt(1, itemId);
+            bindPoster(statement, 2, posterNumber);
 
             message.appendInt(calculateCommision(recentSalesAverage));
             message.appendInt(openOffers[0]);
@@ -356,24 +369,34 @@ public class MarketPlace {
         }
     }
 
+    /** Keeps the figures of one poster apart from those of the others; an empty number leaves every furni in. */
+    private static final String POSTER_FILTER = " AND (? = '' OR items.extra_data = ?)";
+
+    private static void bindPoster(PreparedStatement statement, int index, String posterNumber) throws SQLException {
+        statement.setString(index, posterNumber);
+        statement.setString(index + 1, posterNumber);
+    }
+
     public static int itemsOnSale(int baseItemId) {
-        return openOffers(baseItemId)[0];
+        return openOffers(baseItemId, "")[0];
     }
 
     /**
      * The furni's open, unexpired offers: {@code [count, lowest asking price]}, the price without
      * commission and 0 when there is no offer.
      */
-    private static int[] openOffers(int baseItemId) {
+    private static int[] openOffers(int baseItemId, String posterNumber) {
         int number = 0;
         int lowest = 0;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT COUNT(*) as number, MIN(price) as lowest FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 1 AND nft = 0 AND recipient_id = 0 AND timestamp >= ? AND items_base.sprite_id = ?",
+                        "SELECT COUNT(*) as number, MIN(price) as lowest FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 1 AND nft = 0 AND recipient_id = 0 AND timestamp >= ? AND items_base.sprite_id = ?"
+                                + POSTER_FILTER,
                         ResultSet.TYPE_SCROLL_INSENSITIVE,
                         ResultSet.CONCUR_READ_ONLY)) {
             statement.setInt(1, Emulator.getIntUnixTimestamp() - 172800);
             statement.setInt(2, baseItemId);
+            bindPoster(statement, 3, posterNumber);
             try (ResultSet set = statement.executeQuery()) {
                 if (set.first()) {
                     number = set.getInt("number");
@@ -403,15 +426,17 @@ public class MarketPlace {
     }
 
     /** The average sale price (without commission) of the furni over the last {@code days} days; 0 when none. */
-    private static int averageLastXDays(int baseItemId, int days) {
+    private static int averageLastXDays(int baseItemId, String posterNumber, int days) {
         int avg = 0;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT AVG(price) as avg FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 2 AND nft = 0 AND recipient_id = 0 AND DATE(from_unixtime(timestamp)) >= NOW() - INTERVAL ? DAY AND items_base.sprite_id = ?",
+                        "SELECT AVG(price) as avg FROM marketplace_items INNER JOIN items ON marketplace_items.item_id = items.id INNER JOIN items_base ON items.item_id = items_base.id WHERE state = 2 AND nft = 0 AND recipient_id = 0 AND sold_timestamp >= UNIX_TIMESTAMP(CURDATE() - INTERVAL ? DAY) AND items_base.sprite_id = ?"
+                                + POSTER_FILTER,
                         ResultSet.TYPE_SCROLL_INSENSITIVE,
                         ResultSet.CONCUR_READ_ONLY)) {
             statement.setInt(1, days);
             statement.setInt(2, baseItemId);
+            bindPoster(statement, 3, posterNumber);
 
             try (ResultSet set = statement.executeQuery()) {
                 set.first();
@@ -496,6 +521,7 @@ public class MarketPlace {
                                                         .fireEvent(event)
                                                         .isCancelled()
                                                 || !isValidListingPrice(event.price)) {
+                                            endPurchase(client, MarketplaceBuyErrorComposer.REFRESH, offerId);
                                             return;
                                         }
 
@@ -503,7 +529,10 @@ public class MarketPlace {
                                         event.price = calculateCommision(event.price);
 
                                         PreparedCharge charge = prepareMarketplaceCharge(client.getUser(), event.price);
-                                        if (charge == null) return;
+                                        if (charge == null) {
+                                            endPurchase(client, MarketplaceBuyErrorComposer.REFRESH, offerId);
+                                            return;
+                                        }
 
                                         EconomyMutationResult walletMutation =
                                                 LedgerWalletMutation.coordinated(client.getUser(), () -> {
@@ -559,15 +588,26 @@ public class MarketPlace {
                                             }
                                         }
                                     }
+                                } else {
+                                    endPurchase(client, MarketplaceBuyErrorComposer.SOLD_OUT, offerId);
                                 }
                             }
                         }
+                    } else {
+                        /* The seller took the offer back since the buyer's list was loaded. */
+                        endPurchase(client, MarketplaceBuyErrorComposer.SOLD_OUT, offerId);
                     }
                 }
             }
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
+            endPurchase(client, MarketplaceBuyErrorComposer.REFRESH, offerId);
         }
+    }
+
+    /** Every purchase is answered: a client that hears nothing keeps its other buy buttons locked. */
+    private static void endPurchase(GameClient client, int result, int offerId) {
+        client.sendResponse(new MarketplaceBuyErrorComposer(result, 0, offerId, 0));
     }
 
     /**
@@ -582,6 +622,8 @@ public class MarketPlace {
             + "WHERE marketplace_items.state = 1 AND marketplace_items.nft = 0 AND marketplace_items.recipient_id = 0\n"
             + "AND marketplace_items.timestamp >= ? AND marketplace_items.id <> ? AND marketplace_items.user_id <> ?\n"
             + "AND items_base.sprite_id = (SELECT items_base.sprite_id FROM items_base WHERE items_base.id = ? LIMIT 1)\n"
+            + "AND (items_base.item_name <> 'poster' OR items.extra_data = (SELECT wanted.extra_data FROM items wanted"
+            + " INNER JOIN marketplace_items requested ON requested.item_id = wanted.id WHERE requested.id = ? LIMIT 1))\n"
             + "ORDER BY marketplace_items.price ASC\n"
             + "LIMIT 1";
 
@@ -592,6 +634,7 @@ public class MarketPlace {
             statement.setInt(2, offerId);
             statement.setInt(3, client.getUser().getUserInfo().getId());
             statement.setInt(4, baseItemId);
+            statement.setInt(5, offerId);
             try (ResultSet offerSet = statement.executeQuery()) {
                 if (!offerSet.next())
                     client.sendResponse(

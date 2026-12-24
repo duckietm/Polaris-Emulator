@@ -29,6 +29,9 @@ public class MarketPlaceOffer implements Runnable {
     private int price;
     private int limitedStack;
     private int limitedNumber;
+    /** Which poster a poster is; empty for any other furni. */
+    private String posterNumber = "";
+
     private int timestamp = Emulator.getIntUnixTimestamp();
     private int soldTimestamp = 0;
     private MarketPlaceState state = MarketPlaceState.OPEN;
@@ -45,6 +48,7 @@ public class MarketPlaceOffer implements Runnable {
         this.state = MarketPlaceState.getType(set.getInt("state"));
         this.itemId = set.getInt("item_id");
         this.nft = readNft(set);
+        this.posterNumber = readPosterNumber(set);
 
         if (!set.getString("ltd_data").split(":")[1].equals("0")) {
             this.limitedStack = Integer.parseInt(set.getString("ltd_data").split(":")[0]);
@@ -83,6 +87,7 @@ public class MarketPlaceOffer implements Runnable {
         this.price = price;
         this.baseItem = item.getBaseItem();
         this.itemId = item.getId();
+        this.posterNumber = posterNumber(item.getBaseItem(), item.getExtradata());
         if (item.getLimitedSells() > 0) {
             this.limitedNumber = item.getLimitedSells();
             this.limitedStack = item.getLimitedStack();
@@ -204,6 +209,15 @@ public class MarketPlaceOffer implements Runnable {
         return this.limitedNumber;
     }
 
+    /** What clients name and draw a wall furni's offer by: the poster's number, empty for any other furni. */
+    public String getPosterNumber() {
+        return this.posterNumber;
+    }
+
+    static String posterNumber(Item baseItem, String extradata) {
+        return baseItem != null && "poster".equalsIgnoreCase(baseItem.getName()) && extradata != null ? extradata : "";
+    }
+
     public int getSoldItemId() {
         return this.itemId;
     }
@@ -246,6 +260,15 @@ public class MarketPlaceOffer implements Runnable {
     /** The search's average in the buyer's unit, like {@link #getBuyerPrice()}. */
     public int getBuyerAverage() {
         return this.nft ? this.avarage : MarketPlace.calculateCommision(this.avarage);
+    }
+
+    private static String readPosterNumber(ResultSet set) {
+        try {
+            String poster = set.getString("poster");
+            return poster == null ? "" : poster;
+        } catch (SQLException _) {
+            return "";
+        }
     }
 
     private static boolean readNft(ResultSet set) {

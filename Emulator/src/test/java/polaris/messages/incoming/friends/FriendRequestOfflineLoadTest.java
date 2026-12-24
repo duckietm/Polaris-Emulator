@@ -13,7 +13,8 @@ class FriendRequestOfflineLoadTest {
     void theCheapRefusalsComeBeforeTheAccountIsBuilt() throws Exception {
         String source =
                 Files.readString(Path.of("src/main/java/polaris/messages/incoming/friends/FriendRequestEvent.java"));
-        int light = source.indexOf("SELECT users.id, users_settings.block_friendrequests FROM users");
+        int light = source.indexOf(
+                "SELECT users.id, users_settings.block_friendrequests, EXISTS(SELECT 1 FROM users_blocked");
         int refusal = source.indexOf("this.refusedBeforeLoading(", light);
         int build = source.indexOf("targetUser = new User(set);", refusal);
 

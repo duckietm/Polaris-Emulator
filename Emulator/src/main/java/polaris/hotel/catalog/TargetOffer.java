@@ -88,6 +88,11 @@ public class TargetOffer {
         return this.expirationTime;
     }
 
+    /** Whether the offer ran out: it is not shown and cannot be bought any more. */
+    public boolean isExpired(int now) {
+        return this.expirationTime <= now;
+    }
+
     public String getTitle() {
         return this.title;
     }

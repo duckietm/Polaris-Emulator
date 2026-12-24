@@ -247,6 +247,11 @@ public class SubscriptionClub extends Subscription {
             }
         }
 
+        /** The next payday is the hotel's own date: someone without the club sees it too. */
+        if (HC_PAYDAY_ENABLED) {
+            timeUntilPayday = Math.max(0, (HC_PAYDAY_NEXT_DATE - Emulator.getIntUnixTimestamp()) / 60);
+        }
+
         if (HC_PAYDAY_ENABLED && activeSub != null) {
             currentHcStreak = (int)
                     Math.floor((Emulator.getIntUnixTimestamp() - activeSub.getTimestampStart()) / (60 * 60 * 24.0));
@@ -280,8 +285,6 @@ public class SubscriptionClub extends Subscription {
             }
 
             creditRewardForMonthlySpent = (int) Math.floor(totalCreditsSpent * HC_PAYDAY_KICKBACK_PERCENTAGE);
-
-            timeUntilPayday = (HC_PAYDAY_NEXT_DATE - Emulator.getIntUnixTimestamp()) / 60;
         }
 
         return new ClubCenterDataComposer(

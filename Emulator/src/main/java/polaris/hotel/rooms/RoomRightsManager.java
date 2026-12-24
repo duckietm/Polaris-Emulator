@@ -209,6 +209,8 @@ public class RoomRightsManager {
 
     static final int MODERATION_RIGHTS_HOLDERS = 1;
     static final int MODERATION_EVERYONE = 2;
+    static final int MODERATION_GROUP_ADMINS = 4;
+    static final int MODERATION_GROUP_ADMINS_AND_RIGHTS = 5;
 
     /** Whether the room's kick setting lets this user kick: the owner, rights holders, or everyone. */
     public boolean canKick(User user) {
@@ -237,10 +239,25 @@ public class RoomRightsManager {
         if (this.isOwner(user)) {
             return true;
         }
-        if (option >= MODERATION_EVERYONE && everyoneAllowed) {
-            return true;
-        }
-        return option >= MODERATION_RIGHTS_HOLDERS && this.hasModerationRights(user);
+        return switch (option) {
+            case MODERATION_RIGHTS_HOLDERS -> this.holdsRoomRights(user);
+            case MODERATION_EVERYONE -> everyoneAllowed || this.hasModerationRights(user);
+            case MODERATION_GROUP_ADMINS -> this.isGroupAdmin(user);
+            case MODERATION_GROUP_ADMINS_AND_RIGHTS -> this.holdsRoomRights(user) || this.isGroupAdmin(user);
+            default -> false;
+        };
+    }
+
+    /** Rights given in this room (or staff controlling it): the official "Habbos with rights", without the group's admins. */
+    private boolean holdsRoomRights(User user) {
+        return this.hasModerationRights(user)
+                && (this.rights.contains(user.getUserInfo().getId())
+                        || user.getRoomUnit().getRightsLevel() != RoomRightLevels.GUILD_ADMIN);
+    }
+
+    /** The group's owner and its admins; nobody in a room without a group. */
+    private boolean isGroupAdmin(User user) {
+        return this.getGuildRightLevel(user) == RoomRightLevels.GUILD_ADMIN;
     }
 
     /**
@@ -431,7 +448,7 @@ public class RoomRightsManager {
      * Gets all users with rights in the room.
      */
     public Map<Integer, String> getUsersWithRights() {
-        if (this.rights.isEmpty()) {
+        if (this.rights.isEmpty() && this.room.isLoaded()) {
             return Collections.emptyMap();
         }
 

@@ -23,8 +23,8 @@ public interface GroupInvitationStore {
     /** An invitation of a group with the invited user's name and figure, for the guild members window. */
     record InvitedMember(GroupInvitation invitation, String username, String look) {}
 
-    /** A group the user is in and their level there (owner 0, admin 1, member 2). */
-    record Membership(int guildId, int level) {}
+    /** A group the user is in, their level there (owner 0, admin 1, member 2) and when they joined. */
+    record Membership(int guildId, int level, int since) {}
 
     /** A group of the trending or newest list and its number (new members, or creation time). */
     record Ranked(int guildId, int score) {}

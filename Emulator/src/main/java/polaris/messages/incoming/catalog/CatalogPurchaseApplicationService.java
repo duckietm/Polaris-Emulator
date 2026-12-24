@@ -1,11 +1,7 @@
 package polaris.messages.incoming.catalog;
 
-import static polaris.messages.incoming.catalog.CheckPetNameEvent.PET_NAME_LENGTH_MAXIMUM;
-import static polaris.messages.incoming.catalog.CheckPetNameEvent.PET_NAME_LENGTH_MINIMUM;
-
 import java.util.HashMap;
 import java.util.Map;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.core.TextsManager;
@@ -33,6 +29,7 @@ import polaris.hotel.items.Item;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.permissions.RankLimits;
 import polaris.hotel.pets.PetManager;
+import polaris.hotel.pets.PetNameRules;
 import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.users.UserBadge;
 import polaris.hotel.users.UserInventory;
@@ -43,12 +40,14 @@ import polaris.messages.outgoing.catalog.AlertPurchaseUnavailableComposer;
 import polaris.messages.outgoing.catalog.BuildersClubFurniCountComposer;
 import polaris.messages.outgoing.catalog.BuildersClubSubscriptionStatusComposer;
 import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
+import polaris.messages.outgoing.catalog.PetNameErrorComposer;
 import polaris.messages.outgoing.catalog.PurchaseOKComposer;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertKeys;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 import polaris.messages.outgoing.navigator.CanCreateRoomComposer;
 import polaris.messages.outgoing.users.AddUserBadgeComposer;
+import polaris.messages.outgoing.users.UserClubComposer;
 import polaris.threading.ThreadPooling;
 
 final class CatalogPurchaseApplicationService {
@@ -125,9 +124,8 @@ final class CatalogPurchaseApplicationService {
     private boolean inventoryFull() {
         try {
             if (this.client.getUser().getInventory().getItemsComponent().itemCount() > UserInventory.MAXIMUM_ITEMS) {
-                this.client.sendResponse(
-                        new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
                 this.client.getUser().alert(this.texts.getValue("inventory.full"));
+                this.refuseAfterAlert();
                 return true;
             }
         } catch (Exception e) {
@@ -367,6 +365,10 @@ final class CatalogPurchaseApplicationService {
                                 new AlertPurchaseFailedComposer(AlertPurchaseFailedComposer.SERVER_ERROR).compose());
                         return;
                     }
+
+                    if (!item.isBuildersClubSubscription()) {
+                        this.client.sendResponse(UserClubComposer.afterPurchase(this.client.getUser()));
+                    }
                 }
 
                 this.client.sendResponse(new PurchaseOKComposer(null));
@@ -482,7 +484,7 @@ final class CatalogPurchaseApplicationService {
                     .alert(this.texts
                             .getValue("error.bots.max.inventory")
                             .replace("%amount%", BotManager.MAXIMUM_BOT_INVENTORY_SIZE + ""));
-            this.refusePurchase();
+            this.refuseAfterAlert();
             return true;
         }
 
@@ -500,14 +502,13 @@ final class CatalogPurchaseApplicationService {
                         .alert(this.texts
                                 .getValue("error.pets.max.inventory")
                                 .replace("%amount%", PetManager.MAXIMUM_PET_INVENTORY_SIZE + ""));
-                this.refusePurchase();
+                this.refuseAfterAlert();
                 return true;
             }
             String[] check = extraData.split("\n");
             if ((check.length != 3)
-                    || (check[0].length() < PET_NAME_LENGTH_MINIMUM)
-                    || (check[0].length() > PET_NAME_LENGTH_MAXIMUM)
-                    || (!StringUtils.isAlphanumeric(check[0]))) {
+                    || PetNameRules.check(check[0], this.client.getUser(), this.environment)
+                            != PetNameErrorComposer.NAME_OK) {
                 this.refusePurchase();
                 return true;
             }
@@ -549,6 +550,11 @@ final class CatalogPurchaseApplicationService {
      * Ends a purchase the client is waiting for with purchase-not-allowed; without a reply its purchase stays busy
      * until the client gives up on its own.
      */
+    /** For a buyer who has just been told why. */
+    private void refuseAfterAlert() {
+        this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
+    }
+
     private void refusePurchase() {
         this.client.sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
     }

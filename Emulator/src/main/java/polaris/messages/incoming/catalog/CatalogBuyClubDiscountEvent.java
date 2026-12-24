@@ -15,6 +15,7 @@ import polaris.messages.outgoing.catalog.AlertPurchaseUnavailableComposer;
 import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
 import polaris.messages.outgoing.catalog.PurchaseOKComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
+import polaris.messages.outgoing.users.UserClubComposer;
 
 public class CatalogBuyClubDiscountEvent extends MessageHandler {
 
@@ -136,6 +137,7 @@ public class CatalogBuyClubDiscountEvent extends MessageHandler {
             return;
         }
 
+        this.client.sendResponse(UserClubComposer.afterPurchase(user));
         this.client.sendResponse(new PurchaseOKComposer(null));
         this.client.sendResponse(new InventoryRefreshComposer());
 

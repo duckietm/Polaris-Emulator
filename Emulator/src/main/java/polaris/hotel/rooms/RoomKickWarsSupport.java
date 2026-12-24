@@ -60,9 +60,7 @@ public final class RoomKickWarsSupport {
             return 0;
         }
 
-        return isActive(room)
-                ? Math.max(room.getKickOption(), RoomRightsManager.MODERATION_EVERYONE)
-                : room.getKickOption();
+        return isActive(room) ? RoomRightsManager.MODERATION_EVERYONE : room.getKickOption();
     }
 
     /**

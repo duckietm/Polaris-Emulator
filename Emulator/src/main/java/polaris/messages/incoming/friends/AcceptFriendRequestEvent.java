@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -13,6 +15,7 @@ import polaris.hotel.permissions.Rank;
 import polaris.hotel.permissions.RankLimits;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.outgoing.friends.AcceptFriendResultComposer;
 import polaris.messages.outgoing.friends.FriendRequestErrorComposer;
 import polaris.messages.outgoing.friends.LoadFriendRequestsComposer;
 
@@ -36,6 +39,8 @@ public class AcceptFriendRequestEvent extends MessageHandler {
         GameEnvironment environment = Emulator.getGameEnvironment();
         // A request skipped for a full list stays pending, but the client has already hidden it: send the list again.
         boolean refused = false;
+        Map<Integer, Integer> errors = new LinkedHashMap<>();
+        boolean ownListFull = false;
         int userId;
 
         for (int i = 0; i < count; i++) {
@@ -51,10 +56,10 @@ public class AcceptFriendRequestEvent extends MessageHandler {
 
             if (user.getMessenger().countedFriends() >= RankLimits.friends(user)
                     && !user.hasPermission("acc_infinite_friends")) {
-                this.client.sendResponse(
-                        new FriendRequestErrorComposer(FriendRequestErrorComposer.FRIEND_LIST_OWN_FULL));
+                ownListFull = true;
                 refused = true;
-                break;
+                errors.put(userId, FriendRequestErrorComposer.FRIEND_LIST_OWN_FULL);
+                continue;
             }
 
             User target = environment.getUserManager().getUser(userId);
@@ -85,7 +90,7 @@ public class AcceptFriendRequestEvent extends MessageHandler {
             }
 
             if (target == null && offline == null) {
-                this.client.sendResponse(new FriendRequestErrorComposer(FriendRequestErrorComposer.TARGET_NOT_FOUND));
+                errors.put(userId, FriendRequestErrorComposer.TARGET_NOT_FOUND);
                 user.getMessenger()
                         .deleteFriendRequests(userId, user.getUserInfo().getId());
                 continue;
@@ -97,8 +102,7 @@ public class AcceptFriendRequestEvent extends MessageHandler {
                     : offline.friends() >= offline.limit() && !offline.infinite();
 
             if (targetFull) {
-                this.client.sendResponse(
-                        new FriendRequestErrorComposer(FriendRequestErrorComposer.FRIEND_LIST_TARGET_FULL));
+                errors.put(userId, FriendRequestErrorComposer.FRIEND_LIST_TARGET_FULL);
                 refused = true;
                 continue;
             }
@@ -108,6 +112,12 @@ public class AcceptFriendRequestEvent extends MessageHandler {
             Messenger.checkFriendSizeProgress(user);
             if (target != null) Messenger.checkFriendSizeProgress(target);
         }
+
+        if (ownListFull) {
+            this.client.sendResponse(new FriendRequestErrorComposer(FriendRequestErrorComposer.FRIEND_LIST_OWN_FULL));
+        }
+
+        if (!errors.isEmpty()) this.client.sendResponse(new AcceptFriendResultComposer(errors));
 
         if (refused) {
             user.getMessenger().reloadFriendRequests(user);

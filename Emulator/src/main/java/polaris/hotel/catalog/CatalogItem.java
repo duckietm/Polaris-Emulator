@@ -399,7 +399,7 @@ public class CatalogItem implements ISerialize, Runnable, Comparable<CatalogItem
         message.appendInt(this.getPointsType());
         // A chat bubble style is granted to the buyer's account, so it cannot be wrapped as a gift.
         int chatStyleId = this.habbiconId > 0 ? 0 : ChatStyleRepository.styleForCatalogItem(this.getId());
-        message.appendBoolean(this.habbiconId <= 0 && chatStyleId <= 0 && this.allowGift);
+        message.appendBoolean(chatStyleId <= 0 && this.allowGift && CatalogGiftRules.offeredAsGift(this));
 
         Set<Item> items = this.habbiconId > 0 ? Set.of() : this.getBaseItems();
 

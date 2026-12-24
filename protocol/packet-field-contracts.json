@@ -8361,6 +8361,17 @@
           "kind": "scalar",
           "type": "int",
           "name": "id"
+        },
+        {
+          "kind": "optional",
+          "controller": "posterNumber",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "posterNumber"
+            }
+          ]
         }
       ]
     },
@@ -19135,118 +19146,6 @@
       ]
     },
     {
-      "name": "GROUP_INFO",
-      "direction": "server_to_client",
-      "header": 1702,
-      "java": {
-        "symbol": "GuildInfoComposer",
-        "className": "GuildInfoComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GuildInfoComposer.java"
-      },
-      "typescript": {
-        "symbol": "GROUP_INFO",
-        "className": "GroupInformationParser",
-        "path": "packages/communication/src/messages/parser/group/GroupInformationParser.ts"
-      },
-      "fields": [
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "string",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "int",
-          "name": ""
-        },
-        {
-          "kind": "scalar",
-          "type": "boolean",
-          "name": ""
-        }
-      ]
-    },
-    {
       "name": "UNLOADGAME",
       "direction": "server_to_client",
       "header": 1715,
@@ -25812,6 +25711,27 @@
           "kind": "scalar",
           "type": "int",
           "name": ""
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "filteredForUserId"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "typedText"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "filteredText"
+            }
+          ]
         }
       ]
     },
@@ -32947,6 +32867,22 @@
         "path": "packages/communication/src/messages/parser/room/unit/RoomUnitStatusParser.ts"
       },
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in WhileStatement inside parse"
+    },
+    {
+      "name": "GROUP_INFO",
+      "direction": "server_to_client",
+      "header": 1702,
+      "java": {
+        "symbol": "GuildInfoComposer",
+        "className": "GuildInfoComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/guilds/GuildInfoComposer.java"
+      },
+      "typescript": {
+        "symbol": "GROUP_INFO",
+        "className": "GroupInformationParser",
+        "path": "packages/communication/src/messages/parser/group/GroupInformationParser.ts"
+      },
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, boolean, int, string, string, string, int, string, int, int, boolean, string, boolean, boolean, string, boolean, boolean, int, boolean, int, boolean] versus TypeScript [int, boolean, int, string, string, string, int, string, int, int, boolean, string, boolean, boolean, string, boolean, boolean, int, boolean, optional\u003cbytesAvailable:[int, boolean]\u003e]"
     },
     {
       "name": "FURNITURE_ALIASES",

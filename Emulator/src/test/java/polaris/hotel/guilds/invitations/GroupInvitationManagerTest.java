@@ -375,6 +375,66 @@ class GroupInvitationManagerTest {
     }
 
     @Test
+    void anAdminInvitesInAPrivateGroupThatAllowsIt() throws Exception {
+        User admin = this.user(ADMIN);
+        this.user(TARGET);
+        Guild closed = this.guild(14, GuildState.CLOSED);
+        this.store.level(14, ADMIN, GuildRank.ADMIN.type);
+        assertTrue(GroupInvitationManager.ownerOnly(closed));
+        assertTrue(GroupInvitationManager.ownerOnlyFor(admin, closed));
+        assertFalse(GroupInvitationManager.ownerOnlyFor(this.user(OWNER), closed));
+
+        when(closed.allowsPrivateInvitations()).thenReturn(true);
+
+        assertFalse(GroupInvitationManager.ownerOnly(closed));
+        assertFalse(GroupInvitationManager.ownerOnly(this.guild), "an open group is never the owner's alone");
+        assertEquals(GroupInvitationResults.OK, this.manager.inviteFriend(admin, 14, TARGET));
+    }
+
+    @Test
+    void theUsersOwnListsComeInTheChosenOrder() throws Exception {
+        User owner = this.user(OWNER);
+        this.sortable(20, "beta", 300, 5);
+        this.sortable(21, "Alpha", 100, 9);
+        this.sortable(22, "gamma", 200, 7);
+        this.store.levels.remove(GUILD);
+
+        assertEquals(List.of(20, 21, 22), this.listed(owner, GroupListOrder.UNSORTED));
+        assertEquals(List.of(21, 20, 22), this.listed(owner, GroupListOrder.NAME_ASCENDING));
+        assertEquals(List.of(22, 20, 21), this.listed(owner, GroupListOrder.NAME_DESCENDING));
+        assertEquals(List.of(21, 22, 20), this.listed(owner, GroupListOrder.OLDEST_JOIN));
+        assertEquals(List.of(20, 22, 21), this.listed(owner, GroupListOrder.NEWEST_JOIN));
+        assertEquals(List.of(21, 22, 20), this.listed(owner, GroupListOrder.MOST_MEMBERS));
+        assertEquals(List.of(20, 22, 21), this.listed(owner, GroupListOrder.FEWEST_MEMBERS));
+        assertEquals(List.of(20, 21, 22), this.listed(owner, 99), "an unknown order changes nothing");
+    }
+
+    private void sortable(int id, String name, int since, int members) {
+        Guild group = this.guild(id, GuildState.OPEN);
+        when(group.getName()).thenReturn(name);
+        when(group.getMemberCount()).thenReturn(members);
+        this.store.level(id, OWNER, GuildRank.OWNER.type);
+        this.store.joinedAt.put(id, since);
+    }
+
+    private List<Integer> listed(User user, int order) {
+        this.manager.sendGroupList(user, 1, GroupListEntry.LIST_ALL, 0, "", order);
+        ByteBuf in = last(user, 9501);
+        in.skipBytes(20);
+        assertEquals("", string(in));
+        in.skipBytes(4);
+        List<Integer> ids = new ArrayList<>();
+        for (int left = in.readInt(); left > 0; left--) {
+            ids.add(in.readInt());
+            string(in);
+            string(in);
+            string(in);
+            in.skipBytes(12);
+        }
+        return ids;
+    }
+
+    @Test
     void blockedNobodyAndMembersAreRefused() throws Exception {
         User owner = this.user(OWNER);
         this.user(TARGET);

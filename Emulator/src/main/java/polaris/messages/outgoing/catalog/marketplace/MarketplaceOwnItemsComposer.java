@@ -48,7 +48,7 @@ public class MarketplaceOwnItemsComposer extends MessageComposer {
                         this.response.appendInt(offer.getLimitedNumber());
                         this.response.appendInt(offer.getLimitedStack());
                     } else if (offer.getType() == 2) {
-                        this.response.appendString("");
+                        this.response.appendString(offer.getPosterNumber());
                     } else {
                         this.response.appendInt(0);
                         this.response.appendString("");

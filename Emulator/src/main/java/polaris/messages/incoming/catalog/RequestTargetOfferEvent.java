@@ -1,9 +1,11 @@
 package polaris.messages.incoming.catalog;
 
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.catalog.TargetOffer;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.catalog.TargetedOfferComposer;
+import polaris.messages.outgoing.catalog.TargetedOfferNotFoundComposer;
 
 /**
  * Sends the offer that is running to whoever asks for it. The hotel already pushes it once at login;
@@ -23,7 +25,10 @@ public class RequestTargetOfferEvent extends MessageHandler {
         TargetOffer offer =
                 Emulator.getGameEnvironment().getCatalogManager().getTargetOffer(TargetOffer.ACTIVE_TARGET_OFFER_ID);
 
-        if (offer == null) return;
+        if (offer == null || offer.isExpired(WiredPlatform.unixTimestamp())) {
+            this.client.sendResponse(new TargetedOfferNotFoundComposer());
+            return;
+        }
 
         this.client.sendResponse(new TargetedOfferComposer(this.client.getUser(), offer));
     }

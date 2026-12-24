@@ -2,10 +2,12 @@ package polaris.messages.incoming.guilds;
 
 import polaris.Emulator;
 import polaris.core.ConfigurationManager;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildBadgeBuilder;
 import polaris.hotel.guilds.GuildBadgeChangeLimiter;
 import polaris.hotel.guilds.GuildBadgeInput;
+import polaris.hotel.guilds.GuildDetailsNotice;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.messages.incoming.MessageHandler;
@@ -28,11 +30,12 @@ public class GuildChangeBadgeEvent extends MessageHandler {
             return;
         }
 
-        Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        Guild guild = environment.getGuildManager().getGuild(guildId);
         if (guild != null) {
             if (guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
                     || this.client.getUser().hasPermission(Permission.ACC_GUILD_ADMIN)) {
-                Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(guild.getRoomId());
+                Room room = environment.getRoomManager().getRoom(guild.getRoomId());
 
                 if (room == null || room.getId() != guild.getRoomId()) return;
 
@@ -68,6 +71,7 @@ public class GuildChangeBadgeEvent extends MessageHandler {
                 room.refreshGuild(guild);
                 room.refreshGuildColors(guild);
                 Emulator.getThreading().run(guild);
+                GuildDetailsNotice.send(environment, guild);
             }
         }
     }

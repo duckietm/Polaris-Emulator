@@ -13,11 +13,18 @@ public class UserClubComposer extends MessageComposer {
     private final String subscriptionType;
     private final int responseType;
 
+    private static final int AFTER_PURCHASE = 2;
+
     public static int RESPONSE_TYPE_NORMAL = 0;
     public static int RESPONSE_TYPE_LOGIN = 1;
-    public static int RESPONSE_TYPE_PURCHASE = 2; // closes the catalog after buying
+    public static int RESPONSE_TYPE_PURCHASE = AFTER_PURCHASE; // closes the catalog after buying
     public static int RESPONSE_TYPE_DISCOUNT_AVAILABLE = 3;
     public static int RESPONSE_TYPE_CITIZENSHIP_DISCOUNT = 4;
+
+    /** The answer to a Habbo Club purchase: the client closes the club page and unlocks what the club opens. */
+    public static UserClubComposer afterPurchase(User user) {
+        return new UserClubComposer(user, SubscriptionClub.CLUB, AFTER_PURCHASE);
+    }
 
     public UserClubComposer(User user) {
         this.user = user;

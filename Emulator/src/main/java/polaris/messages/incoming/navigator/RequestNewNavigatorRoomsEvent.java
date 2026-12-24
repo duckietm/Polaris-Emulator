@@ -25,7 +25,7 @@ import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.navigator.NewNavigatorSearchResultsComposer;
 
 public class RequestNewNavigatorRoomsEvent extends MessageHandler {
-    private static final int MAX_VIEW_LENGTH = 32;
+    private static final int MAX_VIEW_LENGTH = 128;
     private static final int MAX_QUERY_LENGTH = 64;
 
     @Override
@@ -47,7 +47,7 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
         RoomManager roomManager = Emulator.getGameEnvironment().getRoomManager();
         NavigatorFilter filter =
                 Emulator.getGameEnvironment().getNavigatorManager().filters.get(view);
-        RoomCategory category = roomManager.getCategoryBySafeCaption(view);
+        RoomCategory category = this.shownCategory(roomManager, view);
 
         if (filter == null) {
             List<Room> rooms = Emulator.getGameEnvironment()
@@ -89,7 +89,13 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
         }
 
         if (query.isEmpty()) {
-            if (filter == null) return;
+            if (filter == null) {
+                if (category == null) return;
+
+                this.client.sendResponse(new NewNavigatorSearchResultsComposer(
+                        view, query, this.openedCategory(roomManager, category, view)));
+                return;
+            }
 
             List<SearchResultList> resultLists = filter.getResult(this.client.getUser());
             Collections.sort(resultLists);
@@ -211,6 +217,54 @@ public class RequestNewNavigatorRoomsEvent extends MessageHandler {
                 showInvisible,
                 DisplayOrder.GIVEN,
                 -1));
+        return resultLists;
+    }
+
+    /**
+     * The category a "show more" names, by its stored name or by the caption the hotel tab lists it under; null when
+     * there is none or the player's rank does not see it.
+     */
+    private RoomCategory shownCategory(RoomManager roomManager, String code) {
+        for (RoomCategory category : roomManager.getRoomCategories().values()) {
+            if (!namesCategory(category, code)) continue;
+            if (roomManager.hasCategory(category.getId(), this.client.getUser())) return category;
+        }
+
+        return null;
+    }
+
+    static boolean namesCategory(RoomCategory category, String code) {
+        return !code.isEmpty()
+                && (code.equalsIgnoreCase(category.getCaptionSave()) || code.equalsIgnoreCase(category.getCaption()));
+    }
+
+    /** Every room of one category, as the block "show more" opens: with "back" in place of "show more". */
+    private List<SearchResultList> openedCategory(RoomManager roomManager, RoomCategory category, String code) {
+        List<Room> rooms = roomManager.getActiveRooms(category.getId());
+        rooms.removeIf(Room::isPublicRoom);
+        List<SearchResultList> resultLists = new ArrayList<>();
+
+        if (rooms.isEmpty()) return resultLists;
+
+        boolean showInvisible = this.client.getUser().hasPermission(Permission.ACC_ENTERANYROOM)
+                || this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER);
+
+        resultLists.add(new SearchResultList(
+                0,
+                code,
+                category.getCaption(),
+                SearchAction.BACK,
+                this.client
+                        .getUser()
+                        .getUserStats()
+                        .navigatorWindowSettings
+                        .getListModeForCategory(category.getCaptionSave()),
+                DisplayMode.VISIBLE,
+                rooms,
+                true,
+                showInvisible,
+                DisplayOrder.ORDER_NUM,
+                category.getOrder()));
         return resultLists;
     }
 }

@@ -23,11 +23,13 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.database.SqlQueries;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.guilds.forums.ForumThread;
 import polaris.hotel.guilds.forums.ForumView;
 import polaris.hotel.guilds.invitations.GroupInvitation;
 import polaris.hotel.guilds.invitations.GroupInvitationManager;
+import polaris.hotel.guilds.invitations.GroupInvitationStore;
 import polaris.hotel.items.interactions.InteractionGuildFurni;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
@@ -102,6 +104,35 @@ public class GuildManager {
         }
 
         this.views = loaded;
+    }
+
+    /** False once the user is in as many groups as joining allows: a group they create counts towards that limit too. */
+    public boolean mayCreateGuild(int userId) {
+        try {
+            return SqlQueries.queryOne(
+                            "SELECT COUNT(id) FROM guilds_members WHERE user_id = ? AND level_id < ?",
+                            set -> set.getInt(1),
+                            userId,
+                            GuildRank.REQUESTED.type)
+                    .map(total -> total < GroupInvitationStore.MAX_MEMBERSHIPS)
+                    .orElse(true);
+        } catch (SqlQueries.DataAccessException e) {
+            LOGGER.error("Could not count the groups of user {}", userId, e);
+            return true;
+        }
+    }
+
+    /** The user's rooms where someone was given rights: making one a group room takes those rights away. */
+    public Set<Integer> roomsWithRights(int ownerId) {
+        try {
+            return new HashSet<>(SqlQueries.query(
+                    "SELECT DISTINCT rooms.id FROM rooms INNER JOIN room_rights ON room_rights.room_id = rooms.id WHERE rooms.owner_id = ?",
+                    set -> set.getInt(1),
+                    ownerId));
+        } catch (SqlQueries.DataAccessException e) {
+            LOGGER.error("Could not read the rights in the rooms of user {}", ownerId, e);
+            return Set.of();
+        }
     }
 
     public Guild createGuild(
@@ -319,7 +350,7 @@ public class GuildManager {
             return false;
         }
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            // Only real memberships count towards the 100 groups: pending requests and blocks are not groups joined.
+            // Only real memberships count towards the group limit: pending requests and blocks are not groups joined.
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT COUNT(id) as total FROM guilds_members WHERE user_id = ? AND level_id < ?")) {
                 if (userId == 0)
@@ -329,7 +360,7 @@ public class GuildManager {
 
                 try (ResultSet set = statement.executeQuery()) {
                     if (set.next()) {
-                        if (set.getInt(1) >= 100) {
+                        if (set.getInt(1) >= GroupInvitationStore.MAX_MEMBERSHIPS) {
                             // The joiner hears that they reached the limit; the admin accepting a request hears
                             // that the member did, with the club text when that member has Habbo Club.
                             if (userId == 0)
@@ -351,7 +382,7 @@ public class GuildManager {
                     statement.setInt(1, guild.getId());
                     try (ResultSet set = statement.executeQuery()) {
                         if (set.next()) {
-                            if (set.getInt(1) >= 50000) {
+                            if (set.getInt(1) >= GroupInvitationStore.MAX_MEMBERS) {
                                 client.sendResponse(new GuildJoinErrorComposer(GuildJoinErrorComposer.GROUP_FULL));
                                 error = true;
                             }

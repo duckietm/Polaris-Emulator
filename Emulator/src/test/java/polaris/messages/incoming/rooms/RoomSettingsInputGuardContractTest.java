@@ -53,7 +53,7 @@ class RoomSettingsInputGuardContractTest {
         int firstWrite = source.indexOf("this.applyBasics(room, basics)", readExtras);
 
         assertTrue(
-                source.contains("MAX_ROOM_PASSWORD_LENGTH = 64"),
+                source.contains("MAX_ROOM_PASSWORD_LENGTH = 30"),
                 "Room password should have a bounded server-side length");
         assertTrue(source.contains("MAX_USERS_MAX = 200"), "Room capacity should have a bounded server-side maximum");
         assertTrue(

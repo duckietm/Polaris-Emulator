@@ -324,11 +324,11 @@ public final class JdbcGroupInvitationStore implements GroupInvitationStore {
         return this.read(connection -> {
             List<Membership> memberships = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT guild_id, level_id FROM guilds_members WHERE user_id = ? AND level_id < ? ORDER BY guild_id")) {
+                    "SELECT guild_id, level_id, member_since FROM guilds_members WHERE user_id = ? AND level_id < ? ORDER BY guild_id")) {
                 statement.setInt(1, userId);
                 statement.setInt(2, GuildRank.REQUESTED.type);
                 try (ResultSet set = statement.executeQuery()) {
-                    while (set.next()) memberships.add(new Membership(set.getInt(1), set.getInt(2)));
+                    while (set.next()) memberships.add(new Membership(set.getInt(1), set.getInt(2), set.getInt(3)));
                 }
             }
             return memberships;

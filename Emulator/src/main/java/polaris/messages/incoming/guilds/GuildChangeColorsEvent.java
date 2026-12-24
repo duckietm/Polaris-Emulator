@@ -1,7 +1,9 @@
 package polaris.messages.incoming.guilds;
 
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildDetailsNotice;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.messages.incoming.MessageHandler;
@@ -21,7 +23,8 @@ public class GuildChangeColorsEvent extends MessageHandler {
             return;
         }
 
-        Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        Guild guild = environment.getGuildManager().getGuild(guildId);
 
         if (guild != null) {
             if (guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
@@ -29,23 +32,22 @@ public class GuildChangeColorsEvent extends MessageHandler {
                 int colorOne = this.packet.readInt();
                 int colorTwo = this.packet.readInt();
 
-                if (!Emulator.getGameEnvironment().getGuildManager().symbolColor(colorOne)
-                        || !Emulator.getGameEnvironment().getGuildManager().backgroundColor(colorTwo)) return;
+                if (!environment.getGuildManager().symbolColor(colorOne)
+                        || !environment.getGuildManager().backgroundColor(colorTwo)) return;
 
                 GuildChangedColorsEvent colorsEvent = new GuildChangedColorsEvent(guild, colorOne, colorTwo);
                 Emulator.getPluginManager().fireEvent(colorsEvent);
 
                 if (colorsEvent.isCancelled()) return;
 
-                if (!Emulator.getGameEnvironment().getGuildManager().symbolColor(colorsEvent.colorOne)
-                        || !Emulator.getGameEnvironment().getGuildManager().backgroundColor(colorsEvent.colorTwo))
-                    return;
+                if (!environment.getGuildManager().symbolColor(colorsEvent.colorOne)
+                        || !environment.getGuildManager().backgroundColor(colorsEvent.colorTwo)) return;
 
                 if (guild.getColorOne() != colorsEvent.colorOne || guild.getColorTwo() != colorsEvent.colorTwo) {
                     guild.setColorOne(colorsEvent.colorOne);
                     guild.setColorTwo(colorsEvent.colorTwo);
 
-                    Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(guild.getRoomId());
+                    Room room = environment.getRoomManager().getRoom(guild.getRoomId());
 
                     if (room != null && room.getUserCount() > 0) {
                         room.refreshGuild(guild);
@@ -54,6 +56,7 @@ public class GuildChangeColorsEvent extends MessageHandler {
                     }
                     guild.needsUpdate = true;
                     Emulator.getThreading().run(guild);
+                    GuildDetailsNotice.send(environment, guild);
                 }
             }
         }

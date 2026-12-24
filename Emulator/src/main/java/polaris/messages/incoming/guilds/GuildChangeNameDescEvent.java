@@ -1,7 +1,9 @@
 package polaris.messages.incoming.guilds;
 
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildDetailsNotice;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
 import polaris.messages.incoming.MessageHandler;
@@ -21,17 +23,14 @@ public class GuildChangeNameDescEvent extends MessageHandler {
             return;
         }
 
-        Guild guild = Emulator.getGameEnvironment().getGuildManager().getGuild(guildId);
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        Guild guild = environment.getGuildManager().getGuild(guildId);
 
         if (guild != null) {
             if (guild.getOwnerId() == this.client.getUser().getUserInfo().getId()
                     || this.client.getUser().hasPermission(Permission.ACC_GUILD_ADMIN)) {
-                String newName = Emulator.getGameEnvironment()
-                        .getWordFilter()
-                        .filter(this.packet.readString(), this.client.getUser());
-                String newDesc = Emulator.getGameEnvironment()
-                        .getWordFilter()
-                        .filter(this.packet.readString(), this.client.getUser());
+                String newName = environment.getWordFilter().filter(this.packet.readString(), this.client.getUser());
+                String newDesc = environment.getWordFilter().filter(this.packet.readString(), this.client.getUser());
 
                 if (!GuildInputLimits.isValidGuildName(newName) || !GuildInputLimits.isValidGuildDescription(newDesc))
                     return;
@@ -52,11 +51,12 @@ public class GuildChangeNameDescEvent extends MessageHandler {
                 guild.needsUpdate = true;
                 guild.run();
 
-                Room room = Emulator.getGameEnvironment().getRoomManager().getRoom(guild.getRoomId());
+                Room room = environment.getRoomManager().getRoom(guild.getRoomId());
 
                 if (room != null && !room.getCurrentUsers().isEmpty()) {
                     room.refreshGuild(guild);
                 }
+                GuildDetailsNotice.send(environment, guild);
             }
         }
     }

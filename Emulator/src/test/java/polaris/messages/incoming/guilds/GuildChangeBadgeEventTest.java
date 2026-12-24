@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import polaris.Emulator;
@@ -20,6 +21,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
+import polaris.hotel.users.UserManager;
 import polaris.messages.ClientMessage;
 import polaris.plugin.PluginManager;
 import polaris.plugin.events.guilds.GuildChangedBadgeEvent;
@@ -48,7 +50,11 @@ class GuildChangeBadgeEventTest {
         RoomManager roomManager = mock(RoomManager.class);
         when(roomManager.getRoom(roomId)).thenReturn(room);
 
+        UserManager userManager = mock(UserManager.class);
+        when(userManager.getOnlineUsers()).thenReturn(new ConcurrentHashMap<>());
+
         GameEnvironment environment = mock(GameEnvironment.class);
+        when(environment.getUserManager()).thenReturn(userManager);
         when(environment.getGuildManager()).thenReturn(guildManager);
         when(environment.getRoomManager()).thenReturn(roomManager);
 

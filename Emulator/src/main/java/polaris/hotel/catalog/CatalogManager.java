@@ -1860,7 +1860,7 @@ public class CatalogManager {
             user.getClient().sendResponse(new BubbleAlertComposer(ownershipRefusal));
             logRefusal(user, item, "kept by a wired web api: " + ownershipRefusal);
             user.getClient()
-                    .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+                    .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
             return true;
         }
 
@@ -1877,7 +1877,7 @@ public class CatalogManager {
                     Emulator.getTexts().getValueQuietly(CHAT_STYLE_OWNED_TEXT, "You already own this chat bubble."));
             user.getClient().sendResponse(new BubbleAlertComposer(BubbleAlertKeys.ADMIN_TRANSIENT.key, keys));
             user.getClient()
-                    .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+                    .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
             return true;
         }
 
@@ -1959,7 +1959,8 @@ public class CatalogManager {
      */
     private void refuseAfterLimitAlert(User user) {
         logRefusal(user, "daily limited edition limit", "limit reached");
-        user.getClient().sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+        user.getClient()
+                .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ALREADY_TOLD));
     }
 
     /**
@@ -1978,8 +1979,8 @@ public class CatalogManager {
                             "Whoops! You tried to buy this " + requestedItems + " times. This must've been a mistake.");
                     logRefusal(user, item, "too many at once: " + requestedItems);
                     user.getClient()
-                            .sendResponse(
-                                    new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+                            .sendResponse(new AlertPurchaseUnavailableComposer(
+                                    AlertPurchaseUnavailableComposer.ALREADY_TOLD));
                     return -1;
                 }
             }
@@ -2314,7 +2315,10 @@ public class CatalogManager {
                 || purchasedEvent.totalPoints > user.getUserInfo().getCurrencyAmount(item.getPointsType())) {
             logRefusal(user, item, "price after plugins is over the balance");
             user.getClient()
-                    .sendResponse(new AlertPurchaseUnavailableComposer(AlertPurchaseUnavailableComposer.ILLEGAL));
+                    .sendResponse(new NotEnoughPointsTypeComposer(
+                            purchasedEvent.totalCredits > user.getUserInfo().getCredits(),
+                            purchasedEvent.totalPoints > user.getUserInfo().getCurrencyAmount(item.getPointsType()),
+                            item.getPointsType()));
             return null;
         }
 

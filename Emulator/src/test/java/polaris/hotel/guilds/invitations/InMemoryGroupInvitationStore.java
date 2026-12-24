@@ -15,6 +15,9 @@ final class InMemoryGroupInvitationStore implements GroupInvitationStore {
     /** guildId -> userId -> level. */
     final Map<Integer, Map<Integer, Integer>> levels = new HashMap<>();
 
+    /** guildId -> when the user joined it. */
+    final Map<Integer, Integer> joinedAt = new HashMap<>();
+
     final Map<Integer, Integer> modes = new HashMap<>();
     /** "user:friend" -> relation. */
     final Map<String, Integer> relations = new HashMap<>();
@@ -201,7 +204,8 @@ final class InMemoryGroupInvitationStore implements GroupInvitationStore {
         List<Membership> list = new ArrayList<>();
         this.levels.forEach((guildId, members) -> {
             Integer level = members.get(userId);
-            if (level != null && level < GuildRank.REQUESTED.type) list.add(new Membership(guildId, level));
+            if (level != null && level < GuildRank.REQUESTED.type)
+                list.add(new Membership(guildId, level, this.joinedAt.getOrDefault(guildId, 0)));
         });
         list.sort(Comparator.comparingInt(Membership::guildId));
         return list;

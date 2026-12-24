@@ -74,6 +74,7 @@ import polaris.messages.outgoing.rooms.RoomOpenComposer;
 import polaris.messages.outgoing.rooms.RoomPaintComposer;
 import polaris.messages.outgoing.rooms.RoomPaneComposer;
 import polaris.messages.outgoing.rooms.RoomQueueStatusMessage;
+import polaris.messages.outgoing.rooms.RoomRelativeMapComposer;
 import polaris.messages.outgoing.rooms.RoomScoreComposer;
 import polaris.messages.outgoing.rooms.RoomThicknessComposer;
 import polaris.messages.outgoing.rooms.YouAreNotSpectatorComposer;
@@ -1153,6 +1154,13 @@ public class RoomManager {
         user.getClient()
                 .sendResponse(new RoomDataComposer(room, user.getClient().getUser(), false, true));
 
+        this.sendItems(user, room);
+        // AIR: a room whose message boxes use $(trigger_text) says so to everyone entering.
+        WiredTextPlaceholderContext.sendTriggerTextNotice(room, user);
+    }
+
+    /** The furni of the room and everything that decides how they look and act for this player. */
+    private void sendItems(final User user, final Room room) {
         user.getClient().sendResponse(new RoomWallItemsComposer(room));
         {
             final Set<UserItem> floorItems = new HashSet<>();
@@ -1199,8 +1207,50 @@ public class RoomManager {
         // AIR wired visualization state (1826 furni, 1454 avatars): the highlights and avatar
         // transparency this player sees, applied without easing.
         WiredVisualizationBroadcaster.sendState(room, user);
-        // AIR: a room whose message boxes use $(trigger_text) says so to everyone entering.
-        WiredTextPlaceholderContext.sendTriggerTextNotice(room, user);
+    }
+
+    /**
+     * The room as it is now, for a player whose connection was replaced while they stayed in it: their client kept the
+     * room open and missed what happened in between. It enters nothing, so nobody else notices and no wired starts. The
+     * player lists come first and the furni after them; the client drops whatever none of the lists name.
+     */
+    public void resendRoom(final User user, final Room room) {
+        if (user.getClient() == null || user.getRoomUnit() == null || room.getLayout() == null) return;
+
+        GameClient client = user.getClient();
+        client.sendResponse(new RoomRelativeMapComposer(room));
+
+        List<User> players = new ArrayList<>();
+        for (User player : room.getUsers()) {
+            if (player.getRoomUnit() != null && !player.getRoomUnit().isInvisible()) players.add(player);
+        }
+
+        synchronized (room.roomUnitLock) {
+            client.sendResponse(new RoomUsersComposer(players));
+            client.sendResponse(new RoomUserStatusComposer(players));
+        }
+        for (User player : players) {
+            sendUnitState(client, player.getRoomUnit());
+            client.sendResponse(new RoomUnitIdleComposer(player.getRoomUnit()));
+        }
+
+        Collection<Bot> bots = room.getCurrentBots().values();
+        client.sendResponse(new RoomUsersComposer(bots, true));
+        for (Bot bot : bots) {
+            client.sendResponse(new RoomUserStatusComposer(
+                    bot.getRoomUnit(), bot.getRoomUnit().getZ()));
+            sendUnitState(client, bot.getRoomUnit());
+        }
+
+        this.sendPetsAndMuteState(user, room);
+        this.sendItems(user, room);
+    }
+
+    /** What a unit does, also when that is nothing: the client may still show it dancing or carrying something. */
+    private static void sendUnitState(GameClient client, RoomUnit unit) {
+        client.sendResponse(new RoomUserDanceComposer(unit));
+        client.sendResponse(new RoomUserHandItemComposer(unit));
+        client.sendResponse(new RoomUserEffectComposer(unit));
     }
 
     /** The pets in the room and whether the newcomer is muted. */

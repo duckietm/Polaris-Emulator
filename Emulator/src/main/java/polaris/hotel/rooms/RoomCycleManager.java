@@ -202,6 +202,10 @@ public class RoomCycleManager {
     }
 
     private void processUserEffect(User user, long millis) {
+        if (user.getInventory() != null && user.getInventory().getEffectsComponent() != null) {
+            user.getInventory().getEffectsComponent().expireFinishedEffects((int) (millis / 1000));
+        }
+
         if (user.getRoomUnit().getEffectId() > 0
                 && millis / 1000 > user.getRoomUnit().getEffectEndTimestamp()) {
             this.room.giveEffect(user, 0, -1);

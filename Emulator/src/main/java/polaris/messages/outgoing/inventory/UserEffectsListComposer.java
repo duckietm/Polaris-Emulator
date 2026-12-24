@@ -1,7 +1,6 @@
 package polaris.messages.outgoing.inventory;
 
 import java.util.Collection;
-import polaris.Emulator;
 import polaris.hotel.users.User;
 import polaris.hotel.users.inventory.EffectsComponent;
 import polaris.messages.ServerMessage;
@@ -38,15 +37,8 @@ public class UserEffectsListComposer extends MessageComposer {
                     UserEffectsListComposer.this.response.appendInt(
                             (effect.duration > 0 ? (effect.total - (effect.isActivated() ? 1 : 0)) : 0));
 
-                    if (!effect.isActivated() && effect.duration > 0) {
-                        UserEffectsListComposer.this.response.appendInt(0);
-                    } else {
-                        UserEffectsListComposer.this.response.appendInt(
-                                effect.duration > 0
-                                        ? (Emulator.getIntUnixTimestamp() - effect.activationTimestamp)
-                                                + effect.duration
-                                        : 0);
-                    }
+                    int secondsLeft = effect.isActivated() ? effect.remainingTime() : -1;
+                    UserEffectsListComposer.this.response.appendInt(effect.duration > 0 ? secondsLeft : 0);
                     UserEffectsListComposer.this.response.appendBoolean(effect.duration <= 0); // is perm
                 }
             }

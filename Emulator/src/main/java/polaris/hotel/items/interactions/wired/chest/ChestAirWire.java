@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import polaris.hotel.items.CreditFurni;
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.InventoryCategory;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract.Term;
 import polaris.hotel.rooms.BuildersClubItemIds;
@@ -80,13 +81,13 @@ public final class ChestAirWire {
         message.appendString(item.getBaseItem().getType().code);
         message.appendInt(BuildersClubItemIds.toWire(item.getId()));
         message.appendInt(item.getBaseItem().getSpriteId());
-        message.appendInt(0);
+        message.appendInt(InventoryCategory.of(item));
         message.appendBoolean(item.getBaseItem().allowInventoryStack() && !item.isLimited());
-        item.serializeExtradata(message);
+        InventoryCategory.appendStuffData(message, item);
         message.appendInt(0);
         message.appendInt(0);
         message.appendInt(0);
-        if (!wall) message.appendInt(0);
+        if (!wall) message.appendInt(InventoryCategory.extraOf(item));
     }
 
     /** A stored chest furni as a trade item (the chest's side of the table). */
@@ -95,7 +96,10 @@ public final class ChestAirWire {
         message.appendString(row.wallItem ? FurnitureType.WALL.code : FurnitureType.FLOOR.code);
         message.appendInt(row.inventoryId);
         message.appendInt(row.wireTypeId());
-        message.appendInt(0);
+        message.appendInt(
+                row.wallItem && row.legacyPosterId != null && !row.legacyPosterId.isEmpty()
+                        ? InventoryCategory.POSTER
+                        : InventoryCategory.DEFAULT);
         message.appendBoolean(row.groupable && row.limitedStack <= 0);
         message.appendInt((row.limitedStack > 0 ? 256 : 0) | (row.stuffDataFormat & 0xFF));
         message.appendString(row.extradata == null ? "" : row.extradata);

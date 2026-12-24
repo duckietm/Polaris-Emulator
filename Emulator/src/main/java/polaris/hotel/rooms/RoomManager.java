@@ -54,6 +54,7 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.UserManager;
 import polaris.hotel.users.UserStats;
+import polaris.hotel.users.inventory.EffectsComponent;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.label.WiredLabelSupport;
 import polaris.hotel.wired.protocol.WiredTextPlaceholderContext;
@@ -1122,8 +1123,9 @@ public class RoomManager {
                 }
             }
 
+            EffectsComponent effects = user.getInventory().getEffectsComponent();
             int effect = user.getInventory().getEffectsComponent().entryEffect();
-            room.giveEffect(user.getRoomUnit(), effect, -1);
+            room.giveEffect(user.getRoomUnit(), effect, effects.entryEffectDuration());
         }
 
         return users;

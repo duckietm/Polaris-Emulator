@@ -153,9 +153,8 @@ public class BotManager {
                 if (room.hasUsersAt(location.x, location.y)
                         || (!location.isWalkable()
                                 && location.state != RoomTileState.SIT
-                                && location.state != RoomTileState.LAY)) return;
-
-                if (room.hasBotsAt(location.x, location.y)) {
+                                && location.state != RoomTileState.LAY)
+                        || room.hasBotsAt(location.x, location.y)) {
                     user.getClient()
                             .sendResponse(
                                     new BotErrorComposer(BotErrorComposer.ROOM_ERROR_BOTS_SELECTED_TILE_NOT_FREE));

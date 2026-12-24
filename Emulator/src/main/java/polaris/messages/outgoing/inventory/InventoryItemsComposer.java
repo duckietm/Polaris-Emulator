@@ -1,15 +1,11 @@
 package polaris.messages.outgoing.inventory;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import java.util.Arrays;
-import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.InventoryCategory;
 import polaris.hotel.items.InventoryFlags;
-import polaris.hotel.items.interactions.InteractionGift;
-import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
-import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestCurrency;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.users.UserItem;
 import polaris.messages.ServerMessage;
@@ -54,44 +50,8 @@ public class InventoryItemsComposer extends MessageComposer {
         this.response.appendInt(BuildersClubItemIds.toWire(userItem.getId()));
         this.response.appendInt(userItem.getBaseItem().getSpriteId());
 
-        if (userItem.getBaseItem().getName().equals("floor")
-                || userItem.getBaseItem().getName().equals("landscape")
-                || userItem.getBaseItem().getName().equals("song_disk")
-                || userItem.getBaseItem().getName().equals("wallpaper")
-                || userItem.getBaseItem().getName().equals("poster")) {
-            switch (userItem.getBaseItem().getName()) {
-                case "landscape":
-                    this.response.appendInt(4);
-                    break;
-                case "floor":
-                    this.response.appendInt(3);
-                    break;
-                case "wallpaper":
-                    this.response.appendInt(2);
-                    break;
-                case "poster":
-                    this.response.appendInt(6);
-                    break;
-                case "song_disk":
-                    this.response.appendInt(8);
-                    break;
-            }
-            this.addExtraDataToResponse(userItem);
-        } else {
-            if (userItem.getBaseItem().getName().equals("gnome_box")) this.response.appendInt(13);
-            // Official `FurniCategory` (AIR 13): a chest reports 24 (furni chest,
-            // brown) or 25 (coins chest, gold) so `GroupItem.updateItemImageVisual`
-            // draws the chest overlay with its contents count on the inventory tile.
-            else if (userItem instanceof InteractionWiredChestCurrency) this.response.appendInt(25);
-            else if (userItem instanceof InteractionWiredChest) this.response.appendInt(24);
-            else
-                this.response.appendInt(
-                        userItem instanceof InteractionGift gift
-                                ? ((gift.getColorId() * 1000) + gift.getRibbonId())
-                                : 1);
-
-            userItem.serializeExtradata(this.response);
-        }
+        this.response.appendInt(InventoryCategory.of(userItem));
+        InventoryCategory.appendStuffData(this.response, userItem);
         this.response.appendBoolean(InventoryFlags.recyclable(userItem.getBaseItem()));
         this.response.appendBoolean(userItem.getBaseItem().allowTrade());
         this.response.appendBoolean(
@@ -103,14 +63,7 @@ public class InventoryItemsComposer extends MessageComposer {
 
         if (userItem.getBaseItem().getType() == FurnitureType.FLOOR) {
             this.response.appendString("");
-            if (userItem.getBaseItem().getName().equals("song_disk")) {
-                List<String> extraDataAsList =
-                        Arrays.asList(userItem.getExtradata().split("\n"));
-                this.response.appendInt(Integer.valueOf(extraDataAsList.getLast()));
-                return;
-            }
-            this.response.appendInt(
-                    userItem instanceof InteractionGift gift ? ((gift.getColorId() * 1000) + gift.getRibbonId()) : 1);
+            this.response.appendInt(InventoryCategory.extraOf(userItem));
         }
     }
 

@@ -60,7 +60,7 @@ class InventoryUpdateItemRarityTest {
         assertEquals("S", readString(packet));
         packet.readInt();
         assertEquals(4582, packet.readInt());
-        assertEquals(1, packet.readInt(), "category");
+        assertEquals(19, packet.readInt(), "category");
         assertEquals(1, packet.readInt(), "MapStuffData format");
         assertEquals(1, packet.readInt());
         assertEquals("rarity", readString(packet));

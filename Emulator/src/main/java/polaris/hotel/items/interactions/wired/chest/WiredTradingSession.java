@@ -39,7 +39,7 @@ public class WiredTradingSession {
     public static final int STATE_CONFIRMED = 4;
 
     /** Same ceiling the room trade uses; the window has no more room than that either. */
-    public static final int MAX_OFFERED_ITEMS = 100;
+    public static final int MAX_OFFERED_ITEMS = 1500;
 
     /**
      * Kinds of furni the table takes: AIR's offer grid has nine slots, one per kind with its count, and the

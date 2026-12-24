@@ -34,7 +34,7 @@ public class RoomTrade {
     // Configuration. Loaded from database & updated accordingly.
     public static volatile boolean TRADING_ENABLED = true;
     public static volatile boolean TRADING_REQUIRES_PERK = true;
-    public static final int MAX_OFFERED_ITEMS = 100;
+    public static final int MAX_OFFERED_ITEMS = 1500;
 
     private final List<RoomTradeUser> users;
     private final Room room;
@@ -109,6 +109,13 @@ public class RoomTrade {
 
         this.clearAccepted();
         this.updateWindow();
+    }
+
+    /** What the trader has on the table; empty once the trade is over. */
+    public synchronized List<UserItem> offeredItems(User trader) {
+        RoomTradeUser user = this.completed ? null : this.getRoomTradeUserForUser(trader);
+
+        return user == null ? List.of() : List.copyOf(user.getItems());
     }
 
     public synchronized void removeItem(User trader, UserItem item) {

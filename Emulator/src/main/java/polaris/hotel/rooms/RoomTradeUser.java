@@ -1,6 +1,6 @@
 package polaris.hotel.rooms;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -21,7 +21,7 @@ public class RoomTradeUser {
 
         this.accepted = false;
         this.confirmed = false;
-        this.items = new HashSet<>();
+        this.items = new LinkedHashSet<>();
     }
 
     public int getUserId() {

@@ -43,7 +43,7 @@ class TradeOfferGuardContractTest {
     void roomTradeEnforcesServerSideOfferedItemCapBeforeInventoryMutation() throws Exception {
         String source = roomTradeSource();
 
-        int constant = source.indexOf("MAX_OFFERED_ITEMS = 100");
+        int constant = source.indexOf("MAX_OFFERED_ITEMS = 1500");
         int singleGuard = source.indexOf("user.getItems().size() >= MAX_OFFERED_ITEMS");
         int multipleGuard = source.indexOf("user.getItems().size() >= MAX_OFFERED_ITEMS", singleGuard + 1);
         int inventoryMutation = source.indexOf("takeUserItemsAtomically(List.of(item))", multipleGuard);

@@ -57,4 +57,60 @@ class SaveWardrobeEventTest {
             assertEquals(UserGender.F, second.getGender());
         }
     }
+
+    @Test
+    void savingOverASlotStoresTheGenderToo() throws Exception {
+        Database database = mock(Database.class);
+        HikariDataSource dataSource = mock(HikariDataSource.class);
+        java.sql.Connection connection = mock(java.sql.Connection.class);
+        java.sql.PreparedStatement update = mock(java.sql.PreparedStatement.class);
+        java.sql.PreparedStatement query = mock(java.sql.PreparedStatement.class, RETURNS_DEEP_STUBS);
+        when(database.getDataSource()).thenReturn(dataSource);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call ->
+                        call.getArgument(0, String.class).startsWith("UPDATE users_wardrobe SET look = ?, gender = ?")
+                                ? update
+                                : query);
+        User user = mock(User.class, RETURNS_DEEP_STUBS);
+
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getDatabase).thenReturn(database);
+            WardrobeComponent wardrobe = new WardrobeComponent(user);
+            wardrobe.saveLook(user, 3, LOOK, UserGender.M).run();
+            wardrobe.saveLook(user, 3, "hd-600-1", UserGender.F).run();
+        }
+
+        org.mockito.Mockito.verify(update).setString(1, "hd-600-1");
+        org.mockito.Mockito.verify(update).setString(2, "F");
+        org.mockito.Mockito.verify(update).setInt(3, 3);
+    }
+
+    @Test
+    void clothingWithoutADefinitionDoesNotStopTheWardrobeFromLoading() throws Exception {
+        Database database = mock(Database.class);
+        HikariDataSource dataSource = mock(HikariDataSource.class);
+        java.sql.Connection connection = mock(java.sql.Connection.class);
+        java.sql.PreparedStatement empty = mock(java.sql.PreparedStatement.class, RETURNS_DEEP_STUBS);
+        java.sql.PreparedStatement clothing = mock(java.sql.PreparedStatement.class);
+        java.sql.ResultSet rows = mock(java.sql.ResultSet.class);
+        when(database.getDataSource()).thenReturn(dataSource);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> call.getArgument(0, String.class).contains("users_clothing") ? clothing : empty);
+        when(clothing.executeQuery()).thenReturn(rows);
+        when(rows.next()).thenReturn(true, true, false);
+        when(rows.getInt("clothing_id")).thenReturn(1, 2);
+        when(rows.getString("setid")).thenReturn(null, "3322,3323");
+        User user = mock(User.class, RETURNS_DEEP_STUBS);
+
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getDatabase).thenReturn(database);
+            WardrobeComponent wardrobe = new WardrobeComponent(user);
+
+            assertEquals(2, wardrobe.getClothing().size());
+            assertTrue(wardrobe.getClothingSets().contains(3322));
+            assertTrue(wardrobe.getClothingSets().contains(3323));
+        }
+    }
 }

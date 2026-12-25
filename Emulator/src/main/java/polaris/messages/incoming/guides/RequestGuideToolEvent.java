@@ -11,20 +11,25 @@ public class RequestGuideToolEvent extends MessageHandler {
         boolean onDuty = this.packet.readBoolean();
 
         if (onDuty) {
-            this.packet.readBoolean();
+            boolean tourRequests = this.packet.readBoolean();
             boolean helperRequests = this.packet.readBoolean();
             boolean bullyReports = this.packet.readBoolean();
 
             if (!this.client.getUser().hasPermission(Permission.ACC_HELPER_USE_GUIDE_TOOL)) return;
 
-            if (helperRequests && !this.client.getUser().hasPermission(Permission.ACC_HELPER_GIVE_GUIDE_TOURS))
+            if ((tourRequests || helperRequests)
+                    && !this.client.getUser().hasPermission(Permission.ACC_HELPER_GIVE_GUIDE_TOURS)) {
+                tourRequests = false;
                 helperRequests = false;
+            }
 
             if (bullyReports && !this.client.getUser().hasPermission(Permission.ACC_HELPER_JUDGE_CHAT_REVIEWS))
                 bullyReports = false;
 
-            if (helperRequests) {
-                Emulator.getGameEnvironment().getGuideManager().setOnGuide(this.client.getUser(), onDuty);
+            if (tourRequests || helperRequests) {
+                Emulator.getGameEnvironment()
+                        .getGuideManager()
+                        .setOnGuide(this.client.getUser(), tourRequests, helperRequests);
             }
 
             if (bullyReports) {

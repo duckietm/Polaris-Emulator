@@ -71,8 +71,8 @@ public class ReportThreadEvent extends MessageHandler {
         issue.threadId = threadId;
         new InsertModToolIssue(issue).run();
 
-        this.client.sendResponse(
-                new ModToolReportReceivedAlertComposer(ModToolReportReceivedAlertComposer.REPORT_RECEIVED, message));
+        this.client.sendResponse(new ModToolReportReceivedAlertComposer(
+                ModToolReportReceivedAlertComposer.REPORT_RECEIVED, topic.reply));
         modTools.addTicket(issue);
         modTools.updateTicketToMods(issue);
     }

@@ -472,6 +472,7 @@ Core hotel gameplay, economy, room, catalog and moderation settings.
 | `hotel.users.clothingvalidation.onlogin` | `0` | `boolean` | Run clothing validation when the related action occurs: onlogin. |
 | `hotel.users.clothingvalidation.onmannequin` | `0` | `boolean` | Run clothing validation when the related action occurs: onmannequin. |
 | `hotel.users.clothingvalidation.onmimic` | `0` | `boolean` | Run clothing validation when the related action occurs: onmimic. |
+| `hotel.users.clothingvalidation.clubsets` | `0` | `boolean` | A player without an active club cannot save a look with Habbo Club clothing or colours (the client gets its current look back), nor store looks in the wardrobe. Reads the client's `FigureData.json` (`items.figuredata.path`); without it only the wardrobe is checked. |
 | `hotel.users.clothingvalidation.soldsets` | `1` | `boolean` | A saved look may only wear a sold set (one a clothing furni unlocks, from `catalog_clothing`) the player owns; otherwise the save is refused and the client gets its current look back. Needs no figuredata. |
 | `hotel.users.max.friends` | `300` | `integer` | Maximum number of friends allowed for normal users. |
 | `hotel.users.max.friends.hc` | `1100` | `integer` | Maximum number of friends allowed for HC users. |

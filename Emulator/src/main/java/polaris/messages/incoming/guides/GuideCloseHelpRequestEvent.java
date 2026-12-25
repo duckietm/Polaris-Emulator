@@ -7,9 +7,10 @@ import polaris.messages.incoming.MessageHandler;
 public class GuideCloseHelpRequestEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
-        GuideTour tour = Emulator.getGameEnvironment().getGuideManager().getGuideTourByUser(this.client.getUser());
+        GuideTour tour =
+                Emulator.getGameEnvironment().getGuideManager().getActiveGuideTourByUser(this.client.getUser());
 
-        if (tour != null) {
+        if (tour != null && tour.isStarted()) {
             Emulator.getGameEnvironment().getGuideManager().endSession(tour);
         }
     }

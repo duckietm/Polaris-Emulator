@@ -37,7 +37,7 @@ class RequestGuideAssistanceEventTest {
     @Test
     void theRequestIsCappedAndFiltered() throws Exception {
         GameEnvironment environment = mock(GameEnvironment.class, RETURNS_DEEP_STUBS);
-        when(environment.getGuideManager().getGuideTourByUser(any())).thenReturn(null);
+        when(environment.getGuideManager().getActiveGuideTourByUser(any())).thenReturn(null);
         when(environment.getWordFilter().filter(anyString(), any()))
                 .thenAnswer(call -> "[" + call.getArgument(0) + "]");
 
@@ -54,6 +54,8 @@ class RequestGuideAssistanceEventTest {
         ArgumentCaptor<GuideTour> tour = ArgumentCaptor.forClass(GuideTour.class);
         verify(environment.getGuideManager()).findHelper(tour.capture());
         assertEquals("[" + "x".repeat(255) + "]", tour.getValue().getHelpRequest());
+        assertEquals(GuideTour.TYPE_TOUR, tour.getValue().getRequestType());
+        verify(environment.getGuideManager()).forgetEndedTours(any());
     }
 
     @Test

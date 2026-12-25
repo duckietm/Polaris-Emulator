@@ -24,7 +24,7 @@ class PersonalListLimitContractTest {
         String stats = Files.readString(MAIN.resolve("hotel/users/UserStats.java"));
 
         assertTrue(stats.contains("static final int MAX_IGNORED_USERS = 500;"));
-        assertTrue(stats.contains("if (this.ignoredUsers.size() >= MAX_IGNORED_USERS) return false;"));
+        assertTrue(stats.contains("if (this.ignoreListFull()) this.unignoreUser(this.ignoredUsers.getInt(0));"));
     }
 
     @Test

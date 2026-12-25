@@ -32,6 +32,14 @@ public class RoomUserIgnoredComposer extends MessageComposer {
     private final int userId;
     private final int state;
 
+    /** The result to answer with once {@code self} ignores {@code userId}, asked before the user is added. */
+    public static int addedResult(User self, int userId) {
+        boolean dropsOldest =
+                self.getUserStats().ignoreListFull() && !self.getUserStats().userIgnored(userId);
+
+        return dropsOldest ? IGNORED_LIST_FULL : IGNORED;
+    }
+
     public RoomUserIgnoredComposer(User user, int state) {
         this.user = user;
         this.userId = user.getUserInfo().getId();

@@ -87,14 +87,15 @@ public class FriendRequestEvent extends MessageHandler {
         if (this.client.getUser().getMessenger().getFriends().containsKey(targetId)) return;
 
         if (Messenger.friendRequested(
-                        targetId, this.client.getUser().getUserInfo().getId())
-                || Messenger.friendRequested(this.client.getUser().getUserInfo().getId(), targetId)) return;
+                targetId, this.client.getUser().getUserInfo().getId())) return;
+
+        boolean askedByTarget = Messenger.friendRequested(userId, targetId);
 
         if (this.refusedByBlock(targetId, targetUser.getUserStats().userBlocked(userId))) return;
 
         // Target Habbo exists
         // Check if Habbo is accepting friend requests
-        if (targetBlocksFriendRequests) {
+        if (targetBlocksFriendRequests && !askedByTarget) {
             this.client.sendResponse(
                     new FriendRequestErrorComposer(FriendRequestErrorComposer.TARGET_NOT_ACCEPTING_REQUESTS));
             return;
@@ -112,6 +113,13 @@ public class FriendRequestEvent extends MessageHandler {
                 && !targetUser.hasPermission("acc_infinite_friends")) {
             this.client.sendResponse(
                     new FriendRequestErrorComposer(FriendRequestErrorComposer.FRIEND_LIST_TARGET_FULL));
+            return;
+        }
+
+        if (askedByTarget) {
+            this.client.getUser().getMessenger().acceptFriendRequest(targetId, userId);
+            Messenger.checkFriendSizeProgress(this.client.getUser());
+            if (targetUser.getClient() != null) Messenger.checkFriendSizeProgress(targetUser);
             return;
         }
 
@@ -138,10 +146,10 @@ public class FriendRequestEvent extends MessageHandler {
         int userId = this.client.getUser().getUserInfo().getId();
         if (targetId == userId) return true;
         if (this.client.getUser().getMessenger().getFriends().containsKey(targetId)) return true;
-        if (Messenger.friendRequested(targetId, userId) || Messenger.friendRequested(userId, targetId)) return true;
+        if (Messenger.friendRequested(targetId, userId)) return true;
         if (this.refusedByBlock(targetId, targetBlocksSender)) return true;
 
-        if (targetBlocksFriendRequests) {
+        if (targetBlocksFriendRequests && !Messenger.friendRequested(userId, targetId)) {
             this.client.sendResponse(
                     new FriendRequestErrorComposer(FriendRequestErrorComposer.TARGET_NOT_ACCEPTING_REQUESTS));
             return true;

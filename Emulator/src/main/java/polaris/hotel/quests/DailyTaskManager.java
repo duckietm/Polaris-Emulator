@@ -35,14 +35,25 @@ import polaris.threading.ThreadPooling;
 public class DailyTaskManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(DailyTaskManager.class);
 
+    /** How many days a completed task can still be claimed after its own day. */
+    static final int UNCLAIMED_DAYS = 7;
+
+    /** The seconds left the client reads as "of an earlier day": it lists the task under the unclaimed rewards. */
+    static final int EXPIRED_SECONDS = -1;
+
     /** Saves queued and not started yet; such a save writes the newest values when it runs. */
     private final Set<String> pendingSaves = ConcurrentHashMap.newKeySet();
+
+    private static final int UNCLAIMED_ID_STEP = 1_000_000;
+    private static final int UNCLAIMED_ID_DAYS = 1_000;
 
     /** The tasks of one user for one day. */
     public static final class UserDailyTasks {
         private final int userId;
         private final String day;
         private final Map<Integer, UserDailyTaskState> tasks = new ConcurrentHashMap<>();
+        /** Completed tasks of earlier days whose reward was not claimed, by their {@link #unclaimedId}. */
+        private final Map<Integer, UserDailyTaskState> unclaimed = new ConcurrentHashMap<>();
 
         public UserDailyTasks(int userId, String day) {
             this.userId = userId;
@@ -59,6 +70,10 @@ public class DailyTaskManager {
 
         public UserDailyTaskState get(int taskId) {
             return this.tasks.get(taskId);
+        }
+
+        void keepUnclaimed(UserDailyTaskState state) {
+            this.unclaimed.putIfAbsent(unclaimedId(state), state);
         }
 
         public UserDailyTaskState getOrCreate(int taskId) {
@@ -180,10 +195,36 @@ public class DailyTaskManager {
         String day = today();
         UserDailyTasks state = this.users.get(userId);
         if (state == null || !state.getDay().equals(day)) {
+            UserDailyTasks earlier = state;
             state = this.load(userId, day);
+            if (earlier != null) this.carryOver(earlier, state);
             this.users.put(userId, state);
         }
         return state;
+    }
+
+    /** The id an earlier day's task travels under: task ids repeat every day, and today's is on the list too. */
+    static int unclaimedId(UserDailyTaskState state) {
+        return state.getTaskId()
+                + UNCLAIMED_ID_STEP
+                        * (1 + (int) (LocalDate.parse(state.getDay()).toEpochDay() % UNCLAIMED_ID_DAYS));
+    }
+
+    /** Whether the day is over and its completed tasks can still be claimed today. */
+    static boolean isClaimableDay(String taskDay, String day) {
+        return taskDay.compareTo(day) < 0
+                && taskDay.compareTo(
+                                LocalDate.parse(day).minusDays(UNCLAIMED_DAYS).toString())
+                        >= 0;
+    }
+
+    /** The day turned while the user was online: what was completed stays claimable, stored already or not. */
+    private void carryOver(UserDailyTasks earlier, UserDailyTasks today) {
+        List<UserDailyTaskState> states = new ArrayList<>(earlier.unclaimed.values());
+        states.addAll(earlier.tasks.values());
+        for (UserDailyTaskState state : states) {
+            if (state.isClaimable() && isClaimableDay(state.getDay(), today.getDay())) today.keepUnclaimed(state);
+        }
     }
 
     public void unload(int userId) {
@@ -197,13 +238,23 @@ public class DailyTaskManager {
         }
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT * FROM users_daily_tasks WHERE user_id = ? AND task_day = ?")) {
+                        "SELECT * FROM users_daily_tasks WHERE user_id = ? AND (task_day = ?"
+                                + " OR (task_day < ? AND task_day >= ? AND status = ?))")) {
             statement.setInt(1, userId);
             statement.setString(2, day);
+            statement.setString(3, day);
+            statement.setString(
+                    4, LocalDate.parse(day).minusDays(UNCLAIMED_DAYS).toString());
+            statement.setInt(5, UserDailyTaskState.STATUS_COMPLETED);
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
-                    state.put(new UserDailyTaskState(
-                            set.getInt("task_id"), day, set.getInt("repeats"), set.getInt("status")));
+                    UserDailyTaskState row = new UserDailyTaskState(
+                            set.getInt("task_id"),
+                            set.getString("task_day"),
+                            set.getInt("repeats"),
+                            set.getInt("status"));
+                    if (row.getDay().equals(day)) state.put(row);
+                    else state.keepUnclaimed(row);
                 }
             }
         } catch (SQLException exception) {
@@ -260,11 +311,14 @@ public class DailyTaskManager {
     // ------------------------------------------------------------------ wire
 
     public ActiveDailyTasksComposer.Task toWire(DailyTask task, UserDailyTasks state) {
-        UserDailyTaskState progress = state.get(task.getId());
+        return this.toWire(task, task.getId(), state.get(task.getId()), secondsLeftToday());
+    }
+
+    private ActiveDailyTasksComposer.Task toWire(DailyTask task, int id, UserDailyTaskState progress, int secondsLeft) {
         int repeats = progress == null ? 0 : Math.min(progress.getRepeats(), task.getRequiredRepeats());
         int status = progress == null ? UserDailyTaskState.STATUS_OPEN : progress.getStatus();
         return new ActiveDailyTasksComposer.Task(
-                task.getId(),
+                id,
                 task.getCode(),
                 task.getGoalType().actionType(),
                 task.isBonus(),
@@ -273,7 +327,7 @@ public class DailyTaskManager {
                 task.getRequiredRepeats(),
                 repeats,
                 status,
-                secondsLeftToday(),
+                secondsLeft,
                 List.of(QuestRewards.dailyTaskRewardWire(
                         task.getRewardType(), task.getRewardExtra(), task.getRewardAmount(), this::lookupItem)));
     }
@@ -291,6 +345,10 @@ public class DailyTaskManager {
         for (DailyTask task : this.getTasks()) {
             wire.add(this.toWire(task, state));
         }
+        state.unclaimed.forEach((id, progress) -> {
+            DailyTask task = this.tasks.get(progress.getTaskId());
+            if (task != null && progress.isClaimable()) wire.add(this.toWire(task, id, progress, EXPIRED_SECONDS));
+        });
         return wire;
     }
 
@@ -408,12 +466,13 @@ public class DailyTaskManager {
 
     /** ClaimDailyTask: pays the reward of a completed task; the client learns it from the status update. */
     public boolean claim(User user, int taskId) {
-        DailyTask task = this.tasks.get(taskId);
+        UserDailyTasks state = this.stateFor(user);
+        UserDailyTaskState earlier = state.unclaimed.get(taskId);
+        DailyTask task = this.tasks.get(earlier == null ? taskId : earlier.getTaskId());
         if (task == null) {
             return false;
         }
-        UserDailyTasks state = this.stateFor(user);
-        UserDailyTaskState progress = state.get(taskId);
+        UserDailyTaskState progress = earlier == null ? state.get(taskId) : earlier;
         if (progress == null || !progress.isClaimable()) {
             return false;
         }
@@ -437,8 +496,11 @@ public class DailyTaskManager {
                 claimOperationId(state.getUserId(), progress.getDay(), task.getId()));
         user.getClient()
                 .sendResponse(new DailyTaskUpdatedComposer(
-                        task.getId(), progress.getRepeats(), progress.getStatus(), secondsLeftToday()));
-        if (!task.isBonus()) {
+                        taskId,
+                        progress.getRepeats(),
+                        progress.getStatus(),
+                        earlier == null ? secondsLeftToday() : EXPIRED_SECONDS));
+        if (earlier == null && !task.isBonus()) {
             QuestProgressEvents.dailyTaskClaimed(user);
         }
         return true;

@@ -79,8 +79,8 @@ public class ReportCommentEvent extends MessageHandler {
         issue.commentId = commentId;
         new InsertModToolIssue(issue).run();
 
-        this.client.sendResponse(
-                new ModToolReportReceivedAlertComposer(ModToolReportReceivedAlertComposer.REPORT_RECEIVED, message));
+        this.client.sendResponse(new ModToolReportReceivedAlertComposer(
+                ModToolReportReceivedAlertComposer.REPORT_RECEIVED, topic.reply));
         modTools.addTicket(issue);
         modTools.updateTicketToMods(issue);
     }

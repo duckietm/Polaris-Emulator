@@ -3,8 +3,8 @@ package polaris.threading.runnables;
 import polaris.Emulator;
 import polaris.hotel.guides.GuideTour;
 import polaris.hotel.users.User;
-import polaris.messages.outgoing.guides.GuideSessionDetachedComposer;
 
+/** Passes the tour on when the guide it was offered to did not answer in time. */
 public class GuideFindNewHelper implements Runnable {
     private final GuideTour tour;
     private final User helper;
@@ -18,12 +18,6 @@ public class GuideFindNewHelper implements Runnable {
 
     @Override
     public void run() {
-        if (!this.tour.isEnded() && this.tour.checkSum == this.checkSum && this.tour.getHelper() == null) {
-            if (this.helper != null && this.helper.getClient() != null) {
-                this.helper.getClient().sendResponse(new GuideSessionDetachedComposer());
-            }
-
-            Emulator.getGameEnvironment().getGuideManager().findHelper(this.tour);
-        }
+        Emulator.getGameEnvironment().getGuideManager().expireOffer(this.tour, this.helper, this.checkSum);
     }
 }

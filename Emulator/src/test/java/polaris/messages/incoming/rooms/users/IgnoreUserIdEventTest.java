@@ -24,7 +24,7 @@ class IgnoreUserIdEventTest {
 
         assertTrue(handler.contains("userId <= 0 || self == null || userId == self.getUserInfo().getId()"));
         assertTrue(handler.contains("self.getUserStats().ignoreUser(this.client, userId)"));
-        assertTrue(handler.contains("new RoomUserIgnoredComposer(userId, RoomUserIgnoredComposer.IGNORED)"));
+        assertTrue(handler.contains("new RoomUserIgnoredComposer(userId, result)"));
         assertTrue(!handler.contains("room.getUser(userId)"), "the answer does not depend on who is in the room");
     }
 

@@ -1,7 +1,8 @@
 package polaris.messages.incoming.users;
 
 import java.util.ArrayList;
-import polaris.Emulator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import polaris.hotel.users.UserBadge;
 import polaris.hotel.users.inventory.BadgesComponent;
 import polaris.messages.incoming.MessageHandler;
@@ -20,10 +21,8 @@ public class UserWearBadgeEvent extends MessageHandler {
                 this.client.getUser().getInventory().getBadgesComponent().getWearingBadges()) {
             wornBefore.add(worn.getCode());
         }
-        BadgesComponent.resetSlots(this.client.getUser());
-
-        ArrayList<UserBadge> updatedBadges = new ArrayList<>();
-        ArrayList<Integer> usedSlots = new ArrayList<>();
+        BadgesComponent badges = this.client.getUser().getInventory().getBadgesComponent();
+        Map<UserBadge, Integer> slots = new LinkedHashMap<>();
         for (int i = 0; i < 5; i++) {
             int slot = this.packet.readInt();
             if (slot < 1 || slot > 5) return;
@@ -32,16 +31,12 @@ public class UserWearBadgeEvent extends MessageHandler {
 
             if (badgeId.isEmpty()) continue;
 
-            UserBadge badge =
-                    this.client.getUser().getInventory().getBadgesComponent().getBadge(badgeId);
-            if (badge != null && !updatedBadges.contains(badge) && !usedSlots.contains(slot)) {
-                usedSlots.add(slot);
-                badge.setSlot(slot);
-                badge.needsUpdate(true);
-                Emulator.getThreading().run(badge);
-                updatedBadges.add(badge);
-            }
+            UserBadge badge = badges.getBadge(badgeId);
+            if (badge != null && !slots.containsKey(badge) && !slots.containsValue(slot)) slots.put(badge, slot);
         }
+
+        badges.wear(slots);
+        ArrayList<UserBadge> updatedBadges = new ArrayList<>(slots.keySet());
 
         if (updatedBadges.stream().anyMatch(badge -> !wornBefore.contains(badge.getCode()))) {
             polaris.hotel.quests.QuestProgressEvents.progress(

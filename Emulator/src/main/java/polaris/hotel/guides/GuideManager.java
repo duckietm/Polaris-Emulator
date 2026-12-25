@@ -9,6 +9,7 @@ import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.users.User;
 import polaris.messages.ServerMessage;
+import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.guides.GuideSessionAttachedComposer;
 import polaris.messages.outgoing.guides.GuideSessionDetachedComposer;
 import polaris.messages.outgoing.guides.GuideSessionEndedComposer;
@@ -23,6 +24,9 @@ public class GuideManager {
     private final Set<GuardianTicket> activeTickets;
     private final Set<GuardianTicket> closedTickets;
     private final Map<User, Boolean> activeHelpers;
+    /** The helpers on duty who only take tours ("Tour requests" ticked, "Help requests" not). */
+    private final Set<User> tourOnlyHelpers;
+
     private final Map<User, GuardianTicket> activeGuardians;
     private final Map<Integer, Integer> tourRequestTiming;
 
@@ -33,18 +37,20 @@ public class GuideManager {
         this.activeTickets = Collections.synchronizedSet(new HashSet<>());
         this.closedTickets = Collections.synchronizedSet(new HashSet<>());
         this.activeHelpers = Collections.synchronizedMap(new HashMap<>());
+        this.tourOnlyHelpers = Collections.synchronizedSet(new HashSet<>());
         this.activeGuardians = Collections.synchronizedMap(new HashMap<>());
         this.tourRequestTiming = Collections.synchronizedMap(new HashMap<>());
     }
 
     public void userLogsOut(User user) {
-        GuideTour tour = this.getGuideTourByUser(user);
+        GuideTour tour = this.getActiveGuideTourByUser(user);
 
         if (tour != null) {
-            this.endSession(tour);
+            this.leaveTour(tour, user);
         }
 
         this.activeHelpers.remove(user);
+        this.tourOnlyHelpers.remove(user);
 
         GuardianTicket ticket = this.getTicketForGuardian(user);
 
@@ -57,51 +63,76 @@ public class GuideManager {
 
     public void setOnGuide(User user, boolean onDuty) {
         if (onDuty) {
-            this.activeHelpers.put(user, false);
+            this.activeHelpers.putIfAbsent(user, false);
         } else {
-            GuideTour tour = this.getGuideTourByUser(user);
+            GuideTour tour = this.getActiveGuideTourByUser(user);
 
             if (tour != null) return;
 
             this.activeHelpers.remove(user);
+            this.tourOnlyHelpers.remove(user);
         }
     }
 
-    public boolean findHelper(GuideTour tour) {
-        synchronized (this.activeHelpers) {
-            for (Map.Entry<User, Boolean> set : this.activeHelpers.entrySet()) {
-                if (!set.getValue()) {
-                    // A guide on duty is never matched to their own request.
-                    if (isOwnRequest(tour, set.getKey())) continue;
+    /** Goes on duty for the requests the guide ticked: help requests bring tours along, tours alone only tours. */
+    public void setOnGuide(User user, boolean tourRequests, boolean helpRequests) {
+        if (!tourRequests && !helpRequests) return;
 
-                    if (!tour.hasDeclined(set.getKey().getUserInfo().getId())) {
-                        tour.checkSum++;
-                        tour.setHelper(set.getKey());
-                        set.getKey().getClient().sendResponse(new GuideSessionAttachedComposer(tour, true));
-                        tour.getNoob().getClient().sendResponse(new GuideSessionAttachedComposer(tour, false));
-                        Emulator.getThreading().run(new GuideFindNewHelper(tour, set.getKey()), 60000);
-                        this.activeTours.add(tour);
-                        return true;
+        if (helpRequests) {
+            this.tourOnlyHelpers.remove(user);
+        } else {
+            this.tourOnlyHelpers.add(user);
+        }
+
+        this.setOnGuide(user, true);
+    }
+
+    /** Offers the tour to the next free guide; without one the newcomer is told and the tour is dropped. */
+    public boolean findHelper(GuideTour tour) {
+        synchronized (this.activeTours) {
+            synchronized (this.activeHelpers) {
+                for (Map.Entry<User, Boolean> set : this.activeHelpers.entrySet()) {
+                    if (!set.getValue()) {
+                        // A guide on duty is never matched to their own request.
+                        if (isOwnRequest(tour, set.getKey())) continue;
+
+                        if (!tour.isTourRequest() && this.tourOnlyHelpers.contains(set.getKey())) continue;
+
+                        if (this.getActiveGuideTourByUser(set.getKey()) != null) continue;
+
+                        if (!tour.hasDeclined(set.getKey().getUserInfo().getId())) {
+                            tour.checkSum++;
+                            tour.setHelper(set.getKey());
+                            send(set.getKey(), new GuideSessionAttachedComposer(tour, true));
+                            send(tour.getNoob(), new GuideSessionAttachedComposer(tour, false));
+                            Emulator.getThreading().run(new GuideFindNewHelper(tour, set.getKey()), 60000);
+                            this.activeTours.add(tour);
+                            return true;
+                        }
                     }
                 }
             }
+
+            this.dropUnstarted(tour);
         }
-        this.endSession(tour);
-        tour.getNoob()
-                .getClient()
-                .sendResponse(new GuideSessionErrorComposer(GuideSessionErrorComposer.NO_HELPERS_AVAILABLE));
+
+        send(tour.getNoob(), new GuideSessionErrorComposer(GuideSessionErrorComposer.NO_HELPERS_AVAILABLE));
 
         return false;
     }
 
     public void declineTour(GuideTour tour) {
-        User helper = tour.getHelper();
-        tour.addDeclinedHelper(tour.getHelper().getUserInfo().getId());
-        tour.setHelper(null);
-        helper.getClient().sendResponse(new GuideSessionEndedComposer(GuideSessionEndedComposer.HELP_CASE_CLOSED));
-        helper.getClient().sendResponse(new GuideSessionDetachedComposer());
-        // findHelper ends the session and tells the newcomer itself when nobody else is free.
-        this.findHelper(tour);
+        synchronized (this.activeTours) {
+            User helper = tour.getHelper();
+
+            if (helper == null || tour.isStarted() || tour.isEnded()) return;
+
+            tour.addDeclinedHelper(helper.getUserInfo().getId());
+            tour.setHelper(null);
+            send(helper, new GuideSessionEndedComposer(GuideSessionEndedComposer.HELP_CASE_CLOSED));
+            send(helper, new GuideSessionDetachedComposer());
+            this.findHelper(tour);
+        }
     }
 
     static boolean isOwnRequest(GuideTour tour, User helper) {
@@ -112,9 +143,81 @@ public class GuideManager {
                                 == tour.getNoob().getUserInfo().getId());
     }
 
+    /** The guide let the time to accept run out: the same as declining, unless the offer changed meanwhile. */
+    public void expireOffer(GuideTour tour, User helper, int checkSum) {
+        synchronized (this.activeTours) {
+            if (tour.checkSum == checkSum && tour.getHelper() == helper) this.declineTour(tour);
+        }
+    }
+
+    /** The newcomer no longer wants the help they still wait for. */
+    public void cancelRequest(GuideTour tour) {
+        synchronized (this.activeTours) {
+            if (tour.isEnded()) return;
+
+            if (tour.isStarted()) {
+                this.endSession(tour);
+                return;
+            }
+
+            User helper = tour.getHelper();
+            this.dropUnstarted(tour);
+            send(tour.getNoob(), new GuideSessionDetachedComposer());
+            this.releaseHelper(helper, GuideSessionEndedComposer.HELP_CASE_CLOSED);
+        }
+    }
+
+    /** One side of the tour left the hotel: an offer passes on, a session ends as disconnected for the other side. */
+    private void leaveTour(GuideTour tour, User user) {
+        synchronized (this.activeTours) {
+            if (tour.isStarted()) {
+                this.endSession(tour, GuideSessionEndedComposer.SOMETHING_WRONG);
+            } else if (tour.getNoob() == user) {
+                this.cancelRequest(tour);
+            } else {
+                this.activeHelpers.remove(user);
+                this.declineTour(tour);
+            }
+        }
+    }
+
+    /** A tour no guide accepted leaves nothing to rate: it kept the newcomer from asking again for five minutes. */
+    private void dropUnstarted(GuideTour tour) {
+        tour.end();
+        this.activeTours.remove(tour);
+        tour.finish();
+    }
+
+    private void releaseHelper(User helper, int reason) {
+        if (helper == null) return;
+
+        this.activeHelpers.computeIfPresent(helper, (key, value) -> false);
+        send(helper, new GuideSessionEndedComposer(reason));
+        send(helper, new GuideSessionDetachedComposer());
+        send(helper, new GuideToolsComposer(true));
+    }
+
+    private static void send(User user, MessageComposer message) {
+        if (user != null && user.getClient() != null) user.getClient().sendResponse(message);
+    }
+
+    /** Ended tours of this newcomer that still wait for a recommendation are written off: they ask for new help. */
+    public void forgetEndedTours(User noob) {
+        synchronized (this.activeTours) {
+            for (GuideTour tour : new HashSet<>(this.activeTours)) {
+                if (tour.isEnded() && tour.getNoob() == noob) {
+                    this.activeTours.remove(tour);
+                    tour.finish();
+                }
+            }
+        }
+    }
+
     public void startSession(GuideTour tour, User helper) {
         synchronized (this.activeTours) {
             synchronized (this.activeHelpers) {
+                if (tour.isStarted() || tour.isEnded() || tour.getHelper() != helper) return;
+
                 this.activeHelpers.put(helper, true);
                 tour.markStarted();
 
@@ -128,21 +231,15 @@ public class GuideManager {
     }
 
     public void endSession(GuideTour tour) {
+        this.endSession(tour, GuideSessionEndedComposer.HELP_CASE_CLOSED);
+    }
+
+    private void endSession(GuideTour tour, int reason) {
         synchronized (this.activeTours) {
             synchronized (this.activeHelpers) {
-                tour.getNoob()
-                        .getClient()
-                        .sendResponse(new GuideSessionEndedComposer(GuideSessionEndedComposer.HELP_CASE_CLOSED));
+                send(tour.getNoob(), new GuideSessionEndedComposer(reason));
                 tour.end();
-
-                if (tour.getHelper() != null) {
-                    this.activeHelpers.put(tour.getHelper(), false);
-                    tour.getHelper()
-                            .getClient()
-                            .sendResponse(new GuideSessionEndedComposer(GuideSessionEndedComposer.HELP_CASE_CLOSED));
-                    tour.getHelper().getClient().sendResponse(new GuideSessionDetachedComposer());
-                    tour.getHelper().getClient().sendResponse(new GuideToolsComposer(true));
-                }
+                this.releaseHelper(tour.getHelper(), reason);
             }
         }
     }

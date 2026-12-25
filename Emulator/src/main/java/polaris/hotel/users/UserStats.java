@@ -1155,7 +1155,7 @@ public class UserStats implements Runnable {
         }
 
         if (!this.userIgnored(userId)) {
-            if (this.ignoredUsers.size() >= MAX_IGNORED_USERS) return false;
+            if (this.ignoreListFull()) this.unignoreUser(this.ignoredUsers.getInt(0));
 
             this.ignoredUsers.add(userId);
 
@@ -1171,6 +1171,11 @@ public class UserStats implements Runnable {
         }
 
         return true;
+    }
+
+    /** Whether the next ignored user takes the place of the one ignored first, as in the official client. */
+    public boolean ignoreListFull() {
+        return this.ignoredUsers.size() >= MAX_IGNORED_USERS;
     }
 
     /** The ids of the users this user ignores, in the order they were ignored. */

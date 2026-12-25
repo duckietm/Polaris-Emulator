@@ -63,6 +63,23 @@ class IgnoreByUserIdTest {
     }
 
     @Test
+    void aFullListAnswersThatItsOldestEntryWasDropped() throws Exception {
+        UserStats stats = mock(UserStats.class);
+        when(stats.ignoreListFull()).thenReturn(true);
+        GameClient client = client(stats, null);
+        when(stats.ignoreUser(client, 42)).thenReturn(true);
+
+        run(new IgnoreUserIdEvent(), client, Unpooled.buffer().writeInt(42));
+
+        ArgumentCaptor<MessageComposer> sent = ArgumentCaptor.forClass(MessageComposer.class);
+        verify(client).sendResponse(sent.capture());
+        ByteBuf packet = sent.getValue().compose().get();
+        packet.skipBytes(6);
+        assertEquals(RoomUserIgnoredComposer.IGNORED_LIST_FULL, packet.readInt());
+        assertEquals(42, packet.readInt());
+    }
+
+    @Test
     void theIgnoreListIsSentAsUserIds() throws Exception {
         UserStats stats = mock(UserStats.class);
         when(stats.getIgnoredUsers()).thenReturn(List.of(14, 99));

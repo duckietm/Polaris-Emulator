@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -341,6 +342,41 @@ class QuestEngineTest {
                 UserDailyTaskState.STATUS_CLAIMED,
                 manager.activeTasks(user).getFirst().status());
         assertTrue(manager.activeTasks(user).get(1).bonus());
+    }
+
+    @Test
+    void aCompletedTaskOfYesterdayStaysClaimableOnceUnderItsOwnId() {
+        String yesterday =
+                LocalDate.parse(DailyTaskManager.today()).minusDays(1).toString();
+        DailyTaskManager manager = new DailyTaskManager(false) {};
+        manager.register(
+                new DailyTask(1, "talk", QuestGoalType.TALK_IN_ROOM, "", 1, false, "duckets", "", 15, "", "1", 1));
+        User user = user(7, false);
+        UserDailyTaskState done = new UserDailyTaskState(1, yesterday, 1, UserDailyTaskState.STATUS_COMPLETED);
+        manager.stateFor(user).keepUnclaimed(done);
+        int id = DailyTaskManager.unclaimedId(done);
+
+        var tasks = manager.activeTasks(user);
+        assertEquals(
+                List.of(1L, (long) id),
+                tasks.stream().map(task -> task.taskId()).toList());
+        assertEquals(DailyTaskManager.EXPIRED_SECONDS, tasks.get(1).secondsLeft());
+
+        assertTrue(manager.claim(user, id));
+        assertFalse(manager.claim(user, id));
+        verify(user)
+                .givePoints(
+                        eq(Quest.REWARD_DUCKETS), eq(15), anyString(), eq("daily_task:7:" + yesterday + ":1"), eq(7));
+        assertEquals(1, manager.activeTasks(user).size(), "a claimed one is gone, today's task stays open");
+        assertFalse(manager.claim(user, 1));
+    }
+
+    @Test
+    void onlyTheLastWeekCanStillBeClaimed() {
+        assertTrue(DailyTaskManager.isClaimableDay("2026-12-23", "2026-12-24"));
+        assertTrue(DailyTaskManager.isClaimableDay("2026-12-17", "2026-12-24"));
+        assertFalse(DailyTaskManager.isClaimableDay("2026-12-16", "2026-12-24"));
+        assertFalse(DailyTaskManager.isClaimableDay("2026-12-24", "2026-12-24"));
     }
 
     @Test

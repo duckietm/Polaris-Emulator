@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
@@ -74,6 +75,21 @@ public class BadgesComponent {
             if (badge.getSlot() == 0) continue;
 
             badge.setSlot(0);
+            badge.needsUpdate(true);
+            threading().run(badge);
+        }
+    }
+
+    /**
+     * Wears exactly these badges in these slots and takes the others off, with one write per badge that changed: taking
+     * all of them off first left two writes for the same badge, and the one with slot 0 could land last.
+     */
+    public void wear(Map<UserBadge, Integer> slots) {
+        for (UserBadge badge : this.getBadgesSnapshot()) {
+            int slot = slots.getOrDefault(badge, 0);
+            if (badge.getSlot() == slot) continue;
+
+            badge.setSlot(slot);
             badge.needsUpdate(true);
             threading().run(badge);
         }

@@ -50,6 +50,7 @@ public class ModToolSanctionInfoComposer extends MessageComposer {
                         modToolSanctions.getSanctionLevelItem(item.sanctionLevel + 1);
 
                 if (item.probationTimestamp > 0) {
+                    int now = Emulator.getIntUnixTimestamp();
                     probationEndTime = new Date((long) item.probationTimestamp * 1000);
 
                     probationStartTime = Date.from(probationEndTime
@@ -68,8 +69,7 @@ public class ModToolSanctionInfoComposer extends MessageComposer {
 
                     this.response.appendBoolean(
                             prevItem != null && prevItem.probationTimestamp > 0); // has prev sanction
-                    this.response.appendBoolean(
-                            item.probationTimestamp >= Emulator.getIntUnixTimestamp()); // is on probation
+                    this.response.appendBoolean(item.probationTimestamp >= now); // is on probation
                     this.response.appendString(
                             modToolSanctions.getSanctionType(modToolSanctionLevelItem)); // current sanction type
                     this.response.appendInt(
@@ -80,7 +80,7 @@ public class ModToolSanctionInfoComposer extends MessageComposer {
                             probationStartTime == null
                                     ? Emulator.getDate().toString()
                                     : probationStartTime.toString()); // probation start time
-                    this.response.appendInt(0); // unused - reserved protocol value
+                    this.response.appendInt(probationHoursLeft(item.probationTimestamp, now));
                     this.response.appendString(
                             modToolSanctions.getSanctionType(nextModToolSanctionLevelItem)); // next sanction type
                     this.response.appendInt(modToolSanctions.getTimeOfSanction(
@@ -99,6 +99,11 @@ public class ModToolSanctionInfoComposer extends MessageComposer {
         }
 
         return this.response;
+    }
+
+    /** The hours of probation still to go, rounded up; 0 once it is over. */
+    static int probationHoursLeft(int probationEnd, int now) {
+        return probationEnd <= now ? 0 : (probationEnd - now + 3599) / 3600;
     }
 
     private ServerMessage cleanResponse() {

@@ -1,7 +1,9 @@
 package polaris.messages.incoming.rooms.items.youtube;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -175,5 +177,38 @@ class YoutubeTvTimingTest {
         ArgumentCaptor<MessageComposer> sent = ArgumentCaptor.forClass(MessageComposer.class);
         verify(this.client, org.mockito.Mockito.times(2)).sendResponse(sent.capture());
         assertInstanceOf(YoutubeVideoComposer.class, sent.getAllValues().get(1), "the list clears the player");
+    }
+
+    @Test
+    void theOwnerOfTheTvControlsItInAnotherRoomAndAVisitorDoesNot() {
+        User visitor = mock(User.class);
+        UserInfo info = mock(UserInfo.class);
+        when(visitor.getUserInfo()).thenReturn(info);
+        when(info.getId()).thenReturn(8);
+        when(this.tv.getUserId()).thenReturn(9);
+        assertFalse(YoutubeRequestPlaylistChange.mayControl(this.room, this.tv, visitor));
+
+        when(this.tv.getUserId()).thenReturn(8);
+        assertTrue(YoutubeRequestPlaylistChange.mayControl(this.room, this.tv, visitor));
+    }
+
+    @Test
+    void deselectingThePlaylistStopsTheVideoForEveryoneOnce() {
+        YoutubeRequestPlaylistChange.stop(this.room, this.tv);
+        YoutubeRequestPlaylistChange.stop(this.room, this.tv);
+
+        verify(this.tv).cancelAdvancement();
+        verify(this.room).sendComposer(any(ServerMessage.class));
+        assertNull(this.tv.currentVideo);
+        assertNull(this.tv.currentPlaylist);
+        assertEquals("", videoId(new YoutubeVideoComposer(TV_ID, null, false, 0).compose()));
+    }
+
+    private static String videoId(ServerMessage message) {
+        ByteBuf body = message.get();
+        body.skipBytes(10);
+        byte[] text = new byte[body.readShort()];
+        body.readBytes(text);
+        return new String(text, StandardCharsets.UTF_8);
     }
 }

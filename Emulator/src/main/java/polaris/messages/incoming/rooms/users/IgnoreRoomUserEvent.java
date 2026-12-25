@@ -19,8 +19,9 @@ public class IgnoreRoomUserEvent extends MessageHandler {
 
         if (userId <= 0 || self == null || userId == self.getUserInfo().getId()) return;
 
+        int result = RoomUserIgnoredComposer.addedResult(self, userId);
         if (self.getUserStats().ignoreUser(this.client, userId)) {
-            this.client.sendResponse(new RoomUserIgnoredComposer(userId, RoomUserIgnoredComposer.IGNORED));
+            this.client.sendResponse(new RoomUserIgnoredComposer(userId, result));
             AchievementManager.progressAchievement(
                     self, Emulator.getGameEnvironment().getAchievementManager().getAchievement("SelfModIgnoreSeen"));
         }

@@ -17,13 +17,33 @@ import polaris.messages.outgoing.rooms.items.youtube.YoutubeVideoComposer;
 import polaris.threading.runnables.YoutubeAdvanceVideo;
 
 public class YoutubeRequestPlaylistChange extends MessageHandler {
+    /** The owner of the TV, the owner of the room it stands in, and staff. */
+    static boolean mayControl(Room room, UserItem tv, User user) {
+        return tv.getUserId() == user.getUserInfo().getId()
+                || room.isOwner(user)
+                || user.hasPermission(Permission.ACC_ANYROOMOWNER);
+    }
+
+    /** The playlist was deselected: the screen goes black for everyone, which an empty video id tells the client. */
+    static void stop(Room room, InteractionYoutubeTV tv) {
+        if (tv.currentVideo == null && tv.currentPlaylist == null) return;
+
+        tv.cancelAdvancement();
+        tv.currentVideo = null;
+        tv.currentPlaylist = null;
+        tv.startedWatchingAt = 0;
+        tv.offset = 0;
+        room.updateItem(tv);
+        room.sendComposer(new YoutubeVideoComposer(tv.getId(), null, false, 0).compose());
+    }
+
     @Override
     public void handle() throws Exception {
         int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
         String playlistId = RoomItemInputGuard.trimToMax(
                 this.packet.readString(), RoomItemInputGuard.MAX_YOUTUBE_PLAYLIST_ID_LENGTH);
 
-        if (!RoomItemInputGuard.isPositiveId(itemId) || playlistId.isEmpty()) return;
+        if (!RoomItemInputGuard.isPositiveId(itemId)) return;
 
         User user = this.client.getUser();
 
@@ -32,11 +52,16 @@ public class YoutubeRequestPlaylistChange extends MessageHandler {
         Room room = user.getUserInfo().getCurrentRoom();
 
         if (room == null) return;
-        if (!room.isOwner(user) && !user.hasPermission(Permission.ACC_ANYROOMOWNER)) return;
 
         UserItem item = room.getUserItem(itemId);
 
         if (item == null || !(item instanceof InteractionYoutubeTV)) return;
+        if (!mayControl(room, item, user)) return;
+
+        if (playlistId.isEmpty()) {
+            stop(room, (InteractionYoutubeTV) item);
+            return;
+        }
 
         ArrayList<YoutubeManager.YoutubePlaylist> playlists = Emulator.getGameEnvironment()
                 .getItemManager()

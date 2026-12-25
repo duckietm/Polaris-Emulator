@@ -19,7 +19,7 @@ public class RoomUserWhisperEvent extends MessageHandler {
         RoomChatMessage chatMessage = new RoomChatMessage(this);
 
         if (chatMessage.getMessage().length() <= RoomChatMessage.MAXIMUM_LENGTH) {
-            if (!this.client.getUser().getUserStats().allowTalk() || chatMessage.getTargetUser() == null) return;
+            if (MutedChat.refuse(this.client.getUser()) || chatMessage.getTargetUser() == null) return;
 
             if (Emulator.getPluginManager()
                     .fireEvent(new UserTalkEvent(this.client.getUser(), chatMessage, RoomChatType.WHISPER))

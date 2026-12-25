@@ -53,6 +53,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 enum JavaPacketSide {
     INCOMING,
@@ -460,12 +461,19 @@ final class JavaPacketSignatureExtractor {
 
     /** The position of the packet among call arguments ({@code packet} or {@code response}), or -1. */
     private static int packetArgument(List<Expression> arguments, JavaPacketSide side) {
-        String expected = side == JavaPacketSide.INCOMING ? "packet" : "response";
         for (int position = 0; position < arguments.size(); position++) {
-            String argument = arguments.get(position).toString();
-            if (argument.equals(expected) || argument.equals("this." + expected)) return position;
+            if (namesThePacket(arguments.get(position).toString(), side)) return position;
         }
         return -1;
+    }
+
+    /**
+     * {@code packet} or {@code response} as a handler or a composer names its own: bare, through {@code this}, or
+     * through {@code Outer.this} from a nested scope.
+     */
+    private static boolean namesThePacket(String text, JavaPacketSide side) {
+        String expected = side == JavaPacketSide.INCOMING ? "packet" : "response";
+        return text.equals(expected) || text.equals("this." + expected) || text.matches("\\w+\\.this\\." + expected);
     }
 
     /**
@@ -579,7 +587,7 @@ final class JavaPacketSignatureExtractor {
         Optional<String> collection = sizeOf(call.getArgument(0));
         if (collection.isEmpty()) return Optional.empty();
         if (loop instanceof ForEachStmt each) {
-            return each.getIterable().toString().equals(collection.get()) ? Optional.of(call) : Optional.empty();
+            return walksAllOf(each.getIterable().toString(), collection.get()) ? Optional.of(call) : Optional.empty();
         }
         ForStmt indexed = (ForStmt) loop;
         if (indexed.getCompare().isEmpty()
@@ -590,6 +598,13 @@ final class JavaPacketSignatureExtractor {
         return isZeroBasedIncrement(indexed, compare.getLeft().asNameExpr().getNameAsString())
                 ? Optional.of(call)
                 : Optional.empty();
+    }
+
+    /** A loop over {@code xs} itself, or over the values, keys or entries of a map {@code xs}: as many as its size. */
+    private static boolean walksAllOf(String iterable, String collection) {
+        return iterable.equals(collection)
+                || Stream.of(".values()", ".keySet()", ".entrySet()")
+                        .anyMatch(view -> iterable.equals(collection + view));
     }
 
     /** {@code xs.size()} or {@code xs.length} as the text of {@code xs}. */
@@ -675,9 +690,7 @@ final class JavaPacketSignatureExtractor {
                 }
             }
             for (MethodCallExpr call : method.findAll(MethodCallExpr.class)) {
-                boolean receivesPacket = call.getArguments().stream()
-                        .map(Object::toString)
-                        .anyMatch(argument -> argument.equals("packet") || argument.equals("this.packet"));
+                boolean receivesPacket = packetArgument(call.getArguments(), side) >= 0;
                 if (receivesPacket && !isLocalCall(call) && !resolved.contains(call)) {
                     return Optional.of("Packet fields delegated to external reader " + call.getNameAsString()
                             + " inside " + method.getNameAsString());
@@ -685,9 +698,7 @@ final class JavaPacketSignatureExtractor {
             }
         } else {
             for (MethodCallExpr call : method.findAll(MethodCallExpr.class)) {
-                boolean receivesResponse = call.getArguments().stream()
-                        .map(Object::toString)
-                        .anyMatch(argument -> argument.equals("response") || argument.equals("this.response"));
+                boolean receivesResponse = packetArgument(call.getArguments(), side) >= 0;
                 if (receivesResponse
                         && wireType(call, side) == null
                         && !isLocalCall(call)
@@ -759,10 +770,8 @@ final class JavaPacketSignatureExtractor {
     }
 
     private static String wireType(MethodCallExpr call, JavaPacketSide side) {
-        String expectedScope = side == JavaPacketSide.INCOMING ? "packet" : "response";
         if (call.getScope().isEmpty()) return null;
-        String scope = call.getScope().orElseThrow().toString();
-        if (!scope.equals(expectedScope) && !scope.equals("this." + expectedScope)) return null;
+        if (!namesThePacket(call.getScope().orElseThrow().toString(), side)) return null;
         return (side == JavaPacketSide.INCOMING ? INCOMING_TYPES : OUTGOING_TYPES).get(call.getNameAsString());
     }
 
@@ -774,11 +783,9 @@ final class JavaPacketSignatureExtractor {
 
     /** A read or append on the packet that the analyzer has no wire type for, such as readDouble or appendRawBytes. */
     private static boolean isUnknownPacketOperation(MethodCallExpr call, JavaPacketSide side) {
-        String expectedScope = side == JavaPacketSide.INCOMING ? "packet" : "response";
         String prefix = side == JavaPacketSide.INCOMING ? "read" : "append";
         if (call.getScope().isEmpty()) return false;
-        String scope = call.getScope().orElseThrow().toString();
-        return (scope.equals(expectedScope) || scope.equals("this." + expectedScope))
+        return namesThePacket(call.getScope().orElseThrow().toString(), side)
                 && call.getNameAsString().startsWith(prefix);
     }
 

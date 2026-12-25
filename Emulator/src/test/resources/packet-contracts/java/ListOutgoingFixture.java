@@ -114,4 +114,35 @@ final class ListOutgoingFixture {
         this.response.appendString("second");
         this.response.appendInt(0);
     }
+
+    void mapValues() {
+        this.response.appendInt(byName.size());
+        for (Row row : byName.values()) {
+            ListOutgoingFixture.this.response.appendString(row.name());
+            ListOutgoingFixture.this.response.appendInt(row.cells().size());
+            for (Integer cell : row.cells()) {
+                ListOutgoingFixture.this.response.appendInt(cell);
+            }
+        }
+    }
+
+    void mapEntries() {
+        this.response.appendInt(byName.size());
+        for (Map.Entry<String, Row> entry : byName.entrySet()) {
+            this.response.appendString(entry.getKey());
+        }
+    }
+
+    void otherMapValues() {
+        this.response.appendInt(byName.size());
+        for (Row row : others.values()) {
+            this.response.appendString(row.name());
+        }
+    }
+
+    void qualifiedReceiverInALoopThatIsNotAList() {
+        for (Row row : rows) {
+            ListOutgoingFixture.this.response.appendString(row.name());
+        }
+    }
 }

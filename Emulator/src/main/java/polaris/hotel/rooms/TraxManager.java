@@ -19,14 +19,13 @@ import polaris.hotel.items.interactions.InteractionJukeBox;
 import polaris.hotel.items.interactions.InteractionMusicDisc;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
-import polaris.messages.ServerMessage;
-import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.messages.outgoing.inventory.AddUserItemComposer;
 import polaris.messages.outgoing.inventory.InventoryRefreshComposer;
 import polaris.messages.outgoing.inventory.RemoveUserItemComposer;
 import polaris.messages.outgoing.rooms.items.jukebox.JukeBoxMySongsComposer;
 import polaris.messages.outgoing.rooms.items.jukebox.JukeBoxNowPlayingMessageComposer;
 import polaris.messages.outgoing.rooms.items.jukebox.JukeBoxPlayListComposer;
+import polaris.messages.outgoing.rooms.items.jukebox.JukeBoxPlaylistFullComposer;
 
 public class TraxManager implements Disposable {
     public static volatile int NORMAL_JUKEBOX_LIMIT = 10;
@@ -39,6 +38,7 @@ public class TraxManager implements Disposable {
     private final List<InteractionMusicDisc> songs = new ArrayList<>(0);
     private int totalLength = 0;
     private int startedTimestamp = 0;
+    private long startedMillis = 0;
     private InteractionMusicDisc currentlyPlaying = null;
     private int playingIndex = 0;
     private int cycleStartedTimestamp = 0;
@@ -233,6 +233,7 @@ public class TraxManager implements Disposable {
             if (this.currentlyPlaying != null) {
                 this.room.setJukeBoxActive(true);
                 this.startedTimestamp = Emulator.getIntUnixTimestamp();
+                this.startedMillis = System.currentTimeMillis();
                 this.playingIndex = index;
 
                 if (starter != null) {
@@ -241,16 +242,41 @@ public class TraxManager implements Disposable {
                 }
             }
 
-            this.room.sendComposer(new JukeBoxNowPlayingMessageComposer(
-                            Emulator.getGameEnvironment()
-                                    .getItemManager()
-                                    .getSoundTrack(this.currentlyPlaying.getSongId()),
-                            this.playingIndex,
-                            0)
-                    .compose());
+            this.room.sendComposer(this.nowPlaying(0).compose());
         } else {
             this.stop();
         }
+    }
+
+    /**
+     * The jukebox was used: a playing one stops, a silent one starts at the asked place of the playlist. A place that
+     * is not in the playlist starts nothing.
+     */
+    public synchronized void toggle(int index, User starter) {
+        if (this.jukeBox == null) return;
+
+        if (this.isPlaying()) {
+            this.stop();
+        } else if (index >= 0 && index < this.songs.size()) {
+            this.play(index, starter);
+        }
+    }
+
+    /** The song that plays now, how far it is, and the song and place that follow, so clients can load it ahead. */
+    private JukeBoxNowPlayingMessageComposer nowPlaying(int elapsedMillis) {
+        int nextIndex = this.songs.isEmpty() ? this.playingIndex : (this.playingIndex + 1) % this.songs.size();
+        InteractionMusicDisc next = this.songs.isEmpty() ? this.currentlyPlaying : this.songs.get(nextIndex);
+
+        return new JukeBoxNowPlayingMessageComposer(
+                Emulator.getGameEnvironment().getItemManager().getSoundTrack(this.currentlyPlaying.getSongId()),
+                this.playingIndex,
+                next.getSongId(),
+                nextIndex,
+                elapsedMillis);
+    }
+
+    private int elapsedMillis() {
+        return (int) Math.max(0, System.currentTimeMillis() - this.startedMillis);
     }
 
     public synchronized void stop() {
@@ -264,6 +290,7 @@ public class TraxManager implements Disposable {
         this.room.setJukeBoxActive(false);
         this.currentlyPlaying = null;
         this.startedTimestamp = 0;
+        this.startedMillis = 0;
         this.cycleStartedTimestamp = 0;
         this.starter = null;
         this.playingIndex = 0;
@@ -287,10 +314,7 @@ public class TraxManager implements Disposable {
         if (this.jukeBox == null) return;
 
         if (this.songsLimit < this.songs.size() + 1) {
-            ServerMessage msg = new BubbleAlertComposer(
-                            "${playlist.editor.alert.playlist.full.title}", "${playlist.editor.alert.playlist.full}")
-                    .compose();
-            user.getClient().sendResponse(msg);
+            user.getClient().sendResponse(new JukeBoxPlaylistFullComposer());
             return;
         }
 
@@ -339,7 +363,11 @@ public class TraxManager implements Disposable {
 
             // A disc before the playing one shifts it down: the index then pointed at the next song, which was
             // timed with that song's length and skipped, while the playing one came again.
-            if (this.currentlyPlaying != musicDisc && removedIndex >= 0 && removedIndex < this.playingIndex) {
+            boolean moved = this.isPlaying()
+                    && this.currentlyPlaying != musicDisc
+                    && removedIndex >= 0
+                    && removedIndex < this.playingIndex;
+            if (moved) {
                 this.playingIndex--;
             }
 
@@ -355,6 +383,10 @@ public class TraxManager implements Disposable {
             }
 
             this.room.sendComposer(new JukeBoxPlayListComposer(this.songs, this.totalLength).compose());
+
+            if (moved) {
+                this.room.sendComposer(this.nowPlaying(this.elapsedMillis()).compose());
+            }
 
             musicDisc.setRoomId(0);
             musicDisc.needsUpdate(true);
@@ -455,13 +487,7 @@ public class TraxManager implements Disposable {
 
     public synchronized void updateCurrentPlayingSong(User user) {
         if (this.isPlaying()) {
-            user.getClient()
-                    .sendResponse(new JukeBoxNowPlayingMessageComposer(
-                            Emulator.getGameEnvironment()
-                                    .getItemManager()
-                                    .getSoundTrack(this.currentlyPlaying.getSongId()),
-                            this.playingIndex,
-                            1000 * (Emulator.getIntUnixTimestamp() - this.startedTimestamp)));
+            user.getClient().sendResponse(this.nowPlaying(this.elapsedMillis()));
         } else {
             user.getClient().sendResponse(new JukeBoxNowPlayingMessageComposer(null, -1, 0));
         }

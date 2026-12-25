@@ -6,10 +6,14 @@ import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
+import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.ServerMessage;
 
 public class InteractionJukeBox extends UserItem {
+    /** The state a controller who does not own the jukebox uses it with: no playlist window, just on or off. */
+    private static final int TOGGLE = -2;
+
     public InteractionJukeBox(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
     }
@@ -43,14 +47,13 @@ public class InteractionJukeBox extends UserItem {
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {
         super.onClick(client, room, objects);
 
-        if (client != null && objects.length == 1) {
-            if ((Integer) objects[0] == 0) {
-                if (room.getTraxManager().isPlaying()) {
-                    room.getTraxManager().stop();
-                } else {
-                    room.getTraxManager().play(0, client.getUser());
-                }
-            }
+        if (client != null && objects.length == 1 && objects[0] instanceof Integer position) {
+            User user = client.getUser();
+
+            if (position != TOGGLE && position < 0) return;
+            if (!room.hasRights(user) && user.getUserInfo().getId() != this.getUserId()) return;
+
+            room.getTraxManager().toggle(Math.max(0, position), user);
         }
     }
 

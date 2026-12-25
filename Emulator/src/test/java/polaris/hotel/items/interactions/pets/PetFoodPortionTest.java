@@ -20,9 +20,11 @@ class PetFoodPortionTest {
     }
 
     @Test
-    void foodWithOneStateIsNeverEaten() {
-        assertFalse(InteractionPetFood.hasPortionLeft(0, 1));
-        assertFalse(InteractionPetFood.hasPortionLeft(0, 0));
+    void foodWithOneStateOrNoneIsASinglePortion() {
+        for (int stateCount : new int[] {0, 1, 2}) {
+            assertTrue(InteractionPetFood.hasPortionLeft(0, stateCount));
+            assertFalse(InteractionPetFood.hasPortionLeft(1, stateCount));
+        }
     }
 
     @Test

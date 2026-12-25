@@ -293,6 +293,16 @@ public class YoutubeManager {
         return this.playlists.get(itemId);
     }
 
+    /**
+     * The playlists of one TV: those added for its furni type, or for this single furni where a hotel entered its own
+     * id, and an empty list when there are none.
+     */
+    public ArrayList<YoutubePlaylist> getPlaylistsFor(int baseItemId, int furniId) {
+        ArrayList<YoutubePlaylist> found = this.playlists.get(baseItemId);
+        if (found == null) found = this.playlists.get(furniId);
+        return found == null ? new ArrayList<>() : found;
+    }
+
     public void addPlaylistToItem(int itemId, YoutubePlaylist playlist) {
         addPlaylistTo(this.playlists, itemId, playlist);
     }

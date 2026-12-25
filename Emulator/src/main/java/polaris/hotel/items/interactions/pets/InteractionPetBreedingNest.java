@@ -8,6 +8,7 @@ import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.items.Item;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetManager;
+import polaris.hotel.pets.PetNameRules;
 import polaris.hotel.pets.PetTasks;
 import polaris.hotel.pets.RideablePet;
 import polaris.hotel.rooms.Room;
@@ -17,6 +18,7 @@ import polaris.hotel.rooms.RoomUnitType;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.ServerMessage;
+import polaris.messages.outgoing.catalog.PetNameErrorComposer;
 import polaris.messages.outgoing.rooms.pets.PetPackageNameValidationComposer;
 import polaris.messages.outgoing.rooms.pets.breeding.NestBreedingSuccessComposer;
 import polaris.messages.outgoing.rooms.pets.breeding.PetBreedingFailedComposer;
@@ -181,8 +183,16 @@ public class InteractionPetBreedingNest extends UserItem {
         this.setExtradata("0");
         user.getUserInfo().getCurrentRoom().updateItem(this);
 
-        // Official `ConfirmBreedingResult` code 0: close the naming dialog.
+        /* Official `ConfirmBreedingResult` code 0: close the naming dialog, for both owners. */
         user.getClient().sendResponse(new PetBreedingFailedComposer(this.getId(), CONFIRM_RESULT_OK));
+        User ownerOne = otherOwner(this.petOne, user);
+        User ownerTwo = otherOwner(this.petTwo, user);
+        if (ownerOne != null) {
+            ownerOne.getClient().sendResponse(new PetBreedingFailedComposer(this.getId(), CONFIRM_RESULT_OK));
+        }
+        if (ownerTwo != null && ownerTwo != ownerOne) {
+            ownerTwo.getClient().sendResponse(new PetBreedingFailedComposer(this.getId(), CONFIRM_RESULT_OK));
+        }
 
         if (this.petOne != null) {
             user.getClient()
@@ -199,6 +209,17 @@ public class InteractionPetBreedingNest extends UserItem {
         }
 
         this.freePets();
+    }
+
+    /** The owner of a parent in the nest when that is not {@code user} and they are still in the room. */
+    private static User otherOwner(Pet pet, User user) {
+        if (pet == null
+                || pet.getRoom() == null
+                || pet.getUserId() == user.getUserInfo().getId()) return null;
+
+        User owner = pet.getRoom().getUser(pet.getUserId());
+
+        return owner != null && owner.getClient() != null ? owner : null;
     }
 
     private void freePets() {
@@ -253,9 +274,6 @@ public class InteractionPetBreedingNest extends UserItem {
     public static final int CONFIRM_RESULT_PETS_MISSING = 2;
     public static final int CONFIRM_RESULT_NAME_INVALID = 3;
 
-    /** Longest offspring name the client's naming dialog accepts. */
-    private static final int MAX_NAME_LENGTH = 15;
-
     public void breed(User user, String name, int petOneId, int petTwoId) {
         // Guard before the destructive delete below: a crafted packet can call
         // this on a nest that isn't full, which would delete the nest furni and
@@ -293,12 +311,11 @@ public class InteractionPetBreedingNest extends UserItem {
         }
 
         String trimmedName = name == null ? "" : name.trim();
-        if (trimmedName.isEmpty() || trimmedName.length() > MAX_NAME_LENGTH) {
+        GameEnvironment environment = Emulator.getGameEnvironment();
+        if (PetNameRules.check(trimmedName, user, environment) != PetNameErrorComposer.NAME_OK) {
             user.getClient().sendResponse(new PetBreedingFailedComposer(this.getId(), CONFIRM_RESULT_NAME_INVALID));
             return;
         }
-        GameEnvironment environment = Emulator.getGameEnvironment();
-        trimmedName = environment.getWordFilter().filter(trimmedName, user);
 
         // The parents are only released by the runnable 2 seconds from now, so a
         // second confirmation inside that window used to pass every check above

@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.catalog.CatalogItem;
+import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -64,16 +65,30 @@ public class MysteryBoxPrizes {
     public int award(User user, String colour) {
         if (user == null || user.getClient() == null) return 0;
 
+        CatalogItem catalogItem = this.drawCatalogItem(colour);
+
+        return catalogItem == null ? 0 : this.give(user, catalogItem).classId();
+    }
+
+    /** What a player won, as the reward window draws it. */
+    record Won(String type, int classId) {}
+
+    /** Draws a prize for this colour, or null when the pool is empty or the catalog item behind it has gone. */
+    CatalogItem drawCatalogItem(String colour) {
         List<Prize> pool = this.pool(colour);
 
-        if (pool.isEmpty()) return 0;
+        if (pool.isEmpty()) return null;
 
         CatalogItem catalogItem = Emulator.getGameEnvironment()
                 .getCatalogManager()
                 .getCatalogItem(this.draw(pool).catalogItemId());
 
-        if (catalogItem == null) return 0;
+        return catalogItem == null || catalogItem.getBaseItems().isEmpty() ? null : catalogItem;
+    }
 
+    /** Hands over everything the catalog item contains. */
+    Won give(User user, CatalogItem catalogItem) {
+        String type = MysteryBoxSupport.PRIZE_TYPE_FLOOR;
         int classId = 0;
         boolean given = false;
 
@@ -87,14 +102,17 @@ public class MysteryBoxPrizes {
             user.getInventory().getItemsComponent().addItem(item);
             user.getClient().sendResponse(new AddUserItemComposer(item));
 
-            if (classId == 0) classId = baseItem.getSpriteId();
+            if (classId == 0) {
+                classId = baseItem.getSpriteId();
+                if (baseItem.getType() == FurnitureType.WALL) type = MysteryBoxSupport.PRIZE_TYPE_WALL;
+            }
 
             given = true;
         }
 
         if (given) user.getClient().sendResponse(new InventoryRefreshComposer());
 
-        return classId;
+        return new Won(type, classId);
     }
 
     /** Picks one prize, each as likely as its weight says. */

@@ -74,7 +74,8 @@ public class MoodLightSaveSettingsEvent extends MessageHandler {
                 data.setColor(color);
                 data.setIntensity(brightness);
                 data.setKeepLights(keepLights);
-                if (apply) data.enable();
+                if (!apply) continue;
+                data.enable();
 
                 for (UserItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionMoodLight.class)) {
                     item.setExtradata(data.toString());

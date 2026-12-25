@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
@@ -16,6 +17,9 @@ import polaris.messages.outgoing.rooms.users.RoomUserDataComposer;
 import polaris.messages.outgoing.users.UserDataComposer;
 
 public class InteractionMannequin extends UserItem {
+    /** AIR's mannequin clothing: chest accessory, coat, shirt, trousers, shoes and belt. */
+    private static final Set<String> CLOTHING_TYPES = Set.of("ca", "cc", "ch", "lg", "sh", "wa");
+
     public InteractionMannequin(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
     }
@@ -66,8 +70,8 @@ public class InteractionMannequin extends UserItem {
     }
 
     /**
-     * The player's look dressed in the mannequin's clothes: each part type the mannequin wears replaces the player's
-     * part of that type, and the player's shirt and trousers always go (AIR). The head (hd) is never taken from the
+     * The player's look dressed in the mannequin's clothes: every clothing part of the player goes and the mannequin's
+     * take their place (AIR), so the result is the one the window previews. The head (hd) is never taken from the
      * mannequin. Appending the parts without replacing them used to add another shoe, belt, jacket... on every click,
      * until the look outgrew what may be saved. Null when the mannequin wears nothing.
      */
@@ -75,7 +79,7 @@ public class InteractionMannequin extends UserItem {
         Map<String, String> worn = new LinkedHashMap<>();
         for (String part : mannequinFigure.split("\\.")) {
             String type = part.split("-", 2)[0];
-            if (part.isEmpty() || type.equals("hd")) continue;
+            if (part.isBlank() || type.equals("hd")) continue;
             worn.put(type, part);
         }
 
@@ -84,7 +88,7 @@ public class InteractionMannequin extends UserItem {
         StringBuilder look = new StringBuilder();
         for (String part : playerLook.split("\\.")) {
             String type = part.split("-", 2)[0];
-            if (part.isEmpty() || type.equals("ch") || type.equals("lg") || worn.containsKey(type)) continue;
+            if (part.isEmpty() || CLOTHING_TYPES.contains(type) || worn.containsKey(type)) continue;
             look.append(part).append('.');
         }
 

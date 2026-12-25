@@ -186,7 +186,7 @@ public class PetData implements Comparable<PetData> {
         boolean allowAll = this.drinkItems.isEmpty() && PetData.generalDrinkItems.isEmpty();
 
         for (InteractionPetDrink drink : items) {
-            if (allowAll || this.haveDrinkItem(drink)) {
+            if ((allowAll || this.haveDrinkItem(drink)) && drink.hasWaterLeft()) {
                 drinkList.add(drink);
             }
         }

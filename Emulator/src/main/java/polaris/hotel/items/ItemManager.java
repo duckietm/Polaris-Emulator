@@ -1774,6 +1774,13 @@ public class ItemManager {
      */
     public UserItem crackInTransaction(UserItem crackable, boolean deleteCrackable, int ownerId, Item reward)
             throws SQLException {
+        return this.crackInTransaction(crackable, deleteCrackable, ownerId, reward, "");
+    }
+
+    /** As above, with the extradata the reward is created with (a mystery trophy's inscription). */
+    public UserItem crackInTransaction(
+            UserItem crackable, boolean deleteCrackable, int ownerId, Item reward, String rewardExtradata)
+            throws SQLException {
         return inTransaction(connection -> {
             if (deleteCrackable) {
                 try (PreparedStatement statement = connection.prepareStatement("DELETE FROM items WHERE id = ?")) {
@@ -1784,7 +1791,7 @@ public class ItemManager {
                 }
             }
 
-            return reward == null ? null : this.createItem(connection, ownerId, reward, 0, 0, "");
+            return reward == null ? null : this.createItem(connection, ownerId, reward, 0, 0, rewardExtradata);
         });
     }
 

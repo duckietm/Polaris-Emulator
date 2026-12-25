@@ -66,9 +66,7 @@ public class YoutubeRequestPlaylistChange extends MessageHandler {
         ArrayList<YoutubeManager.YoutubePlaylist> playlists = Emulator.getGameEnvironment()
                 .getItemManager()
                 .getYoutubeManager()
-                .getPlaylistsForItemId(item.getId());
-
-        if (playlists == null) return;
+                .getPlaylistsFor(item.getBaseItem().getId(), item.getId());
 
         Optional<YoutubeManager.YoutubePlaylist> playlist =
                 playlists.stream().filter(p -> p.getId().equals(playlistId)).findAny();

@@ -49,11 +49,11 @@ class ItemPayoutClaimsContractTest {
     void aMysteryBoxAndItsKeyAreClaimedBeforeThePrizes() throws Exception {
         String manager = source("hotel/items/interactions/mysterybox/MysteryBoxManager.java");
 
-        int wait = manager.indexOf("if (!this.waits.remove(wait.boxItemId(), wait)) return;");
+        int wait = manager.indexOf("if (!this.close(wait)) return;");
         int box = manager.indexOf("if (!room.claimItem(box)) {", wait);
         int key = manager.indexOf("if (!room.claimItem(key)) {", box);
         int putBack = manager.indexOf("room.addUserItem(box);", key);
-        int prize = manager.indexOf("prizes.award(", key);
+        int prize = manager.indexOf("prizes.give(", key);
         assertTrue(wait > -1 && box > wait && key > box && putBack > key && prize > putBack);
     }
 

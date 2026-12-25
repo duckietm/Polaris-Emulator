@@ -141,7 +141,7 @@ Camera costs, storage and publish settings.
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
 | `camera.enabled` | `1` | `boolean` | Enable the in-room camera feature. |
-| `camera.extradata` | `{\"t\":%timestamp%, \"u\":\"%id%\", \"s\":%room_id%, \"w\":\"%url%\"}` | `template` | Extradata template written into camera photo items when they are created. |
+| `camera.extradata` | `{\"t\":%timestamp%, \"u\":\"%id%\", \"s\":%room_id%, \"w\":\"%url%\"}` | `template` | Extradata template written into camera photo items when they are created. Placeholders: `%timestamp%`, `%room_id%`, `%url%`, `%id%`, `%user_id%` and `%username%` (the photographer). A template without `n` and `%username%` gets the photographer's name as `n`. |
 | `camera.item_id` | `45970` | `integer` | Base item ID used by the generated camera photo furniture. |
 | `camera.price.credits` | `2` | `integer` | Credit price charged when taking a camera photo. |
 | `camera.price.points` | `0` | `boolean` | Amount of activity points charged when taking a camera photo. |

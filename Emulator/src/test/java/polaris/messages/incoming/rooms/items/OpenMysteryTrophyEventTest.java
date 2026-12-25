@@ -35,4 +35,14 @@ class OpenMysteryTrophyEventTest {
         assertTrue(source("polaris/hotel/catalog/CatalogManager.java")
                 .contains("public String prepareFurnitureExtraData(User user, Item baseItem, String extraData) {"));
     }
+
+    @Test
+    void aMysteryTrophySetUpAsACrackableOpensWithTheText() throws Exception {
+        String handler = source("polaris/messages/incoming/rooms/items/OpenMysteryTrophyEvent.java");
+
+        assertTrue(handler.contains("box.openWithInscription(user, room, text);"));
+        assertTrue(handler.contains("contains(\"mysterytrophy\")"));
+        assertTrue(source("polaris/threading/runnables/CrackableExplode.java")
+                .contains("prepareFurnitureExtraData(this.user, reward, this.inscription)"));
+    }
 }

@@ -11,6 +11,7 @@ import polaris.hotel.items.interactions.InteractionClothing;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
@@ -35,6 +36,21 @@ public class RedeemClothingEvent extends MessageHandler {
         int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
 
         if (!RoomItemInputGuard.isPositiveId(itemId)) return;
+
+        Room room = this.client.getUser().getUserInfo().getCurrentRoom();
+        if (room != null && !room.hasRights(this.client.getUser())) {
+            UserItem own = room.getUserItem(itemId);
+            if (own != null
+                    && own.getUserId() == this.client.getUser().getUserInfo().getId()) {
+                this.client
+                        .getUser()
+                        .whisperLocalizedOrDefault(
+                                "furniture.clothing.no_rights",
+                                "You can only redeem clothing in a room where you have rights.",
+                                RoomChatMessageBubbles.ALERT);
+            }
+            return;
+        }
 
         if (this.client.getUser().getUserInfo().getCurrentRoom() != null
                 && this.client.getUser().getUserInfo().getCurrentRoom().hasRights(this.client.getUser())) {
@@ -77,7 +93,6 @@ public class RedeemClothingEvent extends MessageHandler {
 
                             // Claimed before the grant: a pickup racing the redeem used to leave the furni in an
                             // inventory while the clothing was already granted, so it could be redeemed again.
-                            Room room = this.client.getUser().getUserInfo().getCurrentRoom();
                             if (!room.claimItem(item)) {
                                 return;
                             }

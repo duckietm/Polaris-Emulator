@@ -19,7 +19,7 @@ public class PetStatusUpdateComposer extends MessageComposer {
         this.response.appendInt(this.pet.getRoomUnit().getId());
         // The pet id (AIR PetStatusUpdateMessageParser); the ride flag sent here was read as the pet id.
         this.response.appendInt(this.pet.getId());
-        this.response.appendBoolean((this.pet instanceof MonsterplantPet plant && plant.canBreed())); // unknown 1
+        this.response.appendBoolean((this.pet instanceof MonsterplantPet plant && plant.breedable())); // unknown 1
         this.response.appendBoolean((this.pet instanceof MonsterplantPet plant && !plant.isFullyGrown()));
         this.response.appendBoolean(this.pet instanceof MonsterplantPet plant && plant.isDead()); // State Grown
         this.response.appendBoolean(this.pet instanceof MonsterplantPet plant && plant.isPubliclyBreedable());

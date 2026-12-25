@@ -173,12 +173,29 @@ class CameraRoomPictureServerRenderTest {
         verify(this.info).setPhotoURL("http://localhost/camera/1_" + NOW + ".png");
         verify(this.info).setPhotoRoomId(ROOM);
         verify(this.info)
-                .setPhotoJSON(
-                        "{\"t\":" + NOW + ",\"s\":" + ROOM + ",\"w\":\"http://localhost/camera/1_" + NOW + ".png\"}");
+                .setPhotoJSON("{\"t\":" + NOW + ",\"s\":" + ROOM + ",\"w\":\"http://localhost/camera/1_" + NOW
+                        + ".png\",\"n\":\"tester\"}");
         verify(this.info).setPhotoTimestamp(NOW);
         assertTrue(Files.isRegularFile(this.dir.resolve("photos/1_" + NOW + ".png")));
         assertTrue(Files.isRegularFile(this.dir.resolve("photos/1_" + NOW + "_small.png")));
         assertEquals(1, CameraQuota.dailyCount(1, NOW));
+    }
+
+    private static MessageComposer refusal() {
+        return argThat((MessageComposer composer) ->
+                composer instanceof CameraURLComposer url && url.getURL().isEmpty());
+    }
+
+    @Test
+    void aSecondPhotoDuringTheCooldownDoesNotBringBackTheFirst() {
+        this.install(CameraRenderMode.AUTO, configured(), 4);
+        when(this.info.getPhotoURL()).thenReturn("http://localhost/camera/1_1.png");
+        CameraQuota.markAttempt(1, NOW);
+
+        this.send(scene(ROOM));
+
+        verify(this.client).sendResponse(any(MessageComposer.class));
+        verify(this.client).sendResponse(refusal());
     }
 
     @Test
@@ -187,8 +204,8 @@ class CameraRoomPictureServerRenderTest {
 
         this.send(scene(ROOM + 1));
 
-        verify(this.user, timeout(5000)).alert("text:camera.error.creation");
-        verify(this.client, never()).sendResponse(any(MessageComposer.class));
+        verify(this.client, timeout(5000)).sendResponse(refusal());
+        verify(this.user).alert("text:camera.error.creation");
         verify(this.info, never()).setPhotoTimestamp(NOW);
     }
 
@@ -199,7 +216,7 @@ class CameraRoomPictureServerRenderTest {
         this.send(png());
 
         verify(this.user).alert("text:camera.error.creation");
-        verify(this.client, never()).sendResponse(any(MessageComposer.class));
+        verify(this.client).sendResponse(refusal());
         assertNull(CameraQuota.lastAttempt(1), "a refusal does not cost the cooldown");
     }
 
@@ -210,7 +227,8 @@ class CameraRoomPictureServerRenderTest {
         this.send(scene(ROOM));
 
         verify(this.user).alert("text:camera.error.creation");
-        verify(this.client, after(300).never()).sendResponse(any(MessageComposer.class));
+        verify(this.client, after(300)).sendResponse(any(MessageComposer.class));
+        verify(this.client).sendResponse(refusal());
     }
 
     @Test
@@ -228,7 +246,9 @@ class CameraRoomPictureServerRenderTest {
 
         CameraQuota.reset();
         this.send(png());
-        verify(this.client).sendResponse(argThat((MessageComposer composer) -> composer instanceof CameraURLComposer));
+        verify(this.client)
+                .sendResponse(argThat((MessageComposer composer) -> composer instanceof CameraURLComposer url
+                        && !url.getURL().isEmpty()));
         assertTrue(Files.isRegularFile(this.dir.resolve("uploads/1_" + NOW + ".png")));
     }
 
@@ -270,6 +290,7 @@ class CameraRoomPictureServerRenderTest {
         this.send(scene(ROOM));
 
         verify(this.user).alert("text:camera.render.busy");
+        verify(this.client).sendResponse(refusal());
         assertNull(CameraQuota.lastAttempt(1));
         assertTrue(CameraQuota.startRender(1), "a render that could not be queued frees the user's slot");
         release.countDown();

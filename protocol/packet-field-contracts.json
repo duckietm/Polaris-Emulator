@@ -2694,6 +2694,17 @@
           "kind": "scalar",
           "type": "int",
           "name": "chatBubble"
+        },
+        {
+          "kind": "optional",
+          "controller": "fontSize",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "fontSize"
+            }
+          ]
         }
       ]
     },
@@ -14500,6 +14511,28 @@
       "fields": []
     },
     {
+      "name": "SET_PET_COMMAND_NAMES",
+      "direction": "client_to_server",
+      "header": 10324,
+      "java": {
+        "symbol": "SetPetCommandNamesEvent",
+        "className": "SetPetCommandNamesEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/rooms/pets/SetPetCommandNamesEvent.java"
+      },
+      "typescript": {
+        "symbol": "SET_PET_COMMAND_NAMES",
+        "className": "SetPetCommandNamesComposer",
+        "path": "packages/communication/src/messages/outgoing/room/pets/SetPetCommandNamesComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "names"
+        }
+      ]
+    },
+    {
       "name": "CLIENT_LATENCY",
       "direction": "server_to_client",
       "header": 10,
@@ -16304,6 +16337,11 @@
         {
           "kind": "scalar",
           "type": "string",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
           "name": ""
         },
         {
@@ -28695,6 +28733,22 @@
           "name": ""
         }
       ]
+    },
+    {
+      "name": "CAMERA_PURCHASE_FAILED",
+      "direction": "server_to_client",
+      "header": 10327,
+      "java": {
+        "symbol": "CameraPurchaseFailedComposer",
+        "className": "CameraPurchaseFailedComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/camera/CameraPurchaseFailedComposer.java"
+      },
+      "typescript": {
+        "symbol": "CAMERA_PURCHASE_FAILED",
+        "className": "CameraPurchaseFailedMessageParser",
+        "path": "packages/communication/src/messages/parser/camera/CameraPurchaseFailedMessageParser.ts"
+      },
+      "fields": []
     }
   ],
   "unpaired": [

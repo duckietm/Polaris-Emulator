@@ -47,7 +47,7 @@ public class RequestCraftingRecipesAvailableEvent extends MessageHandler {
                         .getItemsComponent()
                         .getUserItem(BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt()));
 
-                if (userItem != null) {
+                if (userItem != null && !userItem.hasRentPeriod()) {
                     if (!items.containsKey(userItem.getBaseItem())) {
                         items.put(userItem.getBaseItem(), 0);
                     }
@@ -58,9 +58,7 @@ public class RequestCraftingRecipesAvailableEvent extends MessageHandler {
 
             CraftingRecipe equalsRecipe = altar.getRecipe(items);
             if (equalsRecipe != null && this.client.getUser().getUserStats().hasRecipe(equalsRecipe.getId())) {
-                // this.client.sendResponse(new CraftingRecipesAvailableComposer(-1, true));
-                // this.client.sendResponse(new CraftingRecipeComposer(equalsRecipe));
-                // this.client.sendResponse(new CraftingResultComposer(equalsRecipe, true));
+                this.client.sendResponse(new CraftingRecipesAvailableComposer(1, true));
                 return;
             }
             Map<CraftingRecipe, Boolean> recipes = altar.matchRecipes(items);

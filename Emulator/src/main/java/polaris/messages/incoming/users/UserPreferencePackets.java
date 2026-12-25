@@ -14,6 +14,8 @@ public final class UserPreferencePackets {
     public static final int CHAT_MODE_LINE_BY_LINE = 1;
     public static final int CHAT_BUBBLE_WIDTH_NORMAL = 1;
     public static final int CHAT_SCROLL_SPEED_NORMAL = 1;
+    public static final int CHAT_FONT_SIZE_UNSET = -1;
+    public static final int CHAT_FONT_SIZE_MAX = 4;
     public static final int ONLINE_INDICATOR_EVERYONE = 0;
     public static final int ONLINE_INDICATOR_NOBODY = 2;
 
@@ -31,6 +33,11 @@ public final class UserPreferencePackets {
 
     public static int sanitizeChatScrollSpeed(int value) {
         return value >= 0 && value <= 2 ? value : CHAT_SCROLL_SPEED_NORMAL;
+    }
+
+    /** AIR clampChatFontSizeMode knows the sizes 0 to 4; anything else counts as not chosen. */
+    public static int sanitizeChatFontSize(int value) {
+        return value >= 0 && value <= CHAT_FONT_SIZE_MAX ? value : CHAT_FONT_SIZE_UNSET;
     }
 
     public static int sanitizeOnlineIndicatorPreference(int value) {

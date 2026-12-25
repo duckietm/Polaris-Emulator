@@ -1,7 +1,10 @@
 package polaris.hotel.items.interactions.pets;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -9,9 +12,13 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import polaris.hotel.items.Item;
 import polaris.hotel.pets.Pet;
+import polaris.hotel.pets.PetData;
 import polaris.hotel.pets.actions.ActionBreed;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
@@ -19,6 +26,8 @@ import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
+import polaris.hotel.users.UserItem;
+import polaris.messages.outgoing.rooms.pets.breeding.PetBreedingStartFailedComposer;
 
 /** Only a pet's owner sends it to breed, and a nest lets go of a parent that is no longer at it. */
 class PetBreedingNestOwnershipTest {
@@ -104,7 +113,53 @@ class PetBreedingNestOwnershipTest {
         nest.stopBreeding(owner);
 
         // Back at "0" the owner could pick up a nest whose row was already deleted.
-        org.junit.jupiter.api.Assertions.assertEquals("2", nest.getExtradata());
+        assertEquals("2", nest.getExtradata());
         org.mockito.Mockito.verifyNoInteractions(owner);
+    }
+
+    @Test
+    void theOwnerHearsWhyThePetDoesNotGoToANest() {
+        Room room = mock(Room.class, RETURNS_DEEP_STUBS);
+        Pet pet = petAt(room, 1, 1);
+        when(pet.getUserId()).thenReturn(20);
+        PetData data = mock(PetData.class);
+        when(data.getName()).thenReturn("Dog");
+        when(pet.getPetData()).thenReturn(data);
+        User owner = mock(User.class, RETURNS_DEEP_STUBS);
+        when(owner.getUserInfo().getId()).thenReturn(20);
+        Set<UserItem> nests = new HashSet<>();
+        when(room.getRoomSpecialTypes().getItemsOfType(InteractionPetBreedingNest.class))
+                .thenReturn(nests);
+
+        assertEquals(PetBreedingStartFailedComposer.NO_NESTS, refusal(pet, owner));
+
+        InteractionPetBreedingNest nest = nest();
+        Item base = mock(Item.class);
+        doReturn(base).when(nest).getBaseItem();
+        when(base.getName()).thenReturn("pet_breeding_cat");
+        nests.add(nest);
+        assertEquals(PetBreedingStartFailedComposer.NO_SUITABLE_NESTS, refusal(pet, owner));
+
+        when(base.getName()).thenReturn("pet_breeding_dog");
+        doReturn(true).when(nest).boxFull();
+        assertEquals(PetBreedingStartFailedComposer.NEST_FULL, refusal(pet, owner));
+
+        doReturn(false).when(nest).boxFull();
+        when(room.getLayout().getTile((short) 5, (short) 5))
+                .thenReturn(new RoomTile((short) 5, (short) 5, (short) 0, RoomTileState.OPEN, true));
+        assertEquals(PetBreedingStartFailedComposer.NO_PATH_TO_NEST, refusal(pet, owner));
+
+        nest.petOne = pet;
+        assertEquals(PetBreedingStartFailedComposer.ALREADY_IN_NEST, refusal(pet, owner));
+    }
+
+    /** The reason of the one notice the owner gets. */
+    private static int refusal(Pet pet, User owner) {
+        clearInvocations(owner.getClient());
+        assertFalse(new ActionBreed().apply(pet, owner, new String[0]));
+        ArgumentCaptor<PetBreedingStartFailedComposer> sent =
+                ArgumentCaptor.forClass(PetBreedingStartFailedComposer.class);
+        verify(owner.getClient()).sendResponse(sent.capture());
+        return sent.getValue().getReason();
     }
 }

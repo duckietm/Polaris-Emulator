@@ -25,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import polaris.Emulator;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.YoutubeManager;
 import polaris.hotel.items.interactions.InteractionYoutubeTV;
@@ -64,6 +65,9 @@ class YoutubeTvTimingTest {
 
         this.tv = mock(InteractionYoutubeTV.class);
         when(this.tv.getId()).thenReturn(TV_ID);
+        Item base = mock(Item.class);
+        when(base.getId()).thenReturn(9);
+        when(this.tv.getBaseItem()).thenReturn(base);
         when(this.room.getUserItem(TV_ID)).thenReturn(this.tv);
 
         YoutubeManager.YoutubeVideo video = mock(YoutubeManager.YoutubeVideo.class);
@@ -75,7 +79,7 @@ class YoutubeTvTimingTest {
         this.tv.currentVideo = video;
 
         YoutubeManager youtube = mock(YoutubeManager.class);
-        when(youtube.getPlaylistsForItemId(TV_ID)).thenReturn(new ArrayList<>(List.of(this.playlist)));
+        when(youtube.getPlaylistsFor(9, TV_ID)).thenReturn(new ArrayList<>(List.of(this.playlist)));
         ItemManager items = mock(ItemManager.class);
         when(items.getYoutubeManager()).thenReturn(youtube);
         GameEnvironment environment = mock(GameEnvironment.class);

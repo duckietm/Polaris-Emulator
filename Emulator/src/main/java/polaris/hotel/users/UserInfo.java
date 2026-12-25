@@ -844,8 +844,8 @@ public class UserInfo implements Runnable {
     }
 
     /**
-     * Marks the photo taken at {@code timestamp} as bought. Returns false when that photo was bought
-     * already, so a repeated purchase packet for the same photo buys nothing.
+     * Marks the photo taken at {@code timestamp} as being bought. Returns false while a purchase of that photo is
+     * running, so a second packet racing the first buys nothing.
      */
     public synchronized boolean claimPhotoPurchase(int timestamp) {
         if (timestamp <= 0 || this.purchasedPhotoTimestamp == timestamp) return false;
@@ -854,7 +854,7 @@ public class UserInfo implements Runnable {
         return true;
     }
 
-    /** Undoes {@link #claimPhotoPurchase(int)} when the purchase could not be completed. */
+    /** Undoes {@link #claimPhotoPurchase(int)} once the purchase is done, so another copy can be bought. */
     public synchronized void releasePhotoPurchase(int timestamp) {
         if (this.purchasedPhotoTimestamp == timestamp) this.purchasedPhotoTimestamp = 0;
     }

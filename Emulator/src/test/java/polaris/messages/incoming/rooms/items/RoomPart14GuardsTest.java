@@ -54,7 +54,7 @@ class RoomPart14GuardsTest {
         assertTrue(clothing.contains(
                 "&& !item.hasRentPeriod() && !BuildersClubRoomSupport.isTrackedItem(item.getId())) {"));
         assertTrue(box.contains(
-                "if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) return;"));
+                "if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) {"));
     }
 
     @Test

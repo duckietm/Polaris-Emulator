@@ -56,21 +56,24 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
     private void make() {
         User user = this.client.getUser();
         if (!user.hasPermission("acc_camera")) {
-            user.alert(text("camera.permission"));
+            refuse(this.client, user, text("camera.permission"));
             return;
         }
 
         int timestamp = Emulator.getIntUnixTimestamp();
         UserInfo userInfo = user.getUserInfo();
         Room room = userInfo.getCurrentRoom();
-        if (room == null || !room.isOwner(user)) return;
+        if (room == null || !room.isOwner(user)) {
+            this.client.sendResponse(new CameraRoomThumbnailSavedComposer(false, false));
+            return;
+        }
 
         // The cooldown belongs to the user, not the session: a relog used to clear it.
         Integer lastThumbnail = CameraQuota.lastThumbnail(userInfo.getId());
         if (lastThumbnail != null && timestamp - lastThumbnail < CAMERA_RENDER_DELAY) {
             String alertMessage = text("camera.wait")
                     .replace("%seconds%", Integer.toString(CAMERA_RENDER_DELAY - (timestamp - lastThumbnail)));
-            user.alert(alertMessage);
+            refuse(this.client, user, alertMessage);
             return;
         }
 
@@ -84,7 +87,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                 || count > this.packet.getBuffer().readableBytes()) {
             LOGGER.warn(
                     "User {} attempted thumbnail upload with invalid size: {} bytes", userInfo.getUsername(), count);
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
@@ -105,7 +108,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
             case RENDER -> this.submitServerRender(service, user, userInfo, room);
             default -> {
                 CameraRoomPictureEvent.logRefusal(decision, userInfo.getUsername(), mode, "thumbnail");
-                user.alert(text("camera.error.creation"));
+                refuse(this.client, user, text("camera.error.creation"));
             }
         }
     }
@@ -118,14 +121,17 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                     userInfo.getUsername(),
                     this.image.readableBytes(),
                     settings.maxCompressedBytes());
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
         // One server render per user at a time, shared with photos.
         int userId = userInfo.getId();
         if (!CameraQuota.startRender(userId)) {
-            user.alert(CameraRoomPictureEvent.text(
-                    "camera.render.busy", "The camera is busy right now. Please try again in a moment."));
+            refuse(
+                    this.client,
+                    user,
+                    CameraRoomPictureEvent.text(
+                            "camera.render.busy", "The camera is busy right now. Please try again in a moment."));
             return;
         }
         int roomId = room.getId();
@@ -144,7 +150,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                         gameClient.sendResponse(new CameraRoomThumbnailSavedComposer());
                     } catch (CameraRenderException e) {
                         LOGGER.error("Thumbnail for room {} not saved: {}", roomId, e.getMessage());
-                        user.alert(failure);
+                        refuse(gameClient, user, failure);
                     } finally {
                         CameraQuota.finishRender(userId);
                     }
@@ -157,13 +163,16 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                             userInfo.getUsername(),
                             error.getMessage(),
                             error.reason());
-                    user.alert(failure);
+                    refuse(gameClient, user, failure);
                 });
         if (!service.submit(job)) {
             CameraQuota.finishRender(userId);
             LOGGER.warn("Camera thumbnail for {} refused: the render queue is full.", userInfo.getUsername());
-            user.alert(CameraRoomPictureEvent.text(
-                    "camera.render.busy", "The camera is busy right now. Please try again in a moment."));
+            refuse(
+                    this.client,
+                    user,
+                    CameraRoomPictureEvent.text(
+                            "camera.render.busy", "The camera is busy right now. Please try again in a moment."));
         }
     }
 
@@ -174,7 +183,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
             dimensions = readPNGDimensions(this.image);
         } catch (IOException _) {
             LOGGER.warn("User {} uploaded thumbnail with unreadable dimensions", userInfo.getUsername());
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
@@ -188,7 +197,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                     userInfo.getUsername(),
                     dimensions != null ? dimensions[0] : "null",
                     dimensions != null ? dimensions[1] : "null");
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
@@ -197,13 +206,13 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
             theImage = ImageIO.read(in);
         } catch (IOException e) {
             LOGGER.error("Failed to decode thumbnail from user {}", userInfo.getUsername(), e);
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
         if (theImage == null) {
             LOGGER.warn("User {} uploaded thumbnail that could not be decoded", userInfo.getUsername());
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
@@ -214,7 +223,7 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
                     userInfo.getUsername(),
                     theImage.getWidth(),
                     theImage.getHeight());
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
@@ -223,11 +232,17 @@ public class CameraRoomThumbnailEvent extends MessageHandler {
             ImageIO.write(theImage, "png", imageFile);
         } catch (IOException e) {
             LOGGER.error("Failed to write thumbnail for room {}", room.getId(), e);
-            user.alert(text("camera.error.creation"));
+            refuse(this.client, user, text("camera.error.creation"));
             return;
         }
 
         this.client.sendResponse(new CameraRoomThumbnailSavedComposer());
+    }
+
+    /** Tells the owner why, and the thumbnail camera that it can be used again. */
+    private static void refuse(GameClient client, User user, String reason) {
+        user.alert(reason);
+        client.sendResponse(new CameraRoomThumbnailSavedComposer(false, false));
     }
 
     private static String text(String key) {

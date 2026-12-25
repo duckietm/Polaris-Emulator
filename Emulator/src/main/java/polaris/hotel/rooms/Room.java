@@ -2,7 +2,6 @@ package polaris.hotel.rooms;
 
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.awt.Color;
 import java.awt.Rectangle;
@@ -75,7 +74,6 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
     public static final Comparator<Room> SORT_SCORE = (o1, o2) -> o2.getScore() - o1.getScore();
     public static final Comparator<Room> SORT_ID = (o1, o2) -> o2.getId() - o1.getId();
-    private static final Int2ObjectMap<RoomMoodlightData> defaultMoodData = new Int2ObjectOpenHashMap<>();
     // Configuration. Loaded from database & updated accordingly.
     public static volatile boolean USER_CHAT_DELAY = false;
     public static volatile int MAXIMUM_BOTS = 10;
@@ -101,14 +99,6 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
             WIRED_ACCESS_USERS_WITH_RIGHTS | WIRED_ACCESS_GROUP_MEMBERS | WIRED_ACCESS_GROUP_ADMINS;
     public static final int WIRED_ACCESS_DEFAULT_INSPECT_MASK = 0;
     public static final int WIRED_ACCESS_DEFAULT_MODIFY_MASK = 0;
-
-    static {
-        for (int i = 1; i <= 3; i++) {
-            RoomMoodlightData data = RoomMoodlightData.fromString("");
-            data.setId(i);
-            defaultMoodData.put(i, data);
-        }
-    }
 
     public final Object roomUnitLock = new Object();
     public final List<Integer> userVotes;
@@ -272,7 +262,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         this.ownerId = ownerId;
         this.userCountPersistence = this.createUserCountPersistence();
         this.bannedUsers = RoomRightsManager.newBanMap();
-        this.moodlightData = new Int2ObjectOpenHashMap<>(defaultMoodData);
+        this.moodlightData = RoomMoodlightData.defaults();
         this.mutedUsers = RoomRightsManager.newMuteMap();
         this.rights = RoomRightsManager.newRightsList();
         this.userVotes = new ArrayList<>();
@@ -360,7 +350,7 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
 
         this.allowBotsWalk = true;
         this.allowEffects = true;
-        this.moodlightData = new Int2ObjectOpenHashMap<>(defaultMoodData);
+        this.moodlightData = RoomMoodlightData.defaults();
 
         for (String s : snapshot.postBanLoad().moodlightData().split(";")) {
             RoomMoodlightData data = RoomMoodlightData.fromString(s);

@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.core.ConfigurationManager;
+import polaris.hotel.camera.CameraPhotoData;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomCameraDisableSupport;
@@ -60,7 +61,7 @@ public class CameraRoomPictureEvent extends MessageHandler {
     private void make() {
         User user = this.client.getUser();
         if (!user.hasPermission("acc_camera")) {
-            user.alert(text("camera.permission", null));
+            refuse(this.client, user, text("camera.permission", null));
             return;
         }
 
@@ -75,27 +76,27 @@ public class CameraRoomPictureEvent extends MessageHandler {
             if (timestamp - cameraTimestamp < CAMERA_RENDER_DELAY) {
                 String alertMessage = text("camera.wait", null)
                         .replace("%seconds%", Integer.toString(CAMERA_RENDER_DELAY - (timestamp - cameraTimestamp)));
-                user.alert(alertMessage);
-                if (userInfo.getPhotoURL() != null) {
-                    String[] splittedPhotoURL = userInfo.getPhotoURL().split("/");
-                    if (splittedPhotoURL.length > 0) {
-                        this.client.sendResponse(new CameraURLComposer(splittedPhotoURL[splittedPhotoURL.length - 1]));
-                    }
-                }
+                refuse(this.client, user, alertMessage);
                 return;
             }
         }
 
         int dailyRenderCount = CameraQuota.dailyCount(userId, timestamp);
         if (dailyRenderCount >= MAX_DAILY_RENDERS) {
-            user.alert(text("camera.daily.limit", "You have reached the daily photo limit. Try again tomorrow."));
+            refuse(
+                    this.client,
+                    user,
+                    text("camera.daily.limit", "You have reached the daily photo limit. Try again tomorrow."));
             return;
         }
         Room room = userInfo.getCurrentRoom();
-        if (room == null) return;
+        if (room == null) {
+            handleImageProcessingError(user);
+            return;
+        }
         if (RoomCameraDisableSupport.isCameraDisabled(room)) {
             // A switched-on camera disabler (AIR ConfigurationItemStates.cameraDisabled); the client already refuses.
-            user.alert(text("camera.disabled.room", "The camera is turned off in this room."));
+            refuse(this.client, user, text("camera.disabled.room", "The camera is turned off in this room."));
             return;
         }
 
@@ -186,7 +187,10 @@ public class CameraRoomPictureEvent extends MessageHandler {
         // One server render per user at a time; a second is refused at once and not counted.
         int userId = userInfo.getId();
         if (!CameraQuota.startRender(userId)) {
-            user.alert(text("camera.render.busy", "The camera is busy right now. Please try again in a moment."));
+            refuse(
+                    this.client,
+                    user,
+                    text("camera.render.busy", "The camera is busy right now. Please try again in a moment."));
             return false;
         }
         byte[] scene = ByteBufUtil.getBytes(this.image);
@@ -205,7 +209,7 @@ public class CameraRoomPictureEvent extends MessageHandler {
                         commitServerPhoto(gameClient, userInfo, service.settings(), roomId, timestamp, rendered);
                     } catch (CameraRenderException e) {
                         LOGGER.error("Camera photo for {} not saved: {}", userInfo.getUsername(), e.getMessage());
-                        user.alert(failure);
+                        refuse(gameClient, user, failure);
                     } finally {
                         CameraQuota.finishRender(userId);
                     }
@@ -218,12 +222,15 @@ public class CameraRoomPictureEvent extends MessageHandler {
                             roomId,
                             error.getMessage(),
                             error.reason());
-                    user.alert(failure);
+                    refuse(gameClient, user, failure);
                 });
         if (!service.submit(job)) {
             CameraQuota.finishRender(userId);
             LOGGER.warn("Camera photo for {} refused: the render queue is full.", userInfo.getUsername());
-            user.alert(text("camera.render.busy", "The camera is busy right now. Please try again in a moment."));
+            refuse(
+                    this.client,
+                    user,
+                    text("camera.render.busy", "The camera is busy right now. Please try again in a moment."));
             return false;
         }
         return true;
@@ -248,10 +255,8 @@ public class CameraRoomPictureEvent extends MessageHandler {
             return; // a newer photo was committed meanwhile; keep it pending
         }
         String base = settings.photoUrlBase();
-        String json = settings.photoExtradata()
-                .replace("%timestamp%", Integer.toString(timestamp))
-                .replace("%room_id%", Integer.toString(roomId))
-                .replace("%url%", base + url);
+        String json = CameraPhotoData.fill(
+                settings.photoExtradata(), timestamp, roomId, base + url, userInfo.getId(), userInfo.getUsername());
         userInfo.setPhotoURL(base + url);
         userInfo.setPhotoRoomId(roomId);
         userInfo.setPhotoJSON(json);
@@ -361,10 +366,13 @@ public class CameraRoomPictureEvent extends MessageHandler {
         }
 
         String base = config.getValue("camera.url");
-        String json = config.getValue("camera.extradata")
-                .replace("%timestamp%", Integer.toString(timestamp))
-                .replace("%room_id%", Integer.toString(room.getId()))
-                .replace("%url%", base + url);
+        String json = CameraPhotoData.fill(
+                config.getValue("camera.extradata"),
+                timestamp,
+                room.getId(),
+                base + url,
+                userInfo.getId(),
+                userInfo.getUsername());
         userInfo.setPhotoURL(base + url);
         userInfo.setPhotoTimestamp(timestamp);
         userInfo.setPhotoRoomId(room.getId());
@@ -401,7 +409,13 @@ public class CameraRoomPictureEvent extends MessageHandler {
     }
 
     private void handleImageProcessingError(User user) {
-        user.alert(text("camera.error.creation", null));
+        refuse(this.client, user, text("camera.error.creation", null));
+    }
+
+    /** Tells the player why, and the checkout that no picture comes: AIR takes an empty address as a failed render. */
+    private static void refuse(GameClient client, User user, String reason) {
+        user.alert(reason);
+        client.sendResponse(new CameraURLComposer(""));
     }
 
     static String text(String key, String fallback) {

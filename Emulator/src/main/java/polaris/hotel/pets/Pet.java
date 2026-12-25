@@ -77,6 +77,9 @@ public class Pet implements ISerialize, Runnable {
     private int freeCommandTicks = -1;
     private InteractionFootball cachedBall = null;
 
+    /** Just under the 1.1 s after which the client's training buttons can be pressed again. */
+    static final int DEFAULT_COMMAND_COOLDOWN_MS = 1000;
+
     // Command cooldown tracking to prevent spam
     private int lastCommandId = -1;
     private long lastCommandTime = 0;
@@ -236,14 +239,17 @@ public class Pet implements ISerialize, Runnable {
             }
         } else if (this.id == 0) {
             try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO users_pets (user_id, room_id, name, race, type, color, experience, energy, respect, created) VALUES (?, 0, ?, ?, ?, ?, 0, 0, 0, ?)",
+                    "INSERT INTO users_pets (user_id, room_id, name, race, type, color, experience, energy, respect, created) VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS)) {
                 statement.setInt(1, this.userId);
                 statement.setString(2, this.name);
                 statement.setInt(3, this.race);
                 statement.setInt(4, this.petData == null ? 0 : this.petData.getType());
                 statement.setString(5, this.color);
-                statement.setInt(6, this.created);
+                statement.setInt(6, this.experience);
+                statement.setInt(7, this.energy);
+                statement.setInt(8, this.respect);
+                statement.setInt(9, this.created);
                 statement.executeUpdate();
                 try (ResultSet set = statement.getGeneratedKeys()) {
                     if (!set.next()) throw new SQLException("Unable to create pet");
@@ -1047,7 +1053,7 @@ public class Pet implements ISerialize, Runnable {
      */
     public boolean canExecuteCommand(int commandId) {
         long now = System.currentTimeMillis();
-        int globalCooldownMs = Emulator.getConfig().getInt("pet.command.cooldown_ms", 2000);
+        int globalCooldownMs = Emulator.getConfig().getInt("pet.command.cooldown_ms", DEFAULT_COMMAND_COOLDOWN_MS);
         int maxSameCommandSpam = Emulator.getConfig().getInt("pet.command.max_same_spam", 3);
         int spamResetMs = Emulator.getConfig().getInt("pet.command.spam_reset_ms", 10000);
 

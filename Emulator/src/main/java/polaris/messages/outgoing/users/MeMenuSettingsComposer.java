@@ -41,8 +41,10 @@ public class MeMenuSettingsComposer extends MessageComposer {
         this.response.appendBoolean(!this.user.getUserStats().hideProfile);
         // Then the stored wired menu preferences ("" until saved once), also last for older clients.
         this.response.appendString(this.user.getUserStats().wiredMenuPreferences);
-        // Last field: the WIRED volume (AIR wiredVolume); an older client stops reading before it.
+        /* The WIRED volume (AIR wiredVolume); an older client stops reading before it. */
         this.response.appendInt(this.user.getUserStats().volumeWired);
+        /* Last field: the chat text size (AIR chatFontSizeMode), -1 while the player never picked one. */
+        this.response.appendInt(this.user.getUserStats().chatFontSize);
         return this.response;
     }
 

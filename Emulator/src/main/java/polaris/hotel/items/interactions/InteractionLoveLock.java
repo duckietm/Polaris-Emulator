@@ -5,9 +5,12 @@ import java.sql.SQLException;
 import java.util.Calendar;
 import java.util.function.IntPredicate;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
@@ -15,13 +18,18 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.rooms.items.lovelock.LoveLockFurniFinishedComposer;
+import polaris.messages.outgoing.rooms.items.lovelock.LoveLockFurniFriendConfirmedComposer;
 import polaris.messages.outgoing.rooms.items.lovelock.LoveLockFurniStartComposer;
 
 public class InteractionLoveLock extends UserItem {
+    static final String OWNER_SETTING = "hotel.lovelock.owner.required.enabled";
+
     public int userOneId;
     public int userTwoId;
     public boolean userOneConfirmed;
     public boolean userTwoConfirmed;
+
+    private volatile boolean firstAnsweredAlone;
 
     public InteractionLoveLock(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -100,17 +108,48 @@ public class InteractionLoveLock extends UserItem {
             return;
         }
 
-        if (this.userOneId == userId) return;
+        if (this.userOneId == userId || this.userTwoId == userId) {
+            boolean first = this.userOneId == userId;
+            if (!(first ? this.userOneConfirmed : this.userTwoConfirmed)) {
+                this.firstAnsweredAlone = false;
+                client.sendResponse(new LoveLockFurniStartComposer(this, first));
+                if (first ? this.userTwoConfirmed : this.userOneConfirmed) {
+                    client.sendResponse(new LoveLockFurniFriendConfirmedComposer(this));
+                }
+            }
+            return;
+        }
 
         if (this.userTwoId == 0) {
             User first = room.getUser(this.userOneId);
+
+            if (this.ownerIsMissing(this.userOneId, userId)) {
+                client.getUser()
+                        .whisperLocalizedOrDefault(
+                                "furniture.lovelock.owner_required",
+                                "You can only use this love lock together with its owner.",
+                                RoomChatMessageBubbles.ALERT);
+                return;
+            }
 
             if (first != null) {
                 this.userTwoId = userId;
                 this.userOneConfirmed = false;
                 client.sendResponse(new LoveLockFurniStartComposer(this, false));
+                if (this.firstAnsweredAlone && first.getClient() != null) {
+                    first.getClient().sendResponse(new LoveLockFurniStartComposer(this, true));
+                }
+                this.firstAnsweredAlone = false;
             }
         }
+    }
+
+    /** With {@link #OWNER_SETTING} on, the lock's owner has to be one of the two players. */
+    private boolean ownerIsMissing(int userOneId, int userTwoId) {
+        if (this.getUserId() == userOneId || this.getUserId() == userTwoId) return false;
+
+        ConfigurationManager configuration = WiredPlatform.configuration();
+        return configuration != null && configuration.getBoolean(OWNER_SETTING, false);
     }
 
     /**
@@ -143,7 +182,16 @@ public class InteractionLoveLock extends UserItem {
         }
     }
 
+    /**
+     * The first participant said yes before anyone joined, which closed their window (AIR). Their question comes back
+     * once somebody joins, since that yes does not count.
+     */
+    public void answeredAlone() {
+        this.firstAnsweredAlone = true;
+    }
+
     public void resetSession() {
+        this.firstAnsweredAlone = false;
         this.userOneId = 0;
         this.userTwoId = 0;
         this.userOneConfirmed = false;

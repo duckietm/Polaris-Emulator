@@ -519,6 +519,7 @@ import polaris.messages.incoming.rooms.pets.RequestPetInformationEvent;
 import polaris.messages.incoming.rooms.pets.RequestPetTrainingPanelEvent;
 import polaris.messages.incoming.rooms.pets.RoomUserGiveHandItemPetEvent;
 import polaris.messages.incoming.rooms.pets.ScratchPetEvent;
+import polaris.messages.incoming.rooms.pets.SetPetCommandNamesEvent;
 import polaris.messages.incoming.rooms.pets.StopBreedingEvent;
 import polaris.messages.incoming.rooms.pets.ToggleMonsterplantBreedableEvent;
 import polaris.messages.incoming.rooms.promotions.BuyRoomPromotionEvent;
@@ -1507,6 +1508,7 @@ public class PacketManager {
         this.registerHandler(Incoming.ToggleMonsterplantBreedableEvent, ToggleMonsterplantBreedableEvent.class);
         this.registerHandler(Incoming.CompostMonsterplantEvent, CompostMonsterplantEvent.class);
         this.registerHandler(Incoming.BreedMonsterplantsEvent, BreedMonsterplantsEvent.class);
+        this.registerHandler(Incoming.SetPetCommandNamesEvent, SetPetCommandNamesEvent.class);
         this.registerHandler(Incoming.MovePetEvent, MovePetEvent.class);
         this.registerHandler(Incoming.PetPackageNameEvent, PetPackageNameEvent.class);
         this.registerHandler(Incoming.StopBreedingEvent, StopBreedingEvent.class);

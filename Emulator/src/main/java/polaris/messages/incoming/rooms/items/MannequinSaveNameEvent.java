@@ -11,7 +11,7 @@ public class MannequinSaveNameEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
-        if (room == null || !room.isOwner(this.client.getUser())) return;
+        if (room == null || !MannequinSaveLookEvent.mayDress(room, this.client.getUser())) return;
 
         int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
         if (!RoomItemInputGuard.isPositiveId(itemId)) return;

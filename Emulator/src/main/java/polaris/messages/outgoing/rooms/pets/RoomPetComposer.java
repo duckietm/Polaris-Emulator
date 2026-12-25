@@ -76,7 +76,7 @@ public class RoomPetComposer extends MessageComposer {
         this.response.appendInt(pet instanceof MonsterplantPet plant ? plant.getRarity() : 1);
         this.response.appendBoolean(pet instanceof RideablePet rideable && rideable.hasSaddle());
         this.response.appendBoolean(pet instanceof RideablePet rideable && rideable.getRider() != null); // isRiding
-        this.response.appendBoolean((pet instanceof MonsterplantPet plant && plant.canBreed())); // Has breeasasd//
+        this.response.appendBoolean((pet instanceof MonsterplantPet plant && plant.breedable())); // Has breeasasd//
         this.response.appendBoolean(!(pet instanceof MonsterplantPet plant && plant.isFullyGrown())); // unknown 1
         this.response.appendBoolean(pet instanceof MonsterplantPet plant && plant.isDead()); // Can revive
         this.response.appendBoolean(pet instanceof MonsterplantPet plant

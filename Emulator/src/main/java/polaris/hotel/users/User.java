@@ -26,6 +26,7 @@ import polaris.hotel.messenger.Messenger;
 import polaris.hotel.modtool.ModToolBan;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.pets.Pet;
+import polaris.hotel.pets.PetCommandNames;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessage;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
@@ -83,6 +84,16 @@ public class User implements Runnable {
     public boolean roomBypass = false;
 
     private HabbiconService habbiconService;
+    private volatile PetCommandNames petCommandNames = PetCommandNames.NONE;
+
+    /** What this player's client calls the pet commands. */
+    public PetCommandNames getPetCommandNames() {
+        return this.petCommandNames;
+    }
+
+    public void setPetCommandNames(PetCommandNames petCommandNames) {
+        this.petCommandNames = petCommandNames == null ? PetCommandNames.NONE : petCommandNames;
+    }
 
     public HabbiconService getHabbiconService() {
         return this.habbiconService;

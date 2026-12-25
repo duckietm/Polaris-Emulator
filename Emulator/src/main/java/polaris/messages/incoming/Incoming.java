@@ -866,4 +866,5 @@ public class Incoming {
     public static final int BuyNameChangeEvent = 10318;
     public static final int MakePrivateMarketplaceOfferEvent = 10320;
     public static final int GetPrivateMarketplaceOffersEvent = 10322;
+    public static final int SetPetCommandNamesEvent = 10324;
 }

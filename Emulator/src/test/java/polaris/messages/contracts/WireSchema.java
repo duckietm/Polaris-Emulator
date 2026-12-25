@@ -5,7 +5,12 @@ import java.util.Map;
 
 sealed interface WireSchema permits ScalarSchema, ListSchema, OptionalSchema, VariantSchema {}
 
-record ScalarSchema(String type, String name) implements WireSchema {}
+/** {@code literal} is the number the source writes for this field, or null when the value comes from the data. */
+record ScalarSchema(String type, String name, Integer literal) implements WireSchema {
+    ScalarSchema(String type, String name) {
+        this(type, name, null);
+    }
+}
 
 record ListSchema(String countType, List<WireSchema> item) implements WireSchema {
     ListSchema {

@@ -17,6 +17,7 @@ import com.github.javaparser.ast.expr.BinaryExpr;
 import com.github.javaparser.ast.expr.ConditionalExpr;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
+import com.github.javaparser.ast.expr.IntegerLiteralExpr;
 import com.github.javaparser.ast.expr.LambdaExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.NameExpr;
@@ -201,7 +202,7 @@ final class JavaPacketSignatureExtractor {
                         "Conditional packet operation " + call + " inside a list item or a delegate");
             }
             if (wireType != null) {
-                ScalarSchema field = new ScalarSchema(wireType, inferredName(call));
+                ScalarSchema field = new ScalarSchema(wireType, inferredName(call), writtenNumber(call));
                 IfStmt guard = ancestor(call, IfStmt.class).orElse(null);
                 fields.add(
                         guard != null && isOptionalTail(guard, context.method(), context.side())
@@ -763,6 +764,12 @@ final class JavaPacketSignatureExtractor {
         String scope = call.getScope().orElseThrow().toString();
         if (!scope.equals(expectedScope) && !scope.equals("this." + expectedScope)) return null;
         return (side == JavaPacketSide.INCOMING ? INCOMING_TYPES : OUTGOING_TYPES).get(call.getNameAsString());
+    }
+
+    /** The number an append writes when the source spells it out, such as the 0 of {@code appendInt(0)}. */
+    private static Integer writtenNumber(MethodCallExpr call) {
+        if (call.getArguments().size() != 1 || !(call.getArgument(0) instanceof IntegerLiteralExpr number)) return null;
+        return number.asNumber() instanceof Integer value ? value : null;
     }
 
     /** A read or append on the packet that the analyzer has no wire type for, such as readDouble or appendRawBytes. */

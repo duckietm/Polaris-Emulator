@@ -11,7 +11,16 @@ final class PacketContractVerifier {
 
     static void verify(List<WireSchema> expected, List<WireSchema> observed, PacketContractContext context) {
         List<String> errors = new ArrayList<>();
-        compareList(alwaysSent(expected, observed, context), observed, "fields", errors);
+        List<WireSchema> read = expected;
+        List<WireSchema> written = observed;
+        if ("server_to_client".equals(context.direction())) {
+            // A hand-written list may sit before the trailing block or inside it, so the lists are told apart on
+            // both sides of unfolding the block.
+            written = HandWrittenLists.rolled(read, written);
+            read = alwaysSent(read, written, context);
+            written = HandWrittenLists.rolled(read, written);
+        }
+        compareList(read, written, "fields", errors);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException("Packet contract " + context.name() + " (" + context.direction()
                     + ") in " + context.sourcePath() + " mismatched: " + errors.getFirst());

@@ -106,4 +106,12 @@ final class ListOutgoingFixture {
             this.response.appendInt(id);
         }
     }
+
+    void handWritten() {
+        this.response.appendInt(this.id);
+        this.response.appendInt(2);
+        this.response.appendString("first");
+        this.response.appendString("second");
+        this.response.appendInt(0);
+    }
 }

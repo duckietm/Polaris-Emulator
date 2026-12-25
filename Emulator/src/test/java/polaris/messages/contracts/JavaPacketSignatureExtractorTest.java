@@ -290,9 +290,30 @@ class JavaPacketSignatureExtractorTest {
     }
 
     @Test
+    void extractsAListOverTheValuesOrTheEntriesOfAMapAfterItsSize() throws Exception {
+        assertEquals("list<int>[string,list<int>[int]]", outgoingShape("ListOutgoingFixture.java", "mapValues"));
+        assertEquals("list<int>[string]", outgoingShape("ListOutgoingFixture.java", "mapEntries"));
+    }
+
+    @Test
+    void seesWhatIsWrittenThroughTheQualifiedReceiver() throws Exception {
+        // InventoryAchievementsComposer.this.response is the same response: its appends used to go unseen.
+        assertEquals("list<int>[string,list<int>[int]]", outgoingShape("ListOutgoingFixture.java", "mapValues"));
+        ExtractionResult result = extractor.extract(
+                fixture("ListOutgoingFixture.java"), JavaPacketSide.OUTGOING, "qualifiedReceiverInALoopThatIsNotAList");
+        assertTrue(result.unsupportedReason().orElseThrow().contains("Data-dependent packet operations"));
+    }
+
+    @Test
     void rejectsListsThatAreNotDescribedExactly() throws Exception {
         for (String method : List.of(
-                "countMismatch", "otherIterable", "conditionalBody", "breakBody", "detachedCounter", "emptyItem")) {
+                "countMismatch",
+                "otherIterable",
+                "otherMapValues",
+                "conditionalBody",
+                "breakBody",
+                "detachedCounter",
+                "emptyItem")) {
             ExtractionResult result =
                     extractor.extract(fixture("ListOutgoingFixture.java"), JavaPacketSide.OUTGOING, method);
             assertTrue(result.unsupportedReason().isPresent(), method);

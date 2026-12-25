@@ -215,6 +215,51 @@ class JavaPacketSignatureExtractorTest {
     }
 
     @Test
+    void verifierAcceptsAnAlwaysSentBlockThatEndsWithAListOrHoldsAnotherBlock() {
+        ListSchema rows = new ListSchema("int", List.of(new ScalarSchema("string", "label")));
+        PacketContractContext context =
+                new PacketContractContext("OPTIONAL_FIXTURE", "server_to_client", "Fixture.java");
+
+        PacketContractVerifier.verify(
+                List.of(new ScalarSchema("int", "id"), new OptionalSchema("bytesAvailable", List.of(rows))),
+                List.of(new ScalarSchema("int", ""), rows),
+                context);
+        PacketContractVerifier.verify(
+                List.of(
+                        new ScalarSchema("int", "id"),
+                        new OptionalSchema(
+                                "bytesAvailable",
+                                List.of(
+                                        new ScalarSchema("string", "figure"),
+                                        new OptionalSchema(
+                                                "bytesAvailable", List.of(new ScalarSchema("boolean", "online")))))),
+                List.of(new ScalarSchema("int", ""), new ScalarSchema("string", ""), new ScalarSchema("boolean", "")),
+                context);
+    }
+
+    @Test
+    void verifierUnfoldsOnlyABlockTheClientReadsWhileBytesAreLeftAndOnlyFromTheServer() {
+        List<WireSchema> sent = List.of(new ScalarSchema("int", ""), new ScalarSchema("string", ""));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PacketContractVerifier.verify(
+                        List.of(
+                                new ScalarSchema("int", "id"),
+                                new OptionalSchema("hasFigure", List.of(new ScalarSchema("string", "figure")))),
+                        sent,
+                        new PacketContractContext("FLAG_FIXTURE", "server_to_client", "Fixture.java")));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PacketContractVerifier.verify(
+                        List.of(
+                                new ScalarSchema("int", "id"),
+                                new OptionalSchema("bytesAvailable", List.of(new ScalarSchema("string", "figure")))),
+                        sent,
+                        new PacketContractContext("INCOMING_FIXTURE", "client_to_server", "Fixture.java")));
+    }
+
+    @Test
     void extractsAListAfterItsSizeCounter() throws Exception {
         assertEquals("list<int>[int,string],boolean", outgoingShape("ListOutgoingFixture.java", "composeInternal"));
     }

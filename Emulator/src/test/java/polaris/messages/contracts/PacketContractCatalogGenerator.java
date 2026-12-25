@@ -111,7 +111,9 @@ final class PacketContractCatalogGenerator {
                     List<String> tsSignature =
                             tsPacket.fields().stream().map(this::signature).toList();
                     boolean analyzable = javaPacket.unsupportedReason() == null && tsPacket.unsupportedReason() == null;
-                    if (analyzable && signaturesCompatible(javaSignature, tsSignature)) {
+                    boolean alwaysSent = "server_to_client".equals(javaPacket.direction())
+                            && javaSignature.equals(alwaysSentSignature(tsPacket.fields()));
+                    if (analyzable && (alwaysSent || signaturesCompatible(javaSignature, tsSignature))) {
                         contracts.add(contract(javaPacket, tsPacket, !javaSignature.equals(tsSignature)));
                     } else {
                         exemptions.add(exemption(javaPacket, tsPacket, javaSignature, tsSignature));
@@ -175,6 +177,29 @@ final class PacketContractCatalogGenerator {
         if (!javaSignature.equals(typescriptSignature.subList(0, javaSignature.size()))) return false;
         return typescriptSignature.subList(javaSignature.size(), typescriptSignature.size()).stream()
                 .allMatch(field -> field.startsWith("optional<"));
+    }
+
+    /**
+     * The TypeScript fields as a server that sends all of them writes them. A trailing block the client reads only
+     * while bytes are left, for older servers, is unfolded into its fields, so a server that always sends that
+     * block compares as equal instead of being set aside as a wire mismatch.
+     */
+    List<String> alwaysSentSignature(List<JsonObject> fields) {
+        List<String> result = new ArrayList<>();
+        for (int index = 0; index < fields.size(); index++) {
+            JsonObject field = fields.get(index);
+            boolean trailingBlock = index == fields.size() - 1
+                    && field.get("type").getAsString().equals("optional")
+                    && field.get("controller").getAsString().equals("bytesAvailable");
+            if (!trailingBlock) {
+                result.add(signature(field));
+                continue;
+            }
+            List<JsonObject> block = new ArrayList<>();
+            field.getAsJsonArray("fields").forEach(entry -> block.add(entry.getAsJsonObject()));
+            result.addAll(alwaysSentSignature(block));
+        }
+        return result;
     }
 
     private JsonObject exemption(

@@ -20,7 +20,8 @@ final class PacketContractVerifier {
 
     /**
      * Fields the client reads only when they are there, for older servers, may be sent every time by this one: the
-     * trailing optional is then compared field by field.
+     * trailing optional is then compared field by field, whatever its last field is, and so is a trailing optional
+     * inside it.
      */
     private static List<WireSchema> alwaysSent(
             List<WireSchema> expected, List<WireSchema> observed, PacketContractContext context) {
@@ -28,12 +29,13 @@ final class PacketContractVerifier {
                 || observed.size() < expected.size()
                 || expected.isEmpty()
                 || !(expected.getLast() instanceof OptionalSchema optional)
-                || !(observed.getLast() instanceof ScalarSchema)) {
+                || !"bytesAvailable".equals(optional.controller())
+                || observed.getLast() instanceof OptionalSchema) {
             return expected;
         }
         List<WireSchema> fields = new ArrayList<>(expected.subList(0, expected.size() - 1));
         fields.addAll(optional.fields());
-        return fields;
+        return alwaysSent(fields, observed, context);
     }
 
     private static void compareList(

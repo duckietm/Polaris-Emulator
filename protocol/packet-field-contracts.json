@@ -1869,12 +1869,12 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": "entityType"
+          "name": ""
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": "entityId"
+          "name": "holderKey"
         },
         {
           "kind": "scalar",
@@ -2926,7 +2926,7 @@
         {
           "kind": "scalar",
           "type": "boolean",
-          "name": "isWallItem"
+          "name": ""
         },
         {
           "kind": "scalar",
@@ -3112,6 +3112,28 @@
         "path": "packages/communication/src/messages/outgoing/quest/GetCommunityGoalProgressMessageComposer.ts"
       },
       "fields": []
+    },
+    {
+      "name": "PEER_USERS_CLASSIFICATION",
+      "direction": "client_to_server",
+      "header": 1160,
+      "java": {
+        "symbol": "PeerUsersClassificationEvent",
+        "className": "PeerUsersClassificationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/modtool/PeerUsersClassificationEvent.java"
+      },
+      "typescript": {
+        "symbol": "PEER_USERS_CLASSIFICATION",
+        "className": "PeerUsersClassificationMessageComposer",
+        "path": "packages/communication/src/messages/outgoing/userclassification/PeerUsersClassificationMessageComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "wanted"
+        }
+      ]
     },
     {
       "name": "GET_CRAFTABLE_PRODUCTS",
@@ -3871,7 +3893,7 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": "gameId"
+          "name": ""
         }
       ]
     },
@@ -3964,6 +3986,28 @@
           "kind": "scalar",
           "type": "string",
           "name": "banName"
+        }
+      ]
+    },
+    {
+      "name": "TRADE",
+      "direction": "client_to_server",
+      "header": 1481,
+      "java": {
+        "symbol": "TradeStartEvent",
+        "className": "TradeStartEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/trading/TradeStartEvent.java"
+      },
+      "typescript": {
+        "symbol": "TRADE",
+        "className": "TradingOpenComposer",
+        "path": "packages/communication/src/messages/outgoing/inventory/trading/TradingOpenComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "userId"
         }
       ]
     },
@@ -4917,12 +4961,12 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": "entityType"
+          "name": ""
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": "entityId"
+          "name": "holderKey"
         }
       ]
     },
@@ -5559,6 +5603,28 @@
       ]
     },
     {
+      "name": "USER_PROFILE_BY_NAME",
+      "direction": "client_to_server",
+      "header": 2249,
+      "java": {
+        "symbol": "RequestUserProfileByNameEvent",
+        "className": "RequestUserProfileByNameEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/users/RequestUserProfileByNameEvent.java"
+      },
+      "typescript": {
+        "symbol": "USER_PROFILE_BY_NAME",
+        "className": "GetExtendedProfileByNameMessageComposer",
+        "path": "packages/communication/src/messages/outgoing/user/data/GetExtendedProfileByNameMessageComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "username"
+        }
+      ]
+    },
+    {
       "name": "OPEN_CAMPAIGN_CALENDAR_DOOR",
       "direction": "client_to_server",
       "header": 2257,
@@ -5676,6 +5742,28 @@
         "path": "packages/communication/src/messages/outgoing/navigator/MyRoomsSearchMessageComposer.ts"
       },
       "fields": []
+    },
+    {
+      "name": "USER_CLASSIFICATION",
+      "direction": "client_to_server",
+      "header": 2285,
+      "java": {
+        "symbol": "RoomUsersClassificationEvent",
+        "className": "RoomUsersClassificationEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/modtool/RoomUsersClassificationEvent.java"
+      },
+      "typescript": {
+        "symbol": "USER_CLASSIFICATION",
+        "className": "RoomUsersClassificationMessageComposer",
+        "path": "packages/communication/src/messages/outgoing/userclassification/RoomUsersClassificationMessageComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "wanted"
+        }
+      ]
     },
     {
       "name": "ITEM_DIMMER_TOGGLE",
@@ -8567,7 +8655,7 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "requestType"
         },
         {
           "kind": "scalar",
@@ -8741,7 +8829,7 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": "requestedRoomId"
+          "name": "room"
         }
       ]
     },
@@ -9750,6 +9838,33 @@
           "kind": "scalar",
           "type": "string",
           "name": "text"
+        }
+      ]
+    },
+    {
+      "name": "GET_FORUM_THREAD",
+      "direction": "client_to_server",
+      "header": 3900,
+      "java": {
+        "symbol": "GuildForumGetThreadEvent",
+        "className": "GuildForumGetThreadEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/guilds/forums/GuildForumGetThreadEvent.java"
+      },
+      "typescript": {
+        "symbol": "GET_FORUM_THREAD",
+        "className": "GetThreadMessageComposer",
+        "path": "packages/communication/src/messages/outgoing/groupforums/GetThreadMessageComposer.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "guildId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "threadId"
         }
       ]
     },
@@ -14480,17 +14595,17 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "itemId"
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "price"
         },
         {
           "kind": "scalar",
           "type": "string",
-          "name": ""
+          "name": "recipientName"
         }
       ]
     },
@@ -14817,37 +14932,37 @@
         {
           "kind": "scalar",
           "type": "string",
-          "name": ""
+          "name": "_itemType"
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "_classId"
         },
         {
           "kind": "scalar",
           "type": "string",
-          "name": ""
+          "name": "_productCode"
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "_placedItemId"
         },
         {
           "kind": "scalar",
           "type": "string",
-          "name": ""
+          "name": "_placedItemType"
         },
         {
           "kind": "scalar",
           "type": "boolean",
-          "name": ""
+          "name": "_placedInRoom"
         },
         {
           "kind": "scalar",
           "type": "string",
-          "name": ""
+          "name": "_petFigureString"
         },
         {
           "kind": "optional",
@@ -14856,7 +14971,7 @@
             {
               "kind": "scalar",
               "type": "int",
-              "name": ""
+              "name": "_amount"
             }
           ]
         }
@@ -15841,6 +15956,66 @@
         "path": "packages/communication/src/messages/parser/room/access/rights/RoomRightsOwnerParser.ts"
       },
       "fields": []
+    },
+    {
+      "name": "WIRED_ENVIRONMENT",
+      "direction": "server_to_client",
+      "header": 347,
+      "java": {
+        "symbol": "WiredEnvironmentComposer",
+        "className": "WiredEnvironmentComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wired/WiredEnvironmentComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_ENVIRONMENT",
+        "className": "WiredEnvironmentParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredEnvironmentParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_hasClickUserWired"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "list",
+              "countType": "int",
+              "item": [
+                {
+                  "kind": "scalar",
+                  "type": "string",
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "kind": "list",
+              "countType": "int",
+              "item": [
+                {
+                  "kind": "scalar",
+                  "type": "string",
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": "_hasCustomInputUI"
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": "_hasFurniContextMenu"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "SELECTED_NFT_WARDROBE_OUTFIT",
@@ -19519,6 +19694,119 @@
       ]
     },
     {
+      "name": "MARKETPLACE_CONFIG",
+      "direction": "server_to_client",
+      "header": 1823,
+      "java": {
+        "symbol": "MarketplaceConfigComposer",
+        "className": "MarketplaceConfigComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/catalog/marketplace/MarketplaceConfigComposer.java"
+      },
+      "typescript": {
+        "symbol": "MARKETPLACE_CONFIG",
+        "className": "MarketplaceConfigurationMessageParser",
+        "path": "packages/communication/src/messages/parser/marketplace/MarketplaceConfigurationMessageParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_enabled"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_commission"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_credits"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_advertisements"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_minimumPrice"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_maximumPrice"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_offerTime"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_displayTime"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_sellingFeePercentage"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_revenueLimit"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_halfTaxLimit"
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": "_nftEnabled"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nftMinimumPrice"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nftMaximumPrice"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nftOfferMinutes"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nftMaximumOpenOffers"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nftSellingFeePercentage"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nftHalfTaxLimit"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "CHAT_REVIEW_SESSION_VOTING_STATUS",
       "direction": "server_to_client",
       "header": 1829,
@@ -20219,6 +20507,99 @@
           "kind": "scalar",
           "type": "string",
           "name": ""
+        }
+      ]
+    },
+    {
+      "name": "ACHIEVEMENT_PROGRESSED",
+      "direction": "server_to_client",
+      "header": 2107,
+      "java": {
+        "symbol": "AchievementProgressComposer",
+        "className": "AchievementProgressComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/achievements/AchievementProgressComposer.java"
+      },
+      "typescript": {
+        "symbol": "ACHIEVEMENT_PROGRESSED",
+        "className": "AchievementParser",
+        "path": "packages/communication/src/messages/parser/inventory/achievements/AchievementParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_achievementId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_level"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_badgeId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_scoreAtStartOfLevel"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": ""
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_levelRewardPoints"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_levelRewardPointType"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_currentPoints"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_finalLevel"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_category"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_subCategory"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_levelCount"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_displayMethod"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "short",
+              "name": ""
+            }
+          ]
         }
       ]
     },
@@ -21726,6 +22107,84 @@
           "kind": "scalar",
           "type": "boolean",
           "name": ""
+        }
+      ]
+    },
+    {
+      "name": "CAMPAIGN_CALENDAR_DOOR_OPENED",
+      "direction": "server_to_client",
+      "header": 2551,
+      "java": {
+        "symbol": "AdventCalendarProductComposer",
+        "className": "AdventCalendarProductComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/events/calendar/AdventCalendarProductComposer.java"
+      },
+      "typescript": {
+        "symbol": "CAMPAIGN_CALENDAR_DOOR_OPENED",
+        "className": "CampaignCalendarDoorOpenedMessageParser",
+        "path": "packages/communication/src/messages/parser/campaign/CampaignCalendarDoorOpenedMessageParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_doorOpened"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_productName"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_customImage"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_furnitureClassName"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_badgeCode"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_credits"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_pixels"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_points"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_pointsType"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_subscriptionType"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_subscriptionDays"
+            }
+          ]
         }
       ]
     },
@@ -25121,6 +25580,265 @@
       ]
     },
     {
+      "name": "USER_PROFILE",
+      "direction": "server_to_client",
+      "header": 3898,
+      "java": {
+        "symbol": "UserProfileComposer",
+        "className": "UserProfileComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/users/UserProfileComposer.java"
+      },
+      "typescript": {
+        "symbol": "USER_PROFILE",
+        "className": "UserProfileParser",
+        "path": "packages/communication/src/messages/parser/user/data/UserProfileParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_id"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_username"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_figure"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_motto"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_registration"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_achievementPoints"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_friendsCount"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_isMyFriend"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_requestSent"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_isOnline"
+        },
+        {
+          "kind": "list",
+          "countType": "int",
+          "item": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_groupId"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_groupName"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_badgeCode"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_colorA"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_colorB"
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": "_favourite"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_ownerId"
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": "_hasForum"
+            }
+          ]
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_secondsSinceLastVisit"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_openProfileWindow"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_backgroundId"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_standId"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_overlayId"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_cardBackgroundId"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_nickIcon"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_prefixText"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_prefixColor"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_prefixIcon"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_prefixEffect"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_prefixFont"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_displayOrder"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_totalBadges"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_onlineStatus"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_level"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_nextLevelStart"
+            },
+            {
+              "kind": "scalar",
+              "type": "boolean",
+              "name": "_isHidden"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_borderId"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_bannerId"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_accentId"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_bannerImage"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_backgroundImage"
+            },
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_backgroundStyle"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_features"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_avatarDirection"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_avatarOffsetX"
+            },
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": "_avatarOffsetY"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "COLLECTIBLE_TRANSFER_FEE",
       "direction": "server_to_client",
       "header": 3909,
@@ -25733,22 +26451,22 @@
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "_confirmationId"
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "_conversationId"
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "_messageId"
         },
         {
           "kind": "scalar",
           "type": "int",
-          "name": ""
+          "name": "_createdAt"
         },
         {
           "kind": "optional",
@@ -25757,17 +26475,17 @@
             {
               "kind": "scalar",
               "type": "int",
-              "name": "filteredForUserId"
+              "name": "_filteredForUserId"
             },
             {
               "kind": "scalar",
               "type": "string",
-              "name": "typedText"
+              "name": "_typedText"
             },
             {
               "kind": "scalar",
               "type": "string",
-              "name": "filteredText"
+              "name": "_filteredText"
             }
           ]
         }
@@ -26795,6 +27513,64 @@
       ]
     },
     {
+      "name": "SOUNDBOARD_PLAY",
+      "direction": "server_to_client",
+      "header": 9406,
+      "java": {
+        "symbol": "SoundboardPlayComposer",
+        "className": "SoundboardPlayComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/soundboard/SoundboardPlayComposer.java"
+      },
+      "typescript": {
+        "symbol": "SOUNDBOARD_PLAY",
+        "className": "SoundboardPlayParser",
+        "path": "packages/communication/src/messages/parser/soundboard/SoundboardPlayParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_soundId"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_url"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_soundName"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_actorUserId"
+        },
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_actorRoomIndex"
+        },
+        {
+          "kind": "scalar",
+          "type": "string",
+          "name": "_username"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "string",
+              "name": "_classname"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "ROOM_USE_HABBICON",
       "direction": "server_to_client",
       "header": 9410,
@@ -27081,6 +27857,60 @@
           "kind": "scalar",
           "type": "int",
           "name": ""
+        }
+      ]
+    },
+    {
+      "name": "WIRED_CLICK_USER_RESPONSE",
+      "direction": "server_to_client",
+      "header": 9460,
+      "java": {
+        "symbol": "WiredClickUserResponseComposer",
+        "className": "WiredClickUserResponseComposer",
+        "path": "Emulator/src/main/java/polaris/messages/outgoing/wired/WiredClickUserResponseComposer.java"
+      },
+      "typescript": {
+        "symbol": "WIRED_CLICK_USER_RESPONSE",
+        "className": "WiredClickUserResponseParser",
+        "path": "packages/communication/src/messages/parser/roomevents/WiredClickUserResponseParser.ts"
+      },
+      "fields": [
+        {
+          "kind": "scalar",
+          "type": "int",
+          "name": "_index"
+        },
+        {
+          "kind": "scalar",
+          "type": "boolean",
+          "name": "_openMenu"
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "list",
+              "countType": "int",
+              "item": [
+                {
+                  "kind": "scalar",
+                  "type": "int",
+                  "name": "id"
+                },
+                {
+                  "kind": "scalar",
+                  "type": "string",
+                  "name": "text"
+                },
+                {
+                  "kind": "scalar",
+                  "type": "boolean",
+                  "name": "enabled"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -28947,14 +29777,6 @@
     {
       "direction": "client_to_server",
       "side": "typescript",
-      "header": 1160,
-      "symbol": "PEER_USERS_CLASSIFICATION",
-      "path": "packages/communication/src/messages/outgoing/userclassification/PeerUsersClassificationMessageComposer.ts",
-      "reason": "Header is registered only by the Octane Renderer packet registry"
-    },
-    {
-      "direction": "client_to_server",
-      "side": "typescript",
       "header": 1232,
       "symbol": "GAME2GETWEEKLYFRIENDSLEADERBOARD",
       "path": "packages/communication/src/messages/outgoing/game/score/Game2GetWeeklyFriendsLeaderboardComposer.ts",
@@ -29027,25 +29849,9 @@
     {
       "direction": "client_to_server",
       "side": "typescript",
-      "header": 2249,
-      "symbol": "USER_PROFILE_BY_NAME",
-      "path": "packages/communication/src/messages/outgoing/user/data/GetExtendedProfileByNameMessageComposer.ts",
-      "reason": "Header is registered only by the Octane Renderer packet registry"
-    },
-    {
-      "direction": "client_to_server",
-      "side": "typescript",
       "header": 2283,
       "symbol": "ROOM_AD_PURCHASE_INITIATED",
       "path": "packages/communication/src/messages/outgoing/catalog/RoomAdPurchaseInitiatedComposer.ts",
-      "reason": "Header is registered only by the Octane Renderer packet registry"
-    },
-    {
-      "direction": "client_to_server",
-      "side": "typescript",
-      "header": 2285,
-      "symbol": "USER_CLASSIFICATION",
-      "path": "packages/communication/src/messages/outgoing/userclassification/RoomUsersClassificationMessageComposer.ts",
       "reason": "Header is registered only by the Octane Renderer packet registry"
     },
     {
@@ -29270,14 +30076,6 @@
       "header": 3847,
       "symbol": "TRACKING_LAG_WARNING_REPORT",
       "path": "packages/communication/src/messages/outgoing/tracking/LagWarningReportMessageComposer.ts",
-      "reason": "Header is registered only by the Octane Renderer packet registry"
-    },
-    {
-      "direction": "client_to_server",
-      "side": "typescript",
-      "header": 3900,
-      "symbol": "GET_FORUM_THREAD",
-      "path": "packages/communication/src/messages/outgoing/groupforums/GetThreadMessageComposer.ts",
       "reason": "Header is registered only by the Octane Renderer packet registry"
     },
     {
@@ -29736,7 +30534,7 @@
         "className": "ModAlertMessageComposer",
         "path": "packages/communication/src/messages/outgoing/moderation/ModAlertMessageComposer.ts"
       },
-      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
+      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
     },
     {
       "name": "GROUP_BUY",
@@ -29995,22 +30793,6 @@
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside handle"
     },
     {
-      "name": "TRADE",
-      "direction": "client_to_server",
-      "header": 1481,
-      "java": {
-        "symbol": "TradeStartEvent",
-        "className": "TradeStartEvent",
-        "path": "Emulator/src/main/java/polaris/messages/incoming/trading/TradeStartEvent.java"
-      },
-      "typescript": {
-        "symbol": "TRADE",
-        "className": "TradingOpenComposer",
-        "path": "packages/communication/src/messages/outgoing/inventory/trading/TradingOpenComposer.ts"
-      },
-      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside handle"
-    },
-    {
       "name": "WIRED_VARIABLE_HASHES",
       "direction": "client_to_server",
       "header": 1497,
@@ -30120,7 +30902,7 @@
         "className": "DefaultSanctionMessageComposer",
         "path": "packages/communication/src/messages/outgoing/moderation/DefaultSanctionMessageComposer.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside handle; TypeScript analyzer: Outgoing composer statement if(issueId !\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside handle; TypeScript analyzer: Outgoing composer statement if(issueId !\u003d\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
     },
     {
       "name": "REMOVE_FRIEND",
@@ -30280,7 +31062,7 @@
         "className": "ModMuteMessageComposer",
         "path": "packages/communication/src/messages/outgoing/moderation/ModMuteMessageComposer.ts"
       },
-      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
+      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
     },
     {
       "name": "ROOM_SETTINGS_SAVE",
@@ -30424,7 +31206,7 @@
         "className": "WiredUIUpdateConfigurationComposer",
         "path": "packages/communication/src/messages/outgoing/roomevents/WiredUIUpdateConfigurationComposer.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside read"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside read; TypeScript analyzer: Outgoing composer message array cannot be resolved statically"
     },
     {
       "name": "GET_GUEST_ROOM",
@@ -30568,7 +31350,7 @@
         "className": "ModKickMessageComposer",
         "path": "packages/communication/src/messages/outgoing/moderation/ModKickMessageComposer.ts"
       },
-      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
+      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
     },
     {
       "name": "MODTOOL_REQUEST_ROOM_CHATLOG",
@@ -30648,7 +31430,7 @@
         "className": "ModBanMessageComposer",
         "path": "packages/communication/src/messages/outgoing/moderation/ModBanMessageComposer.ts"
       },
-      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
+      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
     },
     {
       "name": "RECYCLER_ITEMS",
@@ -31032,7 +31814,7 @@
         "className": "ModTradingLockMessageComposer",
         "path": "packages/communication/src/messages/outgoing/moderation/ModTradingLockMessageComposer.ts"
       },
-      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
+      "reason": "TypeScript analyzer: Outgoing composer statement if(issueId !\u003d\u003d ModBanMessageComposer.NO_ISSUE_ID) cannot be resolved statically"
     },
     {
       "name": "COMPOST_PLANT",
@@ -31832,7 +32614,7 @@
         "className": "GameListMessageParser",
         "path": "packages/communication/src/messages/parser/game/lobby/GameListMessageParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, int, string, string, string, string, string, int, string, string, string, string, string, int, string, string, string, string, string] versus TypeScript [list\u003cint:[int, string, string, string, string, string]\u003e]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int] versus TypeScript [list\u003cint:[int, string, string, string, string, string]\u003e]"
     },
     {
       "name": "QUEST",
@@ -31913,22 +32695,6 @@
         "path": "packages/communication/src/messages/parser/inventory/avatareffect/AvatarEffectsParser.ts"
       },
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal"
-    },
-    {
-      "name": "WIRED_ENVIRONMENT",
-      "direction": "server_to_client",
-      "header": 347,
-      "java": {
-        "symbol": "WiredEnvironmentComposer",
-        "className": "WiredEnvironmentComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/wired/WiredEnvironmentComposer.java"
-      },
-      "typescript": {
-        "symbol": "WIRED_ENVIRONMENT",
-        "className": "WiredEnvironmentParser",
-        "path": "packages/communication/src/messages/parser/roomevents/WiredEnvironmentParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [boolean, list\u003cint:[string]\u003e, list\u003cint:[string]\u003e, boolean, boolean] versus TypeScript [boolean, optional\u003cbytesAvailable:[list\u003cint:[string]\u003e, list\u003cint:[string]\u003e, boolean, boolean]\u003e]"
     },
     {
       "name": "UNIT",
@@ -32472,7 +33238,7 @@
         "className": "RoomUnitChatParser",
         "path": "packages/communication/src/messages/parser/room/unit/chat/RoomUnitChatParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, int]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, optional\u003cbytesAvailable:[int]\u003e]"
     },
     {
       "name": "QUESTION_FINISHED",
@@ -32616,7 +33382,7 @@
         "className": "WiredUIDataParser",
         "path": "packages/communication/src/messages/parser/roomevents/WiredUIDataParser.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write; TypeScript analyzer: Data-dependent packet operations in SwitchStatement inside read"
     },
     {
       "name": "ROOM_RIGHTS_LIST",
@@ -32696,7 +33462,7 @@
         "className": "RoomUnitChatParser",
         "path": "packages/communication/src/messages/parser/room/unit/chat/RoomUnitChatParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, int]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, optional\u003cbytesAvailable:[int]\u003e]"
     },
     {
       "name": "USER_CLOTHING",
@@ -32920,7 +33686,7 @@
         "className": "RoomUnitStatusParser",
         "path": "packages/communication/src/messages/parser/room/unit/RoomUnitStatusParser.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in WhileStatement inside parse"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal"
     },
     {
       "name": "GROUP_INFO",
@@ -32936,7 +33702,7 @@
         "className": "GroupInformationParser",
         "path": "packages/communication/src/messages/parser/group/GroupInformationParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, boolean, int, string, string, string, int, string, int, int, boolean, string, boolean, boolean, string, boolean, boolean, int, boolean, int, boolean] versus TypeScript [int, boolean, int, string, string, string, int, string, int, int, boolean, string, boolean, boolean, string, boolean, boolean, int, boolean, optional\u003cbytesAvailable:[int, boolean]\u003e]"
+      "reason": "TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
       "name": "FURNITURE_ALIASES",
@@ -32987,22 +33753,6 @@
       "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
-      "name": "MARKETPLACE_CONFIG",
-      "direction": "server_to_client",
-      "header": 1823,
-      "java": {
-        "symbol": "MarketplaceConfigComposer",
-        "className": "MarketplaceConfigComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/catalog/marketplace/MarketplaceConfigComposer.java"
-      },
-      "typescript": {
-        "symbol": "MARKETPLACE_CONFIG",
-        "className": "MarketplaceConfigurationMessageParser",
-        "path": "packages/communication/src/messages/parser/marketplace/MarketplaceConfigurationMessageParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [boolean, int, int, int, int, int, int, int, int, int, int, boolean, int, int, int, int, int, int] versus TypeScript [boolean, int, int, int, int, int, int, int, optional\u003cbytesAvailable:[int, int, int, boolean, int, int, int, int, int, int]\u003e]"
-    },
-    {
       "name": "ROOM_EVENT",
       "direction": "server_to_client",
       "header": 1840,
@@ -33032,7 +33782,7 @@
         "className": "PostThreadMessageParser",
         "path": "packages/communication/src/messages/parser/groupforums/PostThreadMessageParser.ts"
       },
-      "reason": "Java analyzer: Overloaded local helper method cannot be resolved: getComments"
+      "reason": "Java analyzer: Overloaded local helper method cannot be resolved: serialize"
     },
     {
       "name": "CATALOG_PUBLISHED",
@@ -33307,22 +34057,6 @@
       "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in WhileStatement inside parse"
     },
     {
-      "name": "ACHIEVEMENT_PROGRESSED",
-      "direction": "server_to_client",
-      "header": 2107,
-      "java": {
-        "symbol": "AchievementProgressComposer",
-        "className": "AchievementProgressComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/achievements/AchievementProgressComposer.java"
-      },
-      "typescript": {
-        "symbol": "ACHIEVEMENT_PROGRESSED",
-        "className": "AchievementParser",
-        "path": "packages/communication/src/messages/parser/inventory/achievements/AchievementParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, int, string, int, int, int, int, int, boolean, string, string, int, int, short] versus TypeScript [int, int, string, int, int, int, int, int, boolean, string, string, int, int, optional\u003cbytesAvailable:[short]\u003e]"
-    },
-    {
       "name": "GROUP_CREATE_OPTIONS",
       "direction": "server_to_client",
       "header": 2159,
@@ -33448,7 +34182,7 @@
         "className": "RewardTracksMessageParser",
         "path": "packages/communication/src/messages/parser/quest/RewardTracksMessageParser.ts"
       },
-      "reason": "Java analyzer: Unknown packet operation append inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside RewardTrackData constructor"
+      "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside RewardTrackData constructor"
     },
     {
       "name": "GROUP_INVITATION_ACTION_RESULT",
@@ -33576,7 +34310,7 @@
         "className": "UpdateThreadMessageParser",
         "path": "packages/communication/src/messages/parser/groupforums/UpdateThreadMessageParser.ts"
       },
-      "reason": "Java analyzer: Overloaded local helper method cannot be resolved: getComments"
+      "reason": "Java analyzer: Overloaded local helper method cannot be resolved: serialize"
     },
     {
       "name": "CAMPAIGN_CALENDAR_DATA",
@@ -33625,22 +34359,6 @@
         "path": "packages/communication/src/messages/parser/room/furniture/FurnitureDataParser.ts"
       },
       "reason": "Java analyzer: Packet fields delegated to external serializer serializeExtradata inside composeInternal: UserItem is abstract, the method cannot be resolved exactly; TypeScript analyzer: Packet fields delegated to external reader data.parseWrapper cannot be resolved"
-    },
-    {
-      "name": "CAMPAIGN_CALENDAR_DOOR_OPENED",
-      "direction": "server_to_client",
-      "header": 2551,
-      "java": {
-        "symbol": "AdventCalendarProductComposer",
-        "className": "AdventCalendarProductComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/events/calendar/AdventCalendarProductComposer.java"
-      },
-      "typescript": {
-        "symbol": "CAMPAIGN_CALENDAR_DOOR_OPENED",
-        "className": "CampaignCalendarDoorOpenedMessageParser",
-        "path": "packages/communication/src/messages/parser/campaign/CampaignCalendarDoorOpenedMessageParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [boolean, string, string, string, string, int, int, int, int, string, int] versus TypeScript [boolean, string, string, string, optional\u003cbytesAvailable:[string, int, int, int, int, string, int]\u003e]"
     },
     {
       "name": "USER_PERKS",
@@ -33736,7 +34454,7 @@
         "className": "RoomUnitChatParser",
         "path": "packages/communication/src/messages/parser/room/unit/chat/RoomUnitChatParser.ts"
       },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, int]"
+      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, int, int, int, string, int, string, string, string, string, string, string, string, int, boolean, int] versus TypeScript [int, string, int, int, list\u003cint:[string]\u003e, string, int, string, string, string, string, string, string, string, int, boolean, optional\u003cbytesAvailable:[int]\u003e]"
     },
     {
       "name": "ITEM_DIMMER_SETTINGS",
@@ -34411,22 +35129,6 @@
       "reason": "TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
     },
     {
-      "name": "USER_PROFILE",
-      "direction": "server_to_client",
-      "header": 3898,
-      "java": {
-        "symbol": "UserProfileComposer",
-        "className": "UserProfileComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/users/UserProfileComposer.java"
-      },
-      "typescript": {
-        "symbol": "USER_PROFILE",
-        "className": "UserProfileParser",
-        "path": "packages/communication/src/messages/parser/user/data/UserProfileParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, string, string, string, int, int, boolean, boolean, boolean, list\u003cint:[int, string, string, string, string, boolean, int, boolean]\u003e, int, boolean, int, int, int, int, string, string, string, string, string, string, string, int, int, int, int, boolean, int, int, int, string, string, string, int, int, int, int] versus TypeScript [int, string, string, string, string, int, int, boolean, boolean, boolean, list\u003cint:[int, string, string, string, string, boolean, int, boolean]\u003e, int, boolean, optional\u003cbytesAvailable:[int, int, int, int, string, string, string, string, string, string, string, int, int, int, int, boolean, int, int, int, string, string, string, int, int, int, int]\u003e]"
-    },
-    {
       "name": "NOT_ENOUGH_BALANCE",
       "direction": "server_to_client",
       "header": 3914,
@@ -34504,7 +35206,7 @@
         "className": "GroupSettingsParser",
         "path": "packages/communication/src/messages/parser/group/GroupSettingsParser.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in WhileStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in IfStatement inside parse"
+      "reason": "Java analyzer: Data-dependent packet operations in WhileStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
     },
     {
       "name": "WIRED_LEADERBOARD_CHUNK",
@@ -35067,22 +35769,6 @@
       "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
     },
     {
-      "name": "SOUNDBOARD_PLAY",
-      "direction": "server_to_client",
-      "header": 9406,
-      "java": {
-        "symbol": "SoundboardPlayComposer",
-        "className": "SoundboardPlayComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/soundboard/SoundboardPlayComposer.java"
-      },
-      "typescript": {
-        "symbol": "SOUNDBOARD_PLAY",
-        "className": "SoundboardPlayParser",
-        "path": "packages/communication/src/messages/parser/soundboard/SoundboardPlayParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, string, string, int, int, string, string] versus TypeScript [int, string, string, int, int, string, optional\u003cbytesAvailable:[string]\u003e]"
-    },
-    {
       "name": "EARNINGS_CENTER",
       "direction": "server_to_client",
       "header": 9407,
@@ -35195,22 +35881,6 @@
       "reason": "Java analyzer: Data-dependent packet operations in ForEachStmt inside composeInternal; TypeScript analyzer: Data-dependent packet operations in ForStatement inside parse"
     },
     {
-      "name": "WIRED_CLICK_USER_RESPONSE",
-      "direction": "server_to_client",
-      "header": 9460,
-      "java": {
-        "symbol": "WiredClickUserResponseComposer",
-        "className": "WiredClickUserResponseComposer",
-        "path": "Emulator/src/main/java/polaris/messages/outgoing/wired/WiredClickUserResponseComposer.java"
-      },
-      "typescript": {
-        "symbol": "WIRED_CLICK_USER_RESPONSE",
-        "className": "WiredClickUserResponseParser",
-        "path": "packages/communication/src/messages/parser/roomevents/WiredClickUserResponseParser.ts"
-      },
-      "reason": "Pre-existing wire mismatch requires runtime protocol decision: Java [int, boolean, list\u003cint:[int, string, boolean]\u003e] versus TypeScript [int, boolean, optional\u003cbytesAvailable:[list\u003cint:[int, string, boolean]\u003e]\u003e]"
-    },
-    {
       "name": "WIRED_VARIABLE_HOLDERS",
       "direction": "server_to_client",
       "header": 9462,
@@ -35304,7 +35974,7 @@
         "className": "WiredUIDataParser",
         "path": "packages/communication/src/messages/parser/roomevents/WiredUIDataParser.ts"
       },
-      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write"
+      "reason": "Java analyzer: Data-dependent packet operations in IfStmt inside write; TypeScript analyzer: Data-dependent packet operations in SwitchStatement inside read"
     },
     {
       "name": "GROUP_LIST_RESULT",

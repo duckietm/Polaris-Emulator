@@ -67,7 +67,7 @@ public class AchievementManager {
 
     public static void progressAchievement(int userId, Achievement achievement, int amount) {
         if (achievement != null && amount > 0 && userId > 0) {
-            User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+            User user = loadedUser(userId);
 
             if (user != null) {
                 progressAchievement(user, achievement, amount);
@@ -344,6 +344,11 @@ public class AchievementManager {
         }
     }
 
+    /** The user when the hotel holds them in memory, or null. */
+    private static User loadedUser(int userId) {
+        return Emulator.getGameEnvironment().getUserManager().getUser(userId);
+    }
+
     private static Connection openConnection() throws SQLException {
         return Emulator.getDatabase().getDataSource().getConnection();
     }
@@ -448,7 +453,7 @@ public class AchievementManager {
             return 0;
         }
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+        User user = loadedUser(userId);
 
         if (user != null && user.getUserStats() != null) {
             return user.getUserStats().getAchievementProgress(achievement);
@@ -471,7 +476,7 @@ public class AchievementManager {
 
         if (difference <= 0) return;
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+        User user = loadedUser(userId);
 
         if (user != null && user.isOnline()) {
             progressAchievement(user, achievement, difference);

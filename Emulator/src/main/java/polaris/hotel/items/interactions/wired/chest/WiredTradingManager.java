@@ -266,32 +266,38 @@ public class WiredTradingManager {
             Collection<Integer> contractIds) {
         if (user == null || user.getClient() == null || rules == null) return null;
 
-        boolean replaced;
-        WiredTradingSession session;
+        int userId = user.getUserInfo().getId();
+        InventoryVault vault = new InventoryVault(user);
+        // Coins are paid with credit furni, so the "wallet" a contract is judged against is the
+        // value of the credit furni on the table.
+        WiredTradingSession session = new WiredTradingSession(
+                rules, multiplier, vault, _ -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
+        // A deposit or a donation takes anything; a contract's table no more than the contract asks.
+        if (depositOnly || donation) session.openTable();
+        Negotiation negotiation = new Negotiation(
+                session,
+                List.copyOf(chests),
+                vault,
+                depositOnly,
+                contractType,
+                rewardText,
+                donation,
+                contractIds == null ? List.of() : List.copyOf(contractIds));
 
-        synchronized (this) {
-            // A negotiation Cancel Transaction ended to be replaced counts as the previous trade: the window keeps
-            // open and takes the new requirements.
-            boolean awaited = this.pendingCancels.remove(user.getUserInfo().getId()) != null;
-            replaced = closeQuietly(user) || awaited;
-            InventoryVault vault = new InventoryVault(user);
-            // Coins are paid with credit furni, so the "wallet" a contract is judged against is the
-            // value of the credit furni on the table.
-            session = new WiredTradingSession(
-                    rules, multiplier, vault, _ -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
-            // A deposit or a donation takes anything; a contract's table no more than the contract asks.
-            if (depositOnly || donation) session.openTable();
-            this.sessions.put(
-                    user.getUserInfo().getId(),
-                    new Negotiation(
-                            session,
-                            List.copyOf(chests),
-                            vault,
-                            depositOnly,
-                            contractType,
-                            rewardText,
-                            donation,
-                            contractIds == null ? List.of() : List.copyOf(contractIds)));
+        // The previous negotiation is closed before the manager's lock is taken: closing waits for a settlement that
+        // may be running, and that settlement needs the manager's lock to finish.
+        boolean replaced = false;
+        boolean opened = false;
+        while (!opened) {
+            replaced |= closeQuietly(user);
+            synchronized (this) {
+                if (this.sessions.putIfAbsent(userId, negotiation) == null) {
+                    opened = true;
+                    // A negotiation Cancel Transaction ended to be replaced counts as the previous trade: the window
+                    // keeps open and takes the new requirements.
+                    replaced |= this.pendingCancels.remove(userId) != null;
+                }
+            }
         }
 
         user.getClient()
@@ -368,13 +374,14 @@ public class WiredTradingManager {
         if (contractIds != null && !startedFromAny(negotiation, contractIds)) return false;
 
         int userId = user.getUserInfo().getId();
-        synchronized (this) {
-            if (this.sessions.get(userId) != negotiation) return false;
-            this.sessions.remove(userId);
-            this.pendingCancels.put(userId, ChestTransactionFailures.TRADE_CANCELLED);
+        synchronized (negotiation.session()) {
+            synchronized (this) {
+                if (this.sessions.get(userId) != negotiation) return false;
+                this.sessions.remove(userId);
+                this.pendingCancels.put(userId, ChestTransactionFailures.TRADE_CANCELLED);
+            }
+            returnHeldItems(user, negotiation.session());
         }
-
-        returnHeldItems(user, negotiation.session());
         raiseFailure(user, ChestTransactionFailures.TRADE_CANCELLED);
 
         ThreadPooling threading = WiredPlatform.threading();
@@ -555,16 +562,10 @@ public class WiredTradingManager {
 
     /** End a negotiation, hand back what it held, and tell the player why (AIR reason). */
     public void cancel(User user, int failureId) {
-        Negotiation negotiation;
-        synchronized (this) {
-            negotiation =
-                    this.sessions.remove(user == null ? -1 : user.getUserInfo().getId());
-        }
-        if (negotiation == null) return;
+        Negotiation negotiation = getNegotiation(user);
+        if (!end(user, negotiation)) return;
 
-        returnHeldItems(user, negotiation.session());
-
-        if (user != null && user.getClient() != null) {
+        if (user.getClient() != null) {
             user.getClient()
                     .sendResponse(new WiredTradeCancelledComposer(ChestTransactionFailures.fromSession(failureId)));
         }
@@ -589,16 +590,10 @@ public class WiredTradingManager {
      * fires nothing.
      */
     private void complete(User user, int successType, WiredEvent.TransactionTotals totals) {
-        Negotiation negotiation;
-        synchronized (this) {
-            negotiation =
-                    this.sessions.remove(user == null ? -1 : user.getUserInfo().getId());
-        }
-        if (negotiation == null) return;
+        Negotiation negotiation = getNegotiation(user);
+        if (!end(user, negotiation)) return;
 
-        returnHeldItems(user, negotiation.session());
-
-        if (user != null && user.getClient() != null) {
+        if (user.getClient() != null) {
             user.getClient().sendResponse(new WiredTradeCompletedComposer());
             if (successType >= 0) user.getClient().sendResponse(new WiredTransactionSuccessComposer(successType));
         }
@@ -1080,15 +1075,10 @@ public class WiredTradingManager {
     }
 
     private void cancelWithReason(User user, int airReason) {
-        Negotiation negotiation;
-        synchronized (this) {
-            negotiation =
-                    this.sessions.remove(user == null ? -1 : user.getUserInfo().getId());
-        }
-        if (negotiation == null) return;
+        Negotiation negotiation = getNegotiation(user);
+        if (!end(user, negotiation)) return;
 
-        returnHeldItems(user, negotiation.session());
-        if (user != null && user.getClient() != null) {
+        if (user.getClient() != null) {
             user.getClient().sendResponse(new WiredTradeCancelledComposer(airReason));
         }
         if (!negotiation.depositOnly()) {
@@ -1178,10 +1168,25 @@ public class WiredTradingManager {
      * packet that follows is the message.
      */
     private boolean closeQuietly(User user) {
-        Negotiation previous = this.sessions.remove(user.getUserInfo().getId());
-        if (previous == null) return false;
+        return end(user, getNegotiation(user));
+    }
 
-        returnHeldItems(user, previous.session());
+    /**
+     * Takes the negotiation off the table and hands back what it holds, unless it has ended or was replaced meanwhile.
+     * The session's lock comes before the manager's, the order {@link #settle} uses: a running settlement finishes
+     * first, and the two can never wait for each other.
+     */
+    private boolean end(User user, Negotiation negotiation) {
+        if (user == null || negotiation == null) return false;
+
+        int userId = user.getUserInfo().getId();
+        synchronized (negotiation.session()) {
+            synchronized (this) {
+                if (this.sessions.get(userId) != negotiation) return false;
+                this.sessions.remove(userId);
+            }
+            returnHeldItems(user, negotiation.session());
+        }
         return true;
     }
 

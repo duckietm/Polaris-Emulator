@@ -10,6 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import polaris.Emulator;
 import polaris.hotel.GameEnvironment;
@@ -24,16 +26,13 @@ import polaris.messages.outgoing.hotelview.HotelViewComposer;
 class RoomManagerEntryHelpersTest {
 
     @Test
-    void hostingMinutesAreComputedFromUnixSeconds() {
-        assertEquals(0, RoomManager.minutesInRoom(1_000, 1_059));
-        assertEquals(1, RoomManager.minutesInRoom(1_000, 1_060));
-        assertEquals(90, RoomManager.minutesInRoom(1_000, 1_000 + 90 * 60));
-    }
+    void hostedMinutesAreCountedByTheRoomCycleOnly() throws Exception {
+        Path rooms = Path.of("src/main/java/polaris/hotel/rooms");
 
-    @Test
-    void unknownOrFutureEntryGivesNoHostingMinutes() {
-        assertEquals(0, RoomManager.minutesInRoom(0, 1_790_000_000));
-        assertEquals(0, RoomManager.minutesInRoom(2_000, 1_000));
+        assertTrue(Files.readString(rooms.resolve("RoomCycleManager.java")).contains("\"RoomDecoHosting\""));
+        assertFalse(
+                Files.readString(rooms.resolve("RoomManager.java")).contains("\"RoomDecoHosting\""),
+                "a visitor's minutes counted again when they leave");
     }
 
     @Test

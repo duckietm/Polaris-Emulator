@@ -1437,14 +1437,6 @@ public class RoomManager {
         this.leaveRoom(user, room, true);
     }
 
-    /** Whole minutes between the entry and now, both unix seconds; 0 when the entry is unknown. */
-    static int minutesInRoom(long enteredAtSeconds, long nowSeconds) {
-        if (enteredAtSeconds <= 0 || nowSeconds <= enteredAtSeconds) {
-            return 0;
-        }
-        return (int) ((nowSeconds - enteredAtSeconds) / 60);
-    }
-
     public void leaveRoom(User user, Room room, boolean redirectToHotelView) {
         if (user.getUserInfo().getCurrentRoom() != null && user.getUserInfo().getCurrentRoom() == room) {
             user.getRoomUnit().setPathFinderRoom(null);
@@ -1461,13 +1453,6 @@ public class RoomManager {
             }
             user.getUserInfo().setCurrentRoom(null);
             user.getRoomUnit().isKicked = false;
-
-            if (room.getOwnerId() != user.getUserInfo().getId()) {
-                AchievementManager.progressAchievement(
-                        room.getOwnerId(),
-                        Emulator.getGameEnvironment().getAchievementManager().getAchievement("RoomDecoHosting"),
-                        minutesInRoom(user.getUserStats().roomEnterTimestamp, Emulator.getIntUnixTimestamp()));
-            }
 
             user.getMessenger().connectionChanged(user, user.isOnline(), false);
         }

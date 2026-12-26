@@ -449,6 +449,11 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         return this.itemManager;
     }
 
+    /** Whether some of the room's furni or wired data are still to be read, see {@link RoomItemManager#isFurniRead}. */
+    public boolean isFurniUnread() {
+        return this.itemManager != null && !this.itemManager.isFurniRead();
+    }
+
     /**
      * Gets the chat manager for this room.
      */

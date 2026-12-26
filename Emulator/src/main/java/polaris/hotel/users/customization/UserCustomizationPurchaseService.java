@@ -53,6 +53,8 @@ public final class UserCustomizationPurchaseService {
 
     private static final int COLOR_COLUMN_LENGTH = 255;
 
+    private static final String SAFETY_LOCKED = "Your account has a safety lock.";
+
     private final UserCustomizationRepository repository;
     private final Collection<WordFilterWord> filteredWords;
 
@@ -123,6 +125,9 @@ public final class UserCustomizationPurchaseService {
                 storedPoints,
                 storedPointsType,
                 true);
+        if (user.refusesPurchaseWhileSafetyLocked()) {
+            return PurchaseResult.failure(SAFETY_LOCKED);
+        }
         // The row is stored before the currency is taken: a failed insert costs the player nothing, and a failed
         // debit removes the row again.
         String storeFailure = this.store(prefix);
@@ -179,6 +184,9 @@ public final class UserCustomizationPurchaseService {
         }
         if (offer.points() > 0 && user.getUserInfo().getCurrencyAmount(offer.pointsType()) < offer.points()) {
             return PurchaseResult.failure("Not enough points.");
+        }
+        if (user.refusesPurchaseWhileSafetyLocked()) {
+            return PurchaseResult.failure(SAFETY_LOCKED);
         }
         UserPrefix prefix = catalogPrefix(user.getUserInfo().getId(), offer);
         String storeFailure = this.store(prefix);
@@ -349,6 +357,9 @@ public final class UserCustomizationPurchaseService {
         }
         if (offer.points() > 0 && user.getUserInfo().getCurrencyAmount(offer.pointsType()) < offer.points()) {
             return PurchaseResult.failure("Not enough points.");
+        }
+        if (user.refusesPurchaseWhileSafetyLocked()) {
+            return PurchaseResult.failure(SAFETY_LOCKED);
         }
         int userId = user.getUserInfo().getId();
         // As for a prefix, the row is stored before the points are taken: a failed insert costs the player nothing,

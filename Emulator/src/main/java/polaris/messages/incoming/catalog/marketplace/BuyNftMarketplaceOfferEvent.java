@@ -29,6 +29,13 @@ public class BuyNftMarketplaceOfferEvent extends MessageHandler {
 
         if (productCode == null || productCode.isEmpty() || productCode.length() > MAX_PRODUCT_CODE_LENGTH) return;
 
+        // Nothing is bought while the account's safety lock is on.
+        if (this.client.getUser() != null && this.client.getUser().refusesPurchaseWhileSafetyLocked()) {
+            this.client.sendResponse(new NftMarketplaceBuyResultComposer(
+                    new NftMarketplace.BuyResult(NftMarketplace.RESULT_FAILED, 0, 0)));
+            return;
+        }
+
         this.client.sendResponse(
                 new NftMarketplaceBuyResultComposer(NftMarketplace.buy(this.client, productCode, price)));
     }

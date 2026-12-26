@@ -26,6 +26,15 @@ class GuildPurchaseChargeContractTest {
         assertTrue(nullCheck < buy.indexOf("r.setGuild(guild.getId());"));
     }
 
+    /** The room's users got the buyer without a group: "Invite to group" stayed missing until they entered again. */
+    @Test
+    void theRoomLearnsTheBuyersPlaceInTheNewGroup() throws Exception {
+        String buy = Files.readString(BUY);
+
+        int refresh = buy.indexOf("RoomGroupRoles.refresh(this.client.getUser(), guild.getId());");
+        assertTrue(refresh > buy.indexOf("r.refreshGuild(guild);"));
+    }
+
     @Test
     void bothGroupRowsAreWrittenInOneTransaction() throws Exception {
         String manager = Files.readString(MANAGER);

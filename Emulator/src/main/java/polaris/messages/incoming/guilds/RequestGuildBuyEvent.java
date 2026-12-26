@@ -8,6 +8,7 @@ import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildBadgeBuilder;
 import polaris.hotel.guilds.GuildBadgeInput;
 import polaris.hotel.guilds.GuildManager;
+import polaris.hotel.guilds.invitations.RoomGroupRoles;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
@@ -160,6 +161,9 @@ public class RequestGuildBuyEvent extends MessageHandler {
                 user.getClient().sendResponse(new RoomDataComposer(r, user, true, false));
             }
         }
+
+        // The room's users already have the buyer without a group: they learn the owner's place in the new one.
+        RoomGroupRoles.refresh(this.client.getUser(), guild.getId());
 
         Emulator.getPluginManager().fireEvent(new GuildPurchasedEvent(guild, this.client.getUser()));
     }

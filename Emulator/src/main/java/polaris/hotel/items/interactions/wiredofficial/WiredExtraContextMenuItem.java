@@ -2,11 +2,14 @@ package polaris.hotel.items.interactions.wiredofficial;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import polaris.WiredPlatform;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.WiredSaveRefusedException;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.wired.protocol.WiredOfficialSources;
@@ -54,7 +57,7 @@ public class WiredExtraContextMenuItem extends InteractionWiredExtra
         Room room = settings.getRoom();
         WiredContextMenuItemData sent = WiredContextMenuItemData.fromSave(
                 settings.getIntParams(),
-                settings.getStringParam(),
+                filterLabel(settings.getStringParam()),
                 settings.getVariableIds(),
                 settings.getUserSourceTypes());
         String refusal = WiredContextMenus.saveRefusal(room, this.getId(), sent);
@@ -62,6 +65,16 @@ public class WiredExtraContextMenuItem extends InteractionWiredExtra
         this.data = WiredContextMenuItemData.fromJson(sent.toJson());
         refreshEnvironment(room);
         return true;
+    }
+
+    /** The button's text goes through the word filter: everybody in the room reads it. The button id stays as sent. */
+    private static String filterLabel(String stringParam) {
+        int tab = stringParam == null ? -1 : stringParam.indexOf('\t');
+        if (tab < 0 || tab == stringParam.length() - 1) return stringParam;
+        GameEnvironment environment = WiredPlatform.gameEnvironment();
+        WordFilter filter = environment == null ? null : environment.getWordFilter();
+        String filtered = filter == null ? null : filter.filter(stringParam.substring(tab + 1), null);
+        return filtered == null ? stringParam : stringParam.substring(0, tab + 1) + filtered;
     }
 
     @Override

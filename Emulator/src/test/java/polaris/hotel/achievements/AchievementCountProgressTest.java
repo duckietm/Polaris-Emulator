@@ -1,6 +1,7 @@
 package polaris.hotel.achievements;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -8,9 +9,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import polaris.Emulator;
+import polaris.database.Database;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
@@ -103,6 +109,35 @@ class AchievementCountProgressTest {
 
         // Two reads, no award: re-placing furni must not count the same item twice.
         verify(userManager, times(2)).getUser(USER_ID);
+    }
+
+    @Test
+    void raisesTheQueueOfAnOfflineUserToWhatIsMissing() throws Exception {
+        ResultSet saved = mock(ResultSet.class);
+        when(saved.next()).thenReturn(true);
+        when(saved.getInt("progress")).thenReturn(3);
+        PreparedStatement read = mock(PreparedStatement.class);
+        when(read.executeQuery()).thenReturn(saved);
+        PreparedStatement queue = mock(PreparedStatement.class);
+        Connection connection = mock(Connection.class);
+        when(connection.prepareStatement(contains("SELECT progress FROM users_achievements ")))
+                .thenReturn(read);
+        when(connection.prepareStatement(contains("amount = GREATEST(amount, ?)")))
+                .thenReturn(queue);
+        HikariDataSource dataSource = mock(HikariDataSource.class);
+        when(dataSource.getConnection()).thenReturn(connection);
+        Database database = mock(Database.class);
+        when(database.getDataSource()).thenReturn(dataSource);
+
+        try (MockedStatic<Emulator> emulator = emulatorWith(userManagerWith(null))) {
+            emulator.when(Emulator::getDatabase).thenReturn(database);
+            AchievementManager.progressCountAchievement(USER_ID, mock(Achievement.class), 5);
+        }
+
+        verify(queue).setInt(1, USER_ID);
+        verify(queue).setInt(3, 2);
+        verify(queue).setInt(4, 2);
+        verify(queue).execute();
     }
 
     @Test

@@ -32,7 +32,7 @@ public class ModToolRequestUserChatlogEvent extends MessageHandler {
             ScripterManager.scripterDetected(
                     this.client,
                     Emulator.getTexts()
-                            .getValue("scripter.warning.chatlog")
+                            .getValue("scripter.warning.modtools.chatlog")
                             .replace(
                                     "%username%",
                                     this.client.getUser().getUserInfo().getUsername()));

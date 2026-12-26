@@ -79,7 +79,12 @@ final class LivecamRoomStage implements LivecamService.Stage {
 
     @Override
     public boolean mayBeShown() {
-        return mayBeShown(this.room.getState(), this.room.isPublicRoom());
+        return this.room.isLoaded() && mayBeShown(this.room.getState(), this.room.isPublicRoom());
+    }
+
+    @Override
+    public void keepLoaded() {
+        this.room.getCycleManager().resetIdleCycles();
     }
 
     @Override

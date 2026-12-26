@@ -47,8 +47,11 @@ public final class LivecamService {
 
         int userCount();
 
-        /** Whether the room may be shown right now: no password, open to everyone or a public room. */
+        /** Whether the room may be shown right now: loaded, no password, open to everyone or a public room. */
         boolean mayBeShown();
+
+        /** Keeps an empty room from unloading while it is watched; called every second it is on air. */
+        default void keepLoaded() {}
 
         /** What a client is sent when it enters: the open packet, the model and the paint. */
         List<ServerMessage> openPackets();
@@ -172,7 +175,7 @@ public final class LivecamService {
         if (fromVisitor >= settings.maxViewersPerVisitor()) {
             return Admission.TOO_MANY_FROM_VISITOR;
         }
-        if (this.onAir == null || now >= this.onAirUntilMillis) {
+        if (this.onAir == null || !this.onAir.mayBeShown() || now >= this.onAirUntilMillis) {
             this.rotate(settings, now);
         }
         this.viewers.put(viewer, new ViewerState(cmsUserId, now));
@@ -264,6 +267,7 @@ public final class LivecamService {
             this.rotate(settings, now);
             return;
         }
+        this.onAir.keepLoaded();
         // A viewer that missed the status (it was still starting up) is told again.
         ServerMessage status = null;
         for (Map.Entry<Viewer, ViewerState> entry : this.viewers.entrySet()) {
@@ -279,6 +283,8 @@ public final class LivecamService {
     }
 
     private void rotate(LivecamSettings settings, long now) {
+        // Asked before the next stage is taken: taking it loads the room again when it had unloaded.
+        boolean stillWatchable = this.onAir != null && this.onAir.mayBeShown();
         List<Integer> listed = this.hotel.listedRoomIds();
         Stage next = null;
         for (int step = 1; step <= listed.size() && next == null; step++) {
@@ -292,8 +298,9 @@ public final class LivecamService {
         int previousRoomId = this.onAirRoomId;
         this.onAir = next;
         this.onAirRoomId = next != null ? next.roomId() : 0;
-        // The same room again (the only one that may be shown): the viewers already watch it and do not enter again.
-        boolean sameRoom = this.onAirRoomId != 0 && this.onAirRoomId == previousRoomId;
+        // The same room again (the only one that may be shown): the viewers already watch it and do not enter again,
+        // unless it was closed or unloaded in between.
+        boolean sameRoom = stillWatchable && this.onAirRoomId != 0 && this.onAirRoomId == previousRoomId;
         this.onAirUntilMillis = now + settings.rotateSeconds() * 1000L;
         for (ViewerState state : this.viewers.values()) {
             if (!sameRoom) {

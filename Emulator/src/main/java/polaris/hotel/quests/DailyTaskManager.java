@@ -55,9 +55,21 @@ public class DailyTaskManager {
         /** Completed tasks of earlier days whose reward was not claimed, by their {@link #unclaimedId}. */
         private final Map<Integer, UserDailyTaskState> unclaimed = new ConcurrentHashMap<>();
 
+        private final boolean unread;
+
         public UserDailyTasks(int userId, String day) {
+            this(userId, day, false);
+        }
+
+        private UserDailyTasks(int userId, String day, boolean unread) {
             this.userId = userId;
             this.day = day;
+            this.unread = unread;
+        }
+
+        /** Whether the database could not be read: it shows an empty day, and nothing may be counted on it. */
+        boolean isUnread() {
+            return this.unread;
         }
 
         public int getUserId() {
@@ -197,6 +209,9 @@ public class DailyTaskManager {
         if (state == null || !state.getDay().equals(day)) {
             UserDailyTasks earlier = state;
             state = this.load(userId, day);
+            // Not kept, so the next call reads again: an empty day kept here counted its tasks from zero and paid the
+            // rewards already claimed a second time.
+            if (state == null) return new UserDailyTasks(userId, day, true);
             if (earlier != null) this.carryOver(earlier, state);
             this.users.put(userId, state);
         }
@@ -231,7 +246,8 @@ public class DailyTaskManager {
         this.users.remove(userId);
     }
 
-    private UserDailyTasks load(int userId, String day) {
+    /** The user's stored tasks of the day; null when the database could not be read. */
+    UserDailyTasks load(int userId, String day) {
         UserDailyTasks state = new UserDailyTasks(userId, day);
         if (!this.persistent) {
             return state;
@@ -259,6 +275,7 @@ public class DailyTaskManager {
             }
         } catch (SQLException exception) {
             LOGGER.error("Could not load the daily tasks of user {}", userId, exception);
+            return null;
         }
         return state;
     }
@@ -393,6 +410,9 @@ public class DailyTaskManager {
 
     private void progressTasks(User user, QuestGoalType goalType, int amount) {
         UserDailyTasks state = this.stateFor(user);
+        if (state.isUnread()) {
+            return;
+        }
         for (DailyTask task : this.tasks.values()) {
             if (task.getGoalType() != goalType) {
                 continue;
@@ -440,6 +460,9 @@ public class DailyTaskManager {
 
     private boolean setWiredRepeatsChecked(User user, DailyTask task, int value) {
         UserDailyTasks state = this.stateFor(user);
+        if (state.isUnread()) {
+            return false;
+        }
         UserDailyTaskState progress;
         boolean completed;
         synchronized (state) {

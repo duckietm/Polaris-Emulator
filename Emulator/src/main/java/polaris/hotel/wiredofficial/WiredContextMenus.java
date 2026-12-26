@@ -33,7 +33,7 @@ import polaris.hotel.wiredofficial.WiredContextMenuItemData.Block;
  *
  * <p>A row shows when its item has a button id, the clicked unit or furni passes the item's restrictions and every
  * active visibility predicate holds; it is enabled when every active enable predicate holds. Rows go by the add-on's
- * stack height, then its id. A viewer playing in a running game of the room gets no menus. The server checks
+ * stack height, then its id. A viewer playing in a running game of the room keeps the menus. The server checks
  * everything again on a click.
  */
 public final class WiredContextMenus {

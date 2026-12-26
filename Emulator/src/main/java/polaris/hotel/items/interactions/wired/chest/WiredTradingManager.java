@@ -694,19 +694,20 @@ public class WiredTradingManager {
                             WiredChestPayouts.coins(paidRule));
                     if (creditPayment == null) return ChestTransactionFailures.INSUFFICIENT_FUNDS;
 
-                    int full = storeFailure(chests, furniPayment, creditPayment);
-                    if (full != ChestTransactionFailures.NONE) return full;
+                    int storageFailure = storeFailure(chests, furniPayment, creditPayment);
+                    if (storageFailure != ChestTransactionFailures.NONE) return storageFailure;
 
-                    Payment payment = pay(user, negotiation, chests, furniPayment, creditPayment, overflow);
+                    Payment completedPayment = pay(user, negotiation, chests, furniPayment, creditPayment, overflow);
 
                     // Paid in part (a chest or the database refused some of it): the reward used to be handed out
                     // anyway, and what was not taken went back to the player when the table closed. Now what
                     // reached a chest comes back too, and nothing is given.
-                    if (payment.consumed().size() != furniPayment.size() + creditPayment.size()) {
-                        this.refundDeposits(user, payment);
+                    if (completedPayment.consumed().size() != furniPayment.size() + creditPayment.size()) {
+                        this.refundDeposits(user, completedPayment);
                         return ChestTransactionFailures.TRADE_CANCELLED;
                     }
-                    negotiation.session().consume(payment.consumed());
+                    WiredTradingSession session = negotiation.session();
+                    session.consume(completedPayment.consumed());
 
                     List<Term> given =
                             WiredChestPayouts.give(user, this.room, chests, reward, this.earningsCategory(negotiation));
@@ -716,7 +717,7 @@ public class WiredTradingManager {
                                         WiredTransactionSuccessComposer.reward(given, negotiation.rewardText(), false));
                     }
                     totals[0] = WiredTransactionVariables.totals(
-                            negotiation.session().settledTimes(), furniPayment.size(), coinsOf(creditPayment), given);
+                            session.settledTimes(), furniPayment.size(), coinsOf(creditPayment), given);
                     return ChestTransactionFailures.NONE;
                 }));
 

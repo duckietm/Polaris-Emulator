@@ -202,7 +202,7 @@ class JavaPacketSignatureExtractorTest {
                 expected,
                 List.of(new ScalarSchema("int", ""), new ScalarSchema("int", ""), new ScalarSchema("string", "")),
                 context);
-        assertThrows(
+        IllegalArgumentException swapped = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         expected,
@@ -211,6 +211,7 @@ class JavaPacketSignatureExtractorTest {
                                 new ScalarSchema("string", ""),
                                 new ScalarSchema("int", "")),
                         context));
+        assertTrue(swapped.getMessage().contains("fields[1] expected int but observed string"), swapped.getMessage());
     }
 
     @Test
@@ -240,7 +241,7 @@ class JavaPacketSignatureExtractorTest {
     void verifierUnfoldsOnlyABlockTheClientReadsWhileBytesAreLeftAndOnlyFromTheServer() {
         List<WireSchema> sent = List.of(new ScalarSchema("int", ""), new ScalarSchema("string", ""));
 
-        assertThrows(
+        IllegalArgumentException behindAFlag = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         List.of(
@@ -248,7 +249,10 @@ class JavaPacketSignatureExtractorTest {
                                 new OptionalSchema("hasFigure", List.of(new ScalarSchema("string", "figure")))),
                         sent,
                         new PacketContractContext("FLAG_FIXTURE", "server_to_client", "Fixture.java")));
-        assertThrows(
+        assertTrue(
+                behindAFlag.getMessage().contains("fields[1] expected optional but observed scalar"),
+                behindAFlag.getMessage());
+        IllegalArgumentException fromTheClient = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         List.of(
@@ -256,6 +260,9 @@ class JavaPacketSignatureExtractorTest {
                                 new OptionalSchema("bytesAvailable", List.of(new ScalarSchema("string", "figure")))),
                         sent,
                         new PacketContractContext("INCOMING_FIXTURE", "client_to_server", "Fixture.java")));
+        assertTrue(
+                fromTheClient.getMessage().contains("fields[1] expected optional but observed scalar"),
+                fromTheClient.getMessage());
     }
 
     @Test

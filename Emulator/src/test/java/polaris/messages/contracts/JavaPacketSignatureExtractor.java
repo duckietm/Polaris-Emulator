@@ -170,15 +170,14 @@ final class JavaPacketSignatureExtractor {
         List<WireSchema> fields = new ArrayList<>();
         for (Expression node : nodes) {
             if (insideLoopOf(node, scope, loopNodes)) continue;
-            if (node instanceof ObjectCreationExpr creation) {
-                Optional<String> refused = delegateGuard(creation, scope, context.side());
+            if (!(node instanceof MethodCallExpr call)) {
+                Optional<String> refused = delegateGuard(node, scope, context.side());
                 if (refused.isPresent()) return ExtractionResult.unsupported(refused.get());
-                ExtractionResult delegated = extractDelegate(creation, context);
+                ExtractionResult delegated = extractDelegate(node, context);
                 if (delegated.unsupportedReason().isPresent()) return delegated;
                 fields.addAll(delegated.fields());
                 continue;
             }
-            MethodCallExpr call = (MethodCallExpr) node;
             if (context.tryCatch().callsToSkip().contains(call)) continue;
             ListLoop loop = context.loops().get(call);
             if (loop != null) {
@@ -245,9 +244,12 @@ final class JavaPacketSignatureExtractor {
      * receiver whose type is declared, concrete and not overridden below is followed: anything else is exempt.
      */
     private ExtractionResult extractDelegate(Expression node, ScopeContext context) {
-        String label = node instanceof MethodCallExpr call
-                ? call.getNameAsString()
-                : ((ObjectCreationExpr) node).getTypeAsString();
+        String label =
+                switch (node) {
+                    case MethodCallExpr call -> call.getNameAsString();
+                    case ObjectCreationExpr creation -> creation.getTypeAsString();
+                    default -> node.toString();
+                };
         String kind = node instanceof ObjectCreationExpr
                 ? "external constructor"
                 : context.side() == JavaPacketSide.INCOMING ? "external reader" : "external serializer";
@@ -269,8 +271,9 @@ final class JavaPacketSignatureExtractor {
                     .toList();
             if (constructors.size() != 1) return ExtractionResult.unsupported(unresolved);
             target = constructors.getFirst();
+        } else if (!(node instanceof MethodCallExpr call)) {
+            return ExtractionResult.unsupported(unresolved);
         } else {
-            MethodCallExpr call = (MethodCallExpr) node;
             packetIndex = packetArgument(call.getArguments(), context.side());
             if (call.getScope().isEmpty()) return ExtractionResult.unsupported(unresolved);
             Expression receiver = call.getScope().get();
@@ -355,23 +358,34 @@ final class JavaPacketSignatureExtractor {
      * number of times, or after packet operations in its own arguments, cannot be described as a fixed sequence.
      */
     private static Optional<String> delegateGuard(Expression node, Node scope, JavaPacketSide side) {
-        String label = node instanceof MethodCallExpr call ? call.getNameAsString() : node.toString();
+        String label =
+                switch (node) {
+                    case MethodCallExpr call -> call.getNameAsString();
+                    default -> node.toString();
+                };
         if (insideConditionalExpression(node, scope)) {
             return Optional.of("Packet fields delegated to " + label + " under a condition");
         }
-        for (Node current = node; current.getParentNode().isPresent() && current != scope; ) {
-            current = current.getParentNode().orElseThrow();
-            if (current instanceof LambdaExpr) {
-                return Optional.of("Packet fields delegated to " + label + " inside a lambda");
-            }
+        if (insideLambda(node, scope)) {
+            return Optional.of("Packet fields delegated to " + label + " inside a lambda");
         }
         List<Expression> arguments =
-                node instanceof MethodCallExpr call ? call.getArguments() : ((ObjectCreationExpr) node).getArguments();
+                switch (node) {
+                    case MethodCallExpr call -> call.getArguments();
+                    case ObjectCreationExpr creation -> creation.getArguments();
+                    default -> List.of();
+                };
         boolean readsInArguments = arguments.stream()
                 .flatMap(argument -> argument.findAll(MethodCallExpr.class).stream())
                 .anyMatch(call -> wireType(call, side) != null);
         if (readsInArguments) return Optional.of("Packet operations inside the arguments of " + label);
         return Optional.empty();
+    }
+
+    private static boolean insideLambda(Node node, Node scope) {
+        if (node == scope) return false;
+        Node parent = node.getParentNode().orElse(null);
+        return parent != null && (parent instanceof LambdaExpr || insideLambda(parent, scope));
     }
 
     /** Whether the delegate already uses the name its packet parameter would be renamed to. */
@@ -482,15 +496,12 @@ final class JavaPacketSignatureExtractor {
      */
     private static MethodDeclaration withPacketParameter(
             CallableDeclaration<?> callable, int position, JavaPacketSide side) {
-        MethodDeclaration copy;
-        if (callable instanceof MethodDeclaration method) copy = method.clone();
-        else {
-            ConstructorDeclaration constructor = (ConstructorDeclaration) callable;
-            copy = new MethodDeclaration(new NodeList<>(), new VoidType(), constructor.getNameAsString());
-            copy.setParameters(
-                    constructor.getParameters().stream().map(Parameter::clone).collect(NodeList.toNodeList()));
-            copy.setBody(constructor.getBody().clone());
-        }
+        MethodDeclaration copy =
+                switch (callable) {
+                    case MethodDeclaration method -> method.clone();
+                    case ConstructorDeclaration constructor -> asMethod(constructor);
+                    default -> throw new IllegalArgumentException("Neither a method nor a constructor: " + callable);
+                };
         if (position < 0 || position >= copy.getParameters().size()) return copy;
         String expected = side == JavaPacketSide.INCOMING ? "packet" : "response";
         Parameter parameter = copy.getParameter(position);
@@ -512,6 +523,15 @@ final class JavaPacketSignatureExtractor {
         return false;
     }
 
+    private static MethodDeclaration asMethod(ConstructorDeclaration constructor) {
+        MethodDeclaration method =
+                new MethodDeclaration(new NodeList<>(), new VoidType(), constructor.getNameAsString());
+        method.setParameters(
+                constructor.getParameters().stream().map(Parameter::clone).collect(NodeList.toNodeList()));
+        method.setBody(constructor.getBody().clone());
+        return method;
+    }
+
     /**
      * Loops written as a list: the count of the collection immediately before a loop over that same collection,
      * keyed by the call that writes or reads the count. Anything else stays a data-dependent loop.
@@ -519,12 +539,15 @@ final class JavaPacketSignatureExtractor {
     private static Map<MethodCallExpr, ListLoop> listLoops(MethodDeclaration method, JavaPacketSide side) {
         Map<MethodCallExpr, ListLoop> loops = new IdentityHashMap<>();
         for (Statement statement : method.findAll(Statement.class)) {
-            Statement body;
-            if (statement instanceof ForEachStmt each) body = each.getBody();
-            else if (statement instanceof ForStmt indexed) body = indexed.getBody();
-            else if (statement instanceof WhileStmt loop) body = loop.getBody();
-            else continue;
-            if (!body.findAll(BreakStmt.class).isEmpty()
+            Statement body =
+                    switch (statement) {
+                        case ForEachStmt each -> each.getBody();
+                        case ForStmt indexed -> indexed.getBody();
+                        case WhileStmt loop -> loop.getBody();
+                        default -> null;
+                    };
+            if (body == null
+                    || !body.findAll(BreakStmt.class).isEmpty()
                     || !body.findAll(ContinueStmt.class).isEmpty()
                     || !body.findAll(ReturnStmt.class).isEmpty()) continue;
             Optional<MethodCallExpr> counter = side == JavaPacketSide.OUTGOING
@@ -589,8 +612,8 @@ final class JavaPacketSignatureExtractor {
         if (loop instanceof ForEachStmt each) {
             return walksAllOf(each.getIterable().toString(), collection.get()) ? Optional.of(call) : Optional.empty();
         }
-        ForStmt indexed = (ForStmt) loop;
-        if (indexed.getCompare().isEmpty()
+        if (!(loop instanceof ForStmt indexed)
+                || indexed.getCompare().isEmpty()
                 || !(indexed.getCompare().get() instanceof BinaryExpr compare)
                 || compare.getOperator() != BinaryExpr.Operator.LESS
                 || !compare.getLeft().isNameExpr()
@@ -810,15 +833,20 @@ final class JavaPacketSignatureExtractor {
         Node current = call;
         while (current.getParentNode().isPresent()) {
             current = current.getParentNode().orElseThrow();
-            if (current instanceof com.github.javaparser.ast.expr.AssignExpr assignment
-                    && assignment.getOperator() == com.github.javaparser.ast.expr.AssignExpr.Operator.ASSIGN
-                    && assignment.getTarget().isNameExpr()) {
-                return assignment.getTarget().asNameExpr().getNameAsString();
+            switch (current) {
+                case AssignExpr assignment
+                when assignment.getOperator() == AssignExpr.Operator.ASSIGN
+                        && assignment.getTarget().isNameExpr() -> {
+                    return assignment.getTarget().asNameExpr().getNameAsString();
+                }
+                case VariableDeclarator variable -> {
+                    return variable.getNameAsString();
+                }
+                case Statement _ -> {
+                    return "";
+                }
+                default -> {}
             }
-            if (current instanceof com.github.javaparser.ast.body.VariableDeclarator variable) {
-                return variable.getNameAsString();
-            }
-            if (current instanceof com.github.javaparser.ast.stmt.Statement) return "";
         }
         return "";
     }

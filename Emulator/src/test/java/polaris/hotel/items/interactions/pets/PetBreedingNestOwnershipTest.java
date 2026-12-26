@@ -169,7 +169,7 @@ class PetBreedingNestOwnershipTest {
             return null;
         });
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class);
-                MockedStatic<PetNameRules> names = mockStatic(PetNameRules.class)) {
+                MockedStatic<PetNameRules> _ = mockStatic(PetNameRules.class)) {
             emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
             emulator.when(Emulator::getThreading).thenReturn(threading);
             nest.breed(owner, "Puppy", 1, 2);

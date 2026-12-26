@@ -403,6 +403,55 @@ class WiredTradingManagerAirTest {
         assertEquals(1, this.store.inventoryCount(PLAYER), "and nothing was added on top of it");
     }
 
+    @Test
+    void aTradeOpenedWhileThePreviousOneSettlesWaitsWithoutBlockingTheRoomsTrades() throws Exception {
+        InteractionWiredChestFurni trophies = org.mockito.Mockito.spy(this.trophyChest(2));
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(301, "chair", 7);
+        ContractRules swap = ContractRules.of(
+                List.of(List.of(Term.furni(InteractionWiredContract.DIR_PAY, false, 7, "", 1))),
+                List.of(Term.furni(InteractionWiredContract.DIR_RECEIVE, false, TROPHY, "", 1)));
+
+        assertNotNull(manager.open(this.user, swap, 1, "", "generic", 0, List.of(trophies)));
+        manager.offer(this.user, List.of(301), false);
+        WiredTradingSession settling = manager.getSession(this.user);
+        assertTrue(settling.accept(0L));
+
+        // While the settlement reads the chests, wired opens another trade for the same player on another thread. It
+        // waits for the settlement, and must not hold what the settlement needs to finish.
+        InteractionWiredChestFurni others = this.trophyChest(1);
+        Thread opener = new Thread(() -> manager.open(this.user, swap, 1, "", "generic", 0, List.of(others)));
+        opener.setDaemon(true);
+        Thread settler = Thread.currentThread();
+        boolean[] started = {false};
+        doAnswer(call -> {
+                    if (Thread.currentThread() == settler && !started[0]) {
+                        started[0] = true;
+                        opener.start();
+                        long giveUp = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+                        while (opener.getState() != Thread.State.BLOCKED && System.nanoTime() < giveUp) Thread.sleep(5);
+                        assertEquals(Thread.State.BLOCKED, opener.getState(), "the new trade waits");
+
+                        Thread reader = new Thread(() -> manager.awaitsReplacement(this.user));
+                        reader.setDaemon(true);
+                        reader.start();
+                        reader.join(2_000);
+                        assertFalse(reader.isAlive(), "the manager is free while the new trade waits");
+                    }
+                    return call.callRealMethod();
+                })
+                .when(trophies)
+                .chestKind();
+
+        assertTrue(manager.settle(this.user, LATER));
+        opener.join(5_000);
+
+        assertFalse(opener.isAlive());
+        assertFalse(this.inventory.containsKey(301), "the first trade was paid");
+        assertNotNull(manager.getSession(this.user), "the new trade is still open");
+        assertTrue(manager.getSession(this.user) != settling);
+    }
+
     private static Object field(Object composer, String name) {
         try {
             java.lang.reflect.Field field = composer.getClass().getDeclaredField(name);

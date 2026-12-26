@@ -44,8 +44,8 @@ class ContractPartialPaymentTest {
         String source = Files.readString(
                 Path.of("src/main/java/polaris/hotel/items/interactions/wired/chest/WiredTradingManager.java"));
 
-        int check = source.indexOf("payment.consumed().size() != furniPayment.size() + creditPayment.size()");
-        int refund = source.indexOf("this.refundDeposits(user, payment);", check);
+        int check = source.indexOf("completedPayment.consumed().size() != furniPayment.size() + creditPayment.size()");
+        int refund = source.indexOf("this.refundDeposits(user, completedPayment);", check);
         int give = source.indexOf("WiredChestPayouts.give(user, this.room, chests, reward", check);
 
         assertTrue(

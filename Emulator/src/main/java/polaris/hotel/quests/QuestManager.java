@@ -37,9 +37,20 @@ public class QuestManager {
     public static final class UserQuestState {
         private final int userId;
         private final Map<Integer, UserQuestProgress> progress = new ConcurrentHashMap<>();
+        private final boolean unread;
 
         public UserQuestState(int userId) {
+            this(userId, false);
+        }
+
+        private UserQuestState(int userId, boolean unread) {
             this.userId = userId;
+            this.unread = unread;
+        }
+
+        /** Whether the database could not be read: it shows no quest done, and none may be accepted on it. */
+        boolean isUnread() {
+            return this.unread;
         }
 
         public int getUserId() {
@@ -169,14 +180,18 @@ public class QuestManager {
     }
 
     public UserQuestState stateFor(int userId) {
-        return this.users.computeIfAbsent(userId, this::load);
+        // A state that could not be read is not kept, so the next call reads again: an empty one kept here offered the
+        // completed quests, and their rewards, a second time.
+        UserQuestState state = this.users.computeIfAbsent(userId, this::load);
+        return state != null ? state : new UserQuestState(userId, true);
     }
 
     public void unload(int userId) {
         this.users.remove(userId);
     }
 
-    private UserQuestState load(int userId) {
+    /** The user's stored quests; null when the database could not be read. */
+    UserQuestState load(int userId) {
         UserQuestState state = new UserQuestState(userId);
         if (!this.persistent) {
             return state;
@@ -197,6 +212,7 @@ public class QuestManager {
             }
         } catch (SQLException exception) {
             LOGGER.error("Could not load the quests of user {}", userId, exception);
+            return null;
         }
         return state;
     }
@@ -433,6 +449,9 @@ public class QuestManager {
             return false;
         }
         UserQuestState state = this.stateFor(user);
+        if (state.isUnread()) {
+            return false;
+        }
         if (quest.isDaily()
                 ? this.completedToday(state, quest)
                 : this.currentQuest(quest.getCampaignCode(), state) != quest) {

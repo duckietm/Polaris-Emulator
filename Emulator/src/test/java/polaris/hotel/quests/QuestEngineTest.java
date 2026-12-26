@@ -345,6 +345,53 @@ class QuestEngineTest {
     }
 
     @Test
+    void dailyTasksThatCouldNotBeReadCountNothingAndAreReadAgain() {
+        boolean[] unreadable = {true};
+        DailyTaskManager manager = new DailyTaskManager(false) {
+            @Override
+            UserDailyTasks load(int userId, String day) {
+                return unreadable[0] ? null : super.load(userId, day);
+            }
+        };
+        DailyTask task =
+                new DailyTask(1, "talk", QuestGoalType.TALK_IN_ROOM, "", 1, false, "duckets", "", 15, "", "1", 1);
+        manager.register(task);
+        User user = user(7, false);
+
+        manager.progress(user, QuestGoalType.TALK_IN_ROOM, 1);
+        assertFalse(manager.setWiredRepeats(user, task, 1));
+        assertFalse(manager.claim(user, 1), "a reward that may have been claimed already is not offered");
+        assertEquals(1, manager.activeTasks(user).size(), "the list still opens");
+        assertTrue(sent(user).isEmpty());
+
+        unreadable[0] = false;
+        manager.progress(user, QuestGoalType.TALK_IN_ROOM, 1);
+        assertTrue(manager.claim(user, 1));
+    }
+
+    @Test
+    void questsThatCouldNotBeReadAreNotAcceptedAndAreReadAgain() {
+        boolean[] unreadable = {true};
+        QuestManager manager = new QuestManager(false) {
+            @Override
+            UserQuestState load(int userId) {
+                return unreadable[0] ? null : super.load(userId);
+            }
+        };
+        manager.register(
+                quest(1, "chat", "chat_1", 1, QuestGoalType.TALK_IN_ROOM, 2, Quest.REWARD_DUCKETS, 20, true, false));
+        User user = user(7, false);
+
+        assertFalse(manager.accept(user, 1), "a quest that may be completed already is not offered");
+        assertFalse(manager.startCampaign(user, "chat"));
+        assertEquals(1, manager.campaignEntries(user).size(), "the list still opens");
+
+        unreadable[0] = false;
+        assertTrue(manager.accept(user, 1));
+        assertTrue(manager.stateFor(user).get(1).isAccepted());
+    }
+
+    @Test
     void aCompletedTaskOfYesterdayStaysClaimableOnceUnderItsOwnId() {
         String yesterday =
                 LocalDate.parse(DailyTaskManager.today()).minusDays(1).toString();

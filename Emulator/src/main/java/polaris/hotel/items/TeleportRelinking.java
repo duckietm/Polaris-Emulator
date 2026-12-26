@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.hotel.items.interactions.InteractionArrow;
 import polaris.hotel.items.interactions.InteractionTeleport;
+import polaris.hotel.items.interactions.InteractionWiredRoomLinker;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -32,6 +33,7 @@ public final class TeleportRelinking {
     public static boolean isRelinkableBy(UserItem item, User user) {
         return item instanceof InteractionTeleport
                 && !(item instanceof InteractionArrow)
+                && !(item instanceof InteractionWiredRoomLinker)
                 && user != null
                 && item.getUserId() == user.getUserInfo().getId()
                 && !item.isTemporary();

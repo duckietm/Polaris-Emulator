@@ -575,7 +575,10 @@ public class SecureLoginEvent extends MessageHandler {
         }
     }
 
-    /** Applies the user's latest sanction: an ongoing probation is shown, an ended trade lock or mute is lifted. */
+    /**
+     * Applies the user's latest sanction: an ongoing probation is shown, an ended mute is lifted. A trade lock is
+     * lifted when no sanction of the user has one that still runs.
+     */
     private void replaySanctions(User user) {
         if (!Emulator.getConfig().getBoolean("hotel.sanctions.enabled")) return;
 
@@ -594,11 +597,19 @@ public class SecureLoginEvent extends MessageHandler {
             modToolSanctions.updateSanction(item.id, 0);
         }
 
-        if (item.tradeLockedUntil > 0 && item.tradeLockedUntil <= now) {
-            modToolSanctions.updateTradeLockedUntil(item.id, 0);
+        // A sanction given after the trade lock (a mute, an alert) is the latest one, so the lock's end is looked for
+        // in all of them: it used to be missed, and the lock then stayed for good.
+        int tradeLockedUntil = 0;
+        for (ModToolSanctionItem sanction : modToolSanctionItems) {
+            tradeLockedUntil = Math.max(tradeLockedUntil, sanction.tradeLockedUntil);
+        }
+        if (tradeLockedUntil > now) {
+            if (item.tradeLockedUntil > now) user.getUserStats().setAllowTrade(false);
+        } else if (tradeLockedUntil > 0) {
+            for (ModToolSanctionItem sanction : modToolSanctionItems) {
+                if (sanction.tradeLockedUntil > 0) modToolSanctions.updateTradeLockedUntil(sanction.id, 0);
+            }
             user.getUserStats().setAllowTrade(true);
-        } else if (item.tradeLockedUntil > 0 && item.tradeLockedUntil > now) {
-            user.getUserStats().setAllowTrade(false);
         }
 
         if (item.isMuted && item.muteDuration > 0 && item.muteDuration <= now) {

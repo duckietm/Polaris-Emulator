@@ -3,22 +3,34 @@ package polaris.hotel.items.interactions.pets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.Item;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetData;
+import polaris.hotel.pets.PetNameRules;
 import polaris.hotel.pets.actions.ActionBreed;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
@@ -28,6 +40,7 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.messages.outgoing.rooms.pets.breeding.PetBreedingStartFailedComposer;
+import polaris.threading.ThreadPooling;
 
 /** Only a pet's owner sends it to breed, and a nest lets go of a parent that is no longer at it. */
 class PetBreedingNestOwnershipTest {
@@ -115,6 +128,59 @@ class PetBreedingNestOwnershipTest {
         // Back at "0" the owner could pick up a nest whose row was already deleted.
         assertEquals("2", nest.getExtradata());
         org.mockito.Mockito.verifyNoInteractions(owner);
+    }
+
+    @Test
+    void theOffspringGoesToTheInventoryWhenTheRoomHoldsNoMorePets() {
+        assertTrue(offspringPlaced(Room.MAXIMUM_PETS - 1));
+        assertFalse(offspringPlaced(Room.MAXIMUM_PETS));
+    }
+
+    /** Breeds in a room with {@code pets} pets; whether the offspring was put in the room, not in the inventory. */
+    private static boolean offspringPlaced(int pets) {
+        Room room = room();
+        Int2ObjectOpenHashMap<Pet> current = new Int2ObjectOpenHashMap<>();
+        for (int id = 0; id < pets; id++) current.put(id, mock(Pet.class));
+        when(room.getCurrentPets()).thenReturn(current);
+        User owner = mock(User.class, RETURNS_DEEP_STUBS);
+        when(owner.getUserInfo().getId()).thenReturn(20);
+        when(owner.getUserInfo().getCurrentRoom()).thenReturn(room);
+
+        InteractionPetBreedingNest nest = nest();
+        Item base = mock(Item.class);
+        doReturn(base).when(nest).getBaseItem();
+        when(base.getName()).thenReturn("nest");
+        for (int id : new int[] {1, 2}) {
+            Pet parent = petAt(room, 5, 5);
+            when(parent.getId()).thenReturn(id);
+            when(parent.getUserId()).thenReturn(20);
+            when(parent.getPetData()).thenReturn(mock(PetData.class));
+            nest.addPet(parent);
+        }
+        nest.setExtradata("1");
+
+        Pet offspring = mock(Pet.class);
+        GameEnvironment environment = mock(GameEnvironment.class, RETURNS_DEEP_STUBS);
+        when(environment.getPetManager().createPet(anyInt(), anyInt(), anyString(), any()))
+                .thenReturn(offspring);
+        ThreadPooling threading = mock(ThreadPooling.class);
+        when(threading.run(any(Runnable.class), anyLong())).thenAnswer(call -> {
+            call.<Runnable>getArgument(0).run();
+            return null;
+        });
+        try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class);
+                MockedStatic<PetNameRules> _ = mockStatic(PetNameRules.class)) {
+            emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
+            emulator.when(Emulator::getThreading).thenReturn(threading);
+            nest.breed(owner, "Puppy", 1, 2);
+        }
+
+        boolean placed = !mockingDetails(room).getInvocations().stream()
+                .filter(call -> call.getMethod().getName().equals("placePet"))
+                .toList()
+                .isEmpty();
+        verify(owner, placed ? never() : times(1)).addPet(offspring);
+        return placed;
     }
 
     @Test

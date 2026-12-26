@@ -601,9 +601,9 @@ public class SecureLoginEvent extends MessageHandler {
             user.getUserStats().setAllowTrade(false);
         }
 
-        if (item.isMuted && item.muteDuration <= now) {
+        if (item.isMuted && item.muteDuration > 0 && item.muteDuration <= now) {
             modToolSanctions.updateMuteDuration(item.id, 0);
-            user.unMute();
+            if (user.getUserStats().getMuteEndTime() <= now) user.unMute();
         } else if (item.isMuted && item.muteDuration > now) {
             // mute() counts in seconds and adds to a mute already stored, which usually holds this
             // sanction already: extend it only up to the sanction's end.

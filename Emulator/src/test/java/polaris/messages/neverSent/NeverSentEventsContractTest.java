@@ -144,8 +144,8 @@ class NeverSentEventsContractTest {
         String manager = source("polaris/hotel/modtool/ModToolManager.java");
 
         assertTrue(manager.contains("if (reason == SupportUserAlertedReason.CAUTION)"));
-        assertTrue(manager.contains("new ModerationCautionComposer(alertedEvent.message, link)"));
-        assertTrue(manager.contains("new UserBannedComposer(alertedEvent.message)"));
+        assertTrue(manager.contains("new ModerationCautionComposer(message, link)"));
+        assertTrue(manager.contains("new UserBannedComposer(message)"));
         // Every other moderator message is untouched.
         assertTrue(manager.contains("new ModToolIssueHandledComposer(alertedEvent.message)"));
     }

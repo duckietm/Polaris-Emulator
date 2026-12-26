@@ -23,6 +23,25 @@ public class ModToolIssueChangeTopicEvent extends MessageHandler {
             int accountId = this.packet.readInt();
             int categoryId = this.packet.readInt();
 
+            int targetId = accountId;
+            ModToolIssue issue = null;
+
+            if (ModToolTicketGuard.isPositiveId(ticketId)) {
+                issue = Emulator.getGameEnvironment().getModToolManager().getTicket(ticketId);
+
+                if (!ModToolTicketGuard.isOwnedBy(issue, this.client.getUser())) {
+                    return;
+                }
+
+                targetId = issue.reportedId;
+
+                if (!ModToolTicketGuard.isPositiveId(categoryId)) {
+                    this.client.sendResponse(
+                            ModToolSanctionPreview.forTopic(ticketId, accountId, issue.category, targetId));
+                    return;
+                }
+            }
+
             if (!ModToolTicketGuard.isPositiveId(categoryId)) {
                 return;
             }
@@ -31,20 +50,10 @@ public class ModToolIssueChangeTopicEvent extends MessageHandler {
                 return;
             }
 
-            int targetId = accountId;
-
-            if (ModToolTicketGuard.isPositiveId(ticketId)) {
-                ModToolIssue issue =
-                        Emulator.getGameEnvironment().getModToolManager().getTicket(ticketId);
-
-                if (!ModToolTicketGuard.isOwnedBy(issue, this.client.getUser())) {
-                    return;
-                }
-
+            if (issue != null && issue.category != categoryId) {
                 issue.category = categoryId;
                 new UpdateModToolIssue(issue).run();
                 Emulator.getGameEnvironment().getModToolManager().updateTicketToMods(issue);
-                targetId = issue.reportedId;
             }
 
             this.client.sendResponse(ModToolSanctionPreview.forTopic(ticketId, accountId, categoryId, targetId));

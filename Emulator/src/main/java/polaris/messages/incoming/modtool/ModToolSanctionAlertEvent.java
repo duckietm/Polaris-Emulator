@@ -1,18 +1,15 @@
 package polaris.messages.incoming.modtool;
 
-import java.util.ArrayList;
-import java.util.Map;
 import polaris.Emulator;
+import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.modtool.ModToolManager;
-import polaris.hotel.modtool.ModToolSanctionItem;
-import polaris.hotel.modtool.ModToolSanctionLevelItem;
-import polaris.hotel.modtool.ModToolSanctions;
+import polaris.hotel.modtool.ModToolPickedSanction;
 import polaris.hotel.permissions.Permission;
-import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModToolIssueHandledComposer;
 import polaris.messages.outgoing.modtool.ModeratorActionResultComposer;
 
+/** The "Alert" of the mod action window: warns the user, whatever the sanction ladder would say. */
 public class ModToolSanctionAlertEvent extends MessageHandler {
     @Override
     public int getRatelimit() {
@@ -24,6 +21,11 @@ public class ModToolSanctionAlertEvent extends MessageHandler {
         int userId = this.packet.readInt();
         String message = ModToolInputGuard.normalize(this.packet.readString());
         int cfhTopic = this.packet.readInt();
+        int issueId = 0;
+
+        if (this.packet.bytesAvailable() > 0) {
+            issueId = this.packet.readInt();
+        }
 
         if (!ModToolTicketGuard.isPositiveId(userId)
                 || !ModToolTicketGuard.isPositiveId(cfhTopic)
@@ -31,56 +33,30 @@ public class ModToolSanctionAlertEvent extends MessageHandler {
             return;
         }
 
-        if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
-            User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+        if (!this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) return;
 
-            if (user != null) {
-                if (!ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
-                    return;
-                }
-
-                ModToolSanctions modToolSanctions =
-                        Emulator.getGameEnvironment().getModToolSanctions();
-                int lastLevel = -1;
-
-                if (Emulator.getConfig().getBoolean("hotel.sanctions.enabled")) {
-                    Map<Integer, ArrayList<ModToolSanctionItem>> modToolSanctionItemsHashMap =
-                            Emulator.getGameEnvironment()
-                                    .getModToolSanctions()
-                                    .getSanctions(user.getUserInfo().getId());
-                    ArrayList<ModToolSanctionItem> modToolSanctionItems =
-                            modToolSanctionItemsHashMap.get(user.getUserInfo().getId());
-
-                    if (modToolSanctionItems != null && !modToolSanctionItems.isEmpty()) {
-                        ModToolSanctionItem item = modToolSanctionItems.getLast();
-
-                        // Both probation branches ran the same level; a missing item counts as no earlier sanction.
-                        lastLevel = item == null ? 0 : item.sanctionLevel;
-                        modToolSanctions.run(userId, this.client.getUser(), lastLevel, cfhTopic, message, 0, false, 0);
-                    } else {
-                        lastLevel = 0;
-                        modToolSanctions.run(userId, this.client.getUser(), 0, cfhTopic, message, 0, false, 0);
-                    }
-                } else {
-                    user.alert(message);
-                }
-
-                // The caution is the sanction level run applied, or the plain alert when sanctions are off.
-                ModToolSanctionLevelItem applied = lastLevel < 0 ? null : modToolSanctions.levelAfter(lastLevel);
-                ModToolManager.bumpUserSettingCounter(userId, "cfh_warnings");
-                ModToolManager.recordCaution(
-                        userId,
-                        this.client.getUser().getUserInfo().getId(),
-                        applied == null ? "ALERT" : applied.sanctionType,
-                        message,
-                        ModToolSanctions.appliedHours(applied, 0));
-                this.client.sendResponse(new ModeratorActionResultComposer(userId, true));
-            } else {
-                this.client.sendResponse(new ModeratorActionResultComposer(userId, false));
-                this.client.sendResponse(new ModToolIssueHandledComposer(Emulator.getTexts()
-                        .getValue("generic.user.not_found")
-                        .replace("%user%", Emulator.getConfig().getValue("hotel.player.name"))));
-            }
+        if (!ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
+            this.client.sendResponse(new ModeratorActionResultComposer(userId, false));
+            return;
         }
+
+        if (!ModToolPickedSanction.alert(this.client.getUser(), userId, message)) {
+            tellNotApplied(this.client, userId);
+            return;
+        }
+
+        ModToolTicketSanctionLog.log(this.client.getUser(), issueId, "ALERT", userId, cfhTopic);
+        this.client.sendResponse(new ModeratorActionResultComposer(userId, true));
+    }
+
+    /** Tells the moderator that nothing was done, and that the user is not online when that is why. */
+    static void tellNotApplied(GameClient client, int userId) {
+        client.sendResponse(new ModeratorActionResultComposer(userId, false));
+
+        if (ModToolAlertEvent.users().getUser(userId) != null) return;
+
+        client.sendResponse(new ModToolIssueHandledComposer(Emulator.getTexts()
+                .getValue("generic.user.not_found")
+                .replace("%user%", Emulator.getConfig().getValue("hotel.player.name"))));
     }
 }

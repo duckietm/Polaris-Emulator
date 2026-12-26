@@ -2,7 +2,7 @@ package polaris.hotel.modtool;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 public class ModToolRoomVisit implements Comparable<ModToolRoomVisit> {
@@ -23,7 +23,7 @@ public class ModToolRoomVisit implements Comparable<ModToolRoomVisit> {
         this.roomName = roomName;
         this.timestamp = timestamp;
         this.exitTimestamp = exitTimestamp;
-        this.chat = new HashSet<>();
+        this.chat = new LinkedHashSet<>();
     }
 
     @Override

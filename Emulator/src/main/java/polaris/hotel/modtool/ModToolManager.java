@@ -33,6 +33,7 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserManager;
 import polaris.messages.ClientMessage;
+import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.generic.alerts.ModerationCautionComposer;
 import polaris.messages.outgoing.generic.alerts.UserBannedComposer;
 import polaris.messages.outgoing.handshake.DisconnectReasonComposer;
@@ -162,7 +163,7 @@ public class ModToolManager {
         synchronized (this.tickets) {
             try (Statement statement = connection.createStatement();
                     ResultSet set = statement.executeQuery(
-                            "SELECT S.username as sender_username, R.username AS reported_username, M.username as mod_username, support_tickets.* FROM support_tickets INNER JOIN users as S ON S.id = sender_id INNER JOIN users AS R ON R.id = reported_id INNER JOIN users AS M ON M.id = mod_id WHERE state != 0")) {
+                            "SELECT S.username as sender_username, R.username AS reported_username, M.username as mod_username, support_tickets.* FROM support_tickets LEFT JOIN users as S ON S.id = sender_id LEFT JOIN users AS R ON R.id = reported_id LEFT JOIN users AS M ON M.id = mod_id WHERE state != 0")) {
                 while (set.next()) {
                     this.tickets.put(set.getInt("id"), new ModToolIssue(set));
                 }
@@ -287,6 +288,67 @@ public class ModToolManager {
         return chatlogs;
     }
 
+    /** How many lines before and after a report its evidence shows. */
+    static final int EVIDENCE_LINES_BEFORE = 120;
+
+    static final int EVIDENCE_LINES_AFTER = 30;
+
+    /** The chat of a room around {@code moment}, newest first: what was said up to a report and just after it. */
+    public List<ModToolChatLog> getRoomChatlogAround(int roomId, int moment) {
+        return chatlogAround("chatlogs_room", "logs.room_id = ?", moment, roomId);
+    }
+
+    /** What one user said in rooms around {@code moment}, newest first. */
+    public List<ModToolChatLog> getUserChatlogAround(int userId, int moment) {
+        return chatlogAround("chatlogs_room", "logs.user_from_id = ?", moment, userId);
+    }
+
+    /** The private chat of two users around {@code moment}, newest first. */
+    public List<ModToolChatLog> getMessengerChatlogAround(int userOneId, int userTwoId, int moment) {
+        return chatlogAround(
+                "chatlogs_private",
+                "((logs.user_from_id = ? AND logs.user_to_id = ?) OR (logs.user_from_id = ? AND logs.user_to_id = ?))",
+                moment,
+                userOneId,
+                userTwoId,
+                userTwoId,
+                userOneId);
+    }
+
+    private static List<ModToolChatLog> chatlogAround(String table, String where, int moment, Integer... ids) {
+        String select = "SELECT users.username, logs.user_from_id, logs.message, logs.timestamp FROM " + table
+                + " logs INNER JOIN users ON users.id = logs.user_from_id WHERE " + where + " AND logs.timestamp ";
+        List<Object> before = new ArrayList<>(List.of(ids));
+        before.add(moment);
+        List<Object> after = new ArrayList<>(before);
+        before.add(EVIDENCE_LINES_BEFORE);
+        after.add(EVIDENCE_LINES_AFTER);
+
+        try {
+            List<ModToolChatLog> lines = new ArrayList<>(SqlQueries.query(
+                            select + "> ? ORDER BY logs.timestamp, logs.id LIMIT ?",
+                            ModToolManager::chatLine,
+                            after.toArray())
+                    .reversed());
+            lines.addAll(SqlQueries.query(
+                    select + "<= ? ORDER BY logs.timestamp DESC, logs.id DESC LIMIT ?",
+                    ModToolManager::chatLine,
+                    before.toArray()));
+            return lines;
+        } catch (SqlQueries.DataAccessException e) {
+            LOGGER.error("Caught SQL exception", e);
+            return new ArrayList<>();
+        }
+    }
+
+    private static ModToolChatLog chatLine(ResultSet set) throws SQLException {
+        return new ModToolChatLog(
+                set.getInt("timestamp"),
+                set.getInt("user_from_id"),
+                set.getString("username"),
+                set.getString("message"));
+    }
+
     public ArrayList<ModToolChatLog> getMessengerChatlog(int userOneId, int userTwoId) {
         ArrayList<ModToolChatLog> chatLogs = new ArrayList<>();
 
@@ -317,17 +379,19 @@ public class ModToolManager {
         ArrayList<ModToolRoomVisit> chatlogs = new ArrayList<>();
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT rooms.name, users.username, room_enter_log.timestamp AS enter_timestamp, room_enter_log.exit_timestamp, chatlogs_room.* FROM room_enter_log INNER JOIN rooms ON room_enter_log.room_id = rooms.id INNER JOIN users ON room_enter_log.user_id = users.id LEFT JOIN chatlogs_room ON room_enter_log.user_id = chatlogs_room.user_from_id AND room_enter_log.room_id = chatlogs_room.room_id AND chatlogs_room.timestamp >= room_enter_log.timestamp AND chatlogs_room.timestamp < room_enter_log.exit_timestamp WHERE chatlogs_room.user_from_id = ? ORDER BY room_enter_log.timestamp DESC LIMIT 500")) {
+                        "SELECT rooms.name, users.username, room_enter_log.timestamp AS enter_timestamp, room_enter_log.exit_timestamp, chatlogs_room.* FROM room_enter_log INNER JOIN rooms ON room_enter_log.room_id = rooms.id INNER JOIN users ON room_enter_log.user_id = users.id LEFT JOIN chatlogs_room ON room_enter_log.user_id = chatlogs_room.user_from_id AND room_enter_log.room_id = chatlogs_room.room_id AND chatlogs_room.timestamp >= room_enter_log.timestamp AND (room_enter_log.exit_timestamp = 0 OR chatlogs_room.timestamp < room_enter_log.exit_timestamp) WHERE chatlogs_room.user_from_id = ? ORDER BY room_enter_log.timestamp DESC, chatlogs_room.timestamp DESC, chatlogs_room.id DESC LIMIT 500")) {
             statement.setInt(1, userId);
             try (ResultSet set = statement.executeQuery()) {
-                int userid = 0;
-                String username = "unknown";
+                Set<Integer> placed = new HashSet<>();
 
                 while (set.next()) {
+                    if (!placed.add(set.getInt("id"))) continue;
+
                     ModToolRoomVisit visit = null;
 
                     for (ModToolRoomVisit v : chatlogs) {
-                        if (v.timestamp == set.getInt("enter_timestamp")
+                        if (v.roomId == set.getInt("room_id")
+                                && v.timestamp == set.getInt("enter_timestamp")
                                 && v.exitTimestamp == set.getInt("exit_timestamp")) {
                             visit = v;
                         }
@@ -346,10 +410,6 @@ public class ModToolManager {
                             set.getInt("user_from_id"),
                             set.getString("username"),
                             set.getString("message")));
-
-                    if (userid == 0) userid = set.getInt("user_from_id");
-
-                    if (username.equals("unknown")) username = set.getString("username");
                 }
             }
         } catch (SQLException e) {
@@ -360,7 +420,7 @@ public class ModToolManager {
     }
 
     public Set<ModToolRoomVisit> getUserRoomVisits(int userId) {
-        Set<ModToolRoomVisit> roomVisits = new HashSet<>();
+        Set<ModToolRoomVisit> roomVisits = new LinkedHashSet<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
@@ -534,19 +594,18 @@ public class ModToolManager {
         // A caution is not a message like any other: the client shows it as a warning and puts the
         // rules one click away.
         if (reason == SupportUserAlertedReason.CAUTION) {
-            String link = Emulator.getConfig().getValue("hotel.habboway.url", "");
-
-            alertedEvent
-                    .target
-                    .getClient()
-                    .sendResponse(
-                            link.isEmpty()
-                                    ? new UserBannedComposer(alertedEvent.message)
-                                    : new ModerationCautionComposer(alertedEvent.message, link));
+            alertedEvent.target.getClient().sendResponse(caution(alertedEvent.message));
             return;
         }
 
         alertedEvent.target.getClient().sendResponse(new ModToolIssueHandledComposer(alertedEvent.message));
+    }
+
+    /** A warning with the hotel rules one click away, when the hotel has an address for them. */
+    public static MessageComposer caution(String message) {
+        String link = Emulator.getConfig().getValue("hotel.habboway.url", "");
+
+        return link.isEmpty() ? new UserBannedComposer(message) : new ModerationCautionComposer(message, link);
     }
 
     public void kick(User moderator, User target, String message) {
@@ -952,7 +1011,7 @@ public class ModToolManager {
             Emulator.getGameEnvironment()
                     .getUserManager()
                     .sendPacketToUsersWithPermission(
-                            new ModToolIssueInfoComposer(issue).compose(), Permission.ACC_SUPPORTTOOL);
+                            new ModToolIssueInfoComposer(issue).compose(), Permission.ACC_MODTOOL_TICKET_Q);
         }
     }
 
@@ -984,7 +1043,7 @@ public class ModToolManager {
             Emulator.getGameEnvironment()
                     .getUserManager()
                     .sendPacketToUsersWithPermission(
-                            new IssueDeletedComposer(issueId).compose(), Permission.ACC_SUPPORTTOOL);
+                            new IssueDeletedComposer(issueId).compose(), Permission.ACC_MODTOOL_TICKET_Q);
         }
     }
 

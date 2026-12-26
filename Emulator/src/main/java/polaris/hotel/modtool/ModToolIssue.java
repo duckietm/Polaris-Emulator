@@ -49,12 +49,12 @@ public class ModToolIssue implements ISerialize {
         this.timestamp = set.getInt("timestamp");
         this.priority = set.getInt("score");
         this.senderId = set.getInt("sender_id");
-        this.senderUsername = set.getString("sender_username");
+        this.senderUsername = nameOrEmpty(set.getString("sender_username"));
         this.reportedId = set.getInt("reported_id");
-        this.reportedUsername = set.getString("reported_username");
+        this.reportedUsername = nameOrEmpty(set.getString("reported_username"));
         this.message = set.getString("issue");
         this.modId = set.getInt("mod_id");
-        this.modName = set.getString("mod_username");
+        this.modName = nameOrEmpty(set.getString("mod_username"));
         this.type = ModToolTicketType.values()[set.getInt("type") - 1];
         this.category = set.getInt("category");
         this.roomId = set.getInt("room_id");
@@ -119,16 +119,12 @@ public class ModToolIssue implements ISerialize {
         message.appendString(this.message);
         message.appendInt(0);
 
-        if (this.chatLogs != null) {
-            message.appendInt(this.chatLogs.size());
-            for (ModToolChatLog chatLog : this.chatLogs) {
-                message.appendString(chatLog.message);
-                message.appendInt(0);
-                message.appendInt(chatLog.message.length());
-            }
-        } else {
-            message.appendInt(0);
-        }
+        message.appendInt(0);
+    }
+
+    /** The user a report names can be gone, and nobody has picked an open report. */
+    private static String nameOrEmpty(String name) {
+        return name == null ? "" : name;
     }
 
     // The window reads the age in milliseconds; the timestamps are in seconds. An issue left

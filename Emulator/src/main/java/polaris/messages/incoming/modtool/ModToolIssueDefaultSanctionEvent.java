@@ -1,16 +1,19 @@
 package polaris.messages.incoming.modtool;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.modtool.CfhTopic;
-import polaris.hotel.modtool.ModToolBanType;
+import polaris.hotel.modtool.ModToolDefaultSanction;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolManager;
-import polaris.hotel.modtool.ModToolPreset;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.outgoing.modtool.ModeratorActionResultComposer;
 
+/** "Close with default action": gives the reported user the previewed sanction and closes the window's reports. */
 public class ModToolIssueDefaultSanctionEvent extends MessageHandler {
     @Override
     public int getRatelimit() {
@@ -22,67 +25,62 @@ public class ModToolIssueDefaultSanctionEvent extends MessageHandler {
         if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
             GameEnvironment environment = Emulator.getGameEnvironment();
             int issueId = this.packet.readInt();
-            // The window sends the ids of the issues it groups with this one before the topic;
-            // they are skipped here, only the issue that was picked is closed.
             int groupedCount = this.packet.readInt();
 
             if (!ModToolTicketGuard.isValidIdListSize(groupedCount)) {
                 return;
             }
 
+            Set<Integer> issueIds = new LinkedHashSet<>();
+
             for (int i = 0; i < groupedCount; i++) {
-                this.packet.readInt();
+                issueIds.add(this.packet.readInt());
             }
 
             int category = this.packet.readInt();
 
-            if (!ModToolTicketGuard.isPositiveId(issueId) || !ModToolTicketGuard.isPositiveId(category)) {
+            if (!ModToolTicketGuard.isPositiveId(issueId)) {
                 return;
             }
 
-            ModToolIssue issue = environment.getModToolManager().getTicket(issueId);
+            ModToolManager modTools = environment.getModToolManager();
+            ModToolIssue primary = modTools.getTicket(issueId);
 
-            if (issue == null) {
+            if (primary == null) {
                 return;
             }
 
-            if (issue.modId == this.client.getUser().getUserInfo().getId()) {
-                CfhTopic modToolCategory = environment.getModToolManager().getCfhTopic(category);
-
-                if (modToolCategory != null) {
-                    ModToolPreset defaultSanction = modToolCategory.defaultSanction;
-
-                    if (defaultSanction != null) {
-                        User target = environment.getUserManager().getUser(issue.reportedId);
-
-                        if (!ModToolManager.canModerateTarget(this.client.getUser(), issue.reportedId)) {
-                            return;
-                        }
-
-                        if (defaultSanction.banLength > 0) {
-                            environment
-                                    .getModToolManager()
-                                    .ban(
-                                            issue.reportedId,
-                                            this.client.getUser(),
-                                            defaultSanction.message,
-                                            ModToolManager.daysToSeconds(defaultSanction.banLength),
-                                            ModToolBanType.ACCOUNT,
-                                            modToolCategory.id);
-                        } else if (defaultSanction.muteLength > 0) {
-
-                            if (target != null) {
-                                target.mute(ModToolManager.daysToSeconds(defaultSanction.muteLength), false);
-                            }
-                        }
-                    }
-                }
-
-                // Closing it as handled also tells the reporter and stores the decision.
-                User sender = environment.getUserManager().getUser(issue.senderId);
-                environment.getModToolManager().closeTicketAsHandled(issue, sender);
-            } else {
+            if (!ModToolTicketGuard.isOwnedBy(primary, this.client.getUser())) {
                 this.client.getUser().alert(Emulator.getTexts().getValue("supporttools.not_ticket_owner"));
+                return;
+            }
+
+            if (!ModToolManager.canModerateTarget(this.client.getUser(), primary.reportedId)) {
+                this.client.sendResponse(new ModeratorActionResultComposer(primary.reportedId, false));
+                return;
+            }
+
+            CfhTopic topic =
+                    modTools.getCfhTopic(ModToolTicketGuard.isPositiveId(category) ? category : primary.category);
+            int topicId = topic == null ? 0 : topic.id;
+            ModToolDefaultSanction sanction = ModToolDefaultSanction.of(topic, primary.reportedId);
+
+            if (!sanction.apply(this.client.getUser(), primary.reportedId, topicId, "")) {
+                ModToolSanctionAlertEvent.tellNotApplied(this.client, primary.reportedId);
+                return;
+            }
+
+            ModToolTicketSanctionLog.log(this.client.getUser(), issueId, sanction.type(), primary.reportedId, topicId);
+            this.client.sendResponse(new ModeratorActionResultComposer(primary.reportedId, true));
+            issueIds.add(issueId);
+
+            for (int id : issueIds) {
+                ModToolIssue issue = modTools.getTicket(id);
+
+                if (!ModToolTicketGuard.isOwnedBy(issue, this.client.getUser())) continue;
+
+                User sender = environment.getUserManager().getUser(issue.senderId);
+                modTools.closeTicketAsHandled(issue, sender);
             }
         }
     }

@@ -1,9 +1,9 @@
 package polaris.messages.outgoing.modtool;
 
-import java.util.HashSet;
-import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolCategory;
 import polaris.hotel.modtool.ModToolIssue;
@@ -26,27 +26,13 @@ public class ModToolComposer extends MessageComposer {
         this.response.init(Outgoing.ModToolComposer);
 
         if (this.user.hasPermission(Permission.ACC_MODTOOL_TICKET_Q)) {
-            Set<ModToolIssue> openTickets = new HashSet<>();
+            List<ModToolIssue> openTickets =
+                    oldestOpen(Emulator.getGameEnvironment().getModToolManager().getTickets());
 
-            Map<Integer, ModToolIssue> tickets =
-                    Emulator.getGameEnvironment().getModToolManager().getTickets();
+            this.response.appendInt(openTickets.size());
 
-            for (ModToolIssue t : tickets.values()) {
-                if (t.state != ModToolTicketState.CLOSED) openTickets.add(t);
-            }
-
-            int ticketsCount = openTickets.size();
-
-            if (ticketsCount > 100) {
-                ticketsCount = 100;
-            }
-
-            this.response.appendInt(ticketsCount); // tickets
-
-            Iterator<ModToolIssue> it = openTickets.iterator();
-
-            for (int i = 0; i < ticketsCount; i++) {
-                it.next().serialize(this.response);
+            for (ModToolIssue ticket : openTickets) {
+                ticket.serialize(this.response);
             }
         } else {
             this.response.appendInt(0);
@@ -99,6 +85,24 @@ public class ModToolComposer extends MessageComposer {
         }
 
         return this.response;
+    }
+
+    /** The most reports the list opens with; the ones waiting longest go first. */
+    static final int MAX_TICKETS = 200;
+
+    static List<ModToolIssue> oldestOpen(Map<Integer, ModToolIssue> tickets) {
+        List<ModToolIssue> open = new ArrayList<>();
+
+        synchronized (tickets) {
+            for (ModToolIssue ticket : tickets.values()) {
+                if (ticket.state != ModToolTicketState.CLOSED) open.add(ticket);
+            }
+        }
+
+        open.sort(Comparator.<ModToolIssue>comparingInt(ticket -> ticket.timestamp)
+                .thenComparingInt(ticket -> ticket.id));
+
+        return open.size() > MAX_TICKETS ? open.subList(0, MAX_TICKETS) : open;
     }
 
     private void serializeCategory(ModToolCategory category) {

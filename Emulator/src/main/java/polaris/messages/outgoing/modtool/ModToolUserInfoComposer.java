@@ -7,14 +7,10 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
-import polaris.hotel.modtool.ModToolSanctionItem;
-import polaris.hotel.modtool.ModToolSanctionLevelItem;
-import polaris.hotel.modtool.ModToolSanctions;
+import polaris.database.SqlQueries;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
@@ -64,24 +60,9 @@ public class ModToolUserInfoComposer extends MessageComposer {
             this.response.appendString(
                     "Rank (" + this.set.getInt("rank_id") + "): " + this.set.getString("rank_name")); // user_class_txt
 
-            ModToolSanctions modToolSanctions = Emulator.getGameEnvironment().getModToolSanctions();
-
-            if (Emulator.getConfig().getBoolean("hotel.sanctions.enabled")) {
-                Map<Integer, ArrayList<ModToolSanctionItem>> modToolSanctionItemsHashMap =
-                        Emulator.getGameEnvironment().getModToolSanctions().getSanctions(this.set.getInt("user_id"));
-                ArrayList<ModToolSanctionItem> modToolSanctionItems =
-                        modToolSanctionItemsHashMap.get(this.set.getInt("user_id"));
-
-                if (modToolSanctionItems != null && modToolSanctionItems.size() > 0) // has sanction
-                {
-                    ModToolSanctionItem item = modToolSanctionItems.getLast();
-                    ModToolSanctionLevelItem modToolSanctionLevelItem =
-                            modToolSanctions.getSanctionLevelItem(item.sanctionLevel);
-
-                    this.response.appendString(modToolSanctions.getSanctionType(modToolSanctionLevelItem));
-                    this.response.appendInt(31);
-                }
-            }
+            int lastSanction = lastSanctionTimestamp(userId);
+            this.response.appendString(formatUnixTimestamp(lastSanction));
+            this.response.appendInt(sanctionAgeHours(lastSanction, now));
 
             return this.response;
         } catch (SQLException e) {
@@ -92,6 +73,24 @@ public class ModToolUserInfoComposer extends MessageComposer {
 
     public ResultSet getSet() {
         return set;
+    }
+
+    static final String LAST_SANCTION_SQL = "SELECT GREATEST("
+            + "COALESCE((SELECT MAX(created_at) FROM user_cautions WHERE user_id = ?), 0), "
+            + "COALESCE((SELECT MAX(timestamp) FROM bans WHERE user_id = ?), 0)) AS last_sanction";
+
+    private static int lastSanctionTimestamp(int userId) {
+        try {
+            return SqlQueries.queryOne(LAST_SANCTION_SQL, set -> set.getInt("last_sanction"), userId, userId)
+                    .orElse(0);
+        } catch (SqlQueries.DataAccessException e) {
+            LOGGER.error("Caught SQL exception", e);
+            return 0;
+        }
+    }
+
+    static int sanctionAgeHours(int lastSanction, int now) {
+        return lastSanction <= 0 ? 0 : Math.max(0, now - lastSanction) / 3600;
     }
 
     private static int countBansForUser(int userId) {

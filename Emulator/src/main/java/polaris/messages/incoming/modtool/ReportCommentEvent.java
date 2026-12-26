@@ -7,7 +7,7 @@ import polaris.hotel.modtool.CfhTopic;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolManager;
 import polaris.hotel.modtool.ModToolTicketType;
-import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModToolReportReceivedAlertComposer;
 import polaris.threading.runnables.InsertModToolIssue;
@@ -63,13 +63,13 @@ public class ReportCommentEvent extends MessageHandler {
         if (thread == null || thread.getGuildId() != groupId || comment == null || comment.getThreadId() != threadId)
             return;
 
-        User author = Emulator.getGameEnvironment().getUserManager().getUser(comment.getUserId());
+        UserInfo author = Emulator.getGameEnvironment().getUserManager().getUserInfo(comment.getUserId());
 
         ModToolIssue issue = new ModToolIssue(
                 this.client.getUser().getUserInfo().getId(),
                 this.client.getUser().getUserInfo().getUsername(),
                 comment.getUserId(),
-                author == null ? "" : author.getUserInfo().getUsername(),
+                author == null ? "" : author.getUsername(),
                 0,
                 message,
                 ModToolTicketType.DISCUSSION);

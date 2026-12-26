@@ -36,6 +36,7 @@ public class ModToolReleaseTicketEvent extends MessageHandler {
                 issue.state = ModToolTicketState.OPEN;
 
                 Emulator.getGameEnvironment().getModToolManager().updateTicketToMods(issue);
+                issue.updateInDatabase();
             }
         } else {
             ScripterManager.scripterDetected(

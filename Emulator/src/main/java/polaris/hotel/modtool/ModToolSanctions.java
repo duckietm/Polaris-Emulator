@@ -296,6 +296,7 @@ public class ModToolSanctions {
                 int seconds = muteDurationSeconds <= 0 ? 3600 : muteDurationSeconds;
                 if (user != null) {
                     user.mute(seconds, false);
+                    user.alert(reason);
                 } else {
                     muteOffline(userId, seconds);
                 }
@@ -308,7 +309,7 @@ public class ModToolSanctions {
     }
 
     /** Extends an offline user's mute in their settings row, where the next login reads it. */
-    private static void muteOffline(int userId, int seconds) {
+    static void muteOffline(int userId, int seconds) {
         try (Connection connection = connection();
                 PreparedStatement statement = connection.prepareStatement(
                         "UPDATE users_settings SET mute_end_timestamp = LEAST(GREATEST(mute_end_timestamp, ?) + ?, 2147483647) WHERE user_id = ? LIMIT 1")) {

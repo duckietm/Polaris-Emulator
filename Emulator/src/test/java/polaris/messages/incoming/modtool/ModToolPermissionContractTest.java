@@ -94,7 +94,7 @@ class ModToolPermissionContractTest {
                 sanctions.contains("!ModToolManager.canModerateTarget(self, userId)"),
                 "ModToolSanctions.run must guard every sanction path before writing or applying it");
         assertTrue(
-                defaultSanction.contains("if (issue == null)"),
+                defaultSanction.contains("if (primary == null)"),
                 "default sanctions must tolerate stale or missing ticket ids");
     }
 

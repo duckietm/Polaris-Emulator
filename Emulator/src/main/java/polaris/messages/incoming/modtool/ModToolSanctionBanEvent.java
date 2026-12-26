@@ -1,12 +1,8 @@
 package polaris.messages.incoming.modtool;
 
-import java.util.ArrayList;
-import java.util.Map;
 import polaris.Emulator;
-import polaris.hotel.modtool.ModToolBanType;
 import polaris.hotel.modtool.ModToolManager;
-import polaris.hotel.modtool.ModToolSanctionItem;
-import polaris.hotel.modtool.ModToolSanctions;
+import polaris.hotel.modtool.ModToolPickedSanction;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.incoming.MessageHandler;
@@ -34,6 +30,11 @@ public class ModToolSanctionBanEvent extends MessageHandler {
         int cfhTopic = this.packet.readInt();
         int banType = this.packet.readInt();
         this.packet.readBoolean();
+        int issueId = 0;
+
+        if (this.packet.bytesAvailable() > 0) {
+            issueId = this.packet.readInt();
+        }
 
         int duration = 0;
 
@@ -64,38 +65,14 @@ public class ModToolSanctionBanEvent extends MessageHandler {
         }
         if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
             // As the mute, trade lock and alert do: a moderator never bans a colleague of the same or higher rank.
-            if (!ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
-                return;
+            boolean banned = ModToolManager.canModerateTarget(this.client.getUser(), userId)
+                    && ModToolPickedSanction.ban(this.client.getUser(), userId, message, duration, cfhTopic);
+
+            if (banned) {
+                ModToolTicketSanctionLog.log(this.client.getUser(), issueId, "BAN", userId, cfhTopic);
             }
 
-            ModToolSanctions modToolSanctions = Emulator.getGameEnvironment().getModToolSanctions();
-
-            if (Emulator.getConfig().getBoolean("hotel.sanctions.enabled")) {
-                Map<Integer, ArrayList<ModToolSanctionItem>> modToolSanctionItemsHashMap =
-                        Emulator.getGameEnvironment().getModToolSanctions().getSanctions(userId);
-                ArrayList<ModToolSanctionItem> modToolSanctionItems = modToolSanctionItemsHashMap.get(userId);
-
-                if (modToolSanctionItems != null && !modToolSanctionItemsHashMap.isEmpty()) {
-                    ModToolSanctionItem item = modToolSanctionItems.getLast();
-
-                    if (item.probationTimestamp > 0 && item.probationTimestamp >= Emulator.getIntUnixTimestamp()) {
-                        modToolSanctions.run(
-                                userId, this.client.getUser(), item.sanctionLevel, cfhTopic, message, 0, false, 0);
-                    } else {
-                        modToolSanctions.run(
-                                userId, this.client.getUser(), item.sanctionLevel, cfhTopic, message, 0, false, 0);
-                    }
-                } else {
-                    modToolSanctions.run(userId, this.client.getUser(), 0, cfhTopic, message, 0, false, 0);
-                }
-            } else {
-                Emulator.getGameEnvironment()
-                        .getModToolManager()
-                        .ban(userId, this.client.getUser(), message, duration, ModToolBanType.ACCOUNT, cfhTopic);
-            }
-
-            ModToolManager.bumpUserSettingCounter(userId, "cfh_bans");
-            this.client.sendResponse(new ModeratorActionResultComposer(userId, true));
+            this.client.sendResponse(new ModeratorActionResultComposer(userId, banned));
         } else {
             ScripterManager.scripterDetected(
                     this.client,

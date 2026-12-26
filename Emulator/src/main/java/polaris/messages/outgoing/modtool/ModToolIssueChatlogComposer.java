@@ -21,6 +21,7 @@ public class ModToolIssueChatlogComposer extends MessageComposer {
     private final List<ModToolChatLog> chatlog;
     private final String roomName;
     private ModToolIssueChatlogType type = ModToolIssueChatlogType.CHAT;
+    private int messageIndex = -1;
 
     public ModToolIssueChatlogComposer(ModToolIssue issue, List<ModToolChatLog> chatlog, String roomName) {
         this.issue = issue;
@@ -34,6 +35,17 @@ public class ModToolIssueChatlogComposer extends MessageComposer {
         this.chatlog = chatlog;
         this.roomName = roomName;
         this.type = type;
+    }
+
+    /** For a reported forum post: {@code messageIndex} is its place in the thread, which the forum opens it by. */
+    public ModToolIssueChatlogComposer(
+            ModToolIssue issue,
+            List<ModToolChatLog> chatlog,
+            String roomName,
+            ModToolIssueChatlogType type,
+            int messageIndex) {
+        this(issue, chatlog, roomName, type);
+        this.messageIndex = messageIndex;
     }
 
     @Override
@@ -52,7 +64,9 @@ public class ModToolIssueChatlogComposer extends MessageComposer {
         if (this.issue.type == ModToolTicketType.IM) {
             this.response.appendShort(0);
         } else if (this.issue.type == ModToolTicketType.DISCUSSION) {
-            this.response.appendShort(this.type == ModToolIssueChatlogType.FORUM_COMMENT ? 3 : 2);
+            boolean post = this.type == ModToolIssueChatlogType.FORUM_COMMENT;
+            boolean placed = post && this.messageIndex >= 0;
+            this.response.appendShort(placed ? 4 : post ? 3 : 2);
 
             ModToolChatRecordDataContext.GROUP_ID.append(this.response);
             this.response.appendInt(this.issue.groupId);
@@ -60,9 +74,14 @@ public class ModToolIssueChatlogComposer extends MessageComposer {
             ModToolChatRecordDataContext.THREAD_ID.append(this.response);
             this.response.appendInt(this.issue.threadId);
 
-            if (this.type == ModToolIssueChatlogType.FORUM_COMMENT) {
+            if (post) {
                 ModToolChatRecordDataContext.MESSAGE_ID.append(this.response);
                 this.response.appendInt(this.issue.commentId);
+            }
+
+            if (placed) {
+                ModToolChatRecordDataContext.MESSAGE_INDEX.append(this.response);
+                this.response.appendInt(this.messageIndex);
             }
         } else if (this.issue.type == ModToolTicketType.PHOTO) {
             this.response.appendShort(3);

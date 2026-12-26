@@ -107,12 +107,11 @@ class JavaPacketSignatureExtractorTest {
                                 JavaPacketSide.INCOMING,
                                 "handle")
                         .fields()));
-        assertEquals(
-                List.of("int", "string", "int"),
-                scalarTypes(extractor
-                        .extract(
-                                realSource("incoming/modtool/ModToolKickEvent.java"), JavaPacketSide.INCOMING, "handle")
-                        .fields()));
+        List<WireSchema> kick = extractor
+                .extract(realSource("incoming/modtool/ModToolKickEvent.java"), JavaPacketSide.INCOMING, "handle")
+                .fields();
+        assertEquals(List.of("int", "string", "int"), scalarTypes(kick.subList(0, 3)));
+        assertEquals(new OptionalSchema("issueId", List.of(new ScalarSchema("int", "issueId"))), kick.get(3));
         assertEquals(
                 List.of("int", "boolean"),
                 scalarTypes(extractor

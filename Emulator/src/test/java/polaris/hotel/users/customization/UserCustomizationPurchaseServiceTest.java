@@ -85,6 +85,33 @@ class UserCustomizationPurchaseServiceTest {
     }
 
     @Test
+    void aSafetyLockedAccountBuysNoPrefixAndNoIcon() throws Exception {
+        UserCustomizationRepository repository = mock(UserCustomizationRepository.class);
+        when(repository.loadPrefixSettings()).thenReturn(Map.of());
+        when(repository.findCatalogPrefix(17))
+                .thenReturn(Optional.of(new UserCustomizationRepository.CatalogPrefixOffer(
+                        17, "Shop", "VIP", "#FFFFFF", "", "", "", 0, 5)));
+        when(repository.findNickIcon("star"))
+                .thenReturn(Optional.of(new UserCustomizationRepository.NickIconOffer("star", 0, 5, true)));
+        User user = userWithRank(1);
+        when(user.getUserInfo().getCredits()).thenReturn(100);
+        when(user.getInventory().getNickIconsComponent().getNickIconByKey("star"))
+                .thenReturn(null);
+        when(user.refusesPurchaseWhileSafetyLocked()).thenReturn(true);
+        UserCustomizationPurchaseService service = new UserCustomizationPurchaseService(repository, List.of());
+
+        for (var result : List.of(
+                service.purchaseCustomPrefix(user, new CustomPrefixRequest("VIP", "#FFFFFF", "", "", "")),
+                service.purchaseCatalogPrefix(user, 17),
+                service.purchaseNickIcon(user, "star"))) {
+            assertEquals(UserCustomizationPurchaseService.Status.FAILURE, result.status());
+            assertEquals("Your account has a safety lock.", result.message());
+        }
+        verify(repository, never()).insertPrefix(any());
+        verify(repository, never()).insertNickIcon(anyInt(), any());
+    }
+
+    @Test
     void failedInsertEndsThePurchaseBeforeAnyDebit() throws Exception {
         UserCustomizationRepository repository = mock(UserCustomizationRepository.class);
         when(repository.loadPrefixSettings()).thenReturn(Map.of("price_credits", 5));

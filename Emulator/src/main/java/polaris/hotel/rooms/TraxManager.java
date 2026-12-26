@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
 import polaris.core.Disposable;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.gameclients.GameClient;
@@ -31,6 +33,8 @@ public class TraxManager implements Disposable {
     public static volatile int NORMAL_JUKEBOX_LIMIT = 10;
     public static volatile int LARGE_JUKEBOX_LIMIT = 20;
 
+    static final String OWNER_ONLY_SETTING = "hotel.jukebox.owner.only.enabled";
+
     private static final Logger LOGGER = LoggerFactory.getLogger(TraxManager.class);
     private final Room room;
     private final RoomDependencies.ConnectionProvider database;
@@ -44,6 +48,8 @@ public class TraxManager implements Disposable {
     private int cycleStartedTimestamp = 0;
     private User starter = null;
     private int songsLimit = 0;
+    private int savedDiscId = 0;
+    private int savedPositionMillis = 0;
 
     private boolean disposed = false;
 
@@ -56,15 +62,14 @@ public class TraxManager implements Disposable {
         this.database = Objects.requireNonNull(database, "database");
 
         // Check if room has a Jukebox already on DB
-        this.jukeBox = this.loadRoomJukebox();
+        this.jukeBox = this.inRoom(this.loadRoomJukebox());
 
         if (this.jukeBox == null) {
             // Check again if there's a jukebox on room but has not been saved on DB before
-            for (UserItem item : room.getRoomSpecialTypes().getItemsOfType(InteractionJukeBox.class)) {
-                this.jukeBox = (InteractionJukeBox) item;
-            }
+            this.jukeBox = this.otherJukebox(null);
 
             if (this.jukeBox != null) {
+                this.saveRoomJukebox(this.jukeBox);
                 this.loadPlaylist();
                 this.songsLimit = this.getSongsLimit(this.jukeBox);
             }
@@ -74,6 +79,92 @@ public class TraxManager implements Disposable {
         }
     }
 
+    /**
+     * The room's own instance of the jukebox. The one read from the database is a copy that never moves with the furni:
+     * starting the music showed the jukebox at the place it stood when the room loaded.
+     */
+    private InteractionJukeBox inRoom(InteractionJukeBox saved) {
+        if (saved == null) return null;
+
+        for (UserItem item : this.room.getRoomSpecialTypes().getItemsOfType(InteractionJukeBox.class)) {
+            if (item.getId() == saved.getId()) return (InteractionJukeBox) item;
+        }
+
+        return null;
+    }
+
+    /** A jukebox of the room other than the given one: rooms from before sound machines played hold several. */
+    private InteractionJukeBox otherJukebox(InteractionJukeBox jukeBox) {
+        for (UserItem item : this.room.getRoomSpecialTypes().getItemsOfType(InteractionJukeBox.class)) {
+            if (jukeBox == null || item.getId() != jukeBox.getId()) return (InteractionJukeBox) item;
+        }
+
+        return null;
+    }
+
+    private boolean saveRoomJukebox(InteractionJukeBox jukeBox) {
+        try (Connection connection = this.database.openConnection();
+                PreparedStatement delete = connection.prepareStatement("DELETE FROM room_trax WHERE room_id = ?");
+                PreparedStatement insert =
+                        connection.prepareStatement("INSERT INTO room_trax (room_id, trax_item_id) VALUES (?, ?)")) {
+            delete.setInt(1, this.room.getId());
+            delete.execute();
+            insert.setInt(1, this.room.getId());
+            insert.setInt(2, jukeBox.getId());
+            insert.execute();
+            return true;
+        } catch (SQLException e) {
+            LOGGER.error("Caught SQL exception", e);
+            return false;
+        }
+    }
+
+    /** Goes on with the song the jukebox played when the room unloaded, at the second it had reached. */
+    synchronized void restore() {
+        if (this.room.isJukeboxActive()) {
+            if (this.jukeBox != null && !this.songs.isEmpty()) {
+                int index = this.songs.indexOf(this.getSong(this.savedDiscId));
+                this.play(Math.max(0, index), null, index < 0 ? 0 : this.savedPositionMillis);
+            } else {
+                this.room.setJukeBoxActive(false);
+            }
+        }
+
+        for (UserItem item : this.room.getRoomSpecialTypes().getItemsOfType(InteractionJukeBox.class)) {
+            String state = this.isPlaying() && item == this.jukeBox ? "1" : "0";
+
+            if (!state.equals(item.getExtradata())) {
+                item.setExtradata(state);
+                this.room.updateItem(item);
+            }
+        }
+    }
+
+    private void savePosition() {
+        try (Connection connection = this.database.openConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE room_trax SET playing_item_id = ?, playing_position_ms = ? WHERE room_id = ?")) {
+            statement.setInt(1, this.currentlyPlaying.getId());
+            statement.setInt(2, this.elapsedMillis());
+            statement.setInt(3, this.room.getId());
+            statement.execute();
+        } catch (SQLException | RuntimeException e) {
+            LOGGER.error("Could not save the song of the jukebox in room {}", this.room.getId(), e);
+        }
+    }
+
+    /**
+     * Whether the user may add and remove discs, on top of having rights: anyone, or with {@link #OWNER_ONLY_SETTING}
+     * on only the owner of the jukebox.
+     */
+    public boolean mayChangePlaylist(User user) {
+        InteractionJukeBox current = this.jukeBox;
+        if (current == null || current.getUserId() == user.getUserInfo().getId()) return true;
+
+        ConfigurationManager configuration = WiredPlatform.configuration();
+        return configuration == null || !configuration.getBoolean(OWNER_ONLY_SETTING, false);
+    }
+
     public InteractionJukeBox loadRoomJukebox() {
         try (Connection connection = this.database.openConnection();
                 PreparedStatement statement =
@@ -81,6 +172,9 @@ public class TraxManager implements Disposable {
             statement.setInt(1, this.room.getId());
             try (ResultSet set = statement.executeQuery()) {
                 if (set.next()) {
+                    this.savedDiscId = set.getInt("playing_item_id");
+                    this.savedPositionMillis = set.getInt("playing_position_ms");
+
                     UserItem jukebox =
                             Emulator.getGameEnvironment().getItemManager().loadUserItem(set.getInt("trax_item_id"));
                     if (jukebox != null) {
@@ -159,18 +253,7 @@ public class TraxManager implements Disposable {
     }
 
     public synchronized void addTraxOnRoom(InteractionJukeBox jukeBox) {
-        if (this.jukeBox != null) return;
-
-        try (Connection connection = this.database.openConnection();
-                PreparedStatement statement_1 =
-                        connection.prepareStatement("INSERT INTO room_trax (room_id, trax_item_id) VALUES (?, ?)")) {
-            statement_1.setInt(1, this.room.getId());
-            statement_1.setInt(2, jukeBox.getId());
-            statement_1.execute();
-        } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
-            return;
-        }
+        if (this.jukeBox != null || !this.saveRoomJukebox(jukeBox)) return;
 
         this.jukeBox = jukeBox;
         this.loadPlaylist();
@@ -178,7 +261,7 @@ public class TraxManager implements Disposable {
     }
 
     public synchronized void removeTraxOnRoom(InteractionJukeBox jukeBox) {
-        if (this.jukeBox.getId() != jukeBox.getId()) return;
+        if (this.jukeBox == null || this.jukeBox.getId() != jukeBox.getId()) return;
 
         try (Connection connection = this.database.openConnection();
                 PreparedStatement statement_1 =
@@ -193,6 +276,13 @@ public class TraxManager implements Disposable {
         this.stop();
         this.jukeBox = null;
         this.songs.clear();
+        this.totalLength = 0;
+
+        InteractionJukeBox other = this.otherJukebox(jukeBox);
+        if (other != null) {
+            this.addTraxOnRoom(other);
+            this.room.sendComposer(new JukeBoxPlayListComposer(this.songs, this.totalLength).compose());
+        }
     }
 
     public synchronized void cycle() {
@@ -220,6 +310,10 @@ public class TraxManager implements Disposable {
     }
 
     public synchronized void play(int index, User starter) {
+        this.play(index, starter, 0);
+    }
+
+    private void play(int index, User starter, int positionMillis) {
         if (this.currentlyPlaying == null) {
             this.jukeBox.setExtradata("1");
             this.room.updateItem(this.jukeBox);
@@ -232,8 +326,8 @@ public class TraxManager implements Disposable {
 
             if (this.currentlyPlaying != null) {
                 this.room.setJukeBoxActive(true);
-                this.startedTimestamp = Emulator.getIntUnixTimestamp();
-                this.startedMillis = System.currentTimeMillis();
+                this.startedTimestamp = Emulator.getIntUnixTimestamp() - positionMillis / 1000;
+                this.startedMillis = System.currentTimeMillis() - positionMillis;
                 this.playingIndex = index;
 
                 if (starter != null) {
@@ -242,7 +336,7 @@ public class TraxManager implements Disposable {
                 }
             }
 
-            this.room.sendComposer(this.nowPlaying(0).compose());
+            this.room.sendComposer(this.nowPlaying(positionMillis).compose());
         } else {
             this.stop();
         }
@@ -528,7 +622,9 @@ public class TraxManager implements Disposable {
     }
 
     @Override
-    public void dispose() {
+    public synchronized void dispose() {
+        if (!this.disposed && this.jukeBox != null && this.isPlaying()) this.savePosition();
+
         this.disposed = true;
     }
 

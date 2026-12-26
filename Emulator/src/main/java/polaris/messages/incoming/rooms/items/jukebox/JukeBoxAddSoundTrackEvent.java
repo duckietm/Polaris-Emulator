@@ -21,7 +21,7 @@ public class JukeBoxAddSoundTrackEvent extends MessageHandler {
 
         User user = this.client.getUser();
 
-        if (user != null) {
+        if (user != null && room.getTraxManager().mayChangePlaylist(user)) {
             UserItem item = user.getInventory().getItemsComponent().getUserItem(itemId);
 
             // A rented disc is not taken: when its rent ends it is deleted from the inventory it is not in, and the

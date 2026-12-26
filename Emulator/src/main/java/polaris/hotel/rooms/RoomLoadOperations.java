@@ -13,7 +13,6 @@ import org.slf4j.LoggerFactory;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.bots.Bot;
 import polaris.hotel.items.interactions.InteractionFireworks;
-import polaris.hotel.items.interactions.InteractionJukeBox;
 import polaris.hotel.items.interactions.InteractionWater;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetManager;
@@ -182,13 +181,7 @@ final class RoomLoadOperations implements RoomLoader.Operations {
         this.room.replaceTraxManager(traxManager);
 
         RoomSpecialTypes specialTypes = this.room.getRoomSpecialTypes();
-        if (this.room.isJukeboxActive()) {
-            traxManager.play(0);
-            for (UserItem item : specialTypes.getItemsOfType(InteractionJukeBox.class)) {
-                item.setExtradata("1");
-                this.room.updateItem(item);
-            }
-        }
+        traxManager.restore();
 
         for (UserItem item : specialTypes.getItemsOfType(InteractionFireworks.class)) {
             item.setExtradata("1");

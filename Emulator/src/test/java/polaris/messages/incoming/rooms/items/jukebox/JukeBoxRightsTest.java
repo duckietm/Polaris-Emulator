@@ -28,6 +28,17 @@ class JukeBoxRightsTest {
     }
 
     @Test
+    void bothChangesAskWhetherThePlaylistMayBeChanged() throws Exception {
+        String add = source("JukeBoxAddSoundTrackEvent.java");
+        String remove = source("JukeBoxRemoveSoundTrackEvent.java");
+
+        assertTrue(
+                add.indexOf("mayChangePlaylist(") > 0 && add.indexOf("mayChangePlaylist(") < add.indexOf("addSong("));
+        assertTrue(remove.indexOf("mayChangePlaylist(") > 0
+                && remove.indexOf("mayChangePlaylist(") < remove.indexOf("removeSong("));
+    }
+
+    @Test
     void thePlaylistRequestsNeedARoom() throws Exception {
         for (String handler : new String[] {"JukeBoxEventOne.java", "JukeBoxEventTwo.java"}) {
             String source = source(handler);

@@ -150,7 +150,7 @@
     "room_templates_items": ["extra_data", "id", "item_id", "rot", "template_id", "wall_pos", "wired_data", "x", "y", "z"],
     "room_trade_log": ["id", "timestamp", "user_one_id", "user_one_ip", "user_one_item_count", "user_two_id", "user_two_ip", "user_two_item_count"],
     "room_trade_log_items": ["id", "item_id", "user_id"],
-    "room_trax": ["room_id", "trax_item_id"],
+    "room_trax": ["playing_item_id", "playing_position_ms", "room_id", "trax_item_id"],
     "room_user_wired_variables": ["created_at", "room_id", "updated_at", "user_id", "value", "variable_item_id"],
     "room_votes": ["room_id", "user_id"],
     "room_wired_array_entries": ["entry_data", "entry_index", "owner_id", "owner_type", "room_id", "variable_item_id"],

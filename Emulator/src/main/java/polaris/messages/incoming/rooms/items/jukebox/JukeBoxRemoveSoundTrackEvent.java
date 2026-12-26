@@ -14,6 +14,7 @@ public class JukeBoxRemoveSoundTrackEvent extends MessageHandler {
         Room room = this.client.getUser().getUserInfo().getCurrentRoom();
         if (room == null || !room.hasRights(this.client.getUser())) return;
 
+        if (!room.getTraxManager().mayChangePlaylist(this.client.getUser())) return;
         if (index < 0 || index >= room.getTraxManager().getSongs().size()) return;
 
         InteractionMusicDisc musicDisc = room.getTraxManager().getSongs().get(index);

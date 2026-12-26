@@ -736,6 +736,20 @@ class SecureLoginEventBehaviourTest {
 
         this.fresh();
         this.flags.put("hotel.sanctions.enabled", true);
+        this.sanctions = this.sanctionList(
+                new ModToolSanctionItem(1, 7, 0, 0, false, 0, NOW - 600, "trade"),
+                new ModToolSanctionItem(2, 7, 0, 0, false, 0, 0, "a later alert"));
+        this.login("sanctions / trade lock over, sanctioned again since", "ticket-1", "");
+
+        this.fresh();
+        this.flags.put("hotel.sanctions.enabled", true);
+        this.sanctions = this.sanctionList(
+                new ModToolSanctionItem(1, 7, 0, 0, false, 0, NOW + 600, "long trade lock"),
+                new ModToolSanctionItem(2, 7, 0, 0, false, 0, NOW - 600, "short trade lock"));
+        this.login("sanctions / trade lock over, an older one running", "ticket-1", "");
+
+        this.fresh();
+        this.flags.put("hotel.sanctions.enabled", true);
         this.sanctions = this.sanctionList(new ModToolSanctionItem(1, 7, 0, 0, true, NOW - 600, 0, "mute"));
         this.login("sanctions / mute over", "ticket-1", "");
 

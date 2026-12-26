@@ -158,7 +158,7 @@ class TraxManagerPlaylistTest {
         List<int[]> sent = new ArrayList<>();
 
         try (MockedStatic<Emulator> emulator = mockStatic(Emulator.class);
-                MockedConstruction<JukeBoxNowPlayingMessageComposer> composers = mockConstruction(
+                MockedConstruction<JukeBoxNowPlayingMessageComposer> _ = mockConstruction(
                         JukeBoxNowPlayingMessageComposer.class,
                         (mock, context) -> sent.add(context.arguments().stream()
                                 .skip(1)

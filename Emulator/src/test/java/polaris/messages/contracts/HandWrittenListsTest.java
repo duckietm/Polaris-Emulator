@@ -94,19 +94,22 @@ class HandWrittenListsTest {
         assertTrue(wrongItem.getMessage().contains("list.item[1]"), wrongItem.getMessage());
         assertTrue(wrongItem.getMessage().contains("expected int but observed string"), wrongItem.getMessage());
 
-        assertThrows(
+        IllegalArgumentException tooFew = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         read, List.of(integer(), count(2), string(), integer()), FROM_SERVER));
-        assertThrows(
+        assertTrue(tooFew.getMessage().contains("expected 2 fields but observed 4"), tooFew.getMessage());
+        IllegalArgumentException tooMany = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         read, List.of(integer(), count(1), string(), integer(), string(), integer()), FROM_SERVER));
+        assertTrue(tooMany.getMessage().contains("expected 2 fields but observed 4"), tooMany.getMessage());
         // What the client sends is read by the server field by field: a number there is a number.
-        assertThrows(
+        IllegalArgumentException fromClient = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         read, twoPairs, new PacketContractContext("LIST_FIXTURE", "client_to_server", "Fixture.java")));
+        assertTrue(fromClient.getMessage().contains("expected 2 fields but observed 6"), fromClient.getMessage());
     }
 
     @Test

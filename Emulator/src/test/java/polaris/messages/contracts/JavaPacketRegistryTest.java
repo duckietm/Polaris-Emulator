@@ -20,9 +20,10 @@ class JavaPacketRegistryTest {
 
         assertTrue(registry.active().size() > 800);
         assertTrue(registry.active().stream().anyMatch(packet -> packet.header() == 412));
-        assertThrows(
+        IllegalArgumentException unknown = assertThrows(
                 IllegalArgumentException.class,
                 () -> registry.require(JavaPacketRegistry.Direction.SERVER_TO_CLIENT, 84));
+        assertEquals("no active server_to_client packet for header 84", unknown.getMessage());
         assertTrue(registry.require(JavaPacketRegistry.Direction.SERVER_TO_CLIENT, 1327)
                 .source()
                 .endsWith("RoomRemoveRightsListComposer.java"));

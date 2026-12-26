@@ -26,7 +26,7 @@ public class SoftKickCommand extends Command {
                         .getUser()
                         .whisper(
                                 Emulator.getTexts()
-                                        .getValue("commands.keys.cmd_softkick_error")
+                                        .getValue("commands.error.cmd_softkick_not_found")
                                         .replace("%user%", username),
                                 RoomChatMessageBubbles.ALERT);
                 return true;
@@ -36,7 +36,7 @@ public class SoftKickCommand extends Command {
                 gameClient
                         .getUser()
                         .whisper(
-                                Emulator.getTexts().getValue("commands.keys.cmd_softkick_error_self"),
+                                Emulator.getTexts().getValue("commands.error.cmd_softkick_error_self"),
                                 RoomChatMessageBubbles.ALERT);
                 return true;
             }

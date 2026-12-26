@@ -629,7 +629,7 @@ public class WiredTradingManager {
 
     private boolean settleHeld(User user, Negotiation negotiation, long nowMillis) {
         // A trade lock given while the window was open counts at the confirm, as in the room trade.
-        if (user != null && user.getUserStats() != null && !user.getUserStats().allowTrade()) {
+        if (user.getUserStats() != null && !user.getUserStats().allowTrade()) {
             cancel(user, ChestTransactionFailures.USER_CANT_TRADE);
             return false;
         }
@@ -694,8 +694,8 @@ public class WiredTradingManager {
                             WiredChestPayouts.coins(paidRule));
                     if (creditPayment == null) return ChestTransactionFailures.INSUFFICIENT_FUNDS;
 
-                    int room = storeFailure(chests, furniPayment, creditPayment);
-                    if (room != ChestTransactionFailures.NONE) return room;
+                    int full = storeFailure(chests, furniPayment, creditPayment);
+                    if (full != ChestTransactionFailures.NONE) return full;
 
                     Payment payment = pay(user, negotiation, chests, furniPayment, creditPayment, overflow);
 
@@ -830,7 +830,6 @@ public class WiredTradingManager {
             ChestOverflow overflow) {
         List<Integer> consumed = new ArrayList<>();
         Map<InteractionWiredChest, List<Integer>> furniByChest = new LinkedHashMap<>();
-        int userId = user.getUserInfo().getId();
 
         List<UserItem> remaining = new ArrayList<>(furni);
         for (InteractionWiredChest chest : chests) {
@@ -987,8 +986,8 @@ public class WiredTradingManager {
                 () -> WiredChestPayouts.holding(chests, () -> {
                     if (chests.isEmpty()) return ChestTransactionFailures.NO_OR_LOCKED_CHESTS;
 
-                    int room = storeFailure(chests, furni, credits);
-                    if (room != ChestTransactionFailures.NONE) return room;
+                    int full = storeFailure(chests, furni, credits);
+                    if (full != ChestTransactionFailures.NONE) return full;
 
                     negotiation
                             .session()

@@ -90,15 +90,13 @@ public final class LivecamService {
     }
 
     private static final class ViewerState {
-        final int cmsUserId;
         final long joinedAtMillis;
         volatile int enteredRoomId;
         volatile int watchingRoomId;
         int ignoredPackets;
         long statusSentAtMillis;
 
-        ViewerState(int cmsUserId, long joinedAtMillis) {
-            this.cmsUserId = cmsUserId;
+        ViewerState(long joinedAtMillis) {
             this.joinedAtMillis = joinedAtMillis;
         }
     }
@@ -178,7 +176,7 @@ public final class LivecamService {
         if (this.onAir == null || !this.onAir.mayBeShown() || now >= this.onAirUntilMillis) {
             this.rotate(settings, now);
         }
-        this.viewers.put(viewer, new ViewerState(cmsUserId, now));
+        this.viewers.put(viewer, new ViewerState(now));
         return Admission.OK;
     }
 

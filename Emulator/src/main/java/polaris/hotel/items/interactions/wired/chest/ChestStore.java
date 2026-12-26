@@ -33,7 +33,11 @@ public interface ChestStore {
             boolean allowUnderpass,
             long sequence) {}
 
-    /** The chest's row, or null when the chest has none yet. */
+    /**
+     * The chest's row, or null when the chest has none yet.
+     *
+     * @throws ChestUnreadableException when it cannot be read
+     */
     ChestRow loadChest(int chestId);
 
     /** Create the chest's row when it has none. A row that already exists is left alone. */
@@ -49,7 +53,11 @@ public interface ChestStore {
      */
     boolean addCoins(int chestId, int delta);
 
-    /** The furni stored in a chest, oldest deposit first. */
+    /**
+     * The furni stored in a chest, oldest deposit first.
+     *
+     * @throws ChestUnreadableException when they cannot be read
+     */
     List<StoredRow> loadItems(int chestId);
 
     /**

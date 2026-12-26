@@ -13,8 +13,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.WiredPlatform;
+import polaris.database.ReadRetry;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
@@ -33,6 +36,8 @@ import polaris.messages.outgoing.rooms.items.FloorItemUpdateComposer;
  * contents through {@link #getContents()} and persist with {@link #persistContents()}.
  */
 public abstract class InteractionWiredChest extends InteractionWiredExtra {
+    private static final Logger LOGGER = LoggerFactory.getLogger(InteractionWiredChest.class);
+
     /** Nitro's key-value furni data format. The chest carries its whole configuration in one. */
     private static final int MAP_DATA_FORMAT = 1;
 
@@ -46,6 +51,8 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     /** Whether {@link #contents} was read from the chest's store yet. */
     private volatile boolean loaded;
+
+    private final ReadRetry readRetry = new ReadRetry();
 
     /**
      * Who currently has this chest's window open.
@@ -95,10 +102,19 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     /**
      * Read the chest from its store, creating its row on first use. A chest that was never placed
-     * before simply starts empty and unupgraded.
+     * before simply starts empty and unupgraded. One that cannot be read shows nothing and stays
+     * unread: it is read again later, and nothing is saved over its row until then.
      */
     public synchronized void loadFromStore() {
-        ChestStore store = ChestStores.current();
+        try {
+            this.readFrom(ChestStores.current());
+        } catch (ChestUnreadableException e) {
+            this.readRetry.failed();
+            LOGGER.error("Wired chest {} is left unread", this.getId(), e);
+        }
+    }
+
+    private void readFrom(ChestStore store) {
         ChestStore.ChestRow row = store.loadChest(this.getId());
         boolean starter = this.isStarterChest();
 
@@ -552,12 +568,17 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     /** The chest's state, read from its store the first time it is needed. */
     public ChestStorage getContents() {
-        if (!this.loaded) {
+        if (!this.loaded && this.readRetry.isDue()) {
             synchronized (this) {
-                if (!this.loaded) this.loadFromStore();
+                if (!this.loaded && this.readRetry.isDue()) this.loadFromStore();
             }
         }
         return this.contents;
+    }
+
+    /** Whether {@link #getContents()} is what the chest holds; false while its store cannot be read. */
+    public boolean isRead() {
+        return this.loaded;
     }
 
     /**
@@ -590,6 +611,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         Runnable save = () -> {
             this.settingsSaveQueued.set(false);
             ChestStorage storage = this.getContents();
+            if (!this.isRead()) return;
             ChestStores.current().saveSettings(this.getId(), storage.getCapacityLevel(), storage.toSettingsJson());
         };
         polaris.threading.ThreadPooling threading = WiredPlatform.threading();

@@ -18,6 +18,7 @@ import polaris.hotel.rooms.RoomUnitType;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.ServerMessage;
+import polaris.messages.incoming.rooms.pets.PetPlaceEvent;
 import polaris.messages.outgoing.catalog.PetNameErrorComposer;
 import polaris.messages.outgoing.rooms.pets.PetPackageNameValidationComposer;
 import polaris.messages.outgoing.rooms.pets.breeding.NestBreedingSuccessComposer;
@@ -360,13 +361,15 @@ public class InteractionPetBreedingNest extends UserItem {
                                                 user.getClient());
 
                                 if (offspring != null) {
-                                    if (user.getUserInfo().getCurrentRoom() == room) {
+                                    if (user.getUserInfo().getCurrentRoom() == room
+                                            && !PetPlaceEvent.isFullFor(room, user)) {
                                         room.placePet(offspring, box.getX(), box.getY(), box.getZ(), box.getRotation());
                                         offspring.needsUpdate = true;
                                         offspring.run();
                                     } else if (user.getClient() != null) {
-                                        // The owner has gone: the offspring waits in their inventory (an owner
-                                        // who logged out finds it there on the next login).
+                                        // The owner has gone, or the room holds no more pets: the offspring waits
+                                        // in their inventory (an owner who logged out finds it there on the next
+                                        // login).
                                         user.addPet(offspring);
                                     }
                                 }

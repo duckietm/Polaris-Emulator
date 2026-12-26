@@ -880,6 +880,7 @@ METHOD public polaris.hotel.items.interactions.wired.chest.InteractionWiredChest
 METHOD public polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#hasConfiguration(-):boolean throws -
 METHOD protected polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#isBeingLookedInto(-):boolean throws -
 METHOD public polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#isLockedFor(polaris.hotel.users.User):boolean throws -
+METHOD public polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#isRead(-):boolean throws -
 METHOD public polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#isStarterChest(-):boolean throws -
 METHOD public polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#isWalkable(-):boolean throws -
 METHOD public synchronized polaris.hotel.items.interactions.wired.chest.InteractionWiredChest#loadFromStore(-):void throws -

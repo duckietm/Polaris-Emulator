@@ -59,6 +59,11 @@ public class ChestUpgradeCapacityEvent extends MessageHandler {
         }
 
         ChestStorage c = chest.getContents();
+        // Its level is unknown, and the one paid for could not be saved.
+        if (!chest.isRead()) {
+            this.refuse(itemId, ChestUpgradeResultComposer.RESULT_CHEST_GONE);
+            return;
+        }
         int kind = chest.chestKind();
 
         int result;

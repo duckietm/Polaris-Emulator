@@ -375,6 +375,9 @@ public class Incoming {
     public static final int GuideVisitUserEvent = 1052;
     public static final int GuideInviteUserEvent = 234;
     public static final int GuideCloseHelpRequestEvent = 887;
+    /** The guide advertisement of the talent track was answered (AIR 2084, no fields). */
+    public static final int GuideAdvertisementReadEvent = 2084;
+
     public static final int GuardianNoUpdatesWantedEvent = 2501;
     public static final int GuardianVoteEvent = 3961;
     public static final int GuardianAcceptRequestEvent = 3365;

@@ -21,6 +21,7 @@ import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.rooms.RoomAccessDeniedComposer;
 import polaris.messages.outgoing.rooms.RoomMutedComposer;
 import polaris.messages.outgoing.rooms.items.ItemsDataUpdateComposer;
+import polaris.messages.outgoing.rooms.promotions.RoomEventCancelComposer;
 import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
 import polaris.plugin.events.users.UserExitRoomEvent;
 
@@ -71,6 +72,7 @@ public class RoomCycleManager {
             processCycleTasks();
             processDecoHosting();
             processTimedMute(this.cycleTimestamp);
+            processEventExpiry(this.cycleTimestamp);
 
             if (!this.room.getCurrentUsers().isEmpty()) {
                 this.advanceIdleUnload(false);
@@ -135,6 +137,14 @@ public class RoomCycleManager {
 
         processUserQueue(foundRightHolder[0]);
         processScheduledComposers();
+    }
+
+    /** A room event whose time is up leaves the room: everyone inside drops its banner. */
+    void processEventExpiry(long millis) {
+        RoomPromotionManager promotions = this.room.getPromotionManager();
+        if (promotions != null && promotions.expirePromotion(millis / 1000L)) {
+            this.room.sendComposer(new RoomEventCancelComposer().compose());
+        }
     }
 
     /** Ends a timed room mute (housekeeping or RCON) once its time is up and tells the room. */

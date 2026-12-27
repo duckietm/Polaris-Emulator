@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -165,11 +166,8 @@ public class RoomCompetitionManager {
         }
 
         Set<String> present = new HashSet<>();
-        for (UserItem item : room.getFloorItems()) {
-            if (item != null && item.getBaseItem() != null) {
-                present.add(item.getBaseItem().getName().toLowerCase());
-            }
-        }
+        addNames(present, room.getFloorItems());
+        addNames(present, room.getWallItems());
 
         List<String> missing = new ArrayList<>();
         for (String required : competition.requiredFurni()) {
@@ -179,6 +177,14 @@ public class RoomCompetitionManager {
         }
 
         return missing;
+    }
+
+    private static void addNames(Set<String> names, Collection<UserItem> items) {
+        for (UserItem item : items) {
+            if (item != null && item.getBaseItem() != null) {
+                names.add(item.getBaseItem().getName().toLowerCase());
+            }
+        }
     }
 
     /** The room this user entered in the competition, or zero. */
@@ -264,6 +270,41 @@ public class RoomCompetitionManager {
         }
     }
 
+    /** Whether this user voted for the entry; a room takes one vote per user for the whole competition. */
+    public boolean hasVoted(int userId, int entryId, RoomCompetition competition) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+                PreparedStatement statement =
+                        connection.prepareStatement("SELECT 1 FROM room_competition_votes WHERE competition_id = ?"
+                                + " AND entry_id = ? AND user_id = ? LIMIT 1")) {
+            statement.setInt(1, competition.id());
+            statement.setInt(2, entryId);
+            statement.setInt(3, userId);
+
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next();
+            }
+        } catch (SQLException exception) {
+            LOGGER.error("Caught SQL exception", exception);
+            return false;
+        }
+    }
+
+    /**
+     * Takes a room that is being deleted out of every competition, with the votes it got, on the caller's connection.
+     */
+    public static void removeRoom(int roomId, Connection connection) throws SQLException {
+        for (String sql : new String[] {
+            "DELETE v FROM room_competition_votes v INNER JOIN room_competition_entries e ON e.id = v.entry_id"
+                    + " WHERE e.room_id = ?",
+            "DELETE FROM room_competition_entries WHERE room_id = ?"
+        }) {
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setInt(1, roomId);
+                statement.execute();
+            }
+        }
+    }
+
     /**
      * Counts one vote for the room. The primary key of room_competition_votes is what stops a second
      * vote for the same room, so a race ends as a refused insert and not as a double count.
@@ -299,8 +340,8 @@ public class RoomCompetitionManager {
     public int randomEntryRoom(RoomCompetition competition, int excludeRoomId) {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT room_id FROM room_competition_entries WHERE competition_id = ? AND room_id <> ?"
-                                + " ORDER BY RAND() LIMIT 1")) {
+                        "SELECT e.room_id FROM room_competition_entries e INNER JOIN rooms r ON r.id = e.room_id"
+                                + " WHERE e.competition_id = ? AND e.room_id <> ? ORDER BY RAND() LIMIT 1")) {
             statement.setInt(1, competition.id());
             statement.setInt(2, excludeRoomId);
 
@@ -315,25 +356,7 @@ public class RoomCompetitionManager {
 
     /** Every room taking part, most voted first. */
     public List<Integer> entryRooms(RoomCompetition competition, int limit) {
-        List<Integer> rooms = new ArrayList<>();
-
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT room_id FROM room_competition_entries WHERE competition_id = ?"
-                                + " ORDER BY votes DESC, submitted_at ASC LIMIT ?")) {
-            statement.setInt(1, competition.id());
-            statement.setInt(2, Math.max(1, limit));
-
-            try (ResultSet set = statement.executeQuery()) {
-                while (set.next()) {
-                    rooms.add(set.getInt("room_id"));
-                }
-            }
-        } catch (SQLException exception) {
-            LOGGER.error("Caught SQL exception", exception);
-        }
-
-        return rooms;
+        return this.entryRoomsPage(competition, 0, limit);
     }
 
     /**
@@ -359,7 +382,8 @@ public class RoomCompetitionManager {
     public int entryCount(RoomCompetition competition) {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT COUNT(*) AS total FROM room_competition_entries WHERE competition_id = ?")) {
+                        "SELECT COUNT(*) AS total FROM room_competition_entries e INNER JOIN rooms r ON r.id = e.room_id"
+                                + " WHERE e.competition_id = ?")) {
             statement.setInt(1, competition.id());
 
             try (ResultSet set = statement.executeQuery()) {
@@ -378,8 +402,8 @@ public class RoomCompetitionManager {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT room_id FROM room_competition_entries WHERE competition_id = ?"
-                                + " ORDER BY votes DESC, submitted_at ASC LIMIT ? OFFSET ?")) {
+                        "SELECT e.room_id FROM room_competition_entries e INNER JOIN rooms r ON r.id = e.room_id"
+                                + " WHERE e.competition_id = ? ORDER BY e.votes DESC, e.submitted_at ASC LIMIT ? OFFSET ?")) {
             statement.setInt(1, competition.id());
             statement.setInt(2, size);
             statement.setInt(3, Math.max(0, pageIndex) * size);

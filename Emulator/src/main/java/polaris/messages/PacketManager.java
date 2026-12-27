@@ -582,6 +582,7 @@ import polaris.messages.incoming.users.GetBadgeInfoEvent;
 import polaris.messages.incoming.users.GetBlockedUsersEvent;
 import polaris.messages.incoming.users.GetEmailStatusEvent;
 import polaris.messages.incoming.users.GetIgnoredUsersEvent;
+import polaris.messages.incoming.users.GuideAdvertisementReadEvent;
 import polaris.messages.incoming.users.PickNewUserGiftEvent;
 import polaris.messages.incoming.users.RemoveCustomWordFilterWordEvent;
 import polaris.messages.incoming.users.ReplenishRespectEvent;
@@ -1117,6 +1118,7 @@ public class PacketManager {
         this.registerHandler(Incoming.EnableEffectEvent, EnableEffectEvent.class);
         this.registerHandler(Incoming.UserActivityEvent, UserActivityEvent.class);
         this.registerHandler(Incoming.UserNuxEvent, UserNuxEvent.class);
+        this.registerHandler(Incoming.GuideAdvertisementReadEvent, GuideAdvertisementReadEvent.class);
         this.registerHandler(Incoming.PickNewUserGiftEvent, PickNewUserGiftEvent.class);
         this.registerHandler(Incoming.ChangeNameCheckUsernameEvent, ChangeNameCheckUsernameEvent.class);
         this.registerHandler(Incoming.ConfirmChangeNameEvent, ConfirmChangeNameEvent.class);

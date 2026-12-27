@@ -37,13 +37,9 @@ public class PickNewUserGiftEvent extends MessageHandler {
         NewUserGift gift = gifts.get(index);
         if (gift == null) return;
 
-        // Record the claim before handing anything over. nuxReward is never written to the
-        // database - it is read back from nux at every login - so a user whose client never
-        // sends UserNux could take a gift, log out, and take another, without end.
-        user.getUserStats().nuxReward = true;
-        user.getUserStats().nux = true;
-        user.getUserStats().run();
+        if (!user.getUserStats().claimNuxReward()) return;
 
         gift.give(user);
+        UserNuxEvent.offerLobby(user);
     }
 }

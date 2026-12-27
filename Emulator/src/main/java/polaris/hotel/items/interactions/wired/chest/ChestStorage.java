@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import polaris.WiredCompatibilityDiagnostics;
 import polaris.hotel.wired.core.WiredManager;
 
@@ -81,6 +82,12 @@ public class ChestStorage {
     private final List<LogEntry> log = new ArrayList<>();
     private final List<ChestFurniStoredItem> furniItems = new ArrayList<>();
     private int nextFurniInventoryId = 1;
+
+    /** What orders the random previews: hidden, and the same until the chest is loaded again. */
+    private final long previewSeed = ThreadLocalRandom.current().nextLong();
+
+    /** The order wired hands items out at random while the preview announces them ({@link ChestPreview#NEXT_GIVEN}). */
+    private final long giveSeed = ThreadLocalRandom.current().nextLong();
 
     // --- player-facing config ---
     private String name = "";
@@ -202,6 +209,12 @@ public class ChestStorage {
         return new ArrayList<>(this.furniItems);
     }
 
+    /** The stored furni the preview shows, as its mode orders them. */
+    synchronized List<ChestFurniStoredItem> previewedFurni() {
+        return ChestPreview.pick(
+                this.furniItems, this.previewMode, this.getPreviewAmount(), this.previewSeed, this.giveSeed);
+    }
+
     public synchronized int furniItemCount() {
         return this.furniItems.size();
     }
@@ -259,7 +272,8 @@ public class ChestStorage {
 
     /**
      * Removes up to {@code amount} stored furni rows in the official chest iteration order: 0 random,
-     * 1 oldest first, 2 newest first. Keeps the aggregate {@link #KIND_FURNI} entries in sync. Atomic.
+     * 1 oldest first, 2 newest first. A chest that shows which items go next at random hands out those.
+     * Keeps the aggregate {@link #KIND_FURNI} entries in sync. Atomic.
      */
     public synchronized List<ChestFurniStoredItem> removeFurniInOrder(
             int iterationType, int amount, java.util.Random random) {
@@ -269,6 +283,8 @@ public class ChestStorage {
         List<ChestFurniStoredItem> order = new ArrayList<>(this.furniItems);
         if (iterationType == 2) {
             java.util.Collections.reverse(order);
+        } else if (iterationType != 1 && this.previewMode == ChestPreview.NEXT_GIVEN) {
+            ChestPreview.sortRandomly(order, this.giveSeed);
         } else if (iterationType != 1) {
             java.util.Collections.shuffle(order, random);
         }

@@ -26,6 +26,7 @@ import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.messages.outgoing.MessageComposer;
+import polaris.messages.outgoing.generic.alerts.UpdateFailedComposer;
 import polaris.messages.outgoing.rooms.items.WiredTransactionFailComposer;
 
 /**
@@ -129,7 +130,7 @@ class ChestOfficialRulesTest {
             String source = Files.readString(
                     Path.of("src/main/java/polaris/messages/incoming/rooms/items/" + handler + ".java"));
             assertTrue(
-                    source.contains("ChestTransactionFailures.withdrawRefusal(item, user, room.hasRights(user))"),
+                    source.contains("ChestTransactionFailures.withdrawRefusal(item, user, room.canModifyWired(user))"),
                     handler);
             assertTrue(source.contains("ChestTransactionFailures.send(user, refusal)"), handler);
         }
@@ -141,7 +142,7 @@ class ChestOfficialRulesTest {
     void usingAChestDoesNotFireTheStateChangedTriggers() throws Exception {
         User user = user(OWNER);
         Room room = mock(Room.class);
-        when(room.hasRights(user)).thenReturn(true);
+        when(room.canInspectWired(user)).thenReturn(true);
 
         InteractionWiredChest[] chests = {
             currencyChest(), new InteractionWiredChestFurni(3, OWNER, mock(Item.class), "", 0, 0)
@@ -172,7 +173,6 @@ class ChestOfficialRulesTest {
             currencyChest(), new InteractionWiredChestFurni(3, OWNER, mock(Item.class), "", 0, 0)
         };
         for (InteractionWiredChest chest : chests) {
-            // Closed to the room: only the owner and players with rights may look inside (AIR).
             chest.getContents().setAccessOpen(false);
             chest.onClick(owner.getClient(), room, new Object[] {0});
             chest.onClick(visitor.getClient(), room, new Object[] {0});
@@ -181,7 +181,27 @@ class ChestOfficialRulesTest {
         verify(owner.getClient(), org.mockito.Mockito.times(2))
                 .sendResponse(org.mockito.ArgumentMatchers.isA(
                         polaris.messages.outgoing.rooms.items.ChestOpenComposer.class));
-        verify(visitor.getClient(), never()).sendResponse(any(MessageComposer.class));
+        ArgumentCaptor<MessageComposer> told = ArgumentCaptor.forClass(MessageComposer.class);
+        verify(visitor.getClient(), org.mockito.Mockito.times(2)).sendResponse(told.capture());
+        for (MessageComposer message : told.getAllValues()) {
+            assertTrue(message instanceof UpdateFailedComposer, "the visitor hears that the chest is private");
+        }
+    }
+
+    @Test
+    void whoMayReadTheRoomsWiredOpensAPrivateChestAndRoomRightsAloneDoNot() {
+        Room room = mock(Room.class);
+        User reader = user(9);
+        User builder = user(10);
+        when(room.canInspectWired(reader)).thenReturn(true);
+        when(room.hasRights(builder)).thenReturn(true);
+        InteractionWiredChestCurrency chest = currencyChest();
+        chest.getContents().setAccessOpen(false);
+
+        assertTrue(ChestOpenHelper.mayOpen(chest, reader, room));
+        assertFalse(ChestOpenHelper.mayOpen(chest, builder, room));
+        chest.getContents().setAccessOpen(true);
+        assertTrue(ChestOpenHelper.mayOpen(chest, builder, room));
     }
 
     @Test

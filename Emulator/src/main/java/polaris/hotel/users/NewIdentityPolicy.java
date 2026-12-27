@@ -16,9 +16,17 @@ public final class NewIdentityPolicy {
 
     public static final int NEW_IDENTITY = 1;
 
+    /** A new identity that has not finished the new user experience: the client offers it the lobby rooms. */
+    static final int REAL_NEW_IDENTITY = 2;
+
     private static final long SECONDS_PER_DAY = 86_400L;
 
     private NewIdentityPolicy() {}
+
+    /** The level sent to the client. With a negative setting every account is new, so none counts as a real one. */
+    static int level(int status, int days, boolean experienceFinished) {
+        return status == NEW_IDENTITY && days > 0 && !experienceFinished ? REAL_NEW_IDENTITY : status;
+    }
 
     public static int status(int accountCreated, int now, int days) {
         if (days < 0) return NEW_IDENTITY;

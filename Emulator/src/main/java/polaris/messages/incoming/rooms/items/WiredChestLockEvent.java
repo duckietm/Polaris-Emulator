@@ -10,7 +10,7 @@ import polaris.messages.incoming.MessageHandler;
 /**
  * Locks or unlocks the room's wired chests from the chests tab. Reads {@code bool lock, bool all}.
  *
- * <p>{@code all = false} touches only the chests this player owns, which needs room rights.
+ * <p>{@code all = false} touches only the chests this player owns, which needs the right to change the room's wired.
  * {@code all = true} touches every chest in the room and is reserved for the room owner (or staff
  * holding {@link Permission#ACC_ANYROOMOWNER}) — it can freeze furni belonging to other people.
  *
@@ -37,7 +37,7 @@ public class WiredChestLockEvent extends MessageHandler {
 
         if (all) {
             if (!room.isOwner(user) && !user.hasPermission(Permission.ACC_ANYROOMOWNER)) return;
-        } else if (!room.hasRights(user)) {
+        } else if (!room.canModifyWired(user)) {
             return;
         }
 

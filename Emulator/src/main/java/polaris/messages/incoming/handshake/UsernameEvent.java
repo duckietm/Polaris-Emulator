@@ -1,12 +1,9 @@
 package polaris.messages.incoming.handshake;
 
-import static java.time.temporal.ChronoUnit.DAYS;
-
-import java.sql.Timestamp;
-import java.time.Instant;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.campaign.calendar.CalendarCampaign;
+import polaris.hotel.campaign.calendar.CalendarSchedule;
 import polaris.hotel.catalog.TargetOffer;
 import polaris.hotel.gameclients.GameClient;
 import polaris.messages.incoming.MessageHandler;
@@ -64,23 +61,11 @@ public class UsernameEvent extends MessageHandler {
             CalendarCampaign campaign = Emulator.getGameEnvironment()
                     .getCalendarManager()
                     .getCalendarCampaign(Emulator.getConfig().getValue("hotel.calendar.default"));
-            if (campaign != null) {
-                long daysBetween =
-                        DAYS.between(new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), Instant.now());
-                if (daysBetween >= 0) {
-                    this.client.sendResponse(new AdventCalendarDataComposer(
-                            campaign.getName(),
-                            campaign.getImage(),
-                            campaign.getTotalDays(),
-                            (int) daysBetween,
-                            this.client.getUser().getUserStats().calendarRewardsClaimed,
-                            campaign.getLockExpired(),
-                            campaign.getRewards(),
-                            this.client.getUser()));
-                    this.client.sendResponse(new NuxAlertComposer("openView/calendar"));
-                }
+            AdventCalendarDataComposer calendar = CalendarSchedule.dataFor(campaign, this.client.getUser(), timestamp);
+            if (calendar != null) {
+                this.client.sendResponse(calendar);
+                this.client.sendResponse(new NuxAlertComposer("openView/calendar"));
             }
-            ;
         }
 
         if (TargetOffer.ACTIVE_TARGET_OFFER_ID > 0) {

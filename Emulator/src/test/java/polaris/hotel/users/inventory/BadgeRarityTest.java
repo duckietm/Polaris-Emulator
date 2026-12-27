@@ -13,10 +13,10 @@ class BadgeRarityTest {
     void mapsOwnerCountsToTheOfficialTierIds() {
         assertEquals(BadgeRarity.COMMON, BadgeRarity.tierForOwnerCount(0));
         assertEquals(BadgeRarity.UNIQUE, BadgeRarity.tierForOwnerCount(1));
-        assertEquals(BadgeRarity.MYTHICAL, BadgeRarity.tierForOwnerCount(2));
-        assertEquals(BadgeRarity.MYTHICAL, BadgeRarity.tierForOwnerCount(3));
-        assertEquals(BadgeRarity.LEGENDARY, BadgeRarity.tierForOwnerCount(4));
-        assertEquals(BadgeRarity.LEGENDARY, BadgeRarity.tierForOwnerCount(6));
+        assertEquals(BadgeRarity.LEGENDARY, BadgeRarity.tierForOwnerCount(2));
+        assertEquals(BadgeRarity.LEGENDARY, BadgeRarity.tierForOwnerCount(3));
+        assertEquals(BadgeRarity.MYTHICAL, BadgeRarity.tierForOwnerCount(4));
+        assertEquals(BadgeRarity.MYTHICAL, BadgeRarity.tierForOwnerCount(6));
         assertEquals(BadgeRarity.EPIC, BadgeRarity.tierForOwnerCount(7));
         assertEquals(BadgeRarity.EPIC, BadgeRarity.tierForOwnerCount(10));
         assertEquals(BadgeRarity.RARE, BadgeRarity.tierForOwnerCount(11));
@@ -35,8 +35,21 @@ class BadgeRarityTest {
         assertTrue(body.contains("ownerCount > 50) return Rarity.COMMON"));
         assertTrue(body.contains("ownerCount > 10) return Rarity.RARE"));
         assertTrue(body.contains("ownerCount > 6) return Rarity.EPIC"));
-        assertTrue(body.contains("ownerCount > 3) return Rarity.LEGENDARY"));
-        assertTrue(body.contains("ownerCount > 1) return Rarity.MYTHICAL"));
+        assertTrue(body.contains("ownerCount > 3) return Rarity.MYTHICAL"));
+        assertTrue(body.contains("ownerCount > 1) return Rarity.LEGENDARY"));
         assertTrue(body.contains("ownerCount > 0) return Rarity.UNIQUE"));
+    }
+
+    @Test
+    void theEndpointCountsAndAnnouncesTheSameRanges() throws Exception {
+        String source = Files.readString(
+                Path.of("src/main/java/polaris/networking/gameserver/badges/BadgeLeaderboardHttpHandler.java"));
+
+        assertTrue(source.contains(
+                "counts.owner_count > 3 AND counts.owner_count <= 6 THEN ub.badge_code END) AS mythical_count"));
+        assertTrue(source.contains(
+                "counts.owner_count > 1 AND counts.owner_count <= 3 THEN ub.badge_code END) AS legendary_count"));
+        assertTrue(source.contains("\"mythicalMinOwners\", 4"));
+        assertTrue(source.contains("\"legendaryMinOwners\", 2"));
     }
 }

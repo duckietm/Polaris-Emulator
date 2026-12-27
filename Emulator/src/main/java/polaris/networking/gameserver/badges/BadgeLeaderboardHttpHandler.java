@@ -21,8 +21,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
@@ -35,29 +39,29 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
 
     private static final String BASE_PATH = "/api/badges/leaderboard";
     private static final long CACHE_TTL_MS = 15_000L;
-    private static final int MAX_BOARD_USERS = 100;
+    static final int MAX_BOARD_USERS = 100;
+    static final String TOTAL_BADGES = "totalBadges";
+    static final String ACHIEVEMENT_LEVEL = "achievementLevel";
 
     private static volatile Snapshot cache = null;
 
     private static final class Snapshot {
-        final List<UserBadgeAggregate> badgeUsers;
-        final List<UserAchievementAggregate> achievementUsers;
+        /** Every ranked player per board, best first: ranked once per load, so a page is only a slice. */
+        final Map<String, List<RankedUser>> boards;
+
         final JsonArray badgeStats;
         final long expiresAt;
 
-        Snapshot(
-                List<UserBadgeAggregate> badgeUsers,
-                List<UserAchievementAggregate> achievementUsers,
-                JsonArray badgeStats,
-                long expiresAt) {
-            this.badgeUsers = badgeUsers;
-            this.achievementUsers = achievementUsers;
+        Snapshot(Map<String, List<RankedUser>> boards, JsonArray badgeStats, long expiresAt) {
+            this.boards = boards;
             this.badgeStats = badgeStats;
             this.expiresAt = expiresAt;
         }
     }
 
-    private static final class UserBadgeAggregate {
+    record RankedUser(int userId, String username, String figure, int score) {}
+
+    static final class UserBadgeAggregate {
         final int userId;
         final String username;
         final String figure;
@@ -74,7 +78,7 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
         }
     }
 
-    private static final class UserAchievementAggregate {
+    static final class UserAchievementAggregate {
         final int userId;
         final String username;
         final String figure;
@@ -100,12 +104,12 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
         }
     }
 
-    private enum Rarity {
+    enum Rarity {
         COMMON("common"),
         RARE("rare"),
         EPIC("epic"),
-        LEGENDARY("legendary"),
         MYTHICAL("mythical"),
+        LEGENDARY("legendary"),
         UNIQUE("unique");
 
         final String key;
@@ -148,6 +152,12 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
 
         try {
             Snapshot snapshot = loadSnapshot();
+            Map<String, List<String>> parameters = new QueryStringDecoder(req.uri()).parameters();
+            if (parameters.containsKey("board")) {
+                sendPage(ctx, req, snapshot, parameters);
+                return;
+            }
+
             int viewerUserId = authenticateOptional(req);
             ViewerProfile viewerProfile = loadViewerProfile(viewerUserId);
 
@@ -157,13 +167,13 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
             payload.add("thresholds", buildThresholdsPayload());
 
             JsonObject boards = new JsonObject();
-            boards.add("totalBadges", buildBadgeBoard(snapshot.badgeUsers, viewerUserId, viewerProfile, null));
-            boards.add(
-                    "achievementLevel", buildAchievementBoard(snapshot.achievementUsers, viewerUserId, viewerProfile));
+            for (String key : new String[] {TOTAL_BADGES, ACHIEVEMENT_LEVEL}) {
+                boards.add(key, buildBoard(snapshot.boards.get(key), viewerUserId, viewerProfile));
+            }
 
             JsonObject rarityBoards = new JsonObject();
             for (Rarity rarity : Rarity.values()) {
-                rarityBoards.add(rarity.key, buildBadgeBoard(snapshot.badgeUsers, viewerUserId, viewerProfile, rarity));
+                rarityBoards.add(rarity.key, buildBoard(snapshot.boards.get(rarity.key), viewerUserId, viewerProfile));
             }
 
             boards.add("rarity", rarityBoards);
@@ -174,6 +184,50 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
             LOGGER.error("[badges/leaderboard] unexpected error", e);
             sendJson(ctx, req, HttpResponseStatus.INTERNAL_SERVER_ERROR, error("Server error."));
         }
+    }
+
+    /**
+     * {@code ?board=<key>&offset=<n>}: up to {@link #MAX_BOARD_USERS} players of one board from that place on. The full
+     * answer keeps its first {@link #MAX_BOARD_USERS} per board, so a client that never asks for a page sees what it
+     * always saw.
+     */
+    private static void sendPage(
+            ChannelHandlerContext ctx, FullHttpRequest req, Snapshot snapshot, Map<String, List<String>> parameters) {
+        String key = parameters.get("board").getFirst();
+        List<RankedUser> ranked = snapshot.boards.get(key);
+
+        if (ranked == null) {
+            sendJson(ctx, req, HttpResponseStatus.BAD_REQUEST, error("Unknown board."));
+            return;
+        }
+
+        int offset = parseOffset(parameters.getOrDefault("offset", List.of("0")).getFirst());
+        JsonObject payload = new JsonObject();
+        payload.addProperty("board", key);
+        payload.addProperty("offset", offset);
+        payload.addProperty("rankedPlayers", ranked.size());
+        payload.add("entries", page(ranked, offset));
+        sendJson(ctx, req, HttpResponseStatus.OK, payload);
+    }
+
+    static int parseOffset(String value) {
+        try {
+            return Math.max(0, Integer.parseInt(value));
+        } catch (NumberFormatException _) {
+            return 0;
+        }
+    }
+
+    /** The players from {@code offset} on, with the rank they have on the whole board. */
+    static JsonArray page(List<RankedUser> ranked, int offset) {
+        JsonArray entries = new JsonArray();
+        int from = Math.min(Math.max(0, offset), ranked.size());
+        int to = from + Math.min(MAX_BOARD_USERS, ranked.size() - from);
+
+        for (int index = from; index < to; index++) {
+            entries.add(toEntry(ranked.get(index), index + 1));
+        }
+        return entries;
     }
 
     private Snapshot loadSnapshot() throws Exception {
@@ -195,7 +249,7 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
                 loadAchievementUsers(connection, achievementUsers);
             }
 
-            Snapshot built = new Snapshot(badgeUsers, achievementUsers, badgeStats, now + CACHE_TTL_MS);
+            Snapshot built = new Snapshot(rankBoards(badgeUsers, achievementUsers), badgeStats, now + CACHE_TTL_MS);
             cache = built;
             return built;
         }
@@ -225,8 +279,8 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
                 + "COUNT(DISTINCT CASE WHEN counts.owner_count > 50 THEN ub.badge_code END) AS common_count, "
                 + "COUNT(DISTINCT CASE WHEN counts.owner_count > 10 AND counts.owner_count <= 50 THEN ub.badge_code END) AS rare_count, "
                 + "COUNT(DISTINCT CASE WHEN counts.owner_count > 6 AND counts.owner_count <= 10 THEN ub.badge_code END) AS epic_count, "
-                + "COUNT(DISTINCT CASE WHEN counts.owner_count > 3 AND counts.owner_count <= 6 THEN ub.badge_code END) AS legendary_count, "
-                + "COUNT(DISTINCT CASE WHEN counts.owner_count > 1 AND counts.owner_count <= 3 THEN ub.badge_code END) AS mythical_count, "
+                + "COUNT(DISTINCT CASE WHEN counts.owner_count > 3 AND counts.owner_count <= 6 THEN ub.badge_code END) AS mythical_count, "
+                + "COUNT(DISTINCT CASE WHEN counts.owner_count > 1 AND counts.owner_count <= 3 THEN ub.badge_code END) AS legendary_count, "
                 + "COUNT(DISTINCT CASE WHEN counts.owner_count = 1 THEN ub.badge_code END) AS unique_count "
                 + "FROM users_badges ub "
                 + "INNER JOIN users u ON u.id = ub.user_id "
@@ -290,90 +344,62 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
         }
     }
 
-    private JsonObject buildBadgeBoard(
-            List<UserBadgeAggregate> users, int viewerUserId, ViewerProfile viewerProfile, Rarity rarity) {
-        List<JsonObject> ranked = new ArrayList<>();
-
-        for (UserBadgeAggregate user : users) {
-            int score = (rarity == null) ? user.totalBadges : user.counts.getOrDefault(rarity, 0);
-            if (score <= 0) continue;
-            ranked.add(toEntry(user.userId, user.username, user.figure, score));
+    static Map<String, List<RankedUser>> rankBoards(
+            List<UserBadgeAggregate> badgeUsers, List<UserAchievementAggregate> achievementUsers) {
+        Map<String, List<RankedUser>> boards = new HashMap<>();
+        boards.put(TOTAL_BADGES, rank(badgeUsers, user -> toRanked(user, user.totalBadges)));
+        boards.put(
+                ACHIEVEMENT_LEVEL,
+                rank(
+                        achievementUsers,
+                        user -> new RankedUser(user.userId, user.username, user.figure, user.achievementScore)));
+        for (Rarity rarity : Rarity.values()) {
+            boards.put(rarity.key, rank(badgeUsers, user -> toRanked(user, user.counts.getOrDefault(rarity, 0))));
         }
-
-        ranked.sort((a, b) -> {
-            int scoreCompare =
-                    Integer.compare(b.get("score").getAsInt(), a.get("score").getAsInt());
-            if (scoreCompare != 0) return scoreCompare;
-            return Integer.compare(a.get("userId").getAsInt(), b.get("userId").getAsInt());
-        });
-
-        return finalizeBoard(ranked, viewerUserId, viewerProfile);
+        return boards;
     }
 
-    private JsonObject buildAchievementBoard(
-            List<UserAchievementAggregate> users, int viewerUserId, ViewerProfile viewerProfile) {
-        List<JsonObject> ranked = new ArrayList<>();
-
-        for (UserAchievementAggregate user : users) {
-            if (user.achievementScore <= 0) continue;
-            ranked.add(toEntry(user.userId, user.username, user.figure, user.achievementScore));
-        }
-
-        ranked.sort((a, b) -> {
-            int scoreCompare =
-                    Integer.compare(b.get("score").getAsInt(), a.get("score").getAsInt());
-            if (scoreCompare != 0) return scoreCompare;
-            return Integer.compare(a.get("userId").getAsInt(), b.get("userId").getAsInt());
-        });
-
-        return finalizeBoard(ranked, viewerUserId, viewerProfile);
+    private static RankedUser toRanked(UserBadgeAggregate user, int score) {
+        return new RankedUser(user.userId, user.username, user.figure, score);
     }
 
-    private JsonObject finalizeBoard(List<JsonObject> ranked, int viewerUserId, ViewerProfile viewerProfile) {
-        JsonArray entries = new JsonArray();
-        JsonObject viewerEntry = null;
+    /** Best score first, then the lowest user id; a player without any score has no place. */
+    private static <T> List<RankedUser> rank(List<T> users, Function<T, RankedUser> toRanked) {
+        return users.stream()
+                .map(toRanked)
+                .filter(user -> user.score() > 0)
+                .sorted(Comparator.comparingInt(RankedUser::score).reversed().thenComparingInt(RankedUser::userId))
+                .toList();
+    }
 
-        int cappedSize = Math.min(ranked.size(), MAX_BOARD_USERS);
-
-        for (int index = 0; index < cappedSize; index++) {
-            JsonObject entry = ranked.get(index).deepCopy();
-            int rank = index + 1;
-            entry.addProperty("rank", rank);
-
-            entries.add(entry);
-            if (viewerUserId > 0 && entry.get("userId").getAsInt() == viewerUserId) viewerEntry = entry;
-        }
-
-        if (viewerEntry == null && viewerUserId > 0) {
-            for (int index = 0; index < ranked.size(); index++) {
-                JsonObject entry = ranked.get(index);
-
-                if (entry.get("userId").getAsInt() != viewerUserId) continue;
-
-                viewerEntry = entry.deepCopy();
-                viewerEntry.addProperty("rank", index + 1);
-                break;
-            }
-        }
-
-        if (viewerEntry == null && viewerProfile != null) {
-            viewerEntry = toEntry(viewerProfile.userId, viewerProfile.username, viewerProfile.figure, 0);
-            viewerEntry.addProperty("rank", 0);
-        }
-
+    private static JsonObject buildBoard(List<RankedUser> ranked, int viewerUserId, ViewerProfile viewerProfile) {
         JsonObject board = new JsonObject();
+        JsonArray entries = page(ranked, 0);
         board.add("entries", entries);
-        board.addProperty("totalPlayers", cappedSize);
-        board.add("viewerEntry", viewerEntry != null ? viewerEntry : new JsonObject());
+        board.addProperty("totalPlayers", entries.size());
+        board.addProperty("rankedPlayers", ranked.size());
+        board.add("viewerEntry", viewerEntry(ranked, viewerUserId, viewerProfile));
         return board;
     }
 
-    private JsonObject toEntry(int userId, String username, String figure, int score) {
+    private static JsonObject viewerEntry(List<RankedUser> ranked, int viewerUserId, ViewerProfile viewerProfile) {
+        if (viewerUserId > 0) {
+            for (int index = 0; index < ranked.size(); index++) {
+                if (ranked.get(index).userId() == viewerUserId) return toEntry(ranked.get(index), index + 1);
+            }
+        }
+        if (viewerProfile == null) return new JsonObject();
+
+        return toEntry(new RankedUser(viewerProfile.userId, viewerProfile.username, viewerProfile.figure, 0), 0);
+    }
+
+    private static JsonObject toEntry(RankedUser user, int rank) {
         JsonObject entry = new JsonObject();
-        entry.addProperty("userId", userId);
-        entry.addProperty("username", username);
-        entry.addProperty("figure", figure);
-        entry.addProperty("score", score);
+        entry.addProperty("userId", user.userId());
+        entry.addProperty("username", user.username());
+        entry.addProperty("figure", user.figure());
+        entry.addProperty("score", user.score());
+        entry.addProperty("rank", rank);
         return entry;
     }
 
@@ -382,8 +408,8 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
         thresholds.addProperty("commonMinOwners", 51);
         thresholds.addProperty("rareMinOwners", 11);
         thresholds.addProperty("epicMinOwners", 7);
-        thresholds.addProperty("legendaryMinOwners", 4);
-        thresholds.addProperty("mythicalMinOwners", 2);
+        thresholds.addProperty("mythicalMinOwners", 4);
+        thresholds.addProperty("legendaryMinOwners", 2);
         thresholds.addProperty("uniqueOwners", 1);
         return thresholds;
     }
@@ -392,8 +418,8 @@ public class BadgeLeaderboardHttpHandler extends ChannelInboundHandlerAdapter {
         if (ownerCount > 50) return Rarity.COMMON;
         if (ownerCount > 10) return Rarity.RARE;
         if (ownerCount > 6) return Rarity.EPIC;
-        if (ownerCount > 3) return Rarity.LEGENDARY;
-        if (ownerCount > 1) return Rarity.MYTHICAL;
+        if (ownerCount > 3) return Rarity.MYTHICAL;
+        if (ownerCount > 1) return Rarity.LEGENDARY;
         if (ownerCount > 0) return Rarity.UNIQUE;
         return Rarity.COMMON;
     }

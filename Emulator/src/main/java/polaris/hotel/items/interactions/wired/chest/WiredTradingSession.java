@@ -425,6 +425,11 @@ public class WiredTradingSession {
         for (Integer itemId : itemIds) this.offered.remove(itemId);
     }
 
+    /** Back to adding items: the offer still stands, but the player has not agreed to it. */
+    synchronized void withdrawAcceptance() {
+        clearAcceptance();
+    }
+
     private void clearAcceptance() {
         this.acceptedAtMillis = 0L;
         if (this.state == STATE_COUNTDOWN || this.state == STATE_CONFIRMING) {

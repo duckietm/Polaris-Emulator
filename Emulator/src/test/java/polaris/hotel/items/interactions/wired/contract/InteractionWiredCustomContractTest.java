@@ -16,6 +16,8 @@ import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract.Term;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.WiredVariableDefinitionInfo;
+import polaris.hotel.rooms.variables.RoomFurniVariableManager;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredEvent;
@@ -79,7 +81,7 @@ class InteractionWiredCustomContractTest {
         assertTrue(contract.isOfficialForm());
         assertArrayEquals(new int[] {1, 1, 0, 3, -10, 1, 0, 1, 1, -20}, contract.officialParams());
         assertArrayEquals(new String[] {"n", "ctx:77"}, contract.officialVariableIds());
-        assertArrayEquals(new int[] {100, 101}, contract.officialFurniSources());
+        assertArrayEquals(new int[] {100, 101, 200, 200}, contract.officialFurniSources());
 
         InteractionWiredCustomContract reloaded = contract();
         reloaded.applyWiredData(contract.getWiredData());
@@ -141,7 +143,7 @@ class InteractionWiredCustomContractTest {
         assertTrue(contract.showsOfficialForm());
         assertFalse(contract.isOfficialForm(), "kept as stored until it is saved again");
         assertArrayEquals(new int[] {1, 0, 0, 5, -10, 1, 0, 0, 5, -10}, contract.officialParams());
-        assertArrayEquals(new int[] {100, 101}, contract.officialFurniSources());
+        assertArrayEquals(new int[] {100, 101, 200, 200}, contract.officialFurniSources());
         assertEquals(reloaded, contract.getWiredData());
         assertEquals(5, contract.giveRulesFor(null, null).getFirst().getFirst().amount);
         assertEquals(
@@ -194,5 +196,37 @@ class InteractionWiredCustomContractTest {
         assertFalse(contract.isOfficialForm());
         assertEquals(2, contract.getGiveRules().size());
         assertEquals(9, contract.getGiveRules().get(1).getFirst().amount);
+    }
+
+    @Test
+    void anAmountCanBeReadOnTheFurniEitherReferenceNames() throws Exception {
+        InteractionWiredCustomContract contract = contract();
+        WiredSettings settings = settings(
+                new int[] {1, 0, 1, 1, 0, 1, 0, 1, 1, 0}, new int[] {51}, new int[] {52}, "furni:7", "furni:7");
+        settings.setFurniSourceTypes(new int[] {100, 101, 100, 101});
+        settings.setUserSourceTypes(new int[] {0, 201});
+        contract.saveData(settings, null);
+
+        InteractionWiredCustomContract reloaded = contract();
+        reloaded.applyWiredData(contract.getWiredData());
+        assertArrayEquals(new int[] {1, 0, 1, 1, 0, 1, 0, 1, 1, 0}, reloaded.officialParams(), "furni targets stay");
+        assertArrayEquals(new int[] {100, 101, 100, 101}, reloaded.officialFurniSources());
+        assertArrayEquals(new int[] {0, 201}, reloaded.officialUserSources());
+
+        Room room = mock(Room.class);
+        UserItem pays = furni(51, 900);
+        UserItem gives = furni(52, 901);
+        when(room.getUserItem(51)).thenReturn(pays);
+        when(room.getUserItem(52)).thenReturn(gives);
+        RoomFurniVariableManager variables = mock(RoomFurniVariableManager.class);
+        when(variables.getDefinitionInfo(7)).thenReturn(mock(WiredVariableDefinitionInfo.class));
+        when(variables.hasVariable(51, 7)).thenReturn(true);
+        when(variables.hasVariable(52, 7)).thenReturn(true);
+        when(variables.getCurrentValue(51, 7)).thenReturn(4);
+        when(variables.getCurrentValue(52, 7)).thenReturn(9);
+        when(room.getFurniVariableManager()).thenReturn(variables);
+
+        assertEquals(4, reloaded.giveRulesFor(context(room), room).getFirst().getFirst().amount);
+        assertEquals(9, reloaded.getRuleFor(context(room), room).getFirst().amount);
     }
 }

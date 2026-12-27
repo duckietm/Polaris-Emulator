@@ -30,9 +30,7 @@ public class ChestRequestLogEvent extends MessageHandler {
         UserItem item = room.getUserItem(itemId);
         if (!(item instanceof InteractionWiredChest chest)) return;
 
-        // The log carries other players' usernames and amounts, so gate it the same way the chest
-        // itself opens — public chests anyone may view, private ones only for users with rights.
-        if (!chest.getContents().isAccessOpen() && !room.hasRights(user)) return;
+        if (user.getUserInfo().getId() != chest.getUserId() && !room.canInspectWired(user)) return;
 
         this.client.sendResponse(new ChestLogComposer(chest));
     }

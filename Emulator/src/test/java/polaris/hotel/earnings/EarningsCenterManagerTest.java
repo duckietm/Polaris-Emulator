@@ -3,6 +3,8 @@ package polaris.hotel.earnings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.sql.SQLException;
 import java.time.Clock;
@@ -18,6 +20,9 @@ import org.junit.jupiter.api.Test;
 import polaris.hotel.earnings.EarningsCenterManager.ClaimRepository;
 import polaris.hotel.earnings.EarningsCenterManager.ConfigSource;
 import polaris.hotel.earnings.EarningsCenterManager.RewardApplier;
+import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
+import polaris.hotel.users.UserStats;
 
 class EarningsCenterManagerTest {
     private static final Clock FIXED_CLOCK = Clock.fixed(Instant.ofEpochSecond(1_800_000_000L), ZoneOffset.UTC);
@@ -217,6 +222,86 @@ class EarningsCenterManagerTest {
         assertEquals(1, rewards.granted.size());
         assertEquals(EarningsReward.TYPE_PIXELS, rewards.granted.getFirst().getType());
         assertEquals(4, rewards.granted.getFirst().getAmount());
+    }
+
+    @Test
+    void everyScoreStepSinceTheLastClaimIsPaidAtOnce() {
+        TestConfig config = enabledConfig()
+                .with("earnings.achievements.credits", "10")
+                .with("earnings.achievements.badge", "ACH_Test1");
+        TestClaims claims = new TestClaims();
+        claims.recordClaim(7, "achievements", "score:2", 1);
+        TestRewards rewards = new TestRewards();
+        EarningsCenterManager manager = new EarningsCenterManager(config, claims, rewards, FIXED_CLOCK);
+        User user = userWith(550, 0);
+
+        EarningsEntry waiting = achievements(manager, user);
+        assertTrue(waiting.isClaimable());
+        assertEquals(30, waiting.getRewards().getFirst().getAmount(), "steps 3, 4 and 5");
+
+        assertEquals(
+                EarningsClaimResult.Status.SUCCESS,
+                manager.claim(user, "achievements").getStatus());
+        assertEquals(30, rewards.granted.getFirst().getAmount());
+        assertEquals(1, rewards.granted.get(1).getAmount(), "the badge is given once");
+
+        assertEquals(
+                EarningsClaimResult.Status.ALREADY_CLAIMED,
+                manager.claim(user, "achievements").getStatus());
+        assertFalse(achievements(manager, user).isClaimable());
+        assertEquals(10, achievements(manager, user).getRewards().getFirst().getAmount(), "the reward of one step");
+        assertEquals(2, rewards.granted.size());
+    }
+
+    @Test
+    void aPlayerWhoNeverClaimedGetsEveryLevelFromTheMinimumOn() {
+        TestConfig config = enabledConfig()
+                .with("earnings.level_progress.pixels", "5")
+                .with("earnings.level_progress.min_level", "2");
+        TestRewards rewards = new TestRewards();
+        EarningsCenterManager manager = new EarningsCenterManager(config, new TestClaims(), rewards, FIXED_CLOCK);
+
+        assertEquals(
+                EarningsClaimResult.Status.NO_REWARD,
+                manager.claim(userWith(0, 1), "level_progress").getStatus());
+        assertEquals(
+                EarningsClaimResult.Status.SUCCESS,
+                manager.claim(userWith(0, 4), "level_progress").getStatus());
+        assertEquals(15, rewards.granted.getFirst().getAmount(), "levels 2, 3 and 4");
+    }
+
+    @Test
+    void theStepsPaidAtOnceCanBeLimited() {
+        TestConfig config = enabledConfig()
+                .with("earnings.achievements.credits", "10")
+                .with("earnings.achievements.steps.max", "1");
+        TestRewards rewards = new TestRewards();
+        EarningsCenterManager manager = new EarningsCenterManager(config, new TestClaims(), rewards, FIXED_CLOCK);
+
+        manager.claim(userWith(950, 0), "achievements");
+        assertEquals(10, rewards.granted.getFirst().getAmount());
+        assertEquals(
+                EarningsClaimResult.Status.ALREADY_CLAIMED,
+                manager.claim(userWith(950, 0), "achievements").getStatus());
+    }
+
+    private static EarningsEntry achievements(EarningsCenterManager manager, User user) {
+        return manager.getEntries(user).stream()
+                .filter(entry -> entry.getCategory() == EarningsCategory.ACHIEVEMENTS)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static User userWith(int score, int level) {
+        UserInfo info = mock(UserInfo.class);
+        when(info.getId()).thenReturn(7);
+        UserStats stats = mock(UserStats.class);
+        when(stats.getAchievementScore()).thenReturn(score);
+        stats.citizenshipLevel = level;
+        User user = mock(User.class);
+        when(user.getUserInfo()).thenReturn(info);
+        when(user.getUserStats()).thenReturn(stats);
+        return user;
     }
 
     private static TestConfig enabledConfig() {

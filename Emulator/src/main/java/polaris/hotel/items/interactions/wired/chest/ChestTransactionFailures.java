@@ -62,7 +62,7 @@ public final class ChestTransactionFailures {
     /**
      * Why a player's own withdrawal from {@code item} is refused, or {@link #NONE}.
      *
-     * @param hasRights whether the player has rights in the room, which withdrawing requires
+     * @param hasRights whether the player may change the room's wired, which withdrawing requires (AIR)
      */
     public static int withdrawRefusal(UserItem item, User user, boolean hasRights) {
         if (!(item instanceof InteractionWiredChest chest)) return NOT_A_WIRED_CHEST;
@@ -77,8 +77,8 @@ public final class ChestTransactionFailures {
 
     /**
      * Why a player may not start a deposit into {@code item}, or {@link #NONE}. AIR: anyone when the
-     * chest takes donations, else someone with rights while the lock does not stand in their way. A player who
-     * may not trade is refused first, donations included (observed on AIR WIN63-202610131318).
+     * chest takes donations, else someone who may change the room's wired while the lock does not stand in
+     * their way. A player who may not trade is refused first, donations included (observed on AIR WIN63-202610131318).
      */
     public static int depositRefusal(UserItem item, User user, boolean hasRights) {
         if (!(item instanceof InteractionWiredChest chest)) return NOT_A_WIRED_CHEST;

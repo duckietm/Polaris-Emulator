@@ -1000,7 +1000,7 @@ public class RoomManager {
         }
 
         if (!user.getUserStats().nux && (room.isOwner(user) || room.isPublicRoom())) {
-            UserNuxEvent.handle(user);
+            UserNuxEvent.handleRoomEntry(user);
         }
     }
 

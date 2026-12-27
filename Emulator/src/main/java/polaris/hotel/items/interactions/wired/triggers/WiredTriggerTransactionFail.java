@@ -2,6 +2,7 @@ package polaris.hotel.items.interactions.wired.triggers;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredTrigger;
 import polaris.hotel.items.interactions.wired.WiredSettings;
@@ -10,16 +11,21 @@ import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredTriggerType;
 import polaris.hotel.wired.core.WiredEvent;
-import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.messages.ServerMessage;
 
 /**
  * Transaction Failed trigger (furni classname {@code wf_trg_transaction_fail}). Fires when a
- * {@code Cancel Transaction} effect ({@code wf_act_cancel_transaction}) raises a
- * {@link WiredEvent.Type#TRANSACTION_FAIL} event in the room. No configuration (v1).
+ * transaction of the room raises a {@link WiredEvent.Type#TRANSACTION_FAIL} event. The picks narrow it to the
+ * transactions of those contracts or boxes ({@link WiredTransactionPicks}).
  */
 public class WiredTriggerTransactionFail extends InteractionWiredTrigger {
     public static final WiredTriggerType type = WiredTriggerType.TRANSACTION_FAIL;
+
+    private volatile List<Integer> picks = List.of();
+    /** The contracts are always the picks; read by the definition writer as the official furni source. */
+    @SuppressWarnings("unused")
+    private final int furniSource = WiredSourceUtil.SOURCE_SELECTED;
 
     public WiredTriggerTransactionFail(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -32,7 +38,7 @@ public class WiredTriggerTransactionFail extends InteractionWiredTrigger {
 
     @Override
     public boolean matches(UserItem triggerItem, WiredEvent event) {
-        return true;
+        return WiredTransactionPicks.match(this.picks, event);
     }
 
     @Deprecated
@@ -49,8 +55,7 @@ public class WiredTriggerTransactionFail extends InteractionWiredTrigger {
     @Override
     public void serializeWiredData(ServerMessage message, Room room) {
         message.appendBoolean(false);
-        message.appendInt(WiredManager.MAXIMUM_FURNI_SELECTION);
-        message.appendInt(0);
+        WiredTransactionPicks.write(message, this.picks, room);
         message.appendInt(this.getBaseItem().getSpriteId());
         message.appendInt(this.getId());
         message.appendString("");
@@ -63,19 +68,24 @@ public class WiredTriggerTransactionFail extends InteractionWiredTrigger {
 
     @Override
     public boolean saveData(WiredSettings settings) {
+        this.picks = WiredTransactionPicks.read(settings);
         return true;
     }
 
     @Override
     public String getWiredData() {
-        return "";
+        return WiredTransactionPicks.toData(this.picks);
     }
 
     @Override
-    public void loadWiredData(ResultSet set, Room room) throws SQLException {}
+    public void loadWiredData(ResultSet set, Room room) throws SQLException {
+        this.picks = WiredTransactionPicks.fromData(set.getString("wired_data"));
+    }
 
     @Override
-    public void onPickUp() {}
+    public void onPickUp() {
+        this.picks = List.of();
+    }
 
     @Override
     public boolean isTriggeredByRoomUnit() {

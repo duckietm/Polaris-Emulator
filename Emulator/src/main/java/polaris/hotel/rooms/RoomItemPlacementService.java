@@ -343,6 +343,7 @@ final class RoomItemPlacementService {
         this.facade.addUserItem(item);
         item.setRoomId(this.room.getId());
         item.onPlace(this.room);
+        RoomChestPlacement.lockWiredChest(item);
         this.room.updateTiles(occupiedTiles);
         this.room.sendComposer(
                 new AddFloorItemComposer(item, this.facade.getFurniOwnerName(item.getUserId())).compose());

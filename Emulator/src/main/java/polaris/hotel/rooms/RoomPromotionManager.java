@@ -17,7 +17,7 @@ public class RoomPromotionManager {
 
     private final Room room;
     private final IntSupplier roomId;
-    private RoomPromotion promotion;
+    private volatile RoomPromotion promotion;
     private volatile boolean promoted;
 
     public RoomPromotionManager(Room room) {
@@ -84,19 +84,12 @@ public class RoomPromotionManager {
      * Creates or updates a room promotion.
      */
     public void createPromotion(String title, String description, int category) {
-        this.promoted = true;
         int now = Emulator.getIntUnixTimestamp();
+        RoomPromotion created = new RoomPromotion(this.room, title, description, now + (120 * 60), now, category);
 
-        if (this.promotion == null) {
-            this.promotion = new RoomPromotion(this.room, title, description, now + (120 * 60), now, category);
-        } else {
-            this.promotion.setTitle(title);
-            this.promotion.setDescription(description);
-            this.promotion.setEndTimestamp(now + (120 * 60));
-            // A new event starts now: it kept the start of the room's first event, so the room said it had
-            // been running for days.
-            this.promotion.setStartTimestamp(now);
-            this.promotion.setCategory(category);
+        synchronized (this) {
+            this.promoted = true;
+            this.promotion = created;
         }
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
@@ -105,14 +98,14 @@ public class RoomPromotionManager {
             statement.setInt(1, this.room.getId());
             statement.setString(2, title);
             statement.setString(3, description);
-            statement.setInt(4, this.promotion.getEndTimestamp());
-            statement.setInt(5, this.promotion.getStartTimestamp());
+            statement.setInt(4, created.getEndTimestamp());
+            statement.setInt(5, created.getStartTimestamp());
             statement.setInt(6, category);
-            statement.setString(7, this.promotion.getTitle());
-            statement.setString(8, this.promotion.getDescription());
-            statement.setInt(9, this.promotion.getEndTimestamp());
-            statement.setInt(10, this.promotion.getStartTimestamp());
-            statement.setInt(11, this.promotion.getCategory());
+            statement.setString(7, created.getTitle());
+            statement.setString(8, created.getDescription());
+            statement.setInt(9, created.getEndTimestamp());
+            statement.setInt(10, created.getStartTimestamp());
+            statement.setInt(11, created.getCategory());
             statement.execute();
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
@@ -145,6 +138,34 @@ public class RoomPromotionManager {
         }
 
         return wasPromoted;
+    }
+
+    /**
+     * Forgets a promotion whose time is up. Only memory is read and changed: the row's end time has already passed,
+     * so it is not loaded again. The room's cycle asks this every time.
+     *
+     * @return whether a promotion ran out with this call
+     */
+    boolean expirePromotion(long nowSeconds) {
+        RoomPromotion current = this.promotion;
+        if (current == null || current.getEndTimestamp() > nowSeconds) {
+            return false;
+        }
+
+        synchronized (this) {
+            current = this.promotion;
+            if (current == null || current.getEndTimestamp() > nowSeconds) {
+                return false;
+            }
+            this.promoted = false;
+            this.promotion = null;
+        }
+
+        if (this.room != null) {
+            this.room.setNeedsUpdate(true);
+        }
+
+        return true;
     }
 
     /**

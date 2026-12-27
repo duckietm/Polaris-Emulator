@@ -36,4 +36,12 @@ class NewIdentityPolicyTest {
     void aLongWindowDoesNotOverflow() {
         assertEquals(NewIdentityPolicy.NEW_IDENTITY, NewIdentityPolicy.status(NOW - 100 * DAY, NOW, 40_000));
     }
+
+    @Test
+    void onlyAYoungAccountWithTheTourOpenIsARealNewIdentity() {
+        assertEquals(2, NewIdentityPolicy.level(NewIdentityPolicy.NEW_IDENTITY, 7, false));
+        assertEquals(1, NewIdentityPolicy.level(NewIdentityPolicy.NEW_IDENTITY, 7, true));
+        assertEquals(0, NewIdentityPolicy.level(NewIdentityPolicy.OLD_IDENTITY, 7, false));
+        assertEquals(1, NewIdentityPolicy.level(NewIdentityPolicy.NEW_IDENTITY, -1, false));
+    }
 }

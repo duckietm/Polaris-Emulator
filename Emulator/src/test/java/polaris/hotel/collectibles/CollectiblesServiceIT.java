@@ -195,6 +195,43 @@ class CollectiblesServiceIT {
     }
 
     @Test
+    void aSoldOutLevelRewardLeavesTheTokensFree() throws Exception {
+        execute(
+                "DELETE FROM collectible_level_rewards",
+                "INSERT INTO collectible_level_rewards (min_level, product_code, claim_limit) VALUES (1, 'relic', 1)");
+        service.mint(BOB, "relic", "shop", 1);
+        service.mint(ALICE, "bear", "shop", 1);
+
+        assertTrue(service.claimLevelRewards(ALICE, 1, 50, 10).isEmpty());
+        assertEquals(0, markedAssets());
+        assertEquals(1, service.openRewards(ALICE, 1, 50, 10).size());
+    }
+
+    @Test
+    void aSoldOutSecondCopyKeepsTheMarksOfTheFirst() throws Exception {
+        execute(
+                "DELETE FROM collectible_level_rewards",
+                "INSERT INTO collectible_level_rewards (min_level, product_code, claim_limit) VALUES (1, 'relic', 2)");
+        service.mint(ALICE, "bear", "shop", 1);
+
+        assertEquals(1, service.claimLevelRewards(ALICE, 1, 50, 10).size());
+        assertEquals(1, markedAssets());
+
+        /* The next claim finds the product sold out: only the token won since then is freed again. */
+        assertTrue(service.claimLevelRewards(ALICE, 1, 50, 20).isEmpty());
+        assertEquals(1, markedAssets());
+    }
+
+    private static int markedAssets() throws Exception {
+        try (Connection connection = dataSource.getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet set = statement.executeQuery("SELECT COUNT(*) FROM collectible_claim_assets")) {
+            assertTrue(set.next());
+            return set.getInt(1);
+        }
+    }
+
+    @Test
     void transferMovesEveryTokenAndKeepsTheHighScore() throws Exception {
         service.mint(ALICE, "bear", "shop", 1);
         service.mint(ALICE, "duck", "shop", 1);

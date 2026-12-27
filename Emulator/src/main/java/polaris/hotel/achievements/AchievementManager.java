@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.achievements.resolution.AchievementResolutionManager;
 import polaris.hotel.catalog.CatalogPurchaseMath;
 import polaris.hotel.earnings.EarningsCategory;
 import polaris.hotel.earnings.EarningsNotifications;
@@ -307,6 +308,9 @@ public class AchievementManager {
         }
 
         user.getClient().sendResponse(new AchievementProgressComposer(user, achievement));
+        if (!earnedLevels.isEmpty()) {
+            AchievementResolutionManager.getInstance().levelReached(user, achievement, newLevel.level);
+        }
         if (TALENTTRACK_ENABLED) {
             AchievementManager manager = Emulator.getGameEnvironment().getAchievementManager();
             for (TalentTrackType type : TalentTrackType.values()) {

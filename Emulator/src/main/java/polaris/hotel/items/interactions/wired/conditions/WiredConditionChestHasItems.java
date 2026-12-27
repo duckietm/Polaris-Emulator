@@ -21,6 +21,7 @@ import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.core.WiredValueVariable;
+import polaris.hotel.wired.core.WiredVariableOperand;
 import polaris.hotel.wired.protocol.WiredOfficialQuantifier;
 import polaris.hotel.wired.protocol.WiredOfficialSources;
 import polaris.hotel.wired.protocol.WiredOfficialVariableIds;
@@ -34,7 +35,8 @@ import polaris.messages.ServerMessage;
  * <p>That amount can be a number you type or the current value of a variable, which is what the
  * official calls a value-or-variable section - a threshold that moves with the game instead of being
  * fixed when the box was saved. As AIR's ChestHasAmount the variable is a furni, user, global or
- * context one (official targets 0, 1, -10, -20), read on the triggering furni or user.
+ * context one (official targets 0, 1, -10, -20), read on the furni of furni slot 1 or the users of user slot 0; a box
+ * saved before those slots reads it on the triggering furni or user.
  *
  * <p>Official layout: {@code [value, valueIsVariable, variable target, comparison]}, the variable as the
  * first variable id. A box saved before this existed has two ints and no token, so it reads as a
@@ -58,10 +60,17 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
     private static final String CUSTOM_TOKEN_PREFIX = "custom:";
     static final String REQUIRE_CHESTS = "wiredfurni.error.require_chests";
     static final int DEFAULT_CHEST_SOURCE = WiredSourceUtil.SOURCE_SELECTED;
+    static final int DEFAULT_REFERENCE_SOURCE = WiredSourceUtil.SOURCE_TRIGGER;
 
     private final List<Integer> chestIds = new ArrayList<>();
     /** Where the chests come from: the picks (100), the trigger, a selector or a signal. */
     private int furniSource = DEFAULT_CHEST_SOURCE;
+    /** Whose variable the amount is read on: a furni source (101 the second picks) or a user source. */
+    private int referenceFurniSource = DEFAULT_REFERENCE_SOURCE;
+
+    private int referenceUserSource = DEFAULT_REFERENCE_SOURCE;
+    /** The second picks; sent by the definition writer. */
+    private final List<Integer> referencePicks = new ArrayList<>();
 
     private int quantifier = 0;
 
@@ -134,12 +143,12 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
 
     @Override
     public int[] officialFurniSources() {
-        return new int[] {this.furniSource};
+        return new int[] {this.furniSource, this.referenceFurniSource};
     }
 
     @Override
     public int[] officialUserSources() {
-        return new int[0];
+        return new int[] {this.referenceUserSource};
     }
 
     /** The typed number, or the current value of the chosen variable; null when it cannot be read. */
@@ -148,13 +157,48 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
             return this.amount;
         }
 
-        return WiredValueVariable.read(
+        return readReference(
                 ctx,
                 room,
                 this.valueTarget,
                 customItemId(this.amountVariableToken),
-                WiredSourceUtil.SOURCE_TRIGGER,
-                WiredSourceUtil.SOURCE_TRIGGER);
+                this.referenceFurniSource,
+                this.chestIds,
+                this.referencePicks,
+                this.referenceUserSource);
+    }
+
+    /** The variable's value on the reference the box names: furni source 100 its first picks, 101 its second. */
+    static Integer readReference(
+            WiredContext ctx,
+            Room room,
+            int target,
+            int variableId,
+            int furniSource,
+            List<Integer> firstPicks,
+            List<Integer> secondPicks,
+            int userSource) {
+        boolean second = furniSource == WiredVariableOperand.SOURCE_SECONDARY_SELECTED;
+        List<UserItem> picked = new ArrayList<>();
+        for (Integer id : second ? secondPicks : firstPicks) {
+            UserItem item = room.getUserItem(id);
+            if (item != null) picked.add(item);
+        }
+        return WiredValueVariable.read(
+                ctx,
+                room,
+                target,
+                variableId,
+                second ? WiredSourceUtil.SOURCE_SELECTED : furniSource,
+                picked,
+                userSource);
+    }
+
+    /** A furni source the variable reference takes; anything else reads as the triggering furni. */
+    static int normalizeReferenceSource(int value) {
+        return value == WiredVariableOperand.SOURCE_SECONDARY_SELECTED || normalizeSource(value) == value
+                ? value
+                : DEFAULT_REFERENCE_SOURCE;
     }
 
     /** The variable id the dialog sends: the first variable id, or (older clients) the token in the string. */
@@ -181,7 +225,7 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
     @Override
     public String[] officialVariableIds() {
         int id = customItemId(this.amountVariableToken);
-        return id > 0 ? new String[] {WiredVariableIds.toWire(officialTargetOf(this.amountTarget), id)} : new String[0];
+        return id > 0 ? new String[] {WiredVariableIds.toWire(this.valueTarget, id)} : new String[0];
     }
 
     /** Tokens are {@code custom:<itemId>}; anything else names no variable this box can read. */
@@ -214,6 +258,8 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         this.comparison = (params.length > 3) ? WiredComparison.normalize(params[3]) : WiredComparison.GREATER_EQUAL;
         this.amountVariableToken = variableTokenOf(settings);
         this.furniSource = normalizeSource(settings.furniSource(0, DEFAULT_CHEST_SOURCE));
+        this.referenceFurniSource = normalizeReferenceSource(settings.furniSource(1, DEFAULT_REFERENCE_SOURCE));
+        this.referenceUserSource = settings.userSource(0, DEFAULT_REFERENCE_SOURCE);
         this.quantifier = normalizeChestQuantifier(settings.getQuantifierCode());
 
         // A variable amount that names no variable would silently behave as a constant, so it is
@@ -233,7 +279,8 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         int[] furniIds = (settings.getFurniIds() != null) ? settings.getFurniIds() : new int[0];
         ConfigurationManager config = WiredPlatform.configuration();
         int cap = (config == null) ? Integer.MAX_VALUE : config.getInt("hotel.wired.furni.selection.count");
-        if (furniIds.length > cap) {
+        int[] references = (settings.getFurniIds2() != null) ? settings.getFurniIds2() : new int[0];
+        if (furniIds.length > cap || references.length > cap) {
             return false;
         }
 
@@ -257,6 +304,10 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         }
         this.chestIds.clear();
         this.chestIds.addAll(chests);
+        this.referencePicks.clear();
+        for (int id : references) {
+            if (room.getUserItem(id) != null && !this.referencePicks.contains(id)) this.referencePicks.add(id);
+        }
         return true;
     }
 
@@ -267,17 +318,21 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
 
     @Override
     public String getWiredData() {
-        return WiredManager.getGson()
-                .toJson(new JsonData(
-                        this.amount,
-                        this.comparison,
-                        this.chestIds,
-                        this.amountMode,
-                        this.amountTarget,
-                        this.amountVariableToken,
-                        this.valueTarget,
-                        this.furniSource,
-                        this.quantifier));
+        JsonData data = new JsonData(
+                this.amount,
+                this.comparison,
+                this.chestIds,
+                this.amountMode,
+                this.amountTarget,
+                this.amountVariableToken,
+                this.valueTarget,
+                this.furniSource,
+                this.quantifier);
+        if (this.referenceFurniSource != DEFAULT_REFERENCE_SOURCE)
+            data.referenceFurniSource = this.referenceFurniSource;
+        if (this.referenceUserSource != DEFAULT_REFERENCE_SOURCE) data.referenceUserSource = this.referenceUserSource;
+        if (!this.referencePicks.isEmpty()) data.referencePicks = new ArrayList<>(this.referencePicks);
+        return WiredManager.getGson().toJson(data);
     }
 
     @Override
@@ -304,6 +359,10 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         }
         // Saved before the source slot: the picks, as the box always read them.
         this.furniSource = (data.furniSource != null) ? normalizeSource(data.furniSource) : DEFAULT_CHEST_SOURCE;
+        if (data.referenceFurniSource != null)
+            this.referenceFurniSource = normalizeReferenceSource(data.referenceFurniSource);
+        if (data.referenceUserSource != null) this.referenceUserSource = data.referenceUserSource;
+        if (data.referencePicks != null) this.referencePicks.addAll(data.referencePicks);
         this.quantifier = (data.quantifier != null) ? normalizeChestQuantifier(data.quantifier) : 0;
     }
 
@@ -341,6 +400,9 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         this.amountVariableToken = "";
         this.valueTarget = WiredValueVariable.TARGET_GLOBAL;
         this.furniSource = DEFAULT_CHEST_SOURCE;
+        this.referenceFurniSource = DEFAULT_REFERENCE_SOURCE;
+        this.referenceUserSource = DEFAULT_REFERENCE_SOURCE;
+        this.referencePicks.clear();
         this.quantifier = 0;
     }
 
@@ -369,6 +431,9 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         Integer valueTarget;
         Integer furniSource;
         Integer quantifier;
+        Integer referenceFurniSource;
+        Integer referenceUserSource;
+        List<Integer> referencePicks;
 
         public JsonData(
                 int amount,

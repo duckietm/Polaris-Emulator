@@ -815,14 +815,17 @@ public class User implements Runnable {
         this.client.sendResponse(new FloodCounterComposer(3));
     }
 
-    /** The client's noobness level: a new identity for the first days of the account (see NewIdentityPolicy). */
+    /** The client's noobness level: a new identity for the first days of the account, a "real" one until its tour is over (see NewIdentityPolicy). */
     public int noobStatus() {
         var configuration = WiredPlatform.configuration();
         int days = configuration == null
                 ? NewIdentityPolicy.DEFAULT_DAYS
                 : configuration.getInt(NewIdentityPolicy.DAYS_KEY, NewIdentityPolicy.DEFAULT_DAYS);
 
-        return NewIdentityPolicy.status(this.userInfo.getAccountCreated(), WiredPlatform.unixTimestamp(), days);
+        int status = NewIdentityPolicy.status(this.userInfo.getAccountCreated(), WiredPlatform.unixTimestamp(), days);
+        boolean finished = this.userStats == null || this.userStats.nux && this.userStats.nuxReward;
+
+        return NewIdentityPolicy.level(status, days, finished);
     }
 
     public void clearCaches() {

@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.achievements.TalentTrackType;
@@ -135,9 +136,15 @@ public class UserStats implements Runnable {
     public long lastChat;
     private final ConsoleMessageThrottle consoleThrottle = new ConsoleMessageThrottle();
     public long lastUsersSearched;
+    /** The new user tour is over. */
     public boolean nux;
+    /** The welcome gift was taken, or refused for good. */
     public boolean nuxReward;
+    /** The tour step the player is sent next. */
     public int nuxStep = 1;
+    /** A tour step was sent in this session and the client has not moved on from the last one. */
+    private boolean nuxStepShown;
+
     public int mutedCount = 0;
     public boolean mutedBubbleTracker = false;
     public String changeNameChecked = "";
@@ -184,8 +191,6 @@ public class UserStats implements Runnable {
 
         this.previousOnlineTime = set.getInt("online_time");
         this.readStatsRow(set);
-
-        this.nuxReward = this.nux;
 
         this.subscriptions =
                 Emulator.getGameEnvironment().getSubscriptionManager().getSubscriptionsForUser(this.userInfo.getId());
@@ -261,6 +266,8 @@ public class UserStats implements Runnable {
         this.ignoreBots = set.getString("ignore_bots").equalsIgnoreCase("1");
         this.ignorePets = set.getString("ignore_pets").equalsIgnoreCase("1");
         this.nux = set.getString("nux").equals("1");
+        this.nuxStep = Math.max(1, safeColumnInt(set, "nux_step", 1));
+        this.nuxReward = safeColumnInt(set, "nux_reward", 0) == 1 || this.nux && this.nuxStep == 1;
         this.muteEndTime = set.getInt("mute_end_timestamp");
         this.allowNameChange = set.getString("allow_name_change").equalsIgnoreCase("1");
         this.perkTrade = set.getString("perk_trade").equalsIgnoreCase("1");
@@ -509,7 +516,7 @@ public class UserStats implements Runnable {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE users_settings SET achievement_score = GREATEST(achievement_score, ?), respects_received = ?, respects_given = ?, daily_respect_points = ?, block_following = ?, block_friendrequests = ?, online_time = online_time + ?, guild_id = ?, daily_pet_respect_points = ?, club_expire_timestamp = ?, login_streak = ?, rent_space_id = ?, rent_space_endtime = ?, volume_system = ?, volume_furni = ?, volume_trax = ?, block_roominvites = ?, old_chat = ?, block_camera_follow = ?, chat_color = ?, hof_points = ?, block_alerts = ?, talent_track_citizenship_level = GREATEST(talent_track_citizenship_level, ?), talent_track_helpers_level = GREATEST(talent_track_helpers_level, ?), ignore_bots = ?, ignore_pets = ?, nux = ?, mute_end_timestamp = ?, allow_name_change = ?, perk_trade = ?, can_trade = ?, `forums_post_count` = ?, ui_flags = ?, has_gotten_default_saved_searches = ?, max_friends = ?, max_rooms = ?, last_hc_payday = ?, hc_gifts_claimed = ?, builders_club_bonus_furni = ?, hide_online = ?, volume_soundboard = ? WHERE user_id = ? LIMIT 1")) {
+                    "UPDATE users_settings SET achievement_score = GREATEST(achievement_score, ?), respects_received = ?, respects_given = ?, daily_respect_points = ?, block_following = ?, block_friendrequests = ?, online_time = online_time + ?, guild_id = ?, daily_pet_respect_points = ?, club_expire_timestamp = ?, login_streak = ?, rent_space_id = ?, rent_space_endtime = ?, volume_system = ?, volume_furni = ?, volume_trax = ?, block_roominvites = ?, old_chat = ?, block_camera_follow = ?, chat_color = ?, hof_points = ?, block_alerts = ?, talent_track_citizenship_level = GREATEST(talent_track_citizenship_level, ?), talent_track_helpers_level = GREATEST(talent_track_helpers_level, ?), ignore_bots = ?, ignore_pets = ?, nux = ?, mute_end_timestamp = ?, allow_name_change = ?, perk_trade = ?, can_trade = ?, `forums_post_count` = ?, ui_flags = ?, has_gotten_default_saved_searches = ?, max_friends = ?, max_rooms = ?, last_hc_payday = ?, hc_gifts_claimed = ?, builders_club_bonus_furni = ?, hide_online = ?, volume_soundboard = ?, nux_step = ?, nux_reward = GREATEST(nux_reward, ?) WHERE user_id = ? LIMIT 1")) {
                 statement.setInt(1, this.achievementScore);
                 statement.setInt(2, this.respectPointsReceived);
                 statement.setInt(3, this.respectPointsGiven);
@@ -551,7 +558,9 @@ public class UserStats implements Runnable {
                 statement.setInt(39, this.buildersClubBonusFurni);
                 statement.setString(40, this.hideOnline ? "1" : "0");
                 statement.setInt(41, this.volumeSoundboard);
-                statement.setInt(42, this.userInfo.getId());
+                statement.setInt(42, this.unfinishedNuxStep());
+                statement.setInt(43, this.nuxReward ? 1 : 0);
+                statement.setInt(44, this.userInfo.getId());
 
                 statement.executeUpdate();
                 this.lastOnlineTime.set(timestamp);
@@ -587,6 +596,53 @@ public class UserStats implements Runnable {
             this.navigatorWindowSettings.save(connection);
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);
+        }
+    }
+
+    /** Whether a tour step waits for the client's answer in this session. */
+    public boolean isNuxStepShown() {
+        return this.nuxStepShown;
+    }
+
+    /** Moves the tour on: the current step is on the player's screen, the next answer asks for the one after it. */
+    public int advanceNuxStep() {
+        this.nuxStepShown = true;
+        return this.nuxStep++;
+    }
+
+    /** The tour is over; its gift is kept apart. */
+    public void finishNuxTour() {
+        this.nux = true;
+        this.nuxStepShown = false;
+    }
+
+    /** A new connection has no bubble on screen: a step that was shown but not answered is sent again. */
+    public void restartNuxStep() {
+        this.nuxStep = this.unfinishedNuxStep();
+        this.nuxStepShown = false;
+    }
+
+    private int unfinishedNuxStep() {
+        return this.nuxStepShown && !this.nux ? Math.max(1, this.nuxStep - 1) : this.nuxStep;
+    }
+
+    /**
+     * Takes the welcome gift, once per account: true only for the call that stored it. The database decides, so
+     * neither a second packet nor a failed save can hand out another gift.
+     */
+    public synchronized boolean claimNuxReward() {
+        if (this.nuxReward) return false;
+
+        try (Connection connection = WiredPlatform.database().getDataSource().getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE users_settings SET nux_reward = 1 WHERE user_id = ? AND nux_reward = 0 LIMIT 1")) {
+            statement.setInt(1, this.userInfo.getId());
+            boolean claimed = statement.executeUpdate() == 1;
+            this.nuxReward = true;
+            return claimed;
+        } catch (SQLException e) {
+            LOGGER.error("Could not store the welcome gift of user {}", this.userInfo.getId(), e);
+            return false;
         }
     }
 

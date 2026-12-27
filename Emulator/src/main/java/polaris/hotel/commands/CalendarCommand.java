@@ -1,14 +1,13 @@
 package polaris.hotel.commands;
 
-import static java.time.temporal.ChronoUnit.DAYS;
-
-import java.sql.Timestamp;
 import java.time.Instant;
 import polaris.Emulator;
 import polaris.hotel.campaign.calendar.CalendarCampaign;
+import polaris.hotel.campaign.calendar.CalendarSchedule;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.messages.outgoing.events.calendar.AdventCalendarDataComposer;
+import polaris.messages.outgoing.hotelway.nux.NuxAlertComposer;
 
 public class CalendarCommand extends Command {
     public CalendarCommand() {
@@ -36,19 +35,19 @@ public class CalendarCommand extends Command {
                                 RoomChatMessageBubbles.ALERT);
                 return true;
             }
-            int daysBetween =
-                    (int) DAYS.between(new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), Instant.now());
-            if (daysBetween >= 0) {
-                gameClient.sendResponse(new AdventCalendarDataComposer(
-                        campaign.getName(),
-                        campaign.getImage(),
-                        campaign.getTotalDays(),
-                        daysBetween,
-                        gameClient.getUser().getUserStats().calendarRewardsClaimed,
-                        campaign.getLockExpired(),
-                        campaign.getRewards(),
-                        gameClient.getUser()));
+            AdventCalendarDataComposer calendar = CalendarSchedule.dataFor(
+                    campaign, gameClient.getUser(), Instant.now().getEpochSecond());
+            if (calendar == null) {
+                gameClient
+                        .getUser()
+                        .whisperLocalizedOrDefault(
+                                "commands.error.cmd_calendar.not_running",
+                                "That calendar campaign is not running at the moment.",
+                                RoomChatMessageBubbles.ALERT);
+                return true;
             }
+            gameClient.sendResponse(calendar);
+            gameClient.sendResponse(new NuxAlertComposer("openView/calendar"));
         }
 
         return true;

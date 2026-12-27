@@ -21,6 +21,9 @@ public class ChestUpgradeResultComposer extends MessageComposer {
     /** Only the chest's owner buys capacity for it, room rights or not. */
     public static final int RESULT_NOT_OWNER = 1;
 
+    /** AIR {@code wiredchests.upgrade.result.error.1}: the player may not buy now (a safety locked account). */
+    public static final int RESULT_DISABLED = 1;
+
     /** Already at the ceiling, or the requested amount would pass it. */
     public static final int RESULT_AT_CAPACITY = 2;
 

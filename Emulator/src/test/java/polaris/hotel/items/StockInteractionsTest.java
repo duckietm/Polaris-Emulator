@@ -36,6 +36,14 @@ class StockInteractionsTest {
     }
 
     @Test
+    void theResolutionStatues() {
+        for (String name :
+                new String[] {"ny2013_res", "ny2013_extrares", "china_c24_resolution1", "ach_resolution_test"}) {
+            assertEquals("achievement_resolution", StockInteractions.interactionFor(name), name);
+        }
+    }
+
+    @Test
     void otherNamesNameNothing() {
         assertNull(StockInteractions.interactionFor("chair_polyfon"));
         assertNull(StockInteractions.interactionFor(""));

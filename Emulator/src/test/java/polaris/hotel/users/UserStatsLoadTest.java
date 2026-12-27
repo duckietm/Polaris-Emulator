@@ -162,7 +162,25 @@ class UserStatsLoadTest {
         }
     }
 
+    @Test
+    void theTourAndItsGiftAreReadApart() throws Exception {
+        this.rowsBySql.put("user_window_settings", List.of());
+
+        UserStats leftDuringTheTour = this.load("0", 5, 0);
+        assertFalse(leftDuringTheTour.nux);
+        assertFalse(leftDuringTheTour.nuxReward);
+        assertEquals(5, leftDuringTheTour.nuxStep);
+
+        assertFalse(this.load("1", 12, 0).nuxReward, "the tour is over, its gift still waits");
+        assertTrue(this.load("1", 12, 1).nuxReward);
+        assertTrue(this.load("1", 1, 0).nuxReward, "a tour from before the steps were stored has no gift left");
+    }
+
     private UserStats load() throws Exception {
+        return this.load("0", 0, 0);
+    }
+
+    private UserStats load(String nux, int nuxStep, int nuxReward) throws Exception {
         UserInfo info = mock(UserInfo.class);
         when(info.getId()).thenReturn(USER_ID);
 
@@ -170,6 +188,9 @@ class UserStatsLoadTest {
         when(statsRow.getString(anyString())).thenReturn("0");
         when(statsRow.getString("tags")).thenReturn("a;b");
         when(statsRow.getInt(anyString())).thenReturn(0);
+        when(statsRow.getString("nux")).thenReturn(nux);
+        when(statsRow.getInt("nux_step")).thenReturn(nuxStep);
+        when(statsRow.getInt("nux_reward")).thenReturn(nuxReward);
         PreparedStatement owner = mock(PreparedStatement.class);
         when(owner.getConnection()).thenReturn(this.connection);
         when(statsRow.getStatement()).thenReturn(owner);

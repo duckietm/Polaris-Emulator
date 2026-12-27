@@ -1,6 +1,7 @@
 package polaris.messages.outgoing.rooms.items;
 
 import java.util.List;
+import polaris.hotel.items.PosterLines;
 import polaris.hotel.items.interactions.wired.chest.ChestTransactionLog;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.messages.ServerMessage;
@@ -44,11 +45,13 @@ public class WiredChestTransactionDetailsComposer extends MessageComposer {
 
     private void appendItems(List<ChestTransactionLog.DetailItem> items) {
         this.response.appendInt(items.size());
-        for (ChestTransactionLog.DetailItem item : items) {
+        PosterLines posters = items instanceof PosterLines lines ? lines : _ -> "";
+        for (int line = 0; line < items.size(); line++) {
+            ChestTransactionLog.DetailItem item = items.get(line);
             // A wall item is stored with its type id negated.
             this.response.appendBoolean(item.spriteId() < 0);
             this.response.appendInt(Math.abs(item.spriteId()));
-            this.response.appendString("");
+            this.response.appendString(posters.posterId(line));
             this.response.appendInt(item.quantity());
         }
     }

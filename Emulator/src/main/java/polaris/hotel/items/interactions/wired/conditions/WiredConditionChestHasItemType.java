@@ -3,16 +3,20 @@ package polaris.hotel.items.interactions.wired.conditions;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import polaris.WiredPlatform;
 import polaris.core.ConfigurationManager;
+import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredCondition;
 import polaris.hotel.items.interactions.wired.WiredComparison;
 import polaris.hotel.items.interactions.wired.WiredSaveRefusedException;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.items.interactions.wired.chest.ChestFurniStoredItem;
 import polaris.hotel.items.interactions.wired.chest.ChestStorage;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.rooms.Room;
@@ -28,6 +32,7 @@ import polaris.hotel.wired.protocol.WiredOfficialQuantifier;
 import polaris.hotel.wired.protocol.WiredOfficialSecondaryPicks;
 import polaris.hotel.wired.protocol.WiredOfficialSources;
 import polaris.hotel.wired.protocol.WiredOfficialVariableIds;
+import polaris.hotel.wired.protocol.WiredVariableIds;
 import polaris.messages.ServerMessage;
 
 /**
@@ -36,7 +41,7 @@ import polaris.messages.ServerMessage;
  * furni types compare to an amount.
  *
  * <p>As AIR: furni slot 0 picks the item types (any furni in the room stands for its type, first picks),
- * slot 1 the chests (second picks), and the ints are Chest Has Items' {@code [value, valueIsVariable,
+ * slot 1 the chests (second picks), furni slot 2 and user slot 0 whose variable the amount is read on, and the ints are Chest Has Items' {@code [value, valueIsVariable,
  * variable target, comparison]} with the variable as the first variable id.
  *
  * <p>A box saved before held a typed base item id, an amount of at least 1 and a comparison; it loads with
@@ -59,6 +64,8 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
     private final List<Integer> chestIds = new ArrayList<>();
     private int typeSource = DEFAULT_TYPE_SOURCE;
     private int chestSource = DEFAULT_CHEST_SOURCE;
+    private int referenceFurniSource = WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE;
+    private int referenceUserSource = WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE;
     /** A typed base item id of a box saved before the item type picks; 0 for none. */
     private int baseItemId = 0;
 
@@ -84,9 +91,17 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
 
         Set<Integer> types = new LinkedHashSet<>();
         if (this.baseItemId > 0) types.add(this.baseItemId);
+        Map<Integer, Set<String>> posters = new LinkedHashMap<>();
         for (UserItem item : this.resolve(ctx, room, this.typeSource, this.typeItemIds)) {
-            if (item.getBaseItem() != null) types.add(item.getBaseItem().getId());
+            if (item.getBaseItem() == null) continue;
+            int baseId = item.getBaseItem().getId();
+            if (isPoster(item)) {
+                posters.computeIfAbsent(baseId, _ -> new LinkedHashSet<>()).add(posterIdOf(item.getExtradata()));
+            } else {
+                types.add(baseId);
+            }
         }
+        posters.keySet().removeAll(types);
 
         int total = 0;
         List<InteractionWiredChest> seen = new ArrayList<>();
@@ -98,23 +113,39 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
             for (int baseId : types) {
                 total += chest.getContents().count(ChestStorage.KIND_FURNI, baseId);
             }
+            if (posters.isEmpty()) continue;
+            for (ChestFurniStoredItem row : chest.getContents().furniItems()) {
+                Set<String> picked = posters.get(row.baseItemId);
+                if (row.wallItem && picked != null && picked.contains(posterIdOf(row.legacyPosterId))) total++;
+            }
         }
         // With no chest AIR counts 0 and still compares ("equal to 0" passes).
         Integer threshold = this.resolveAmount(ctx, room);
         return threshold != null && WiredComparison.compare(total, threshold, this.comparison);
     }
 
+    private static boolean isPoster(UserItem item) {
+        return item.getBaseItem().getType() == FurnitureType.WALL
+                && "poster".equals(item.getBaseItem().getName());
+    }
+
+    private static String posterIdOf(String data) {
+        return data == null ? "" : data;
+    }
+
     private Integer resolveAmount(WiredContext ctx, Room room) {
         if (this.amountMode != WiredConditionChestHasItems.AMOUNT_VARIABLE) {
             return this.amount;
         }
-        return WiredValueVariable.read(
+        return WiredConditionChestHasItems.readReference(
                 ctx,
                 room,
                 this.valueTarget,
                 customItemId(this.amountVariableToken),
-                WiredSourceUtil.SOURCE_TRIGGER,
-                WiredSourceUtil.SOURCE_TRIGGER);
+                this.referenceFurniSource,
+                this.typeItemIds,
+                this.chestIds,
+                this.referenceUserSource);
     }
 
     private List<UserItem> resolve(WiredContext ctx, Room room, int source, List<Integer> picks) {
@@ -149,6 +180,9 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
         this.amountVariableToken = WiredConditionChestHasItems.variableTokenOf(settings);
         this.typeSource = normalizeSource(settings.furniSource(0, DEFAULT_TYPE_SOURCE), DEFAULT_TYPE_SOURCE);
         this.chestSource = normalizeSource(settings.furniSource(1, DEFAULT_CHEST_SOURCE), DEFAULT_CHEST_SOURCE);
+        this.referenceFurniSource = WiredConditionChestHasItems.normalizeReferenceSource(
+                settings.furniSource(2, WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE));
+        this.referenceUserSource = settings.userSource(0, WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE);
 
         if (this.amountMode == WiredConditionChestHasItems.AMOUNT_VARIABLE
                 && customItemId(this.amountVariableToken) <= 0) {
@@ -218,6 +252,10 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
         data.typeItemIds = new ArrayList<>(this.typeItemIds);
         data.furniSource = this.typeSource;
         data.furniSource2 = this.chestSource;
+        if (this.referenceFurniSource != WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE)
+            data.referenceFurniSource = this.referenceFurniSource;
+        if (this.referenceUserSource != WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE)
+            data.referenceUserSource = this.referenceUserSource;
         data.amountMode = this.amountMode;
         data.valueTarget = this.valueTarget;
         data.amountVariableToken = this.amountVariableToken;
@@ -243,6 +281,9 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
         if (data.typeItemIds != null) this.typeItemIds.addAll(data.typeItemIds);
         if (data.furniSource != null) this.typeSource = normalizeSource(data.furniSource, DEFAULT_TYPE_SOURCE);
         if (data.furniSource2 != null) this.chestSource = normalizeSource(data.furniSource2, DEFAULT_CHEST_SOURCE);
+        if (data.referenceFurniSource != null)
+            this.referenceFurniSource = WiredConditionChestHasItems.normalizeReferenceSource(data.referenceFurniSource);
+        if (data.referenceUserSource != null) this.referenceUserSource = data.referenceUserSource;
         if (data.valueTarget != null) {
             this.amount = Math.max(0, data.amount);
             this.amountMode =
@@ -283,12 +324,12 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
 
     @Override
     public int[] officialFurniSources() {
-        return new int[] {this.typeSource, this.chestSource};
+        return new int[] {this.typeSource, this.chestSource, this.referenceFurniSource};
     }
 
     @Override
     public int[] officialUserSources() {
-        return new int[0];
+        return new int[] {this.referenceUserSource};
     }
 
     @Override
@@ -299,7 +340,7 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
     @Override
     public String[] officialVariableIds() {
         int id = customItemId(this.amountVariableToken);
-        return id > 0 ? new String[] {String.valueOf(id)} : new String[0];
+        return id > 0 ? new String[] {WiredVariableIds.toWire(this.valueTarget, id)} : new String[0];
     }
 
     @Override
@@ -308,6 +349,8 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
         this.chestIds.clear();
         this.typeSource = DEFAULT_TYPE_SOURCE;
         this.chestSource = DEFAULT_CHEST_SOURCE;
+        this.referenceFurniSource = WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE;
+        this.referenceUserSource = WiredConditionChestHasItems.DEFAULT_REFERENCE_SOURCE;
         this.baseItemId = 0;
         this.amount = 1;
         this.comparison = WiredComparison.GREATER_EQUAL;
@@ -356,6 +399,8 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
         List<Integer> typeItemIds;
         Integer furniSource;
         Integer furniSource2;
+        Integer referenceFurniSource;
+        Integer referenceUserSource;
         Integer amountMode;
         Integer valueTarget;
         String amountVariableToken;

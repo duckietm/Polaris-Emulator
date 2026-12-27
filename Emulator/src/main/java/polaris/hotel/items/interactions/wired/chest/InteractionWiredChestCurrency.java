@@ -44,7 +44,7 @@ public class InteractionWiredChestCurrency extends InteractionWiredChest {
      * Player-first: clicking the chest opens the player Scrigno UI (balance + deposit/withdraw) instead
      * of the wired-config dialog. The contents stay a {@link ChestStorage} so contracts / give-from-chest
      * keep working. Who may look inside is {@link ChestOpenHelper#mayOpen}: everyone when the chest says
-     * so, else its owner and players with rights; withdrawing is checked again server-side.
+     * so, else its owner and who may read the room's wired; withdrawing is checked again server-side.
      */
     @Override
     public void onClick(GameClient client, Room room, Object[] objects) throws Exception {

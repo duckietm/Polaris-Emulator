@@ -32,7 +32,8 @@ import polaris.messages.incoming.wired.WiredSaveException;
  *   ints [payment on, payment type (0 coins, 1 furni), from a variable, amount (1..100000), variable target,
  *         reward on, reward type, from a variable, amount, variable target]
  *   variable ids [payment variable, reward variable]
- *   furni slot 0 the payment furni (first picks), slot 1 the reward furni (second picks)
+ *   furni slot 0 the payment furni (first picks), slot 1 the reward furni (second picks), slots 2 and 3 and user
+ *   slots 0 and 1 whose variable the payment and the reward amount are read on
  * </pre>
  *
  * <p>A furni element asks for (or hands out) the type of the first furni its slot resolves to, so a selector or a
@@ -56,6 +57,7 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
     static final int OFFICIAL_PARAMS = 10;
     static final int DEFAULT_PAYMENT_SOURCE = WiredSourceUtil.SOURCE_SELECTED;
     static final int DEFAULT_REWARD_SOURCE = WiredVariableOperand.SOURCE_SECONDARY_SELECTED;
+    static final int DEFAULT_REFERENCE_SOURCE = WiredSourceUtil.SOURCE_SELECTOR;
 
     private static final String MISSING_VARIABLE = "wiredfurni.params.variables.validation.missing_variable";
 
@@ -66,6 +68,12 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
     private final Element reward = new Element();
     private int paymentSource = DEFAULT_PAYMENT_SOURCE;
     private int rewardSource = DEFAULT_REWARD_SOURCE;
+    /** Whose variable each amount is read on: furni slots 2 and 3, user slots 0 and 1. */
+    private int paymentReferenceFurni = DEFAULT_REFERENCE_SOURCE;
+
+    private int rewardReferenceFurni = DEFAULT_REFERENCE_SOURCE;
+    private int paymentReferenceUser = DEFAULT_REFERENCE_SOURCE;
+    private int rewardReferenceUser = DEFAULT_REFERENCE_SOURCE;
     private final List<Integer> paymentFurni = new ArrayList<>();
     private final List<Integer> rewardFurni = new ArrayList<>();
 
@@ -107,9 +115,7 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
             this.fromVariable = params[offset + 2] == 1 && variableId > 0;
             this.variableId = this.fromVariable ? variableId : 0;
             this.amount = clampAmount(params[offset + 3]);
-            this.target = params[offset + 4] == WiredValueVariable.TARGET_CONTEXT
-                    ? WiredValueVariable.TARGET_CONTEXT
-                    : WiredValueVariable.TARGET_GLOBAL;
+            this.target = normalizeTarget(params[offset + 4]);
         }
 
         void write(int[] params, int offset) {
@@ -128,9 +134,7 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
             this.fromVariable = stored.fromVariable && this.variableId > 0;
             if (!this.fromVariable) this.variableId = 0;
             this.amount = clampAmount(stored.amount);
-            this.target = stored.target == WiredValueVariable.TARGET_CONTEXT
-                    ? WiredValueVariable.TARGET_CONTEXT
-                    : WiredValueVariable.TARGET_GLOBAL;
+            this.target = normalizeTarget(stored.target);
         }
 
         Stored stored() {
@@ -143,6 +147,15 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
             stored.variableId = this.variableId;
             return stored;
         }
+    }
+
+    /** One of the four official variable targets; anything else is a global variable. */
+    static int normalizeTarget(int target) {
+        return switch (target) {
+            case WiredValueVariable.TARGET_FURNI, WiredValueVariable.TARGET_USER, WiredValueVariable.TARGET_CONTEXT ->
+                target;
+            default -> WiredValueVariable.TARGET_GLOBAL;
+        };
     }
 
     static int clampAmount(int amount) {
@@ -190,6 +203,12 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         copy(this.reward, nextReward);
         this.paymentSource = normalizeSource(settings.furniSource(0, DEFAULT_PAYMENT_SOURCE), DEFAULT_PAYMENT_SOURCE);
         this.rewardSource = normalizeSource(settings.furniSource(1, DEFAULT_REWARD_SOURCE), DEFAULT_REWARD_SOURCE);
+        this.paymentReferenceFurni =
+                normalizeSource(settings.furniSource(2, DEFAULT_REFERENCE_SOURCE), DEFAULT_REFERENCE_SOURCE);
+        this.rewardReferenceFurni =
+                normalizeSource(settings.furniSource(3, DEFAULT_REFERENCE_SOURCE), DEFAULT_REFERENCE_SOURCE);
+        this.paymentReferenceUser = settings.userSource(0, DEFAULT_REFERENCE_SOURCE);
+        this.rewardReferenceUser = settings.userSource(1, DEFAULT_REFERENCE_SOURCE);
         copyPicks(this.paymentFurni, settings.getFurniIds());
         copyPicks(this.rewardFurni, settings.getFurniIds2());
 
@@ -243,6 +262,10 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         this.reward.reset();
         this.paymentSource = DEFAULT_PAYMENT_SOURCE;
         this.rewardSource = DEFAULT_REWARD_SOURCE;
+        this.paymentReferenceFurni = DEFAULT_REFERENCE_SOURCE;
+        this.rewardReferenceFurni = DEFAULT_REFERENCE_SOURCE;
+        this.paymentReferenceUser = DEFAULT_REFERENCE_SOURCE;
+        this.rewardReferenceUser = DEFAULT_REFERENCE_SOURCE;
         this.paymentFurni.clear();
         this.rewardFurni.clear();
     }
@@ -265,6 +288,12 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
             this.reward.copyFrom(stored.reward);
             this.paymentSource = normalizeSource(stored.paymentSource, DEFAULT_PAYMENT_SOURCE);
             this.rewardSource = normalizeSource(stored.rewardSource, DEFAULT_REWARD_SOURCE);
+            this.paymentReferenceFurni =
+                    normalizeSource(referenceOf(stored.paymentReferenceFurni), DEFAULT_REFERENCE_SOURCE);
+            this.rewardReferenceFurni =
+                    normalizeSource(referenceOf(stored.rewardReferenceFurni), DEFAULT_REFERENCE_SOURCE);
+            this.paymentReferenceUser = referenceOf(stored.paymentReferenceUser);
+            this.rewardReferenceUser = referenceOf(stored.rewardReferenceUser);
             copyPicks(this.paymentFurni, stored.paymentFurni);
             copyPicks(this.rewardFurni, stored.rewardFurni);
             this.official = true;
@@ -343,6 +372,10 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         stored.reward = this.reward.stored();
         stored.paymentSource = this.paymentSource;
         stored.rewardSource = this.rewardSource;
+        stored.paymentReferenceFurni = storedReference(this.paymentReferenceFurni);
+        stored.rewardReferenceFurni = storedReference(this.rewardReferenceFurni);
+        stored.paymentReferenceUser = storedReference(this.paymentReferenceUser);
+        stored.rewardReferenceUser = storedReference(this.rewardReferenceUser);
         stored.paymentFurni = new ArrayList<>(this.paymentFurni);
         stored.rewardFurni = new ArrayList<>(this.rewardFurni);
         data.customContract = stored;
@@ -383,12 +416,16 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
 
     @Override
     public int[] officialFurniSources() {
-        return this.showsOfficialForm() ? new int[] {this.paymentSource, this.rewardSource} : new int[0];
+        return this.showsOfficialForm()
+                ? new int[] {
+                    this.paymentSource, this.rewardSource, this.paymentReferenceFurni, this.rewardReferenceFurni
+                }
+                : new int[0];
     }
 
     @Override
     public int[] officialUserSources() {
-        return new int[0];
+        return this.showsOfficialForm() ? new int[] {this.paymentReferenceUser, this.rewardReferenceUser} : new int[0];
     }
 
     @Override
@@ -411,7 +448,8 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         if (!this.official) return super.giveRulesFor(ctx, room);
         if (!this.payment.enabled) return List.of(List.of());
 
-        Term term = this.resolve(this.payment, this.paymentSource, this.paymentFurni, DIR_PAY, ctx, room);
+        Integer amount = this.amountOf(this.payment, this.paymentReferenceFurni, this.paymentReferenceUser, ctx, room);
+        Term term = resolve(this.payment, amount, this.paymentSource, this.paymentFurni, DIR_PAY, ctx, room);
         return term == null ? null : List.of(List.of(term));
     }
 
@@ -420,22 +458,34 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         if (!this.official) return super.getRuleFor(ctx, room);
         if (!this.reward.enabled) return List.of();
 
-        Term term = this.resolve(this.reward, this.rewardSource, this.rewardFurni, DIR_RECEIVE, ctx, room);
+        Integer amount = this.amountOf(this.reward, this.rewardReferenceFurni, this.rewardReferenceUser, ctx, room);
+        Term term = resolve(this.reward, amount, this.rewardSource, this.rewardFurni, DIR_RECEIVE, ctx, room);
         return term == null ? null : List.of(term);
     }
 
+    /** The element's typed amount, or its variable's value on the reference (100 the payment picks, 101 the reward's). */
+    private Integer amountOf(Element element, int furniSource, int userSource, WiredContext ctx, Room room) {
+        if (!element.fromVariable) return element.amount;
+        boolean second = furniSource == WiredVariableOperand.SOURCE_SECONDARY_SELECTED;
+        return WiredValueVariable.read(
+                ctx,
+                room,
+                element.target,
+                element.variableId,
+                second ? WiredSourceUtil.SOURCE_SELECTED : furniSource,
+                pickedIn(room, second ? this.rewardFurni : this.paymentFurni),
+                userSource);
+    }
+
     /** One element as a term for this run, or null when it cannot be resolved. */
-    private Term resolve(Element element, int source, List<Integer> picks, int direction, WiredContext ctx, Room room) {
-        Integer amount = element.amount;
-        if (element.fromVariable) {
-            amount = WiredValueVariable.read(
-                    ctx,
-                    room,
-                    element.target,
-                    element.variableId,
-                    WiredSourceUtil.SOURCE_TRIGGER,
-                    WiredSourceUtil.SOURCE_TRIGGER);
-        }
+    private static Term resolve(
+            Element element,
+            Integer amount,
+            int source,
+            List<Integer> picks,
+            int direction,
+            WiredContext ctx,
+            Room room) {
         if (amount == null || amount < MIN_AMOUNT) return null;
         int clamped = Math.min(MAX_AMOUNT, amount);
 
@@ -448,13 +498,19 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         return Term.furni(direction, wall, item.getBaseItem().getId(), poster, clamped);
     }
 
-    private static UserItem firstFurni(WiredContext ctx, Room room, int source, List<Integer> picks) {
-        if (room == null) return null;
+    private static List<UserItem> pickedIn(Room room, List<Integer> picks) {
         List<UserItem> picked = new ArrayList<>();
+        if (room == null) return picked;
         for (Integer id : picks) {
             UserItem item = room.getUserItem(id);
             if (item != null) picked.add(item);
         }
+        return picked;
+    }
+
+    private static UserItem firstFurni(WiredContext ctx, Room room, int source, List<Integer> picks) {
+        if (room == null) return null;
+        List<UserItem> picked = pickedIn(room, picks);
         List<UserItem> resolved =
                 source == WiredSourceUtil.SOURCE_SELECTED || source == WiredVariableOperand.SOURCE_SECONDARY_SELECTED
                         ? WiredSourceUtil.resolveItems(ctx, WiredSourceUtil.SOURCE_SELECTED, picked)
@@ -463,6 +519,15 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
             if (item != null && item.getBaseItem() != null) return item;
         }
         return null;
+    }
+
+    /** A reference source is stored only when it is not the default, so an untouched contract keeps its row. */
+    private static Integer storedReference(int source) {
+        return source == DEFAULT_REFERENCE_SOURCE ? null : source;
+    }
+
+    private static int referenceOf(Integer stored) {
+        return stored == null ? DEFAULT_REFERENCE_SOURCE : stored;
     }
 
     @Override
@@ -488,6 +553,10 @@ public class InteractionWiredCustomContract extends InteractionWiredContract
         Stored reward;
         int paymentSource = DEFAULT_PAYMENT_SOURCE;
         int rewardSource = DEFAULT_REWARD_SOURCE;
+        Integer paymentReferenceFurni;
+        Integer rewardReferenceFurni;
+        Integer paymentReferenceUser;
+        Integer rewardReferenceUser;
         List<Integer> paymentFurni;
         List<Integer> rewardFurni;
     }

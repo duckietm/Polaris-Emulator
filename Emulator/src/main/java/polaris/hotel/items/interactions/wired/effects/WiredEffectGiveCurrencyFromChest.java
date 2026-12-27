@@ -13,13 +13,16 @@ import polaris.hotel.items.interactions.wired.chest.ChestTransactionFailures;
 import polaris.hotel.items.interactions.wired.chest.ChestTransactionLog;
 import polaris.hotel.items.interactions.wired.chest.ChestWithdrawals;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestCurrency;
+import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.core.WiredContext;
+import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredManager;
 import polaris.hotel.wired.core.WiredSourceUtil;
+import polaris.hotel.wired.core.WiredTransactionVariables;
 import polaris.hotel.wired.protocol.WiredOfficialSources;
 import polaris.hotel.wired.protocol.WiredOfficialVariableIds;
 import polaris.messages.ServerMessage;
@@ -43,6 +46,9 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
     public static final WiredEffectType type = WiredEffectType.GIVE_CURRENCY_FROM_CHEST;
 
     private final List<Integer> chestIds = new ArrayList<>();
+    /** The second picks, whose variable the amount is read on (source 101); sent by the definition writer. */
+    private final List<Integer> referencePicks = new ArrayList<>();
+
     private final WiredChestReward reward = new WiredChestReward();
     private int earningsCategory = EARNINGS_GAMES;
     private int userSource = WiredSourceUtil.SOURCE_TRIGGER;
@@ -63,8 +69,17 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
     public void execute(WiredContext ctx) {
         Room room = ctx.room();
         if (room == null) return;
-        Integer resolved = this.reward.resolveAmount(ctx, room, 1);
-        if (resolved == null || resolved <= 0) return;
+        Integer resolved = this.reward.resolveAmount(
+                ctx,
+                room,
+                1,
+                new WiredChestTargets.VariableReference(
+                        this.secondFurniSource, this.chestIds, this.referencePicks, this.secondUserSource));
+        if (resolved == null) {
+            this.fail(ctx, room, ChestTransactionFailures.MISCONFIGURED);
+            return;
+        }
+        if (resolved <= 0) return;
         boolean everything = this.reward.mode == WiredChestReward.MODE_EVERYTHING;
 
         // Only upgraded, unlocked chests are used; with none the triggering user is told why.
@@ -72,6 +87,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
                 ctx, room, this.chestSource, this.chestIds, InteractionWiredChestCurrency.class, this.getUserId());
         if (chests.isEmpty()) {
             WiredChestTargets.answerNoUsableChest(ctx, room);
+            this.fail(ctx, room, ChestTransactionFailures.NO_OR_LOCKED_CHESTS);
             return;
         }
 
@@ -79,6 +95,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
         // AIR: "everything" cannot be split between several users (fail 16).
         if (everything && units.size() > 1) {
             WiredChestTargets.answerCannotGiveAllToMany(ctx, room, "give_currency_from_chest", this.getId());
+            this.fail(ctx, room, ChestTransactionFailures.CANNOT_GIVE_ALL_TO_MANY);
             return;
         }
 
@@ -108,8 +125,30 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
                     remaining -= taken;
                 }
             }
-            if (total > 0) this.reward.announce(user, ChestAirWire.givenRule(total, List.of()));
+            this.finish(ctx, room, user, ChestAirWire.givenRule(total, List.of()));
         }
+    }
+
+    /** Tells the user what they got and the transaction triggers how it ended: chests that gave nothing are a failure. */
+    private void finish(WiredContext ctx, Room room, User user, List<InteractionWiredContract.Term> given) {
+        this.reward.announce(user, given);
+        this.dispatch(WiredChestTargets.transactionEvent(
+                this,
+                ctx,
+                room,
+                user.getRoomUnit(),
+                given.isEmpty() ? ChestTransactionFailures.FUNDS_GONE : ChestTransactionFailures.NONE,
+                given.isEmpty() ? null : WiredTransactionVariables.totals(1, 0, 0, given)));
+    }
+
+    private void fail(WiredContext ctx, Room room, int reason) {
+        this.dispatch(
+                WiredChestTargets.transactionEvent(this, ctx, room, ctx.actor().orElse(null), reason, null));
+    }
+
+    /** Hands the box's event to the wired engine. */
+    void dispatch(WiredEvent event) {
+        if (event != null) WiredManager.dispatchEffectTriggeredEvent(event);
     }
 
     @Deprecated
@@ -143,6 +182,10 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
                 this.chestIds.add(id);
             }
         }
+        this.referencePicks.clear();
+        if (settings.getFurniIds2() != null) {
+            for (int id : settings.getFurniIds2()) this.referencePicks.add(id);
+        }
 
         this.setDelay(settings.getDelay());
         return true;
@@ -158,6 +201,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
         JsonData data = new JsonData(this.reward.amount, this.userSource, this.getDelay(), this.chestIds);
         this.reward.writeTo(data);
         data.furniSource = this.chestSource;
+        if (!this.referencePicks.isEmpty()) data.referencePicks = new ArrayList<>(this.referencePicks);
         data.furniSource2 = this.secondFurniSource;
         data.userSource2 = this.secondUserSource;
         data.earningsCategory = this.earningsCategory;
@@ -187,6 +231,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
         if (data.chestIds != null) {
             this.chestIds.addAll(data.chestIds);
         }
+        if (data.referencePicks != null) this.referencePicks.addAll(data.referencePicks);
     }
 
     @Override
@@ -212,6 +257,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
     @Override
     public void onPickUp() {
         this.chestIds.clear();
+        this.referencePicks.clear();
         this.reward.reset(1);
         this.earningsCategory = EARNINGS_GAMES;
         this.userSource = WiredSourceUtil.SOURCE_TRIGGER;
@@ -251,6 +297,7 @@ public class WiredEffectGiveCurrencyFromChest extends InteractionWiredEffect
         int userSource;
         int delay;
         List<Integer> chestIds;
+        List<Integer> referencePicks;
         Integer furniSource;
         Integer furniSource2;
         Integer userSource2;

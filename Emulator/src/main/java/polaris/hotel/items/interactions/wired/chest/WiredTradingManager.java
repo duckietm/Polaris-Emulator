@@ -56,6 +56,9 @@ public class WiredTradingManager {
     /** How long a negotiation Cancel Transaction ended waits for its replacement before the window is told. */
     static final long REPLACEMENT_GRACE_MS = 1000L;
 
+    /** AIR {@code trade_error.6}, no funds available: the chests cannot pay what the offer buys. */
+    private static final int ERROR_NO_FUNDS = 6;
+
     private final Room room;
     private final Map<Integer, Negotiation> sessions = new HashMap<>();
 
@@ -311,13 +314,13 @@ public class WiredTradingManager {
                         rules,
                         session.getMultiplier()));
         pushState(user, session);
-        if (!depositOnly) this.scheduleTimeout(user, session, timeoutSeconds);
+        this.scheduleTimeout(user, session, timeoutSeconds);
         return session;
     }
 
     /**
-     * AIR "cancel a trade automatically on timeout": a contract negotiation with a timeout ends when
-     * it lapses, not only when a late confirmation arrives.
+     * AIR "cancel a trade automatically on timeout": a contract negotiation or a chest deposit with a timeout ends
+     * when it lapses, not only when a late confirmation arrives.
      */
     private void scheduleTimeout(User user, WiredTradingSession session, int timeoutSeconds) {
         if (timeoutSeconds <= 0) return;
@@ -382,7 +385,7 @@ public class WiredTradingManager {
             }
             returnHeldItems(user, negotiation.session());
         }
-        raiseFailure(user, ChestTransactionFailures.TRADE_CANCELLED);
+        raiseFailure(user, negotiation, ChestTransactionFailures.TRADE_CANCELLED);
 
         ThreadPooling threading = WiredPlatform.threading();
         if (threading != null) threading.run(() -> this.flushReplacement(user), REPLACEMENT_GRACE_MS);
@@ -457,7 +460,8 @@ public class WiredTradingManager {
                 error = WiredTradeErrorComposer.TOO_MANY_DIFFERENT_ITEMS;
                 continue;
             }
-            if (negotiation.depositOnly() && exceedsDepositRoom(negotiation, already + allowed.size() + 1, item)) {
+            if (negotiation.depositOnly()
+                    && exceedsDepositRoom(negotiation, already + allowed.size() + 1, pending, item)) {
                 error = WiredTradeErrorComposer.EXCEEDS_CAPACITY;
                 break;
             }
@@ -505,17 +509,31 @@ public class WiredTradingManager {
         return InteractionWiredChest.canStore(item);
     }
 
-    private static boolean exceedsDepositRoom(Negotiation negotiation, int count, UserItem next) {
+    /** {@code pending} are the items of the same packet already let through, whose coins are not on the table yet. */
+    private static boolean exceedsDepositRoom(
+            Negotiation negotiation, int count, List<OfferedItem> pending, UserItem next) {
         InteractionWiredChest chest = negotiation.chests().getFirst();
         ChestStorage storage = chest.getContents();
         if (chest.chestKind() == ChestStorage.KIND_FURNI) {
             return storage.furniItemCount() + count > storage.getCapacity();
         }
         long coins = (long) negotiation.vault().heldCredits() + ChestAirWire.creditValue(next);
+        for (OfferedItem item : pending) coins += item.creditValue();
         return storage.getCoins() + coins > storage.getCapacity();
     }
 
-    /** Push the table back to the player: both sides and whether it can be accepted. */
+    /** Whether the chests the negotiation may still use hold all of {@code reward} now; checked again at the confirm. */
+    private boolean coversReward(Negotiation negotiation, List<Term> reward) {
+        if (reward.isEmpty()) return true;
+        List<InteractionWiredChest> chests = this.usableHere(negotiation);
+        return WiredChestPayouts.holding(
+                chests, () -> WiredChestPayouts.coverFailure(chests, reward) == ChestTransactionFailures.NONE);
+    }
+
+    /**
+     * Push the table back to the player: both sides and whether it can be accepted. An offer that meets the contract
+     * while the chests cannot pay its reward is not acceptable, and the player is told so (trade error 6).
+     */
     public void pushState(User user, WiredTradingSession session) {
         if (user == null || user.getClient() == null || session == null) return;
 
@@ -531,6 +549,11 @@ public class WiredTradingManager {
                 : WiredChestPayouts.preview(negotiation.chests(), reward);
         boolean plainTable = negotiation != null && (negotiation.depositOnly() || negotiation.donation());
         boolean canAccept = plainTable ? !session.getOfferedItems().isEmpty() : session.canAccept();
+        if (canAccept && !plainTable && negotiation != null && !this.coversReward(negotiation, reward)) {
+            canAccept = false;
+            session.withdrawAcceptance();
+            user.getClient().sendResponse(new WiredTradeErrorComposer(ERROR_NO_FUNDS));
+        }
         // AIR reads the extra as the "met N times" count of the two multiplier modes.
         int extra = plainTable || session.getMultiplier().mode() == ContractMultiplier.MODE_NORMAL
                 ? (canAccept ? 1 : 0)
@@ -576,7 +599,7 @@ public class WiredTradingManager {
                     ChestTransactionFailures.fromSession(failureId),
                     MONITOR_SOURCE,
                     firstOf(negotiation.contractIds()));
-            raiseFailure(user, ChestTransactionFailures.fromSession(failureId));
+            raiseFailure(user, negotiation, ChestTransactionFailures.fromSession(failureId));
         }
     }
 
@@ -599,7 +622,7 @@ public class WiredTradingManager {
         }
 
         if (!negotiation.depositOnly()) {
-            raise(user, WiredEvent.Type.TRANSACTION_COMPLETE, ChestTransactionFailures.NONE, totals);
+            raise(user, negotiation, WiredEvent.Type.TRANSACTION_COMPLETE, ChestTransactionFailures.NONE, totals);
         }
     }
 
@@ -1084,7 +1107,7 @@ public class WiredTradingManager {
         if (!negotiation.depositOnly()) {
             ChestTransactionFailures.noteOnMonitor(
                     this.room, airReason, MONITOR_SOURCE, firstOf(negotiation.contractIds()));
-            raiseFailure(user, airReason);
+            raiseFailure(user, negotiation, airReason);
         }
     }
 
@@ -1114,21 +1137,29 @@ public class WiredTradingManager {
     }
 
     /** TRANSACTION_FAIL with its reason, for {@code @event.transaction_failed.reason}. */
-    private void raiseFailure(User user, int reason) {
-        this.raise(user, WiredEvent.Type.TRANSACTION_FAIL, reason, null);
+    private void raiseFailure(User user, Negotiation negotiation, int reason) {
+        this.raise(user, negotiation, WiredEvent.Type.TRANSACTION_FAIL, reason, null);
     }
 
     /**
      * Fire the room's transaction triggers for how a contract trade ended. A negotiated contract does
-     * not settle until the player confirms or walks away, so the triggers fire from here.
+     * not settle until the player confirms or walks away, so the triggers fire from here. The contract is the
+     * triggering furni, which is what the triggers' picks are compared with.
      */
-    private void raise(User user, WiredEvent.Type type, int failureReason, WiredEvent.TransactionTotals totals) {
+    private void raise(
+            User user,
+            Negotiation negotiation,
+            WiredEvent.Type type,
+            int failureReason,
+            WiredEvent.TransactionTotals totals) {
         if (this.room == null || user == null) return;
 
         WiredEvent.Builder builder = WiredEvent.builder(type, this.room)
                 .transactionFailureReason(failureReason)
                 .transactionTotals(totals);
         if (user.getRoomUnit() != null) builder.actor(user.getRoomUnit());
+        UserItem contract = this.room.getUserItem(firstOf(negotiation.contractIds()));
+        if (contract != null) builder.sourceItem(contract);
 
         WiredManager.dispatchEffectTriggeredEvent(builder.build());
     }

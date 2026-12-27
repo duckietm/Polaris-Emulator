@@ -2,6 +2,7 @@ package polaris.hotel.items.interactions.wired.effects;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -17,6 +18,8 @@ import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixt
 import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixtures.row;
 import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixtures.user;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -33,7 +36,10 @@ import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestCurrenc
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestFurni;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
+import polaris.hotel.rooms.WiredVariableDefinitionInfo;
+import polaris.hotel.rooms.variables.RoomFurniVariableManager;
 import polaris.hotel.users.User;
+import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.messages.incoming.wired.WiredSaveException;
 import polaris.messages.outgoing.MessageComposer;
@@ -288,5 +294,89 @@ class WiredGiveFromChestRulesTest {
         // No selector ran, so no chest: the picked chest is not used behind the source's back.
         verify(user, never()).giveCredits(anyInt());
         assertEquals(50, chest.getContents().total(ChestStorage.KIND_CURRENCY));
+    }
+
+    private static final class RecordingCurrencyBox extends WiredEffectGiveCurrencyFromChest {
+        private final List<WiredEvent> events = new ArrayList<>();
+
+        private RecordingCurrencyBox() {
+            super(61, 1, base(), "", 0, 0);
+        }
+
+        @Override
+        void dispatch(WiredEvent event) {
+            if (event != null) this.events.add(event);
+        }
+    }
+
+    @Test
+    void aGiveRaisesTheTransactionTriggersWithTheBoxAsItsFurni() throws Exception {
+        ChestStore previous = ChestStores.use(new InMemoryChestStore());
+        try {
+            Room room = roomWith(realCoinChest(5));
+            RecordingCurrencyBox box = new RecordingCurrencyBox();
+            save(box, room, settings(100, CHEST_ID));
+
+            User user = fire(box, room);
+            fire(box, room);
+
+            assertEquals(2, box.events.size());
+            WiredEvent complete = box.events.getFirst();
+            assertEquals(WiredEvent.Type.TRANSACTION_COMPLETE, complete.getType());
+            assertSame(box, complete.getSourceItem().orElseThrow());
+            assertSame(user.getRoomUnit(), complete.getActor().orElseThrow());
+            assertEquals(5, complete.getTransactionTotals().withdrawalCoins());
+            WiredEvent empty = box.events.getLast();
+            assertEquals(WiredEvent.Type.TRANSACTION_FAIL, empty.getType());
+            assertEquals(ChestTransactionFailures.FUNDS_GONE, empty.getTransactionFailureReason());
+        } finally {
+            ChestStores.use(previous);
+        }
+    }
+
+    @Test
+    void aGiveWithoutAChestFailsAndOneRunByATransactionTriggerStaysSilent() {
+        Room room = roomWith(null);
+        RecordingCurrencyBox box = new RecordingCurrencyBox();
+        fire(box, room);
+        assertEquals(
+                ChestTransactionFailures.NO_OR_LOCKED_CHESTS,
+                box.events.getFirst().getTransactionFailureReason());
+
+        box.execute(context(WiredEvent.Type.TRANSACTION_COMPLETE, room, null));
+        assertEquals(1, box.events.size(), "its event would start the same stack over and over");
+    }
+
+    @Test
+    void theAmountIsReadOnTheSecondPicksWhenTheReferenceNamesThem() throws Exception {
+        ChestStore previous = ChestStores.use(new InMemoryChestStore());
+        try {
+            InteractionWiredChestCurrency chest = realCoinChest(50);
+            Room room = roomWith(chest);
+            polaris.hotel.users.UserItem counter = mock(polaris.hotel.users.UserItem.class);
+            when(counter.getId()).thenReturn(30);
+            when(room.getUserItem(30)).thenReturn(counter);
+            RoomFurniVariableManager variables = mock(RoomFurniVariableManager.class);
+            when(variables.getDefinitionInfo(9)).thenReturn(mock(WiredVariableDefinitionInfo.class));
+            when(variables.hasVariable(30, 9)).thenReturn(true);
+            when(variables.getCurrentValue(30, 9)).thenReturn(12);
+            when(room.getFurniVariableManager()).thenReturn(variables);
+            WiredSettings settings = new WiredSettings(new int[] {0, 1, 1, 0, 0, 11}, "", new int[] {CHEST_ID}, 0);
+            settings.setVariableIds(new String[] {"furni:9"});
+            settings.setFurniIds2(new int[] {30});
+            settings.setFurniSourceTypes(new int[] {100, 101});
+            settings.setUserSourceTypes(new int[] {0, 200});
+            RecordingCurrencyBox saved = new RecordingCurrencyBox();
+            save(saved, room, settings);
+
+            RecordingCurrencyBox box = new RecordingCurrencyBox();
+            box.loadWiredData(row(saved.getWiredData()), null);
+            fire(box, room);
+
+            assertEquals(38, chest.getContents().getCoins(), "the counter's 12");
+            assertEquals(0, json(box).get("amountTarget").getAsInt());
+        } finally {
+            ChestStores.use(previous);
+        }
     }
 }

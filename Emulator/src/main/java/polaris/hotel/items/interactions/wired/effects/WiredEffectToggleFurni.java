@@ -14,6 +14,7 @@ import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.FurnitureUsagePolicy;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.WiredChestLid;
 import polaris.hotel.items.interactions.InteractionBadgeDisplay;
 import polaris.hotel.items.interactions.InteractionClothing;
 import polaris.hotel.items.interactions.InteractionCrackable;
@@ -259,8 +260,10 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
                 continue;
             }
 
+            boolean chestLid = WiredChestLid.isSteeredByWired(item);
+
             // A wired box in the list flashes instead of changing state, and stays picked.
-            if (item instanceof InteractionWired wired) {
+            if (item instanceof InteractionWired wired && !chestLid) {
                 wired.flashBox(room);
                 continue;
             }
@@ -269,7 +272,7 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
                 continue;
             }
 
-            if (FORBIDDEN_TYPES.stream().anyMatch(a -> a.isAssignableFrom(item.getClass()))) {
+            if (!chestLid && FORBIDDEN_TYPES.stream().anyMatch(a -> a.isAssignableFrom(item.getClass()))) {
                 itemsToRemove.add(item);
                 continue;
             }
@@ -373,8 +376,8 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
     }
 
     /**
-     * The number of states the toggle cycles through. A room configuration switch is on/off, and the
-     * queue speed controller steps through its own modes, whatever {@code interaction_modes_count}
+     * The number of states the toggle cycles through. A room configuration switch is on/off, as is a chest's
+     * lid, and the queue speed controller steps through its own modes, whatever {@code interaction_modes_count}
      * their catalog row carries.
      */
     static int toggleStateCount(UserItem item) {
@@ -384,6 +387,10 @@ public class WiredEffectToggleFurni extends InteractionWiredEffect {
 
         if (item instanceof InteractionRemoteSwitchControl) {
             return 2;
+        }
+
+        if (WiredChestLid.isSteeredByWired(item)) {
+            return WiredChestLid.STATE_COUNT;
         }
 
         return item.getBaseItem().getStateCount();

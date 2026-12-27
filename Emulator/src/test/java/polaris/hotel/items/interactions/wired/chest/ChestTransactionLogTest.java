@@ -1,12 +1,18 @@
 package polaris.hotel.items.interactions.wired.chest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.netty.buffer.ByteBuf;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import polaris.hotel.items.PosterLines;
+import polaris.messages.outgoing.rooms.items.WiredChestTransactionDetailsComposer;
 
 /**
  * The room-scoped transaction log persists the furni a transaction moved as a flat
@@ -50,6 +56,45 @@ class ChestTransactionLogTest {
         assertEquals(-4001, items.getFirst().spriteId(), "a wall item reads back negated");
         assertEquals(2, items.getFirst().quantity());
         assertEquals(4001, items.get(1).spriteId());
+    }
+
+    @Test
+    void differentPostersAreDifferentLinesAndTheDetailsNameThem() {
+        List<ChestFurniStoredItem> moved = new ArrayList<>();
+        for (String poster : new String[] {"12", "44", "12", "a:b,c~d"}) {
+            ChestFurniStoredItem item = storedItem(500, 4001);
+            item.wallItem = true;
+            item.legacyPosterId = poster;
+            moved.add(item);
+        }
+        String encoded = ChestTransactionLog.encodeDetails(moved);
+        assertEquals("-4001~12:2,-4001~44:1,-4001~a%3Ab%2Cc%7Ed:1", encoded);
+
+        ChestTransactionLog.TransactionDetails details = ChestTransactionLog.combine(
+                9,
+                List.of(
+                        row(1, 5, ChestStorage.KIND_FURNI, ChestTransactionLog.TYPE_WITHDRAW, 0, 4, encoded, 0),
+                        row(2, 5, ChestStorage.KIND_FURNI, ChestTransactionLog.TYPE_WITHDRAW, 0, 3, "-4001:1,8:2", 0)));
+
+        PosterLines posters = assertInstanceOf(PosterLines.class, details.withdrawn());
+        assertEquals(5, details.withdrawn().size());
+        assertEquals(
+                new ChestTransactionLog.DetailItem(-4001, 2),
+                details.withdrawn().getFirst());
+        assertEquals("12", posters.posterId(0));
+        assertEquals("44", posters.posterId(1));
+        assertEquals("a:b,c~d", posters.posterId(2));
+        assertEquals("", posters.posterId(3), "a row from before the poster ids");
+        assertEquals("", posters.posterId(4));
+        assertFalse(details.incomplete());
+
+        ByteBuf wire =
+                new WiredChestTransactionDetailsComposer(details).compose().get();
+        try {
+            assertTrue(wire.toString(StandardCharsets.UTF_8).contains("a:b,c~d"), "the poster id reaches the client");
+        } finally {
+            wire.release();
+        }
     }
 
     @Test

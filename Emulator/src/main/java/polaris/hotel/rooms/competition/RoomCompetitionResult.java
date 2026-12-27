@@ -43,5 +43,8 @@ public final class RoomCompetitionResult {
     /** Voting: the visitor lacks a badge the competition asks for. */
     public static final int VOTE_BADGE_MISSING = 2;
 
+    /** Voting: the visitor voted for this room already; the button is gone, the votes for other rooms stay. */
+    public static final int VOTE_ALREADY_CAST = 3;
+
     private RoomCompetitionResult() {}
 }

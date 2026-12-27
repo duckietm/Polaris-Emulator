@@ -20,6 +20,9 @@ public class RequestPromotionRoomsEvent extends MessageHandler {
         for (Room room : roomManager.getRoomsWithRights(user)) roomsToShow.putIfAbsent(room.getId(), room);
         for (Room room : roomManager.getRoomsWithAdminRights(user)) roomsToShow.putIfAbsent(room.getId(), room);
 
+        Room current = this.currentRoom();
+        if (current != null && current.hasModerationRights(user)) roomsToShow.putIfAbsent(current.getId(), current);
+
         this.client.sendResponse(new PromoteOwnRoomsListComposer(new ArrayList<>(roomsToShow.values())));
     }
 }

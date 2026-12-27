@@ -1,9 +1,13 @@
 package polaris.hotel.items.interactions.wired.chest;
 
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.WiredCompatibilityDiagnostics;
 import polaris.WiredPlatform;
+import polaris.hotel.items.PosterLines;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 
@@ -69,6 +74,9 @@ public final class ChestTransactionLog {
     public static final int LIST_CHEST = 0;
 
     public static final int LIST_ROOM = 1;
+
+    /** Between a poster's sprite id and its poster id in the stored furni lines. */
+    private static final char POSTER_SEPARATOR = '~';
 
     /** Furni lines sent with one transaction's details; past it the details are marked incomplete. */
     static final int MAX_DETAIL_LINES = 200;
@@ -392,8 +400,8 @@ public final class ChestTransactionLog {
     static TransactionDetails combine(int roomId, List<StoredRow> stored) {
         StoredRow first = stored.getFirst();
         java.util.LinkedHashSet<Integer> chests = new java.util.LinkedHashSet<>();
-        Map<Integer, Integer> out = new LinkedHashMap<>();
-        Map<Integer, Integer> in = new LinkedHashMap<>();
+        Map<FurniType, Integer> out = new LinkedHashMap<>();
+        Map<FurniType, Integer> in = new LinkedHashMap<>();
         int withdrawnFurni = 0;
         int depositedFurni = 0;
         int withdrawnCoins = 0;
@@ -415,14 +423,14 @@ public final class ChestTransactionLog {
             if (row.chestKind() == ChestStorage.KIND_FURNI) {
                 withdrawnFurni += row.withdrawn();
                 depositedFurni += row.deposited();
-                for (DetailItem item : decodeDetails(row.details())) {
-                    if (row.type() == TYPE_WITHDRAW) {
-                        out.merge(item.spriteId(), item.quantity(), Integer::sum);
-                        listedOut += item.quantity();
-                    } else {
-                        in.merge(item.spriteId(), item.quantity(), Integer::sum);
-                        listedIn += item.quantity();
-                    }
+                Map<FurniType, Integer> moved = decode(row.details());
+                int listed = moved.values().stream().mapToInt(Integer::intValue).sum();
+                if (row.type() == TYPE_WITHDRAW) {
+                    moved.forEach((type, quantity) -> out.merge(type, quantity, Integer::sum));
+                    listedOut += listed;
+                } else {
+                    moved.forEach((type, quantity) -> in.merge(type, quantity, Integer::sum));
+                    listedIn += listed;
                 }
             } else {
                 withdrawnCoins += row.withdrawn();
@@ -451,18 +459,45 @@ public final class ChestTransactionLog {
                         withdrawnCoins,
                         depositedCoins),
                 new ArrayList<>(chests),
-                lines(out),
-                lines(in),
+                new FurniLines(out),
+                new FurniLines(in),
                 incomplete);
     }
 
-    private static List<DetailItem> lines(Map<Integer, Integer> byType) {
-        List<DetailItem> lines = new ArrayList<>();
-        for (Map.Entry<Integer, Integer> entry : byType.entrySet()) {
-            if (lines.size() >= MAX_DETAIL_LINES) break;
-            lines.add(new DetailItem(entry.getKey(), entry.getValue()));
+    /** A furni as the log names it: its sprite id (see {@link DetailItem}) and, for a poster, which one it is. */
+    private record FurniType(int spriteId, String posterId) {
+        private static FurniType of(ChestFurniStoredItem item) {
+            if (!item.wallItem) return new FurniType(item.wireTypeId(), "");
+            return new FurniType(-item.wireTypeId(), item.legacyPosterId == null ? "" : item.legacyPosterId);
         }
-        return lines;
+    }
+
+    /** The lines of one direction, which the details window also asks for the posters. */
+    private static final class FurniLines extends AbstractList<DetailItem> implements PosterLines {
+        private final List<Map.Entry<FurniType, Integer>> entries;
+
+        private FurniLines(Map<FurniType, Integer> byType) {
+            this.entries = byType.entrySet().stream()
+                    .limit(MAX_DETAIL_LINES)
+                    .map(entry -> Map.entry(entry.getKey(), entry.getValue()))
+                    .toList();
+        }
+
+        @Override
+        public DetailItem get(int index) {
+            Map.Entry<FurniType, Integer> entry = this.entries.get(index);
+            return new DetailItem(entry.getKey().spriteId(), entry.getValue());
+        }
+
+        @Override
+        public int size() {
+            return this.entries.size();
+        }
+
+        @Override
+        public String posterId(int index) {
+            return this.entries.get(index).getKey().posterId();
+        }
     }
 
     // ---- The per-chest rows as they were listed before the log followed AIR's transactions. Kept for plugins
@@ -681,38 +716,54 @@ public final class ChestTransactionLog {
 
     /**
      * Aggregate the moved furni into {@code spriteId:quantity} pairs (a wall item's sprite id negated,
-     * see {@link DetailItem}) and store them as a compact {@code "id:count,id:count"} string. Deliberately not JSON: the payload is read back only here,
-     * and a flat pair list stays small for a hundred-item withdraw.
+     * see {@link DetailItem}) and store them as a compact {@code "id:count,id:count"} string. A poster names which one
+     * it is behind its sprite id, {@code "id~posterId:count"}. Deliberately not JSON: the payload is read back only
+     * here, and a flat pair list stays small for a hundred-item withdraw.
      */
     static String encodeDetails(List<ChestFurniStoredItem> items) {
         if (items == null || items.isEmpty()) return null;
 
-        Map<Integer, Integer> byType = new LinkedHashMap<>();
+        Map<FurniType, Integer> byType = new LinkedHashMap<>();
         for (ChestFurniStoredItem item : items) {
-            if (item != null) byType.merge(item.wallItem ? -item.wireTypeId() : item.wireTypeId(), 1, Integer::sum);
+            if (item != null) byType.merge(FurniType.of(item), 1, Integer::sum);
         }
         if (byType.isEmpty()) return null;
 
         StringBuilder builder = new StringBuilder();
-        for (Map.Entry<Integer, Integer> entry : byType.entrySet()) {
+        for (Map.Entry<FurniType, Integer> entry : byType.entrySet()) {
             if (!builder.isEmpty()) builder.append(',');
-            builder.append(entry.getKey()).append(':').append(entry.getValue());
+            builder.append(entry.getKey().spriteId());
+            String poster = entry.getKey().posterId();
+            if (!poster.isEmpty()) {
+                builder.append(POSTER_SEPARATOR).append(URLEncoder.encode(poster, StandardCharsets.UTF_8));
+            }
+            builder.append(':').append(entry.getValue());
         }
         return builder.toString();
     }
 
     static List<DetailItem> decodeDetails(String encoded) {
-        List<DetailItem> items = new ArrayList<>();
+        return new ArrayList<>(new FurniLines(decode(encoded)));
+    }
+
+    private static Map<FurniType, Integer> decode(String encoded) {
+        Map<FurniType, Integer> items = new LinkedHashMap<>();
         if (encoded == null || encoded.isEmpty()) return items;
 
         for (String pair : encoded.split(",")) {
             int separator = pair.indexOf(':');
             if (separator <= 0) continue;
             try {
-                int spriteId = Integer.parseInt(pair.substring(0, separator).trim());
+                String type = pair.substring(0, separator).trim();
+                int posterAt = type.indexOf(POSTER_SEPARATOR);
+                int spriteId = Integer.parseInt(posterAt < 0 ? type : type.substring(0, posterAt));
+                String poster =
+                        posterAt < 0 ? "" : URLDecoder.decode(type.substring(posterAt + 1), StandardCharsets.UTF_8);
                 int quantity = Integer.parseInt(pair.substring(separator + 1).trim());
-                if (spriteId != 0 && quantity > 0) items.add(new DetailItem(spriteId, quantity));
-            } catch (NumberFormatException malformedPair) {
+                if (spriteId != 0 && quantity > 0) {
+                    items.merge(new FurniType(spriteId, poster), quantity, Integer::sum);
+                }
+            } catch (IllegalArgumentException malformedPair) {
                 // A malformed pair drops out of the detail rather than failing the whole row, but it
                 // is still recorded: a detail that silently loses lines is worse than a short one.
                 WiredCompatibilityDiagnostics.record(

@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.catalog.RecyclerBox;
 import polaris.hotel.catalog.RecyclerPrize;
+import polaris.hotel.items.interactions.InteractionAchievementResolution;
 import polaris.hotel.items.interactions.InteractionAntenna;
 import polaris.hotel.items.interactions.InteractionAreaHideControl;
 import polaris.hotel.items.interactions.InteractionArrow;
@@ -584,6 +585,8 @@ public class ItemManager {
         this.interactionsList.add(new ItemInteraction("guild_gate", InteractionGuildGate.class));
         this.interactionsList.add(new ItemInteraction("background_toner", InteractionBackgroundToner.class));
         this.interactionsList.add(new ItemInteraction("badge_display", InteractionBadgeDisplay.class));
+        this.interactionsList.add(
+                new ItemInteraction("achievement_resolution", InteractionAchievementResolution.class));
         this.interactionsList.add(new ItemInteraction("mannequin", InteractionMannequin.class));
         this.interactionsList.add(new ItemInteraction("ads_bg", InteractionRoomAds.class));
         this.interactionsList.add(new ItemInteraction("trophy", InteractionTrophy.class));

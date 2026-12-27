@@ -10,21 +10,25 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.sql.ResultSet;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import polaris.WiredPlatform;
 import polaris.core.ConfigurationManager;
 import polaris.hotel.GameEnvironment;
+import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredCondition;
 import polaris.hotel.items.interactions.wired.WiredComparison;
 import polaris.hotel.items.interactions.wired.WiredLegacyWireReader;
 import polaris.hotel.items.interactions.wired.WiredSettings;
+import polaris.hotel.items.interactions.wired.chest.ChestFurniStoredItem;
 import polaris.hotel.items.interactions.wired.chest.ChestStorage;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomManager;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
+import polaris.hotel.rooms.variables.RoomFurniVariableManager;
 import polaris.hotel.rooms.variables.RoomVariableManager;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
@@ -168,7 +172,7 @@ class WiredConditionChestOfficialTest {
                 box,
                 room,
                 settings(new int[] {5, 0, -10, WiredComparison.EQUAL}, new String[0], new int[] {CHEST}, new int[0])));
-        assertArrayEquals(new int[] {100}, box.officialFurniSources());
+        assertArrayEquals(new int[] {100, 0}, box.officialFurniSources());
         assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)));
 
         // The trigger: the chest the event happened on, with nothing picked.
@@ -178,7 +182,7 @@ class WiredConditionChestOfficialTest {
                 withSources(
                         settings(new int[] {5, 0, -10, WiredComparison.EQUAL}, new String[0], new int[0], new int[0]),
                         0)));
-        assertArrayEquals(new int[] {0}, box.officialFurniSources());
+        assertArrayEquals(new int[] {0, 0}, box.officialFurniSources());
         WiredContext onChest = new WiredContext(
                 WiredEvent.builder(WiredEvent.Type.CUSTOM, room)
                         .sourceItem(chest)
@@ -203,9 +207,9 @@ class WiredConditionChestOfficialTest {
 
         // The source survives a reload; a box saved before the slot keeps reading its picks.
         load(box, room, box.getWiredData());
-        assertArrayEquals(new int[] {0}, box.officialFurniSources());
+        assertArrayEquals(new int[] {0, 0}, box.officialFurniSources());
         load(box, room, "{\"amount\":5,\"comparison\":1,\"chestIds\":[1],\"valueTarget\":-10}");
-        assertArrayEquals(new int[] {100}, box.officialFurniSources());
+        assertArrayEquals(new int[] {100, 0}, box.officialFurniSources());
         assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)));
     }
 
@@ -231,7 +235,7 @@ class WiredConditionChestOfficialTest {
         assertArrayEquals(new int[] {TYPE_FURNI}, wire.furniIds);
         assertArrayEquals(new int[] {2, 0, -10, WiredComparison.EQUAL}, wire.intParams);
         assertArrayEquals(new int[] {CHEST}, box.officialFurniIds2());
-        assertArrayEquals(new int[] {100, 101}, box.officialFurniSources());
+        assertArrayEquals(new int[] {100, 101, 0}, box.officialFurniSources());
         assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)));
 
         // The same picks against the global variable (5): 2 < 5.
@@ -277,5 +281,114 @@ class WiredConditionChestOfficialTest {
                 })));
         assertEquals(0, box.getLegacyBaseItemId());
         assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)));
+    }
+
+    private static final int COUNTER = 30;
+
+    /** A furni variable {@link #VARIABLE} with {@code value} on one furni. */
+    private static void furniVariable(Room room, int itemId, int value) {
+        UserItem holder = room.getUserItem(itemId);
+        if (holder == null) {
+            holder = mock(UserItem.class);
+            when(room.getUserItem(itemId)).thenReturn(holder);
+        }
+        when(holder.getId()).thenReturn(itemId);
+        RoomFurniVariableManager variables = mock(RoomFurniVariableManager.class);
+        when(variables.getDefinitionInfo(VARIABLE)).thenReturn(mock(WiredVariableDefinitionInfo.class));
+        when(variables.hasVariable(itemId, VARIABLE)).thenReturn(true);
+        when(variables.getCurrentValue(itemId, VARIABLE)).thenReturn(value);
+        when(room.getFurniVariableManager()).thenReturn(variables);
+    }
+
+    @Test
+    void chestHasItemsReadsAFurniVariableOnTheReferencedPicks() throws Exception {
+        Room room = room();
+        furniVariable(room, COUNTER, 5);
+        WiredConditionChestHasItems box =
+                new WiredConditionChestHasItems(15, 1, WiredConditionTestSupport.boxBase(), "", 0, 0);
+        WiredSettings settings = settings(
+                new int[] {0, 1, WiredValueVariable.TARGET_FURNI, WiredComparison.EQUAL},
+                new String[] {"furni:" + VARIABLE},
+                new int[] {CHEST},
+                new int[] {COUNTER});
+        settings.setFurniSourceTypes(new int[] {100, 101});
+        settings.setUserSourceTypes(new int[] {201});
+        assertTrue(save(box, room, settings));
+        assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)), "5 in the chest, 5 on the counter");
+
+        WiredConditionChestHasItems reloaded =
+                new WiredConditionChestHasItems(15, 1, WiredConditionTestSupport.boxBase(), "", 0, 0);
+        load(reloaded, room, box.getWiredData());
+        assertArrayEquals(new int[] {100, 101}, reloaded.officialFurniSources());
+        assertArrayEquals(new int[] {201}, reloaded.officialUserSources());
+        assertTrue(reloaded.officialVariableIds()[0].startsWith("furni:"), "the id names the target it is read on");
+        assertTrue(reloaded.evaluate(WiredConditionTestSupport.context(room, null)));
+
+        settings.setFurniSourceTypes(new int[] {100, 0});
+        assertTrue(save(box, room, settings));
+        assertFalse(
+                box.evaluate(WiredConditionTestSupport.context(room, null)),
+                "read on the trigger, as a box from before the slot: there is none here");
+    }
+
+    @Test
+    void chestHasItemTypesReadsAFurniVariableOnEitherPickList() {
+        Room room = room();
+        furniVariable(room, TYPE_FURNI, 2);
+        WiredConditionChestHasItemType box =
+                new WiredConditionChestHasItemType(16, 1, WiredConditionTestSupport.boxBase(), "", 0, 0);
+        WiredSettings settings = settings(
+                new int[] {0, 1, WiredValueVariable.TARGET_FURNI, WiredComparison.EQUAL},
+                new String[] {"furni:" + VARIABLE},
+                new int[] {TYPE_FURNI},
+                new int[] {CHEST});
+        settings.setFurniSourceTypes(new int[] {100, 101, 100});
+        assertTrue(save(box, room, settings));
+        assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)), "the type furni holds the 2");
+
+        settings.setFurniSourceTypes(new int[] {100, 101, 101});
+        assertTrue(save(box, room, settings));
+        assertFalse(box.evaluate(WiredConditionTestSupport.context(room, null)), "the chest has no such variable");
+    }
+
+    @Test
+    void aPickedPosterCountsOnlyThatPoster() throws Exception {
+        Room room = room();
+        int posterBase = 950;
+        UserItem poster = mock(UserItem.class);
+        Item base = mock(Item.class);
+        when(base.getId()).thenReturn(posterBase);
+        when(base.getType()).thenReturn(FurnitureType.WALL);
+        when(base.getName()).thenReturn("poster");
+        when(poster.getBaseItem()).thenReturn(base);
+        when(poster.getExtradata()).thenReturn("12");
+        when(room.getUserItem(4)).thenReturn(poster);
+        ChestStorage contents = ((InteractionWiredChest) room.getUserItem(CHEST)).getContents();
+        when(contents.count(ChestStorage.KIND_FURNI, posterBase)).thenReturn(3);
+        when(contents.furniItems())
+                .thenReturn(
+                        List.of(posterRow(posterBase, "12"), posterRow(posterBase, "7"), posterRow(posterBase, "12")));
+
+        WiredConditionChestHasItemType box =
+                new WiredConditionChestHasItemType(17, 1, WiredConditionTestSupport.boxBase(), "", 0, 0);
+        assertTrue(save(
+                box,
+                room,
+                settings(new int[] {2, 0, -10, WiredComparison.EQUAL}, new String[0], new int[] {4}, new int[] {CHEST
+                })));
+        assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)), "two of poster 12, not all three");
+
+        load(box, room, "{\"baseItemId\":950,\"typeItemIds\":[4],\"amount\":3,\"comparison\":1,\"chestIds\":[1]}");
+        assertTrue(
+                box.evaluate(WiredConditionTestSupport.context(room, null)),
+                "the typed type of an older box still counts every poster, once");
+    }
+
+    private static ChestFurniStoredItem posterRow(int baseId, String posterId) {
+        ChestFurniStoredItem row = new ChestFurniStoredItem();
+        row.wallItem = true;
+        row.baseItemId = baseId;
+        row.legacyPosterId = posterId;
+        return row;
     }
 }

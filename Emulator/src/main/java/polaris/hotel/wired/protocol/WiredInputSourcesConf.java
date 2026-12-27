@@ -295,16 +295,34 @@ public final class WiredInputSourcesConf {
                         new int[] {100, 101, 100},
                         new int[] {0, 0, 0, 0},
                         true));
-        // Chest Has Items (AIR ChestHasAmount, mergedSelections [[1, 0]]): one furni slot, the chests, picked by
-        // default.
-        put("wf_cnd_chest_has_items", furni(new int[][] {FURNI_NO_SECOND_PICKS}, 100));
+        put(
+                "wf_cnd_chest_has_items",
+                new WiredInputSourcesConf(
+                        new int[][] {FURNI_NO_SECOND_PICKS, ALL_FURNI},
+                        new int[][] {USERS},
+                        new int[] {100, 0},
+                        new int[] {0},
+                        false));
+        put(
+                "wf_cnd_chest_has_item_type",
+                new WiredInputSourcesConf(
+                        new int[][] {ALL_FURNI, ALL_FURNI, ALL_FURNI},
+                        new int[][] {USERS},
+                        new int[] {100, 101, 0},
+                        new int[] {0},
+                        true));
+        put(furni(new int[][] {{100}}, 100), "wf_trg_transaction_complete", "wf_trg_transaction_fail");
 
         // Custom contract (AIR class_4234): the payment furni on the first picks, the reward furni on the second;
         // either may be wall furni.
         put(
                 "wf_xtra_custom_contract",
                 new WiredInputSourcesConf(
-                        new int[][] {ALL_FURNI, ALL_FURNI}, new int[0][], new int[] {100, 101}, new int[0], true));
+                        new int[][] {ALL_FURNI, ALL_FURNI, ALL_FURNI, ALL_FURNI},
+                        new int[][] {USERS, USERS},
+                        new int[] {100, 101, 200, 200},
+                        new int[] {200, 200},
+                        true));
 
         // Chest item type scanner: the item types on the first picks, the chests on the second; types may be wall
         // furni.

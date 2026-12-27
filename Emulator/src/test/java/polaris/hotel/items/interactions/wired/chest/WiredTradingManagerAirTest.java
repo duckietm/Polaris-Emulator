@@ -1303,4 +1303,77 @@ class WiredTradingManagerAirTest {
         assertTrue(earnings.paid.isEmpty());
         assertTrue(this.inventory.containsKey(301));
     }
+
+    @Test
+    void theCoinsOfOnePacketAreAddedUpAgainstTheChestsRoom() {
+        InteractionWiredChestCurrency chest = coinChest(10, 100);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(101, "CF_50", 1);
+        give(102, "CF_50", 1);
+        give(103, "CF_10", 2);
+
+        manager.openDeposit(this.user, chest, 300);
+
+        assertEquals(2, manager.offer(this.user, List.of(101, 102, 103), false), "110 coins do not fit in 100");
+        assertEquals(List.of(WiredTradeErrorComposer.EXCEEDS_CAPACITY), this.tradeErrors());
+        assertTrue(this.inventory.containsKey(103));
+    }
+
+    @Test
+    void aDepositEndsAtItsTimeoutWithTheOfferBack() {
+        polaris.threading.ThreadPooling threading = mock(polaris.threading.ThreadPooling.class);
+        InteractionWiredChestFurni chest = new InteractionWiredChestFurni(20, OWNER, chestFurni(), "", 0, 0);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(201, "chair", 3);
+
+        try (MockedStatic<polaris.Emulator> emulator = mockStatic(polaris.Emulator.class)) {
+            emulator.when(polaris.Emulator::getThreading).thenReturn(threading);
+            manager.openDeposit(this.user, chest, 300);
+        }
+        verify(threading).run(any(Runnable.class), org.mockito.ArgumentMatchers.eq(300_250L));
+
+        manager.offer(this.user, List.of(201), false);
+        assertTrue(manager.expire(this.user, manager.getSession(this.user), System.currentTimeMillis() + 300_250L));
+        assertNull(manager.getSession(this.user));
+        assertTrue(this.inventory.containsKey(201), "the chair went back");
+        assertEquals(
+                ChestTransactionFailures.TIMEOUT,
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
+    }
+
+    @Test
+    void anOfferTheChestsCannotRewardIsNotAcceptable() {
+        InteractionWiredChestCurrency coins =
+                wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0));
+        InteractionWiredChestFurni trophies = this.trophyChest(1);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(301, "CF_10", 1);
+        give(302, "CF_20", 2);
+        manager.open(this.user, this.thirtyCoinsForTrophies(2), 1, "", "generic", 60, List.of(coins, trophies));
+
+        manager.offer(this.user, List.of(301), false);
+        assertFalse(this.met(manager));
+        verify(this.client, org.mockito.Mockito.never()).sendResponse(any(WiredTradeErrorComposer.class));
+
+        manager.offer(this.user, List.of(302), false);
+        WiredTradingSession session = manager.getSession(this.user);
+        assertTrue(session.accept(0L));
+        assertFalse(this.met(manager), "one trophy in stock, two promised");
+        assertEquals(List.of(6), this.tradeErrors(), "no funds available");
+        assertEquals(WiredTradingSession.STATE_ADDING_ITEMS, session.getState(), "no countdown runs on it");
+    }
+
+    @Test
+    void aContractsOutcomeNamesTheContractItRanOn() {
+        InteractionWiredChestCurrency coins =
+                wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0));
+        UserItem contract = mock(UserItem.class);
+        when(this.room.getUserItem(77)).thenReturn(contract);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        this.openTrophyTrade(manager, coins, this.trophyChest(1));
+
+        manager.cancel(this.user, WiredTradingSession.FAILURE_SILENT);
+
+        assertEquals(contract, this.lastEvent().getSourceItem().orElseThrow());
+    }
 }

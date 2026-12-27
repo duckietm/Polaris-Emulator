@@ -2515,6 +2515,22 @@
       "fields": []
     },
     {
+      "name": "GUIDE_ADVERTISEMENT_READ",
+      "direction": "client_to_server",
+      "header": 2084,
+      "java": {
+        "symbol": "GuideAdvertisementReadEvent",
+        "className": "GuideAdvertisementReadEvent",
+        "path": "Emulator/src/main/java/polaris/messages/incoming/users/GuideAdvertisementReadEvent.java"
+      },
+      "typescript": {
+        "symbol": "GUIDE_ADVERTISEMENT_READ",
+        "className": "GuideAdvertisementReadMessageComposer",
+        "path": "packages/communication/src/messages/outgoing/help/GuideAdvertisementReadMessageComposer.ts"
+      },
+      "fields": []
+    },
+    {
       "name": "SET_CLOTHING_CHANGE_DATA",
       "direction": "client_to_server",
       "header": 924,
@@ -28517,6 +28533,17 @@
           "kind": "scalar",
           "type": "int",
           "name": ""
+        },
+        {
+          "kind": "optional",
+          "controller": "bytesAvailable",
+          "fields": [
+            {
+              "kind": "scalar",
+              "type": "int",
+              "name": ""
+            }
+          ]
         }
       ]
     },

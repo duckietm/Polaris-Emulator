@@ -15,7 +15,7 @@ import polaris.messages.outgoing.rooms.items.ChestSettingsUpdatedComposer;
  * {@code isNotificationPreferences} set.
  */
 public class ChestSaveNotificationsEvent extends MessageHandler {
-    /** AIR offers two modes: 0 always, 1 only while in the room. */
+    /** AIR offers two modes: 0 always, 1 only while the owner is not in the room. */
     static final int MAX_NOTIFY_MODE = 1;
 
     @Override

@@ -63,6 +63,25 @@ public final class InventoryCategory {
         };
     }
 
+    /** The category of a furni known by its definition only, as an item stored in a chest is. */
+    public static int of(Item base) {
+        if (base == null) return DEFAULT;
+        int byName = ofName(base.getName());
+        if (byName != DEFAULT) return byName;
+
+        ItemInteraction interaction = base.getInteractionType();
+        Class<? extends UserItem> type = interaction == null ? null : interaction.getType();
+        if (type == null) return DEFAULT;
+        if (InteractionGift.class.isAssignableFrom(type)) return PRESENT;
+        if (InteractionGuildFurni.class.isAssignableFrom(type)) return GUILD_FURNI;
+        if (InteractionPostIt.class.isAssignableFrom(type)) return POST_IT;
+        if (InteractionMonsterPlantSeed.class.isAssignableFrom(type)) return MONSTERPLANT_SEED;
+        if (InteractionClothing.class.isAssignableFrom(type)) return FIGURE_PURCHASABLE_SET;
+        if (InteractionMusicDisc.class.isAssignableFrom(type)) return TRAX_SONG;
+        if (InteractionTrophy.class.isAssignableFrom(type)) return TROPHY;
+        return DEFAULT;
+    }
+
     /** The category the furni name alone tells, or {@link #DEFAULT}. */
     public static int ofName(String name) {
         if (name == null) return DEFAULT;

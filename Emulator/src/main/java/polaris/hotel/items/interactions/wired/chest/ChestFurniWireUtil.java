@@ -1,10 +1,13 @@
 package polaris.hotel.items.interactions.wired.chest;
 
+import polaris.hotel.items.InventoryCategory;
+import polaris.hotel.items.interactions.pets.InteractionMonsterPlantSeed;
 import polaris.messages.ServerMessage;
 
 /** Serializes chest furni rows using the official client-6 {@code ChestStorage} wire shape. */
 public final class ChestFurniWireUtil {
     public static final int LEGACY_FORMAT = 0;
+    private static final int MAP_FORMAT = 1;
     private static final int UNIQUE_FLAG = 256;
 
     private ChestFurniWireUtil() {}
@@ -29,8 +32,15 @@ public final class ChestFurniWireUtil {
         if (item.limitedStack > 0) {
             flags |= UNIQUE_FLAG;
         }
-        message.appendInt((flags & 0xFF00) | (item.stuffDataFormat & 0xFF));
-        message.appendString(item.extradata == null ? "" : item.extradata);
+        if (item.specialType == InventoryCategory.MONSTERPLANT_SEED) {
+            message.appendInt(flags | MAP_FORMAT);
+            message.appendInt(1);
+            message.appendString("rarity");
+            message.appendString(String.valueOf(Math.max(0, InteractionMonsterPlantSeed.rarityOf(item.extradata))));
+        } else {
+            message.appendInt((flags & 0xFF00) | (item.stuffDataFormat & 0xFF));
+            message.appendString(item.extradata == null ? "" : item.extradata);
+        }
         if ((flags & UNIQUE_FLAG) != 0) {
             message.appendInt(item.limitedSells);
             message.appendInt(item.limitedStack);

@@ -5,7 +5,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,10 +12,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.WiredPlatform;
+import polaris.database.ReadRetry;
 import polaris.hotel.GameEnvironment;
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.WiredChestLid;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
@@ -33,6 +37,8 @@ import polaris.messages.outgoing.rooms.items.FloorItemUpdateComposer;
  * contents through {@link #getContents()} and persist with {@link #persistContents()}.
  */
 public abstract class InteractionWiredChest extends InteractionWiredExtra {
+    private static final Logger LOGGER = LoggerFactory.getLogger(InteractionWiredChest.class);
+
     /** Nitro's key-value furni data format. The chest carries its whole configuration in one. */
     private static final int MAP_DATA_FORMAT = 1;
 
@@ -41,11 +47,15 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     public static final int APPEARANCE_ALWAYS_OPEN = 1;
     public static final int APPEARANCE_ALWAYS_CLOSED = 2;
+    /** Wired moves the lid; the furni's own state, as any furni has one, says where it is. */
+    static final int APPEARANCE_WIRED = WiredChestLid.STEERED_BY_WIRED;
 
     protected ChestStorage contents = new ChestStorage();
 
     /** Whether {@link #contents} was read from the chest's store yet. */
     private volatile boolean loaded;
+
+    private final ReadRetry readRetry = new ReadRetry();
 
     /**
      * Who currently has this chest's window open.
@@ -61,6 +71,8 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     protected InteractionWiredChest(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
+        String stored = set.getString("extra_data");
+        if (stored != null && !stored.isEmpty()) this.setExtradata(stored);
     }
 
     protected InteractionWiredChest(
@@ -95,10 +107,19 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     /**
      * Read the chest from its store, creating its row on first use. A chest that was never placed
-     * before simply starts empty and unupgraded.
+     * before simply starts empty and unupgraded. One that cannot be read shows nothing and stays
+     * unread: it is read again later, and nothing is saved over its row until then.
      */
     public synchronized void loadFromStore() {
-        ChestStore store = ChestStores.current();
+        try {
+            this.readFrom(ChestStores.current());
+        } catch (ChestUnreadableException e) {
+            this.readRetry.failed();
+            LOGGER.error("Wired chest {} is left unread", this.getId(), e);
+        }
+    }
+
+    private void readFrom(ChestStore store) {
         ChestStore.ChestRow row = store.loadChest(this.getId());
         boolean starter = this.isStarterChest();
 
@@ -377,6 +398,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         return switch (this.getContents().getAppearanceState()) {
             case APPEARANCE_ALWAYS_OPEN -> true;
             case APPEARANCE_ALWAYS_CLOSED -> false;
+            case APPEARANCE_WIRED -> WiredChestLid.isOpen(this);
             default -> this.isBeingLookedInto();
         };
     }
@@ -437,6 +459,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         data.put("chest_name", this.getContents().getName());
         data.put("chest_desc", this.getContents().getDescription());
         data.put("locked", this.getContents().isLocked() ? "1" : "0");
+        data.put("withdraw_owner_only", ChestPolicy.isWithdrawOwnerOnly(this) ? "1" : "0");
         data.put("auto_lock", this.getContents().isAutoLock() ? "1" : "0");
         data.put("capacity", Integer.toString(this.getContents().getCapacity()));
         data.put("contents_count", Integer.toString(this.storedCount()));
@@ -475,39 +498,33 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
     }
 
     /**
-     * What the chest floats above its lid, in the shape the client reads: {@code isWallItem,typeId}
+     * What the chest floats above its lid, in the shape the client reads: {@code isWallItem,typeId[,posterId]}
      * entries joined by semicolons, which is how the official writes it.
      *
      * <p>Empty unless the owner asked for it: what is in a chest is their business until they decide
-     * to put it on show. Distinct types only -- four of the same chair above a lid says less than
-     * four different things.
+     * to put it on show.
      */
     private String previewItems() {
         StringBuilder visuals = new StringBuilder();
         for (ChestFurniStoredItem stored : this.displayedFurni()) {
             if (visuals.length() > 0) visuals.append(';');
-            visuals.append("false,").append(stored.wireTypeId());
+            visuals.append(stored.wallItem).append(',').append(stored.wireTypeId());
+            String poster = stored.wallItem && stored.legacyPosterId != null ? stored.legacyPosterId : "";
+            if (!poster.isEmpty() && poster.indexOf(',') < 0 && poster.indexOf(';') < 0) {
+                visuals.append(',').append(poster);
+            }
         }
 
         return visuals.toString();
     }
 
     /**
-     * The stored furni the chest shows above its lid: none while the preview is off, otherwise the first
-     * item of each type, up to the preview amount. The chest item type scanner reads these as the
+     * The stored furni the chest shows above its lid: none while the preview is off, otherwise the ones its preview
+     * mode names ({@link ChestPreview}), up to the preview amount. The chest item type scanner reads these as the
      * "displayed" items.
      */
     public List<ChestFurniStoredItem> displayedFurni() {
-        List<ChestFurniStoredItem> displayed = new ArrayList<>();
-        if (this.getContents().getPreviewMode() <= 0) return displayed;
-
-        Set<Integer> seen = new LinkedHashSet<>();
-        for (ChestFurniStoredItem stored : this.getContents().furniItems()) {
-            if (seen.size() >= this.getContents().getPreviewAmount()) break;
-            if (seen.add(stored.wireTypeId())) displayed.add(stored);
-        }
-
-        return displayed;
+        return this.getContents().previewedFurni();
     }
 
     /** How many upgrades have been bought, which is what the official calls the capacity level. */
@@ -552,12 +569,17 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
 
     /** The chest's state, read from its store the first time it is needed. */
     public ChestStorage getContents() {
-        if (!this.loaded) {
+        if (!this.loaded && this.readRetry.isDue()) {
             synchronized (this) {
-                if (!this.loaded) this.loadFromStore();
+                if (!this.loaded && this.readRetry.isDue()) this.loadFromStore();
             }
         }
         return this.contents;
+    }
+
+    /** Whether {@link #getContents()} is what the chest holds; false while its store cannot be read. */
+    public boolean isRead() {
+        return this.loaded;
     }
 
     /**
@@ -590,6 +612,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         Runnable save = () -> {
             this.settingsSaveQueued.set(false);
             ChestStorage storage = this.getContents();
+            if (!this.isRead()) return;
             ChestStores.current().saveSettings(this.getId(), storage.getCapacityLevel(), storage.toSettingsJson());
         };
         polaris.threading.ThreadPooling threading = WiredPlatform.threading();
@@ -619,9 +642,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
     public void publishState(Room room) {
         this.pruneViewers(room);
 
-        // Not just the state: a chest showing what it holds changes appearance when its contents
-        // change, and a deposit that leaves the lid where it was would otherwise never reach the room.
-        String appearance = this.visualState() + "|" + this.previewItems();
+        String appearance = this.appearance();
         if (room == null || appearance.equals(this.publishedAppearance)) return;
 
         this.publishedAppearance = appearance;
@@ -634,6 +655,14 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
     }
 
     /**
+     * What the room sees of the chest. Not just the state: how much it holds shows in the furni's info and some of it
+     * above the lid, and a deposit that leaves the lid where it was would otherwise never reach the room.
+     */
+    private String appearance() {
+        return this.visualState() + "|" + this.storedCount() + "|" + this.previewItems();
+    }
+
+    /**
      * Push the chest's furni data to the room whether or not its look changed: the official client
      * reads a chest's settings, lock and capacity from the furni (AIR model), so a settings change
      * has to reach everyone who might open it.
@@ -642,7 +671,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         if (room == null) return;
 
         this.pruneViewers(room);
-        this.publishedAppearance = this.visualState() + "|" + this.previewItems();
+        this.publishedAppearance = this.appearance();
         room.sendComposer(new FloorItemUpdateComposer(this).compose());
     }
 

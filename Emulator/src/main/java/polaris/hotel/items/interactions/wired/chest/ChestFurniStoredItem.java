@@ -1,6 +1,7 @@
 package polaris.hotel.items.interactions.wired.chest;
 
 import polaris.hotel.items.FurnitureType;
+import polaris.hotel.items.InventoryCategory;
 import polaris.hotel.items.Item;
 import polaris.hotel.users.UserItem;
 import polaris.messages.ServerMessage;
@@ -25,6 +26,7 @@ public class ChestFurniStoredItem {
 
     public String legacyPosterId = "";
     public boolean groupable = true;
+    /** The official furni category ({@link InventoryCategory}): the client names posters and splits seeds by it. */
     public int specialType;
     /** Nitro object-data format key ({@link polaris.hotel.items.interactions.wired.chest.ChestFurniWireUtil#LEGACY_FORMAT}). */
     public int stuffDataFormat;
@@ -55,6 +57,7 @@ public class ChestFurniStoredItem {
             stored.wallItem = base.getType() == FurnitureType.WALL;
             stored.spriteId = base.getSpriteId();
             stored.groupable = base.allowInventoryStack();
+            stored.specialType = InventoryCategory.of(base);
         }
         int[] limited = parseLimited(row.limitedData());
         stored.limitedStack = limited[0];
@@ -93,6 +96,7 @@ public class ChestFurniStoredItem {
         stored.baseItemId = base.getId();
         stored.spriteId = base.getSpriteId();
         stored.groupable = base.allowInventoryStack();
+        stored.specialType = InventoryCategory.of(base);
         stored.extradata = item.getExtradata() == null ? "" : item.getExtradata();
         stored.stuffDataFormat = ChestFurniWireUtil.LEGACY_FORMAT;
         if (item.isLimited()) {

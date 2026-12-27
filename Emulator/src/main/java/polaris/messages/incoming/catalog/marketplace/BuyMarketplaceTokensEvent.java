@@ -49,6 +49,12 @@ public class BuyMarketplaceTokensEvent extends MessageHandler {
             return;
         }
 
+        // Nothing is bought while the account's safety lock is on.
+        if (user.refusesPurchaseWhileSafetyLocked()) {
+            this.client.sendResponse(new MarketplaceSellItemComposer(MarketplaceSellItemComposer.NOT_ALLOWED, 0));
+            return;
+        }
+
         MarketplaceTokenService.Purchase purchase;
         try {
             purchase = LedgerWalletMutation.coordinated(user, () -> {

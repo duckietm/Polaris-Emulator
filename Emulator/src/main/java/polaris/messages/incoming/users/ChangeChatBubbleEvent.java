@@ -12,6 +12,13 @@ public class ChangeChatBubbleEvent extends MessageHandler {
     @Override
     public void handle() throws Exception {
         int chatBubble = this.packet.readInt();
+        int fontSize = UserPreferencePackets.CHAT_FONT_SIZE_UNSET;
+
+        if (this.packet.bytesAvailable() > 0) {
+            fontSize = this.packet.readInt();
+        }
+
+        this.client.getUser().getUserStats().saveChatFontSize(fontSize);
 
         if (!canUse(this.client.getUser(), chatBubble)) {
             return;

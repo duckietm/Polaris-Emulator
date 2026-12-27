@@ -34,7 +34,7 @@ public class ChestWithdrawAllFurniEvent extends MessageHandler {
         UserItem item = room.getUserItem(itemId);
         // A refusal is answered with its reason, not silence: 12 when this is no wired chest, 15 when
         // the chest is locked to this player or they lack the rights to withdraw.
-        int refusal = ChestTransactionFailures.withdrawRefusal(item, user, room.hasRights(user));
+        int refusal = ChestTransactionFailures.withdrawRefusal(item, user, room.canModifyWired(user));
         if (!(item instanceof InteractionWiredChest chest) || refusal != ChestTransactionFailures.NONE) {
             ChestTransactionFailures.send(user, refusal);
             return;

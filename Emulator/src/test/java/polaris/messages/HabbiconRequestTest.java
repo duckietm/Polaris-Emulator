@@ -80,6 +80,34 @@ class HabbiconRequestTest {
     }
 
     @Test
+    void aSafetyLockedAccountBuysNothingAndStillClaims() throws Exception {
+        HabbiconService service = mock(HabbiconService.class);
+        GameClient client = mock(GameClient.class);
+        User user = mock(User.class);
+        UserInfo info = mock(UserInfo.class);
+        when(client.getUser()).thenReturn(user);
+        when(user.getUserInfo()).thenReturn(info);
+        when(user.getHabbiconService()).thenReturn(service);
+        when(user.refusesPurchaseWhileSafetyLocked()).thenReturn(true);
+        for (int header :
+                List.of(Incoming.BuyHabbiconEvent, Incoming.BuyHabbiconCollectionEvent, Incoming.ClaimHabbiconEvent)) {
+            var buffer = Unpooled.buffer().writeInt(61);
+            try {
+                HabbiconRequestEvent event = new HabbiconRequestEvent();
+                event.client = client;
+                event.packet = new ClientMessage(header, buffer);
+                event.handle();
+            } finally {
+                buffer.release();
+            }
+        }
+        verify(service, never()).change(user, HabbiconService.Action.BUY, 61);
+        verify(service, never()).change(user, HabbiconService.Action.BUY_COLLECTION, 61);
+        verify(service).change(user, HabbiconService.Action.CLAIM, 61);
+        verify(client, org.mockito.Mockito.times(2)).sendResponse(any(AlertPurchaseFailedComposer.class));
+    }
+
+    @Test
     void aRejectedPurchaseFailsTheCatalogPurchaseAndARejectedFavoriteStaysSilent() throws Exception {
         HabbiconService service = mock(HabbiconService.class);
         GameClient client = mock(GameClient.class);

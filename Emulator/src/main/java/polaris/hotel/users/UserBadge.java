@@ -57,7 +57,7 @@ public class UserBadge implements Runnable {
     }
 
     @Override
-    public void run() {
+    public synchronized void run() {
         try {
             if (this.needsInsert) {
                 try (Connection connection =
@@ -65,6 +65,7 @@ public class UserBadge implements Runnable {
                     this.insert(connection);
                 }
             } else if (this.needsUpdate) {
+                this.needsUpdate = false;
                 try (Connection connection =
                                 Emulator.getDatabase().getDataSource().getConnection();
                         PreparedStatement statement = connection.prepareStatement(
@@ -74,8 +75,10 @@ public class UserBadge implements Runnable {
                     statement.setInt(3, this.id);
                     statement.setInt(4, this.user.getUserInfo().getId());
                     statement.execute();
+                } catch (SQLException e) {
+                    this.needsUpdate = true;
+                    throw e;
                 }
-                this.needsUpdate = false;
             }
         } catch (SQLException e) {
             LOGGER.error("Caught SQL exception", e);

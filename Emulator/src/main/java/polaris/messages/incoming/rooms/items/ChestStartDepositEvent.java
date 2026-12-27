@@ -14,7 +14,7 @@ import polaris.messages.incoming.MessageHandler;
  * <p>The only way into a chest. The server answers by opening the wired trade window pointed at the
  * chest: the player puts inventory items on the table and confirms. A coin chest takes credit furni,
  * which become its coins; a furni chest takes furni. Allowed to anyone when the chest takes donations,
- * else to the owner and players with rights while the lock does not stand in their way; a refusal
+ * else to the owner and who may change the room's wired while the lock does not stand in their way; a refusal
  * answers fail 12 or 15.
  */
 public class ChestStartDepositEvent extends MessageHandler {
@@ -32,7 +32,7 @@ public class ChestStartDepositEvent extends MessageHandler {
         int chestItemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
         UserItem item = room.getUserItem(chestItemId);
 
-        int refusal = ChestTransactionFailures.depositRefusal(item, user, room.hasRights(user));
+        int refusal = ChestTransactionFailures.depositRefusal(item, user, room.canModifyWired(user));
         if (!(item instanceof InteractionWiredChest chest) || refusal != ChestTransactionFailures.NONE) {
             ChestTransactionFailures.send(user, refusal);
             return;

@@ -24,7 +24,14 @@ public class GuideTour {
     /** The most messages one tour keeps: they were collected without a bound. */
     public static final int MAX_STORED_MESSAGES = 500;
 
+    /** What was asked for, as the official client counts it: a tour through the hotel, or instructions. */
+    public static final int TYPE_TOUR = 0;
+
+    public static final int TYPE_INSTRUCTIONS = 1;
+    private static final int TYPE_NEW_USER_TOUR = 2;
+
     public int checkSum = 0;
+    private final int requestType;
     private User helper;
     private int startTime;
     private int endTime;
@@ -36,8 +43,22 @@ public class GuideTour {
     private GuideRecommendStatus wouldRecommend = GuideRecommendStatus.UNKNOWN;
 
     public GuideTour(User noob, String helpRequest) {
+        this(noob, helpRequest, TYPE_INSTRUCTIONS);
+    }
+
+    public GuideTour(User noob, String helpRequest, int requestType) {
         this.noob = noob;
         this.helpRequest = helpRequest;
+        this.requestType =
+                requestType == TYPE_TOUR || requestType == TYPE_NEW_USER_TOUR ? requestType : TYPE_INSTRUCTIONS;
+    }
+
+    public int getRequestType() {
+        return this.requestType;
+    }
+
+    public boolean isTourRequest() {
+        return this.requestType != TYPE_INSTRUCTIONS;
     }
 
     /**

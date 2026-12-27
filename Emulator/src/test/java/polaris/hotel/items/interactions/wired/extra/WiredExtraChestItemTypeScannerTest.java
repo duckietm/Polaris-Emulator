@@ -56,10 +56,9 @@ class WiredExtraChestItemTypeScannerTest {
         // The preview is off: nothing is on show.
         assertEquals(0, WiredExtraChestItemTypeScanner.count(List.of(chest), Set.of(CHAIR, LAMP), 1));
 
-        // One item of each type, up to the preview amount.
-        chest.getContents().setPreview(1, 4);
-        assertEquals(2, WiredExtraChestItemTypeScanner.count(List.of(chest), Set.of(CHAIR, LAMP), 1));
-        chest.getContents().setPreview(1, 1);
+        chest.getContents().setPreview(6, 4);
+        assertEquals(3, WiredExtraChestItemTypeScanner.count(List.of(chest), Set.of(CHAIR, LAMP), 1));
+        chest.getContents().setPreview(6, 1);
         assertEquals(1, WiredExtraChestItemTypeScanner.count(List.of(chest), Set.of(CHAIR, LAMP), 1));
         assertEquals(0, WiredExtraChestItemTypeScanner.count(List.of(chest), Set.of(LAMP), 1));
     }

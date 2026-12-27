@@ -3,7 +3,9 @@ package polaris.hotel.rooms;
 import java.util.List;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.polls.infobus.SimplePollAnswerComposer;
+import polaris.messages.outgoing.polls.infobus.SimplePollAnswersComposer;
 import polaris.messages.outgoing.polls.infobus.SimplePollStartComposer;
+import polaris.threading.ThreadPooling;
 
 /**
  * Manages word quizzes/polls within a room.
@@ -53,6 +55,34 @@ public class RoomWordQuizManager {
             this.room.userVotes.clear();
             this.room.wordQuizEnd = this.room.currentUnixTimestamp() + (duration / 1000);
             this.room.sendComposer(new SimplePollStartComposer(duration, question).compose());
+            this.scheduleFinish(this.room.wordQuizEnd, duration);
+        }
+    }
+
+    private void scheduleFinish(int quizEnd, int duration) {
+        ThreadPooling threading = polaris.WiredPlatform.threading();
+        if (threading != null) {
+            threading.run(() -> this.finishWordQuiz(quizEnd), duration);
+        }
+    }
+
+    /**
+     * Tells the room the result of the quiz that ended at {@code quizEnd}. Nothing is sent when the room was
+     * unloaded meanwhile (its question is cleared) or when a newer quiz has taken the place of this one.
+     *
+     * @return whether the result was sent
+     */
+    boolean finishWordQuiz(int quizEnd) {
+        synchronized (this.room.userVotes) {
+            if (this.room.wordQuizEnd != quizEnd
+                    || this.room.wordQuiz == null
+                    || this.room.wordQuiz.isEmpty()
+                    || !this.room.isLoaded()) {
+                return false;
+            }
+
+            this.room.sendComposer(new SimplePollAnswersComposer(this.room.noVotes, this.room.yesVotes).compose());
+            return true;
         }
     }
 

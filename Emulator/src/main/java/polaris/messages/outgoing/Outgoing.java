@@ -949,4 +949,5 @@ public class Outgoing {
     public static final int PrivateMarketplaceOfferResultComposer = 10321;
     public static final int PrivateMarketplaceOffersComposer = 10323;
     public static final int LivecamStatusComposer = 10325; // CUSTOM (hotel livecam)
+    public static final int CameraPurchaseFailedComposer = 10327;
 }

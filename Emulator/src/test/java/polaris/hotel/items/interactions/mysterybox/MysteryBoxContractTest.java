@@ -37,7 +37,7 @@ class MysteryBoxContractTest {
         String manager = mysteryBox("MysteryBoxManager");
 
         // Rented boxes and keys are on loan and never open a wait (RoomPart15GuardsTest).
-        assertTrue(manager.contains("if (box.getUserId() != owner || box.hasRentPeriod()) return;"));
+        assertTrue(manager.contains("UserItem key = box.hasRentPeriod() ? null"));
         assertTrue(manager.contains("if (item.getUserId() == boxOwnerId || item.hasRentPeriod()) continue;"));
         assertTrue(
                 manager.contains("if (!MysteryBoxColour.of(item.getBaseItem().getName()).equals(colour)) continue;"));
@@ -47,22 +47,21 @@ class MysteryBoxContractTest {
     void theWaitIsOnlySentOnceBothSidesAreThere() throws Exception {
         String manager = mysteryBox("MysteryBoxManager");
 
-        assertTrue(manager.contains("if (this.waitOn(box.getId()) != null) return;"));
-        assertTrue(manager.contains("if (keyOwner == null || keyOwner.getClient() == null) return;"));
+        assertTrue(manager.contains("keyOwner == null || keyOwner.getClient() == null"));
         assertTrue(manager.indexOf("this.waits.put(box.getId(), wait);")
-                < manager.indexOf("MysteryBoxSupport.sendWait(user);"));
+                < manager.indexOf("MysteryBoxSupport.sendWait(boxOwner);"));
     }
 
     @Test
     void theKeyEndsTheWaitAndBothSidesAreRewardedAndBothPiecesUsedUp() throws Exception {
         String manager = mysteryBox("MysteryBoxManager");
 
-        assertTrue(manager.contains("MysteryBoxSupport.sendPrize(boxOwner, prizes.award(boxOwner, colour));"));
-        assertTrue(manager.contains("MysteryBoxSupport.sendPrize(user, prizes.award(user, colour));"));
+        assertTrue(manager.contains("MysteryBoxSupport.sendPrize(boxOwner, prizes.give(boxOwner, boxPrize));"));
+        assertTrue(manager.contains("MysteryBoxSupport.sendPrize(keyOwner, prizes.give(keyOwner, keyPrize));"));
         assertTrue(manager.contains("this.consume(room, box);"));
         assertTrue(manager.contains("this.consume(room, key);"));
-        assertTrue(
-                manager.indexOf("this.waits.remove(wait.boxItemId());") < manager.indexOf("this.consume(room, box);"));
+        assertTrue(manager.indexOf("if (boxPrize == null || keyPrize == null)")
+                < manager.indexOf("if (!room.claimItem(box))"));
     }
 
     @Test
@@ -70,7 +69,7 @@ class MysteryBoxContractTest {
         String manager = mysteryBox("MysteryBoxManager");
 
         assertTrue(manager.contains("if (Emulator.getIntUnixTimestamp() - wait.openedAt() > WAIT_SECONDS)"));
-        assertTrue(manager.contains("this.waits.remove(boxItemId, wait);"));
+        assertTrue(manager.contains("this.expire(wait);"));
     }
 
     @Test

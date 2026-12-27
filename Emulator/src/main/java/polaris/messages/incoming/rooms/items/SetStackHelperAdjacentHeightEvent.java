@@ -90,6 +90,6 @@ public class SetStackHelperAdjacentHeightEvent extends MessageHandler {
         room.updateItem(item);
         room.updateTiles(tiles);
         room.sendComposer(new UpdateStackHeightComposer(room, tiles).compose());
-        room.sendComposer(new UpdateStackHeightTileHeightComposer(item, (int) (height * 100)).compose());
+        room.sendComposer(new UpdateStackHeightTileHeightComposer(item, (int) Math.round(height * 100)).compose());
     }
 }

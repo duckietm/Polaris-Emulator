@@ -1,6 +1,7 @@
 package polaris.hotel.modtool;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -20,6 +21,8 @@ import polaris.database.SqlQueries;
  * so the mod tool can list what the counter counts.
  */
 class CautionRecordTest {
+    private static final Path SANCTIONS = Path.of("src/main/java/polaris/hotel/modtool/ModToolPickedSanction.java");
+
     private static final Path HANDLERS = Path.of("src/main/java/polaris/messages/incoming/modtool");
 
     @Test
@@ -68,30 +71,22 @@ class CautionRecordTest {
     }
 
     @Test
-    void everyWarningCounterBumpRecordsTheCaution() throws Exception {
-        int sites = 0;
+    void theCounterAndTheRecordOfACautionAreWrittenTogether() throws Exception {
+        String source = Files.readString(SANCTIONS).replace("\r\n", "\n");
+        String bump = "ModToolManager.bumpUserSettingCounter(userId, \"cfh_warnings\");\n";
+        int at = source.indexOf(bump);
+
+        assertTrue(at >= 0);
+        assertTrue(source.substring(at + bump.length())
+                .stripLeading()
+                .startsWith("ModToolManager.recordCaution(userId, moderator.getUserInfo().getId()"));
 
         try (var files = Files.list(HANDLERS)) {
             for (Path file : files.toList()) {
-                String source = Files.readString(file).replace("\r\n", "\n");
-                String bump = "ModToolManager.bumpUserSettingCounter(userId, \"cfh_warnings\");\n";
-                int at = source.indexOf(bump);
-
-                while (at >= 0) {
-                    sites++;
-                    String next = source.substring(at + bump.length()).stripLeading();
-                    assertTrue(
-                            next.startsWith("ModToolManager.recordCaution("),
-                            file.getFileName() + " bumps cfh_warnings without recording the caution");
-                    assertTrue(
-                            next.substring(0, next.indexOf(';'))
-                                    .contains("this.client.getUser().getUserInfo().getId()"),
-                            file.getFileName() + " records the caution without the acting staff member");
-                    at = source.indexOf(bump, at + bump.length());
-                }
+                assertFalse(
+                        Files.readString(file).contains("cfh_warnings"),
+                        file.getFileName() + " counts a caution without its record");
             }
         }
-
-        assertEquals(4, sites, "the alert, the mute and the two default sanctions bump the warning counter");
     }
 }

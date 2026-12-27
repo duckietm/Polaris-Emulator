@@ -41,6 +41,9 @@ final class StockInteractions {
             rule("breeding_nest", n -> n.startsWith("pet_breeding_")),
             rule("monsterplant_seed", n -> n.startsWith("mnstr_seed")),
             rule("badge_display", n -> n.startsWith("badge_display")),
+            rule(
+                    "achievement_resolution",
+                    n -> n.equals("ny2013_res") || n.equals("ny2013_extrares") || n.contains("_resolution")),
             rule("wf_trg_at_given_time", n -> n.equals("wf_proto_trg_at_given_time")),
             rule("wf_cnd_trggrer_on_frn", n -> n.equals("wf_proto_cnd_trggrer_on_frn")),
             rule("wf_act_toggle_state", n -> n.equals("wf_ltdproto_act_toggle_state")));

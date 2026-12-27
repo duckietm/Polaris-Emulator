@@ -1,5 +1,6 @@
 package polaris.messages.incoming.rooms.pets;
 
+import polaris.WiredPlatform;
 import polaris.hotel.pets.MonsterplantPet;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.breeding.MonsterplantBreedingRequests;
@@ -92,9 +93,33 @@ public class BreedMonsterplantsEvent extends MessageHandler {
             return;
         }
 
-        MonsterplantBreedingRequests.getInstance().open(mine.getUserId(), mine.getId(), theirs.getId());
+        MonsterplantBreedingRequests requests = MonsterplantBreedingRequests.getInstance();
+        MonsterplantBreedingRequests.Request replaced = requests.on(theirs.getId());
+        MonsterplantBreedingRequests.Request request = requests.ask(mine.getUserId(), mine.getId(), theirs.getId());
+
+        if (replaced != null && replaced.requesterId() != mine.getUserId()) {
+            tell(room, replaced.requesterId(), cancelled());
+        }
+
+        int askedUserId = theirs.getUserId();
+        WiredPlatform.threading()
+                .run(
+                        () -> expire(room, request, askedUserId),
+                        (MonsterplantBreedingRequests.TIMEOUT_SECONDS + 1) * 1000L);
 
         other.getClient().sendResponse(new PetBreedingStartComposer(ANSWER_ASKED, theirs.getId(), mine.getId()));
+    }
+
+    /** Nobody answered in time: both windows close with the same notice as a refusal. */
+    static void expire(Room room, MonsterplantBreedingRequests.Request request, int askedUserId) {
+        if (!MonsterplantBreedingRequests.getInstance().expire(request)) return;
+
+        tell(room, request.requesterId(), cancelled());
+        tell(room, askedUserId, cancelled());
+    }
+
+    private static PetBreedingStartComposer cancelled() {
+        return new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0);
     }
 
     /** Whether one of the two plants asked the other and the request is still open. */
@@ -118,8 +143,8 @@ public class BreedMonsterplantsEvent extends MessageHandler {
 
         if (request == null) return;
 
-        this.tell(room, request.requesterId(), new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0));
-        this.tell(room, theirs.getUserId(), new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0));
+        tell(room, request.requesterId(), new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0));
+        tell(room, theirs.getUserId(), new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0));
         this.client.sendResponse(new PetBreedingStartComposer(ANSWER_CANCELLED, 0, 0));
     }
 
@@ -132,13 +157,19 @@ public class BreedMonsterplantsEvent extends MessageHandler {
 
         MonsterplantBreedingRequests.getInstance().close(mine.getId());
 
-        this.tell(room, request.requesterId(), new PetBreedingStartComposer(ANSWER_ACCEPTED, 0, 0));
+        /* The asker has left: they would lose their plant's breeding and get no seed. */
+        if (room.getUser(request.requesterId()) == null) {
+            this.client.sendResponse(cancelled());
+            return;
+        }
+
+        tell(room, request.requesterId(), new PetBreedingStartComposer(ANSWER_ACCEPTED, 0, 0));
         this.client.sendResponse(new PetBreedingStartComposer(ANSWER_ACCEPTED, 0, 0));
 
         theirs.breed(mine);
     }
 
-    private void tell(Room room, int userId, PetBreedingStartComposer composer) {
+    private static void tell(Room room, int userId, PetBreedingStartComposer composer) {
         User user = room.getUser(userId);
 
         if (user != null && user.getClient() != null) user.getClient().sendResponse(composer);

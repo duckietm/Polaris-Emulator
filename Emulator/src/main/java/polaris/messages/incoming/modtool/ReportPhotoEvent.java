@@ -1,6 +1,7 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
+import polaris.hotel.camera.CameraPhotoData;
 import polaris.hotel.items.interactions.InteractionExternalImage;
 import polaris.hotel.modtool.CfhTopic;
 import polaris.hotel.modtool.ModToolIssue;
@@ -10,6 +11,7 @@ import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
+import polaris.hotel.users.UserManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModToolReportReceivedAlertComposer;
 import polaris.threading.runnables.InsertModToolIssue;
@@ -68,15 +70,19 @@ public class ReportPhotoEvent extends MessageHandler {
 
         if (item == null || !(item instanceof InteractionExternalImage)) return;
 
-        UserInfo photoOwner = Emulator.getGameEnvironment().getUserManager().getUserInfo(item.getUserId());
+        UserManager users = Emulator.getGameEnvironment().getUserManager();
+        int photographerId = CameraPhotoData.photographerId(item.getExtradata());
+        UserInfo reported = photographerId > 0 ? users.getUserInfo(photographerId) : null;
 
-        if (photoOwner == null) return;
+        if (reported == null) reported = users.getUserInfo(item.getUserId());
+
+        if (reported == null) return;
 
         ModToolIssue issue = new ModToolIssue(
                 this.client.getUser().getUserInfo().getId(),
                 this.client.getUser().getUserInfo().getUsername(),
-                photoOwner.getId(),
-                photoOwner.getUsername(),
+                reported.getId(),
+                reported.getUsername(),
                 roomId,
                 ModToolReportInputGuard.withReporterContact("", reporterName, reporterEmail),
                 ModToolTicketType.PHOTO);

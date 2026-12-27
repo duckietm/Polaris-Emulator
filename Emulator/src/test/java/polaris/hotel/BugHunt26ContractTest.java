@@ -63,7 +63,7 @@ class BugHunt26ContractTest {
     @Test
     void aLoveLockWithoutAPartnerConfirmsNobody() throws Exception {
         String event = source("messages/incoming/rooms/items/lovelock/LoveLockStartConfirmEvent.java");
-        int guard = event.indexOf("if (partnerId <= 0) return;");
+        int guard = event.indexOf("if (partnerId <= 0) {");
         assertTrue(guard >= 0);
         assertTrue(guard < event.indexOf("Confirmed = true"));
     }

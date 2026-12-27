@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,12 +17,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import polaris.WiredPlatform;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.games.GameState;
 import polaris.hotel.games.GameTeamColors;
 import polaris.hotel.items.interactions.wired.WiredSaveRefusedException;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.items.interactions.wiredofficial.WiredExtraContextMenuItem;
 import polaris.hotel.items.interactions.wiredofficial.WiredTriggerClickContextMenu;
+import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -384,6 +389,22 @@ class WiredContextMenusTest {
                         new WiredContextMenuRow(20, "Hello user1", true),
                         new WiredContextMenuRow(30, "Third", true)),
                 rows);
+    }
+
+    @Test
+    void theButtonsTextGoesThroughTheWordFilter() {
+        WordFilter filter = mock(WordFilter.class);
+        when(filter.filter("Bad word", null)).thenReturn("Bobba word");
+        GameEnvironment environment = mock(GameEnvironment.class);
+        when(environment.getWordFilter()).thenReturn(filter);
+
+        WiredExtraContextMenuItem item;
+        try (MockedStatic<WiredPlatform> platform = mockStatic(WiredPlatform.class)) {
+            platform.when(WiredPlatform::gameEnvironment).thenReturn(environment);
+            item = this.world.item(10, 0, Edit.user("a", "Bad word"));
+        }
+
+        assertEquals("a\tBobba word", item.data().stringParam());
     }
 
     @Test

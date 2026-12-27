@@ -23,6 +23,7 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.rooms.RoomChatType;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserBlockRules;
 import polaris.hotel.users.UserManager;
 import polaris.messages.outgoing.mentions.MentionReceivedComposer;
 
@@ -292,6 +293,7 @@ public class MentionManager {
             }
         }
 
+        boolean refuseBlocked = UserBlockRules.enabled();
         StringBuilder placeholders = new StringBuilder();
         for (int i = 0; i < names.size(); i++) {
             placeholders.append(i == 0 ? "?" : ", ?");
@@ -303,13 +305,18 @@ public class MentionManager {
                                 + " WHERE users.username IN (" + placeholders + ") AND users.id <> ?"
                                 + " AND COALESCE(users_settings.mentions_enabled, '1') = '1'"
                                 + " AND NOT EXISTS (SELECT 1 FROM users_ignored WHERE users_ignored.user_id = users.id"
-                                + " AND users_ignored.target_id = ?)")) {
+                                + " AND users_ignored.target_id = ?)"
+                                + (refuseBlocked
+                                        ? " AND NOT EXISTS (SELECT 1 FROM users_blocked WHERE users_blocked.user_id = users.id"
+                                                + " AND users_blocked.target_id = ?)"
+                                        : ""))) {
             int index = 1;
             for (String name : names) {
                 statement.setString(index++, name);
             }
             statement.setInt(index++, senderId);
-            statement.setInt(index, senderId);
+            statement.setInt(index++, senderId);
+            if (refuseBlocked) statement.setInt(index, senderId);
 
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next() && targets.size() < maxTargets) {
@@ -330,7 +337,7 @@ public class MentionManager {
         if (recipient.getUserStats() == null) return false;
         if (!recipient.getUserStats().mentionsEnabled()) return false;
         if (isBroadcast && !recipient.getUserStats().massMentionsEnabled()) return false;
-        return !recipient.getUserStats().userIgnored(senderId);
+        return !recipient.getUserStats().userIgnored(senderId) && !UserBlockRules.refusesContact(recipient, senderId);
     }
 
     /** One connection for the whole fan-out; the people online are told as soon as their row exists. */

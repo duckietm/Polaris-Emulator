@@ -4,8 +4,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.gameclients.GameClient;
@@ -25,8 +23,6 @@ import polaris.threading.runnables.PetClearPosture;
 import polaris.threading.runnables.RoomUnitWalkToLocation;
 
 public class InteractionPetDrink extends InteractionDefault {
-    private static final Logger LOGGER = LoggerFactory.getLogger(InteractionPetDrink.class);
-
     public InteractionPetDrink(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
     }
@@ -63,16 +59,40 @@ public class InteractionPetDrink extends InteractionDefault {
             if (closestTile != null
                     && !closestTile.equals(client.getUser().getRoomUnit().getCurrentLocation())) {
                 List<Runnable> onSuccess = new ArrayList<>();
-                onSuccess.add(() -> {
-                    this.change(room, this.getBaseItem().getStateCount() - 1);
-                });
+                onSuccess.add(() -> this.refill(room));
 
                 client.getUser().getRoomUnit().setGoalLocation(closestTile);
                 Emulator.getThreading()
                         .run(new RoomUnitWalkToLocation(
                                 client.getUser().getRoomUnit(), closestTile, room, onSuccess, new ArrayList<>()));
             }
+        } else {
+            this.refill(room);
         }
+    }
+
+    /** The state of the full bowl. A bowl the hotel gave one state or none holds a single portion. */
+    public static int fullState(int stateCount) {
+        return Math.max(1, stateCount - 1);
+    }
+
+    /** The water in the bowl: its state, as every official bowl draws it (0 is empty, the last state is full). */
+    public static int waterLeft(String extradata) {
+        try {
+            return Math.max(0, Integer.parseInt(extradata));
+        } catch (NumberFormatException _) {
+            return 0;
+        }
+    }
+
+    public boolean hasWaterLeft() {
+        return waterLeft(this.getExtradata()) > 0;
+    }
+
+    private void refill(Room room) {
+        int full = fullState(this.getBaseItem().getStateCount());
+
+        this.change(room, full - waterLeft(this.getExtradata()));
     }
 
     @Override
@@ -81,18 +101,7 @@ public class InteractionPetDrink extends InteractionDefault {
 
         if (this.getExtradata() == null || this.getExtradata().isEmpty()) this.setExtradata("0");
 
-        // Check if there's water left (state 0 = full, higher = less water)
-        int currentState = 0;
-        try {
-            currentState = Integer.parseInt(this.getExtradata());
-        } catch (NumberFormatException _) {
-            currentState = 0;
-        }
-
-        // If water bowl is empty (state >= max states), don't allow drinking
-        if (currentState >= this.getBaseItem().getStateCount() - 1) {
-            return;
-        }
+        if (!this.hasWaterLeft()) return;
 
         Pet pet = room.getPet(roomUnit);
 
@@ -118,8 +127,7 @@ public class InteractionPetDrink extends InteractionDefault {
                     .run(
                             () -> {
                                 pet.addThirst(-75);
-                                // Increase state to show less water (+1, not -1)
-                                this.change(room, 1);
+                                this.change(room, -1);
                                 pet.getRoomUnit().clearStatus();
                                 Emulator.getThreading()
                                         .run(new PetClearPosture(pet, RoomUnitStatus.EAT, null, true), 0);
@@ -140,26 +148,8 @@ public class InteractionPetDrink extends InteractionDefault {
     }
 
     private void change(Room room, int amount) {
-        int state = 0;
-
-        if (this.getExtradata() == null || this.getExtradata().isEmpty()) {
-            this.setExtradata("0");
-        }
-
-        try {
-            state = Integer.parseInt(this.getExtradata());
-        } catch (Exception e) {
-            LOGGER.error("Caught exception", e);
-        }
-
-        state += amount;
-        if (state > this.getBaseItem().getStateCount() - 1) {
-            state = this.getBaseItem().getStateCount() - 1;
-        }
-
-        if (state < 0) {
-            state = 0;
-        }
+        int full = fullState(this.getBaseItem().getStateCount());
+        int state = Math.clamp((long) waterLeft(this.getExtradata()) + amount, 0, full);
 
         this.setExtradata(state + "");
         this.needsUpdate(true);

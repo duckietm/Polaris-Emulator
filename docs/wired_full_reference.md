@@ -1234,7 +1234,7 @@ Value-or-variable settings:
 - **Class:** `WiredEffectPlaceFurni`
 - **Behavior:** creates new floor furni of a chosen base item, owned by the room owner, and places them either on this effect's own tile or on a stored x/y. If a copy cannot be placed, it is deleted rather than left without a room.
 - **Main settings:** ints `[baseItemId, quantity, placementMode, storedX, storedY, rotation]`. The base item must exist and be a floor item. `quantity` is clamped to 1..10 (default 1). `placementMode` is 0 for this tile or 1 for the stored x/y. The coordinates are at least 0, and `rotation` is taken modulo 8. The delay may be at most `hotel.wired.max_delay` (20).
-- **Notes:** saving requires the `acc_superwired` permission unless `hotel.wired.reward.require_permission` is false. It stops once the room holds `hotel.rooms.max.furniture` floor items (default 2500).
+- **Notes:** saving requires the `acc_superwired` permission unless `hotel.wired.reward.require_permission` is false. It stops once the room holds the most floor items it can be given (`hotel.room.floorfurni.max`, 4000 by default, or `hotel.room.furni.max` when lower).
 
 ### `wf_act_remove_furni`
 

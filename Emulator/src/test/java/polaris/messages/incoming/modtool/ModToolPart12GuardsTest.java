@@ -36,8 +36,7 @@ class ModToolPart12GuardsTest {
 
         int rank = ban.indexOf("ModToolManager.canModerateTarget(this.client.getUser(), userId)");
         assertTrue(rank > 0, "a moderator must not ban a colleague of the same or higher rank");
-        assertTrue(rank < ban.indexOf("modToolSanctions.run("), "the rank is checked before any sanction");
-        assertTrue(rank < ban.indexOf(".ban(userId"), "the rank is checked before the ban");
+        assertTrue(rank < ban.indexOf("ModToolPickedSanction.ban("), "the rank is checked before the ban");
         assertTrue(ban.contains("default:"), "an unknown ban type must not ban for zero seconds");
     }
 

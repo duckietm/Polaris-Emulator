@@ -3,6 +3,7 @@ package polaris.messages.incoming.unknown;
 import polaris.Emulator;
 import polaris.hotel.achievements.resolution.AchievementResolution;
 import polaris.hotel.achievements.resolution.AchievementResolutionManager;
+import polaris.hotel.items.interactions.InteractionAchievementResolution;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
@@ -45,6 +46,11 @@ public class RequestResolutionEvent extends MessageHandler {
         int now = Emulator.getIntUnixTimestamp();
         AchievementResolution resolution = manager.resolution(itemId);
 
+        if (resolution != null && resolution.userId() != user.getUserInfo().getId()) {
+            manager.clear(itemId);
+            resolution = null;
+        }
+
         if (resolution != null && resolution.expired(now)) {
             manager.clear(itemId);
             resolution = null;
@@ -55,6 +61,7 @@ public class RequestResolutionEvent extends MessageHandler {
         }
 
         if (resolution == null) {
+            showOnStatue(item, room, user, null, now);
             this.offerPicker(manager, user, itemId);
             return;
         }
@@ -66,10 +73,13 @@ public class RequestResolutionEvent extends MessageHandler {
             // The promise can be gone by the time it is read back (the furni was picked up, or the row dropped):
             // the furni offers the picker again, as it does for any furni without a promise.
             if (resolution == null) {
+                showOnStatue(item, room, user, null, now);
                 this.offerPicker(manager, user, itemId);
                 return;
             }
         }
+
+        showOnStatue(item, room, user, resolution, now);
 
         if (resolution.completed()) {
             this.client.sendResponse(
@@ -86,6 +96,13 @@ public class RequestResolutionEvent extends MessageHandler {
                 progress[0],
                 progress[1],
                 resolution.secondsLeft(now)));
+    }
+
+    /** Also what brings a statue from before it carried its promise up to date. */
+    private static void showOnStatue(UserItem item, Room room, User user, AchievementResolution resolution, int now) {
+        if (item instanceof InteractionAchievementResolution statue) {
+            statue.show(room, resolution, user.getUserInfo().getUsername(), now);
+        }
     }
 
     private void offerPicker(AchievementResolutionManager manager, User user, int itemId) {

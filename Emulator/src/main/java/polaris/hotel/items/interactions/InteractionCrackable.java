@@ -4,10 +4,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.CrackableReward;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.ItemManager;
 import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
@@ -193,6 +195,21 @@ public class InteractionCrackable extends UserItem {
                 }
             }
         }
+    }
+
+    /** Opens the box at once into one of its prizes, engraved with {@code text}; for a mystery trophy. */
+    public void openWithInscription(User user, Room room, String text) {
+        synchronized (this.lock) {
+            if (this.cracked || this.isTemporary() || this.getRoomId() == 0) return;
+            if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) return;
+
+            ItemManager items = WiredPlatform.gameEnvironment().getItemManager();
+            if (items.getCrackableData(this.getBaseItem().getId()) == null) return;
+
+            this.cracked = true;
+        }
+
+        threading().run(new CrackableExplode(room, this, user, !this.placeInRoom(), this.getX(), this.getY(), text));
     }
 
     @Override

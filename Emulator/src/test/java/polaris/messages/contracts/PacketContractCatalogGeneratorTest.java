@@ -3,8 +3,10 @@ package polaris.messages.contracts;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,68 @@ class PacketContractCatalogGeneratorTest {
     void acceptsAJavaPrefixWhenTypeScriptOnlyAddsTrailingOptionalFields() {
         assertTrue(PacketContractCatalogGenerator.signaturesCompatible(
                 List.of("int"), List.of("int", "optional<bytesAvailable:[string]>")));
+    }
+
+    @Test
+    void unfoldsTheTrailingBlockTheClientReadsWhileBytesAreLeft() {
+        PacketContractCatalogGenerator generator = new PacketContractCatalogGenerator(
+                Path.of("..").toAbsolutePath().normalize());
+
+        // WIRED_CLICK_USER_RESPONSE and seven more: the server always sends the block, the client reads it only while
+        // bytes are left so that it also accepts older servers. They were set aside as wire mismatches.
+        List<JsonObject> blockOfRows = fields("""
+                [
+                  {"type": "int"},
+                  {"type": "boolean"},
+                  {"type": "optional", "controller": "bytesAvailable", "fields": [
+                    {"type": "list", "countType": "int", "item": [
+                      {"type": "int"}, {"type": "string"}, {"type": "boolean"}
+                    ]}
+                  ]}
+                ]
+                """);
+        List<JsonObject> blockInsideABlock = fields("""
+                [
+                  {"type": "int"},
+                  {"type": "optional", "controller": "bytesAvailable", "fields": [
+                    {"type": "string"},
+                    {"type": "optional", "controller": "bytesAvailable", "fields": [{"type": "boolean"}]}
+                  ]}
+                ]
+                """);
+
+        assertEquals(
+                List.of("int", "boolean", "list<int:[int, string, boolean]>"),
+                generator.alwaysSentSignature(blockOfRows));
+        assertEquals(List.of("int", "string", "boolean"), generator.alwaysSentSignature(blockInsideABlock));
+    }
+
+    @Test
+    void keepsABlockThatAFlagControlsOrThatIsNotTheLastField() {
+        PacketContractCatalogGenerator generator = new PacketContractCatalogGenerator(
+                Path.of("..").toAbsolutePath().normalize());
+        List<JsonObject> blockUnderAFlag = fields("""
+                [
+                  {"type": "int"},
+                  {"type": "optional", "controller": "hasFigure", "fields": [{"type": "string"}]}
+                ]
+                """);
+        List<JsonObject> blockInTheMiddle = fields("""
+                [
+                  {"type": "optional", "controller": "bytesAvailable", "fields": [{"type": "string"}]},
+                  {"type": "int"}
+                ]
+                """);
+
+        assertEquals(List.of("int", "optional<hasFigure:[string]>"), generator.alwaysSentSignature(blockUnderAFlag));
+        assertEquals(
+                List.of("optional<bytesAvailable:[string]>", "int"), generator.alwaysSentSignature(blockInTheMiddle));
+    }
+
+    private static List<JsonObject> fields(String json) {
+        List<JsonObject> result = new ArrayList<>();
+        JsonParser.parseString(json).getAsJsonArray().forEach(field -> result.add(field.getAsJsonObject()));
+        return result;
     }
 
     @Test

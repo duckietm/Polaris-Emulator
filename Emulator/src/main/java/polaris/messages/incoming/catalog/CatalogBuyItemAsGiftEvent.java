@@ -45,6 +45,7 @@ import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.LedgerWalletMutation;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserBadge;
+import polaris.hotel.users.UserBlockRules;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.subscriptions.Subscription;
 import polaris.messages.incoming.MessageHandler;
@@ -228,7 +229,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
 
         int userId = this.resolveRecipientId(connection, user, request.username());
 
-        if (userId == 0) {
+        if (userId == 0 || this.refusesGifts(user, userId)) {
             LOGGER.debug("receiver not found -> {}", request.username());
             this.client.sendResponse(new GiftReceiverNotFoundComposer());
             return;
@@ -508,6 +509,12 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
         }
 
         return giftItem;
+    }
+
+    /** Whether the recipient blocked the buyer and the hotel refuses gifts then. */
+    private boolean refusesGifts(User recipient, int recipientId) {
+        return UserBlockRules.refusesContact(
+                recipient, recipientId, this.client.getUser().getUserInfo().getId());
     }
 
     /** The id of the recipient, online or in the database; 0 when nobody has that name. */
@@ -1111,7 +1118,7 @@ public class CatalogBuyItemAsGiftEvent extends MessageHandler {
         User recipient = Emulator.getGameEnvironment().getUserManager().getUser(username);
         int recipientId = this.resolveClubGiftRecipientId(recipient, username);
 
-        if (recipientId == 0) {
+        if (recipientId == 0 || this.refusesGifts(recipient, recipientId)) {
             this.client.sendResponse(new GiftReceiverNotFoundComposer());
             return;
         }

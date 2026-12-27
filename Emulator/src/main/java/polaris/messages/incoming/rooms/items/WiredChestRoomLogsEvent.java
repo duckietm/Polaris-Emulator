@@ -14,8 +14,8 @@ import polaris.messages.outgoing.rooms.items.WiredChestRoomLogsComposer;
  * {@code int amount, int page, int filter} and, when the client asks about one chest rather than
  * the whole room, {@code int chestId} after them. Answers with {@link WiredChestRoomLogsComposer}.
  *
- * <p>The log names other players and the amounts they moved, so the room's log is gated on room rights — the same
- * bar the room's wired configuration sits behind. One chest's log is also given to whoever may open that chest.
+ * <p>The log names other players and the amounts they moved, so the room's log is for who may read the room's wired.
+ * One chest's log is also given to that chest's owner (AIR {@code WiredChestWrapperView}).
  */
 public class WiredChestRoomLogsEvent extends MessageHandler {
     @Override
@@ -40,20 +40,18 @@ public class WiredChestRoomLogsEvent extends MessageHandler {
                 ? BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt())
                 : 0;
 
-        // The room's log is for users with rights. One chest's log is also for whoever may open that chest: its
-        // "View logs" button asks for these pages, and an open chest shows its log to anyone, as its window does.
-        if (!room.hasRights(user) && !mayReadChestLog(room, chestId)) return;
+        if (!room.canInspectWired(user) && !ownsChest(room, user, chestId)) return;
 
         this.client.sendResponse(new WiredChestRoomLogsComposer(
                 ChestTransactionLog.transactions(room.getId(), filter, amount, page, chestId)));
     }
 
-    /** Whether the log of this one chest is open to a user without rights: the chest exists here and is open to all. */
-    static boolean mayReadChestLog(Room room, int chestId) {
+    /** Whether this chest stands in the room and is the user's. */
+    static boolean ownsChest(Room room, User user, int chestId) {
         if (chestId <= 0) return false;
 
         UserItem item = room.getUserItem(chestId);
         return item instanceof InteractionWiredChest chest
-                && chest.getContents().isAccessOpen();
+                && chest.getUserId() == user.getUserInfo().getId();
     }
 }

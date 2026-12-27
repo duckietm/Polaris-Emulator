@@ -38,6 +38,9 @@ public class RoomItemManager {
     // Tile cache for item lookups
     public final ConcurrentHashMap<RoomTile, Set<UserItem>> tileCache;
 
+    private volatile boolean itemsRead;
+    private volatile boolean wiredDataRead;
+
     public RoomItemManager(Room room) {
         this.room = room;
         this.index = new RoomItemIndex(room);
@@ -52,9 +55,19 @@ public class RoomItemManager {
     // ==================== LOADING ====================
 
     /**
+     * Whether the room's furni and their wired data were read whole. When they were not, furni that seem to be
+     * missing may only be unread, and nothing saved about them may be thrown away.
+     */
+    public boolean isFurniRead() {
+        return this.itemsRead && this.wiredDataRead;
+    }
+
+    /**
      * Loads items from the database.
      */
     public void loadItems(Connection connection) {
+        this.itemsRead = false;
+        this.wiredDataRead = false;
         synchronized (this.index.items()) {
             this.index.items().clear();
         }
@@ -79,8 +92,9 @@ public class RoomItemManager {
                     }
                 }
             }
+            this.itemsRead = true;
         } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            LOGGER.error("The furni of room {} could not be read", this.room.getId(), e);
         }
         // Read the furni directions in the background now, so wired and rotations find them cached.
         floorNames.forEach(FurnitureDirectionsRuntime::prefetch);
@@ -168,10 +182,9 @@ public class RoomItemManager {
                     }
                 }
             }
-        } catch (SQLException e) {
-            LOGGER.error("Caught SQL exception", e);
+            this.wiredDataRead = true;
         } catch (Exception e) {
-            LOGGER.error("Caught exception", e);
+            LOGGER.error("The wired data of room {} could not be read", this.room.getId(), e);
         }
     }
 

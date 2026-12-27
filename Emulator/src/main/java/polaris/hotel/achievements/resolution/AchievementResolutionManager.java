@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,9 +13,16 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.database.SqlQueries;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.achievements.Achievement;
 import polaris.hotel.achievements.AchievementLevel;
+import polaris.hotel.items.Item;
+import polaris.hotel.items.interactions.InteractionAchievementResolution;
+import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserItem;
+import polaris.messages.outgoing.events.resolution.NewYearResolutionCompletedComposer;
 
 /**
  * New Year resolutions: the owner of a resolution furni picks one of their own achievements and
@@ -89,10 +97,14 @@ public class AchievementResolutionManager {
     private Set<Integer> openPromises(int userId) {
         Set<Integer> promised = new HashSet<>();
 
+        this.clearLostPromises(userId);
+
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT achievement_id FROM achievement_resolutions WHERE user_id = ? AND completed_at = 0")) {
+                        "SELECT achievement_id FROM achievement_resolutions WHERE user_id = ? AND completed_at = 0"
+                                + " AND ends_at > ?")) {
             statement.setInt(1, userId);
+            statement.setInt(2, (int) Instant.now().getEpochSecond());
 
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
@@ -104,6 +116,103 @@ public class AchievementResolutionManager {
         }
 
         return promised;
+    }
+
+    /**
+     * Drops the promises of statues the user no longer has: the furni was deleted, or changed owner while no server
+     * object held it. They used to keep their achievement taken for good.
+     */
+    private void clearLostPromises(int userId) {
+        try {
+            SqlQueries.update(
+                    "DELETE r FROM achievement_resolutions r LEFT JOIN items i ON i.id = r.item_id"
+                            + " WHERE r.user_id = ? AND (i.id IS NULL OR i.user_id <> r.user_id)",
+                    userId);
+        } catch (SqlQueries.DataAccessException exception) {
+            LOGGER.error("Unable to clear the lost resolutions of user {}", userId, exception);
+        }
+    }
+
+    /**
+     * The user reached a level: every open promise it keeps is written down at once, so it counts even when the statue
+     * is clicked after its time ran out, and the statues in the room and in the inventory show it.
+     */
+    public void levelReached(User user, Achievement achievement, int level) {
+        int userId = user.getUserInfo().getId();
+        int now = (int) Instant.now().getEpochSecond();
+
+        try {
+            List<Integer> kept = SqlQueries.query(
+                    "SELECT item_id FROM achievement_resolutions WHERE user_id = ? AND achievement_id = ?"
+                            + " AND completed_at = 0 AND target_level <= ? AND ends_at > ?",
+                    row -> row.getInt("item_id"),
+                    userId,
+                    achievement.id,
+                    level,
+                    now);
+
+            for (int itemId : kept) {
+                this.complete(itemId, now);
+                this.showKept(user, this.resolution(itemId), now);
+            }
+        } catch (SqlQueries.DataAccessException exception) {
+            LOGGER.error("Unable to complete the resolutions of user {}", userId, exception);
+        }
+    }
+
+    private void showKept(User user, AchievementResolution resolution, int now) {
+        if (resolution == null || !resolution.completed()) return;
+
+        String ownerName = user.getUserInfo().getUsername();
+        Room room = user.getUserInfo().getCurrentRoom();
+        UserItem item = room == null ? null : room.getUserItem(resolution.itemId());
+
+        if (item == null) {
+            room = null;
+            item = user.getInventory().getItemsComponent().getUserItem(resolution.itemId());
+        }
+
+        if (item instanceof InteractionAchievementResolution statue) {
+            statue.show(room, resolution, ownerName, now);
+            user.getClient()
+                    .sendResponse(new NewYearResolutionCompletedComposer(
+                            statue.getBaseItem().getName(), resolution.badgeCode()));
+            return;
+        }
+
+        this.showElsewhere(resolution, ownerName, now);
+    }
+
+    private record StoredStatue(int baseItemId, int roomId) {}
+
+    /** The statue stands in another room: the loaded furni changes, or else its row. */
+    private void showElsewhere(AchievementResolution resolution, String ownerName, int now) {
+        StoredStatue stored = SqlQueries.queryOne(
+                        "SELECT item_id, room_id FROM items WHERE id = ?",
+                        row -> new StoredStatue(row.getInt("item_id"), row.getInt("room_id")),
+                        resolution.itemId())
+                .orElse(null);
+        if (stored == null) return;
+
+        GameEnvironment environment = environment();
+        Room room = stored.roomId() <= 0 ? null : environment.getRoomManager().getRoom(stored.roomId());
+
+        if (room != null && room.getUserItem(resolution.itemId()) instanceof InteractionAchievementResolution statue) {
+            statue.show(room, resolution, ownerName, now);
+            return;
+        }
+
+        Item base = environment.getItemManager().getItem(stored.baseItemId());
+        if (base == null || base.getInteractionType().getType() != InteractionAchievementResolution.class) return;
+
+        SqlQueries.update(
+                "UPDATE items SET extra_data = ? WHERE id = ?",
+                ResolutionStatueData.of(resolution, ownerName, now).serialize(),
+                resolution.itemId());
+    }
+
+    private static GameEnvironment environment() {
+        return Emulator.getGameEnvironment();
     }
 
     /** The promise a furni carries, or null. */
@@ -135,8 +244,7 @@ public class AchievementResolutionManager {
 
     /** Makes the promise. Returns it, or null when that achievement cannot be promised. */
     public AchievementResolution promise(User user, int itemId, int achievementId) {
-        Achievement achievement =
-                Emulator.getGameEnvironment().getAchievementManager().getAchievement(achievementId);
+        Achievement achievement = environment().getAchievementManager().getAchievement(achievementId);
 
         if (user == null || achievement == null) return null;
 
@@ -185,7 +293,7 @@ public class AchievementResolutionManager {
                         connection.prepareStatement("DELETE FROM achievement_resolutions WHERE item_id = ?")) {
             statement.setInt(1, itemId);
             statement.execute();
-        } catch (SQLException exception) {
+        } catch (SQLException | RuntimeException exception) {
             LOGGER.error("Caught SQL exception", exception);
         }
     }
@@ -207,8 +315,7 @@ public class AchievementResolutionManager {
     public int[] progress(User user, AchievementResolution resolution) {
         if (user == null || resolution == null) return new int[] {0, 0};
 
-        Achievement achievement =
-                Emulator.getGameEnvironment().getAchievementManager().getAchievement(resolution.achievementId());
+        Achievement achievement = environment().getAchievementManager().getAchievement(resolution.achievementId());
 
         if (user == null || achievement == null) return new int[] {0, 0};
 
@@ -222,8 +329,7 @@ public class AchievementResolutionManager {
     public boolean kept(User user, AchievementResolution resolution) {
         if (user == null || resolution == null) return false;
 
-        Achievement achievement =
-                Emulator.getGameEnvironment().getAchievementManager().getAchievement(resolution.achievementId());
+        Achievement achievement = environment().getAchievementManager().getAchievement(resolution.achievementId());
 
         if (user == null || achievement == null) return false;
 

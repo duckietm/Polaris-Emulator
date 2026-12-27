@@ -97,8 +97,8 @@ public final class ChestWithdrawals {
             WiredEarnings.get().pay(user, taken, earningsCategory);
         } else if (!PAYER.get().pay(user, chest.getId(), taken)) {
             // The purse refused (a plugin cancelled it or the ledger failed): the coins go back into the
-            // chest rather than vanishing between the two.
-            chest.addCoins(taken);
+            // chest rather than vanishing between the two, past a capacity the owner lowered meanwhile too.
+            chest.returnCoins(taken);
             return Result.NOTHING;
         }
         record(chest, room, user, source, taken, List.of());

@@ -26,6 +26,7 @@ import polaris.hotel.messenger.Messenger;
 import polaris.hotel.modtool.ModToolBan;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.pets.Pet;
+import polaris.hotel.pets.PetCommandNames;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessage;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
@@ -83,6 +84,16 @@ public class User implements Runnable {
     public boolean roomBypass = false;
 
     private HabbiconService habbiconService;
+    private volatile PetCommandNames petCommandNames = PetCommandNames.NONE;
+
+    /** What this player's client calls the pet commands. */
+    public PetCommandNames getPetCommandNames() {
+        return this.petCommandNames;
+    }
+
+    public void setPetCommandNames(PetCommandNames petCommandNames) {
+        this.petCommandNames = petCommandNames == null ? PetCommandNames.NONE : petCommandNames;
+    }
 
     public HabbiconService getHabbiconService() {
         return this.habbiconService;
@@ -804,14 +815,17 @@ public class User implements Runnable {
         this.client.sendResponse(new FloodCounterComposer(3));
     }
 
-    /** The client's noobness level: a new identity for the first days of the account (see NewIdentityPolicy). */
+    /** The client's noobness level: a new identity for the first days of the account, a "real" one until its tour is over (see NewIdentityPolicy). */
     public int noobStatus() {
         var configuration = WiredPlatform.configuration();
         int days = configuration == null
                 ? NewIdentityPolicy.DEFAULT_DAYS
                 : configuration.getInt(NewIdentityPolicy.DAYS_KEY, NewIdentityPolicy.DEFAULT_DAYS);
 
-        return NewIdentityPolicy.status(this.userInfo.getAccountCreated(), WiredPlatform.unixTimestamp(), days);
+        int status = NewIdentityPolicy.status(this.userInfo.getAccountCreated(), WiredPlatform.unixTimestamp(), days);
+        boolean finished = this.userStats == null || this.userStats.nux && this.userStats.nuxReward;
+
+        return NewIdentityPolicy.level(status, days, finished);
     }
 
     public void clearCaches() {

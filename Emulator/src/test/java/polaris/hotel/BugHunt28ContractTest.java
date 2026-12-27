@@ -25,6 +25,6 @@ class BugHunt28ContractTest {
 
         assertTrue(method >= 0 && refusal > method);
         assertTrue(refusal < donation && refusal < negotiation);
-        assertTrue(text.contains("this.fail(ctx, room, ChestTransactionFailures.USER_CANT_TRADE);"));
+        assertTrue(text.contains("this.fail(ctx, room, contracts, ChestTransactionFailures.USER_CANT_TRADE);"));
     }
 }

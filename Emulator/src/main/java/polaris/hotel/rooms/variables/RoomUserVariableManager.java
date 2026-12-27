@@ -20,6 +20,7 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.database.ReadRetry;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraPointerVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
@@ -52,6 +53,8 @@ public class RoomUserVariableManager {
             new java.util.concurrent.atomic.AtomicBoolean(false);
     /** Holders whose stored values are loaded: from restore until they leave. */
     private final Set<Integer> residents = ConcurrentHashMap.newKeySet();
+    /** Holders in the room whose stored values could not be read yet. */
+    private final Map<Integer, ReadRetry> unread = new ConcurrentHashMap<>();
     /** Bumped whenever stored rows of a whole variable are deleted, so a load that raced it reads again. */
     private final AtomicLong storedClears = new AtomicLong();
     /** Bumped on every change to any holder's variables, live or saved; readers poll it to skip work. */
@@ -130,11 +133,17 @@ public class RoomUserVariableManager {
             stored = this.repository.findUnitHolders(this.room.getId());
         } catch (SQLException e) {
             LOGGER.error("Failed to restore pet and bot wired variables for room {}", this.room.getId(), e);
+            present.forEach(this::noteUnread);
+            return;
+        }
+        if (this.room.isFurniUnread()) {
+            present.forEach(this::noteUnread);
             return;
         }
 
         for (Integer holder : present) {
             this.applyRestored(holder, stored.getOrDefault(holder, List.of()));
+            this.unread.remove(holder);
             this.residents.add(holder);
         }
         this.broadcastSnapshot();
@@ -164,21 +173,53 @@ public class RoomUserVariableManager {
     private void restoreStored(int userId) {
         for (int attempt = 0; ; attempt++) {
             long clears = this.storedClears.get();
-            List<RoomUserVariableRepository.StoredAssignment> stored = List.of();
+            List<RoomUserVariableRepository.StoredAssignment> stored;
             try {
                 stored = this.repository.findByUser(this.room.getId(), userId);
             } catch (SQLException e) {
                 LOGGER.error(
                         "Failed to restore wired user variables for room {} and user {}", this.room.getId(), userId, e);
+                this.noteUnread(userId);
+                break;
+            }
+            // Without the room's variable boxes every row would look left over, and be deleted.
+            if (this.room.isFurniUnread()) {
+                this.noteUnread(userId);
+                break;
             }
 
             this.applyRestored(userId, stored);
             // A variable cleared for everyone while we read must not come back from the old rows.
             if (this.storedClears.get() == clears || attempt >= 2) {
+                this.unread.remove(userId);
                 break;
             }
         }
         this.residents.add(userId);
+    }
+
+    private void noteUnread(int userId) {
+        this.unread.computeIfAbsent(userId, _ -> new ReadRetry()).failed();
+    }
+
+    /**
+     * Whether the saved values of this holder are known. After a read that failed they are read again, at most every
+     * few seconds; until then no permanent value may be given, as it would replace the saved one.
+     */
+    private boolean isRead(int userId) {
+        ReadRetry retry = this.unread.get(userId);
+        if (retry == null) {
+            return true;
+        }
+        if (retry.isDue()) {
+            this.restorePermanentAssignments(userId);
+        }
+        return !this.unread.containsKey(userId);
+    }
+
+    private boolean isPermanent(int definitionItemId) {
+        WiredExtraUserVariable definition = this.getDefinition(definitionItemId);
+        return definition != null && definition.isPermanentAvailability();
     }
 
     /** Whether the live store answers for this holder: loaded and in the room. */
@@ -235,7 +276,13 @@ public class RoomUserVariableManager {
             this.deletePersistentAssignment(userId, definitionItemId);
         }
 
-        if (restoredAssignments.isEmpty()) {
+        if (this.unread.containsKey(userId)) {
+            // Read late: the temporary variables given in the meantime stay.
+            ConcurrentHashMap<Integer, RoomVariableAssignment> live =
+                    this.activeAssignmentsByUserId.computeIfAbsent(userId, _ -> new ConcurrentHashMap<>());
+            live.keySet().removeIf(id -> !restoredAssignments.containsKey(id) && this.isPermanent(id));
+            live.putAll(restoredAssignments);
+        } else if (restoredAssignments.isEmpty()) {
             this.activeAssignmentsByUserId.remove(userId);
         } else {
             this.activeAssignmentsByUserId.put(userId, restoredAssignments);
@@ -277,6 +324,10 @@ public class RoomUserVariableManager {
         WiredVariableDefinitionInfo definitionInfo = this.getDefinitionInfo(definitionItemId);
 
         if (definitionInfo == null || definitionInfo.isReadOnly()) {
+            return false;
+        }
+
+        if (this.isPermanent(definitionItemId) && !this.isRead(userId)) {
             return false;
         }
 
@@ -689,6 +740,7 @@ public class RoomUserVariableManager {
             return WiredQuestVariables.has(this.questManagers.get(), this.room, extra, userId);
         }
 
+        this.isRead(userId);
         ConcurrentHashMap<Integer, RoomVariableAssignment> assignments = this.activeAssignmentsByUserId.get(userId);
 
         return assignments != null && assignments.containsKey(definitionItemId);
@@ -785,6 +837,7 @@ public class RoomUserVariableManager {
         }
 
         this.residents.remove(userId);
+        this.unread.remove(userId);
         this.room.getArrayVariableManager().clearAssignmentsForUser(userId);
         if (this.activeAssignmentsByUserId.remove(userId) != null) {
             this.broadcastSnapshot();

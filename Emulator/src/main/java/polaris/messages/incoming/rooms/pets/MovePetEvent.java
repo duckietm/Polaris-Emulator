@@ -1,5 +1,6 @@
 package polaris.messages.incoming.rooms.pets;
 
+import polaris.hotel.pets.MonsterplantPet;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.RideablePet;
 import polaris.hotel.rooms.Room;
@@ -19,9 +20,13 @@ public class MovePetEvent extends MessageHandler {
         Pet pet = room.getPet(this.packet.readInt());
 
         if (pet != null) {
+            /* AIR InfoStandPetView: a monster plant is also moved and turned by its owner. */
+            boolean ownPlant = pet instanceof MonsterplantPet
+                    && pet.getUserId() == this.client.getUser().getUserInfo().getId();
+
             // AIR playtest mode: pets are moved and rotated as by a visitor without rights.
             if (room != null
-                    && room.hasRights(this.client.getUser())
+                    && (room.hasRights(this.client.getUser()) || ownPlant)
                     && !RoomPlayTestSupport.isRestricted(this.client.getUser())) {
                 if (pet.getRoomUnit() != null) {
                     int x = this.packet.readInt();

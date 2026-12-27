@@ -4,8 +4,8 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.TraxManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.items.jukebox.JukeBoxMySongsComposer;
-import polaris.messages.outgoing.rooms.items.jukebox.JukeBoxPlayListComposer;
 
+/** Header 2304: the song discs in the user's inventory. */
 public class JukeBoxEventOne extends MessageHandler {
     @Override
     public void handle() throws Exception {
@@ -14,8 +14,6 @@ public class JukeBoxEventOne extends MessageHandler {
         if (room == null) return;
 
         TraxManager traxManager = room.getTraxManager();
-        this.client.sendResponse(new JukeBoxPlayListComposer(traxManager.getSongs(), traxManager.totalLength()));
         this.client.sendResponse(new JukeBoxMySongsComposer(traxManager.myList(this.client.getUser())));
-        traxManager.updateCurrentPlayingSong(this.client.getUser());
     }
 }

@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixtures.base;
 import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixtures.json;
@@ -13,6 +15,8 @@ import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixt
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import polaris.WiredPlatform;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.items.interactions.wired.chest.ContractMultiplier;
@@ -22,6 +26,7 @@ import polaris.hotel.items.interactions.wired.contract.InteractionWiredContractP
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomSpecialTypes;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
+import polaris.hotel.rooms.variables.RoomFurniVariableManager;
 import polaris.hotel.rooms.variables.RoomVariableManager;
 import polaris.hotel.wired.api.IWiredEffect;
 import polaris.hotel.wired.api.WiredStack;
@@ -30,6 +35,7 @@ import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredServices;
 import polaris.hotel.wired.core.WiredState;
 import polaris.messages.ServerMessage;
+import polaris.messages.incoming.wired.WiredSaveException;
 
 /** Initiate Transaction (47) and Cancel Transaction (48) on their official layouts, and rows saved before them. */
 class WiredTransactionBoxesTest {
@@ -293,5 +299,76 @@ class WiredTransactionBoxesTest {
         assertFalse(WiredEffectInitTransaction.picksAChest(room, new int[0]));
         assertFalse(WiredEffectInitTransaction.picksAChest(room, new int[] {5}));
         assertTrue(WiredEffectInitTransaction.picksAChest(room, new int[] {5, 6}));
+    }
+
+    private static InteractionWiredChestCurrency chest(boolean wired) {
+        InteractionWiredChestCurrency chest = mock(InteractionWiredChestCurrency.class);
+        when(chest.answersWired()).thenReturn(wired);
+        return chest;
+    }
+
+    private static void save(WiredEffectInitTransaction box, Room room, int[] chests, int[] contracts)
+            throws Exception {
+        WiredSettings settings = settings(new String[0], 1, 3, 0, -10, 0, 300);
+        settings.setFurniIds(chests);
+        settings.setFurniIds2(contracts);
+        settings.setFurniSourceTypes(new int[] {100, 101, 200});
+        try (MockedStatic<WiredPlatform> platform = mockStatic(WiredPlatform.class)) {
+            WiredEffectTestFixtures.installPlatform(platform, room);
+            box.saveData(settings, null);
+        }
+    }
+
+    @Test
+    void initiateTakesOnlyWiredChestsAndContractsAndStaysAsItWasOtherwise() throws Exception {
+        Room room = mock(Room.class);
+        InteractionWiredChestCurrency wired = chest(true);
+        InteractionWiredChestCurrency normal = chest(false);
+        when(room.getUserItem(6)).thenReturn(wired);
+        when(room.getUserItem(7)).thenReturn(normal);
+        when(room.getUserItem(5)).thenReturn(mock(InteractionWiredContract.class));
+        WiredEffectInitTransaction box = init();
+        String before = box.getWiredData();
+
+        assertEquals(
+                "wiredfurni.error.require_chests",
+                assertThrows(WiredSaveException.class, () -> save(box, room, new int[] {6, 7}, new int[] {5}))
+                        .getMessage(),
+                "a normal chest next to a wired one");
+        assertEquals(
+                "wiredfurni.error.require_contracts",
+                assertThrows(WiredSaveException.class, () -> save(box, room, new int[] {6}, new int[] {5, 6}))
+                        .getMessage());
+        assertEquals(before, box.getWiredData(), "a refused save changes nothing");
+
+        save(box, room, new int[] {6, 99}, new int[] {5, 98});
+        assertEquals(List.of(6, 99), box.chestPicks(), "picks that left the room are not checked");
+
+        WiredEffectInitTransaction stored = initPicking("{\"contractIds\":[7],\"chestIds\":[5]}");
+        assertEquals(List.of(5), stored.chestPicks(), "a stored box still loads");
+    }
+
+    @Test
+    void theMultiplierIsReadOnTheReferenceTheBoxNames() throws Exception {
+        WiredEffectInitTransaction box = init();
+        Room room = mock(Room.class);
+        polaris.hotel.users.UserItem holder = mock(polaris.hotel.users.UserItem.class);
+        when(holder.getId()).thenReturn(21);
+        when(room.getUserItem(21)).thenReturn(holder);
+        RoomFurniVariableManager variables = mock(RoomFurniVariableManager.class);
+        when(variables.getDefinitionInfo(9)).thenReturn(mock(WiredVariableDefinitionInfo.class));
+        when(variables.hasVariable(21, 9)).thenReturn(true);
+        when(variables.getCurrentValue(21, 9)).thenReturn(6);
+        when(room.getFurniVariableManager()).thenReturn(variables);
+        WiredSettings settings = initSettings(new String[] {"furni:9"}, 1, 1, 1, 0, 0, 300);
+        settings.setFurniIds2(new int[] {21});
+        settings.setFurniSourceTypes(new int[] {200, 101, 101});
+
+        box.saveData(settings, null);
+
+        assertArrayEquals(new int[] {1, 1, 1, 0, 0, 300}, box.officialParams(), "a furni variable stays one");
+        assertEquals(
+                6,
+                box.multiplierFor(WiredEffectTestFixtures.context(room), room).value());
     }
 }

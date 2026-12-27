@@ -10,6 +10,7 @@ import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.clothingvalidation.ClothingValidationManager;
+import polaris.hotel.users.clothingvalidation.ClubClothingCheck;
 import polaris.hotel.users.clothingvalidation.SoldClothingCheck;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.rooms.users.RoomUserDataComposer;
@@ -82,6 +83,14 @@ public class UserSaveLookEvent extends MessageHandler {
                 this.client.sendResponse(new UpdateUserLookComposer(this.client.getUser()));
                 return;
             }
+        }
+
+        if (ClubClothingCheck.refusesLook(this.client.getUser(), lookEvent.newLook)) {
+            LOGGER.info(
+                    "{} tried to wear Habbo Club clothing without the club",
+                    this.client.getUser().getUserInfo().getUsername());
+            this.client.sendResponse(new UpdateUserLookComposer(this.client.getUser()));
+            return;
         }
 
         String previousLook = this.client.getUser().getUserInfo().getLook();

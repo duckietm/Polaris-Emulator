@@ -1,5 +1,6 @@
 package polaris.hotel.items.interactions.wired.chest;
 
+import polaris.hotel.items.ChestNotificationInbox;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.rooms.items.ChestNotificationComposer;
@@ -10,15 +11,15 @@ import polaris.messages.outgoing.rooms.items.ChestNotificationComposer;
  * <p>Every switch on the notification panel was saved and pushed to the client and read by nobody,
  * so the panel promised things the server never did. This is the one place that reads them.
  *
- * <p>Nothing here reaches for the hotel: the owner is asked for, and the decision about whether they
- * want this at all is made from their own chest's settings.
+ * <p>The decision about whether the owner wants this at all is made from their own chest's settings. An owner who is
+ * not in the hotel gets the last of it at their next login ({@link ChestNotificationInbox}).
  */
 public final class ChestNotifications {
     /** Tell me wherever I am. */
     private static final int MODE_ALWAYS = 0;
 
-    /** Only tell me while I am standing in the room. */
-    private static final int MODE_IN_ROOM = 1;
+    /** Only tell me while I am not in the room: whoever stands there sees it happen. */
+    private static final int MODE_NOT_IN_ROOM = 1;
 
     /** Never tell me. */
     private static final int MODE_NEVER = 2;
@@ -38,8 +39,10 @@ public final class ChestNotifications {
                 contents(chest).isNotifyDonation());
     }
 
-    /** A player took something out. */
+    /** Someone else than the owner took something out. */
     public static void withdrawal(InteractionWiredChest chest, Room room, User actor, int amount) {
+        if (isOwner(chest, actor)) return;
+
         send(
                 chest,
                 room,
@@ -81,22 +84,26 @@ public final class ChestNotifications {
             InteractionWiredChest chest, Room room, int reason, User actor, int amount, boolean wanted) {
         if (chest == null || !wanted) return;
 
-        User owner = chest.owner();
-        if (owner == null || owner.getClient() == null) return;
-
         int mode = contents(chest).getNotifyMode();
         if (mode == MODE_NEVER) return;
-        if (mode == MODE_IN_ROOM
-                && (room == null || room.getUser(owner.getUserInfo().getId()) == null)) return;
-        if (mode != MODE_ALWAYS && mode != MODE_IN_ROOM) return;
+        if (mode != MODE_ALWAYS && mode != MODE_NOT_IN_ROOM) return;
+        if (mode == MODE_NOT_IN_ROOM && room != null && room.getUser(chest.getUserId()) != null) return;
 
-        owner.getClient()
-                .sendResponse(new ChestNotificationComposer(
-                        chest.getId(),
-                        reason,
-                        contents(chest).getName(),
-                        actor == null ? "" : actor.getUserInfo().getUsername(),
-                        amount));
+        ChestNotificationInbox.Entry entry = new ChestNotificationInbox.Entry(
+                chest.getId(),
+                room == null ? 0 : room.getId(),
+                reason,
+                contents(chest).getName(),
+                actor == null ? "" : actor.getUserInfo().getUsername(),
+                amount);
+
+        User owner = chest.owner();
+        if (owner == null || owner.getClient() == null) {
+            ChestNotificationInbox.store(chest.getUserId(), entry);
+            return;
+        }
+
+        owner.getClient().sendResponse(entry.compose());
     }
 
     private static boolean isOwner(InteractionWiredChest chest, User user) {

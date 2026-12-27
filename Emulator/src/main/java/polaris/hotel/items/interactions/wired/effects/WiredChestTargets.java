@@ -5,13 +5,18 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.chest.ChestTransactionFailures;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomTile;
+import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredContext;
+import polaris.hotel.wired.core.WiredEvent;
 import polaris.hotel.wired.core.WiredSourceUtil;
+import polaris.hotel.wired.core.WiredValueVariable;
 import polaris.hotel.wired.core.WiredVariableOperand;
 import polaris.messages.incoming.wired.WiredSaveException;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
@@ -140,6 +145,54 @@ final class WiredChestTargets {
                         room.getUser(unit), ChestTransactionFailures.CANNOT_GIVE_ALL_TO_MANY));
         ChestTransactionFailures.noteOnMonitor(
                 room, ChestTransactionFailures.CANNOT_GIVE_ALL_TO_MANY, sourceLabel, boxId);
+    }
+
+    /**
+     * Whose variable an amount or a multiplier is read on (AIR {@code variables_reference}): a furni source for a furni
+     * variable, a user source for a user variable. The first picks are source 100, the second source 101.
+     */
+    record VariableReference(
+            int furniSource, Collection<Integer> firstPicks, Collection<Integer> secondPicks, int userSource) {
+        Integer read(WiredContext ctx, Room room, int target, int variableId) {
+            boolean second = this.furniSource == WiredVariableOperand.SOURCE_SECONDARY_SELECTED;
+            return WiredValueVariable.read(
+                    ctx,
+                    room,
+                    target,
+                    variableId,
+                    second ? WiredSourceUtil.SOURCE_SELECTED : this.furniSource,
+                    picked(room, second ? this.secondPicks : this.firstPicks),
+                    this.userSource);
+        }
+    }
+
+    /**
+     * What a give-from-chest box tells the room's transaction triggers about one give, with the box as the triggering
+     * furni; null when it stays silent. A box that itself runs from a transaction trigger is silent: its own event would
+     * start that stack again until the chests are empty.
+     */
+    static WiredEvent transactionEvent(
+            InteractionWiredEffect box,
+            WiredContext ctx,
+            Room room,
+            RoomUnit actor,
+            int failure,
+            WiredEvent.TransactionTotals totals) {
+        WiredEvent.Type running = ctx.eventType();
+        if (running == WiredEvent.Type.TRANSACTION_COMPLETE || running == WiredEvent.Type.TRANSACTION_FAIL) return null;
+
+        WiredEvent.Builder builder = WiredEvent.builder(
+                        failure == ChestTransactionFailures.NONE
+                                ? WiredEvent.Type.TRANSACTION_COMPLETE
+                                : WiredEvent.Type.TRANSACTION_FAIL,
+                        room)
+                .sourceItem(box)
+                .transactionFailureReason(failure)
+                .transactionTotals(totals);
+        RoomTile tile = room.getLayout() == null ? null : room.getLayout().getTile(box.getX(), box.getY());
+        if (tile != null) builder.tile(tile);
+        if (actor != null) builder.actor(actor);
+        return builder.build();
     }
 
     /** An official furni source a chest slot may hold; anything else falls back to the default. */

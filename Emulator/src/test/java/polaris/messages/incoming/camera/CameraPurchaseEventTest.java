@@ -1,9 +1,11 @@
 package polaris.messages.incoming.camera;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -37,6 +39,8 @@ import polaris.hotel.users.UserInventory;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.users.inventory.ItemsComponent;
 import polaris.messages.ClientMessage;
+import polaris.messages.outgoing.camera.CameraPurchaseFailedComposer;
+import polaris.messages.outgoing.camera.CameraPurchaseSuccesfullComposer;
 import polaris.plugin.PluginManager;
 
 class CameraPurchaseEventTest {
@@ -128,12 +132,23 @@ class CameraPurchaseEventTest {
     }
 
     @Test
-    void aSecondPacketForTheSamePhotoBuysNothing() {
+    void aPacketRacingARunningPurchaseBuysNothing() {
+        assertTrue(info.claimPhotoPurchase(PHOTO_TIMESTAMP));
+        purchase();
+
+        verify(user, never()).tryTakeCredits(anyInt());
+        verify(client).sendResponse(isA(CameraPurchaseFailedComposer.class));
+    }
+
+    @Test
+    void anotherCopyCanBeBoughtOnceTheFirstIsDone() {
         purchase();
         purchase();
 
-        verify(user, times(1)).tryTakeCredits(anyInt());
-        verify(itemManager, times(1)).createItem(anyInt(), any(), anyInt(), anyInt(), anyString());
+        verify(user, times(2)).tryTakeCredits(anyInt());
+        verify(itemManager, times(2)).createItem(anyInt(), any(), anyInt(), anyInt(), anyString());
+        verify(client, times(2)).sendResponse(isA(CameraPurchaseSuccesfullComposer.class));
+        verify(client, never()).sendResponse(isA(CameraPurchaseFailedComposer.class));
     }
 
     @Test
@@ -143,6 +158,7 @@ class CameraPurchaseEventTest {
         purchase();
 
         verify(user, never()).tryTakeCredits(anyInt());
+        verify(client).sendResponse(isA(CameraPurchaseFailedComposer.class));
         verify(itemManager, never()).createItem(anyInt(), any(), anyInt(), anyInt(), anyString());
     }
 

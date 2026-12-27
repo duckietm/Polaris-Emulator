@@ -2,7 +2,6 @@ package polaris.messages.incoming.rooms.items.youtube;
 
 import polaris.Emulator;
 import polaris.hotel.items.interactions.InteractionYoutubeTV;
-import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
@@ -57,11 +56,10 @@ public class YoutubeRequestStateChange extends MessageHandler {
         Room room = user.getUserInfo().getCurrentRoom();
 
         if (room == null) return;
-        if (!room.isOwner(user) && !user.hasPermission(Permission.ACC_ANYROOMOWNER)) return;
-
         UserItem item = room.getUserItem(itemId);
 
         if (!(item instanceof InteractionYoutubeTV)) return;
+        if (!YoutubeRequestPlaylistChange.mayControl(room, item, user)) return;
 
         InteractionYoutubeTV tv = (InteractionYoutubeTV) item;
 

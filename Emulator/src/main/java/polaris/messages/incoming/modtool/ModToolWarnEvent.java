@@ -1,6 +1,7 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
+import polaris.hotel.modtool.ModToolManager;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
@@ -25,10 +26,14 @@ public class ModToolWarnEvent extends MessageHandler {
 
             User alertedUser = Emulator.getGameEnvironment().getUserManager().getUser(userId);
 
-            if (alertedUser != null)
-                Emulator.getGameEnvironment()
-                        .getModToolManager()
-                        .alert(this.client.getUser(), alertedUser, message, SupportUserAlertedReason.CAUTION);
+            if (alertedUser == null || !ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
+                ModToolSanctionAlertEvent.tellNotApplied(this.client, userId);
+                return;
+            }
+
+            Emulator.getGameEnvironment()
+                    .getModToolManager()
+                    .alert(this.client.getUser(), alertedUser, message, SupportUserAlertedReason.CAUTION);
         } else {
             ScripterManager.scripterDetected(
                     this.client,

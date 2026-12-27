@@ -45,7 +45,10 @@ public class LoveLockStartConfirmEvent extends MessageHandler {
         }
 
         // A yes before anyone joined used to count, so whoever joined next and said yes closed the lock with them.
-        if (partnerId <= 0) return;
+        if (partnerId <= 0) {
+            loveLock.answeredAlone();
+            return;
+        }
 
         if (loveLock.userOneId == selfId) loveLock.userOneConfirmed = true;
         else loveLock.userTwoConfirmed = true;

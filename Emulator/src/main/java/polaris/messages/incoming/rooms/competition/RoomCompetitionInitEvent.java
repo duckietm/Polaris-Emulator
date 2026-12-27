@@ -54,6 +54,8 @@ public class RoomCompetitionInitEvent extends MessageHandler {
 
         if (entryId <= 0) return;
 
+        if (manager.hasVoted(user.getUserInfo().getId(), entryId, competition)) return;
+
         int votesLeft = manager.votesLeft(user.getUserInfo().getId(), competition);
 
         RoomCompetitionSupport.sendVotingState(this.client, competition, RoomCompetitionResult.VOTE_ALLOWED, votesLeft);

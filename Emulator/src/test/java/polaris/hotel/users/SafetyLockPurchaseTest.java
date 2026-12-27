@@ -52,7 +52,10 @@ class SafetyLockPurchaseTest {
             "catalog/CatalogBuyItemEvent.java",
             "catalog/CatalogBuyItemAsGiftEvent.java",
             "catalog/marketplace/BuyItemEvent.java",
+            "catalog/marketplace/BuyMarketplaceTokensEvent.java",
+            "catalog/marketplace/BuyNftMarketplaceOfferEvent.java",
             "catalog/recycler/RecycleEvent.java",
+            "habbicons/HabbiconRequestEvent.java",
             "rooms/items/ChestUpgradeCapacityEvent.java"
         }) {
             assertTrue(

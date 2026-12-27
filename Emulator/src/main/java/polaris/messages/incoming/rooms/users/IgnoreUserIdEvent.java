@@ -18,10 +18,11 @@ public class IgnoreUserIdEvent extends MessageHandler {
 
         if (userId <= 0 || self == null || userId == self.getUserInfo().getId()) return;
 
+        int result = RoomUserIgnoredComposer.addedResult(self, userId);
         if (!self.getUserStats().ignoreUser(this.client, userId)) return;
 
         // The ignore is stored by id, so the client hears of it whether or not that user is still in the room
         // (ignored from the chat history after they left); it used to keep offering "Ignore" until a reload.
-        this.client.sendResponse(new RoomUserIgnoredComposer(userId, RoomUserIgnoredComposer.IGNORED));
+        this.client.sendResponse(new RoomUserIgnoredComposer(userId, result));
     }
 }

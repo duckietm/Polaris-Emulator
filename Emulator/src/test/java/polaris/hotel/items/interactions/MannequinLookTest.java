@@ -28,8 +28,8 @@ class MannequinLookTest {
     @Test
     void theHeadIsNeverTakenAndAnEmptyMannequinDoesNothing() {
         assertEquals(
-                "hr-100-61.hd-180-1.sh-290-80.ha-1002-70.ca-1-1",
-                InteractionMannequin.mannequinLook(PLAYER, "hd-999-1.ca-1-1"));
+                "hr-100-61.hd-180-1.ha-1002-70.ca-1-1", InteractionMannequin.mannequinLook(PLAYER, "hd-999-1.ca-1-1"));
         assertNull(InteractionMannequin.mannequinLook(PLAYER, "hd-999-1"));
+        assertNull(InteractionMannequin.mannequinLook(PLAYER, " "));
     }
 }

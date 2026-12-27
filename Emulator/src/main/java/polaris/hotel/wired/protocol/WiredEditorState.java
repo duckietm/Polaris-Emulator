@@ -51,7 +51,9 @@ public record WiredEditorState(
             }
             String[] variableIds =
                     box instanceof WiredOfficialVariableIds variables ? variables.officialVariableIds() : new String[0];
-            int[] stuffIds2 = box instanceof WiredOfficialSecondaryPicks picks ? picks.officialFurniIds2() : new int[0];
+            int[] stuffIds2 = box instanceof WiredOfficialSecondaryPicks picks
+                    ? picks.officialFurniIds2()
+                    : WiredSourceFields.referencePicks(box);
             boolean filter = box instanceof WiredOfficialSelector selector && selector.selectorFilter();
             boolean invert = box instanceof WiredOfficialSelector selector && selector.selectorInvert();
             return new WiredEditorState(

@@ -13,8 +13,8 @@ import polaris.messages.incoming.MessageHandler;
 
 /**
  * Withdraw coins from a coin chest (AIR {@code CoinChestSubController}): {@code int chestId, int
- * amount}. The coins reach the wallet as credits. Allowed to the owner and to players with rights
- * while the lock does not stand in their way; a refusal answers fail 12 (no wired chest) or 15
+ * amount}. The coins reach the wallet as credits. Allowed to the owner and to who may change the room's
+ * wired while the lock does not stand in their way; a refusal answers fail 12 (no wired chest) or 15
  * (locked or no rights).
  */
 public class ChestWithdrawEvent extends MessageHandler {
@@ -36,7 +36,7 @@ public class ChestWithdrawEvent extends MessageHandler {
         if (amount <= 0) return;
 
         UserItem item = room.getUserItem(itemId);
-        int refusal = ChestTransactionFailures.withdrawRefusal(item, user, room.hasRights(user));
+        int refusal = ChestTransactionFailures.withdrawRefusal(item, user, room.canModifyWired(user));
         if (!(item instanceof InteractionWiredChest chest) || refusal != ChestTransactionFailures.NONE) {
             ChestTransactionFailures.send(user, refusal);
             return;

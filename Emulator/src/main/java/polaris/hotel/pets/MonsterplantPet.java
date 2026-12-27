@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.achievements.AchievementManager;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.pets.InteractionMonsterPlantSeed;
 import polaris.hotel.rooms.RoomUnitStatus;
 import polaris.hotel.users.User;
@@ -28,6 +29,9 @@ import polaris.messages.outgoing.rooms.users.RoomUserStatusComposer;
 
 public class MonsterplantPet extends Pet implements IPetLook {
     private static final Logger LOGGER = LoggerFactory.getLogger(MonsterplantPet.class);
+
+    static final String SEED_ITEM = "mnstr_seed";
+    static final String RARE_SEED_ITEM = "mnstr_seed_rare";
 
     public static final Map<Integer, Pair<String, Integer>> bodyRarity = new LinkedHashMap<>() {
         {
@@ -376,6 +380,22 @@ public class MonsterplantPet extends Pet implements IPetLook {
     public void breed(MonsterplantPet pet) {
         if (pet == null) return;
 
+        boolean rare = this.getRarity() >= 8
+                && pet.getRarity() >= 8
+                && Emulator.getRandom().nextInt(100) <= this.getRarity() + pet.getRarity();
+        Item seedBase = seedItem(rare);
+        if (seedBase == null && rare) {
+            rare = false;
+            seedBase = seedItem(false);
+        }
+
+        /* Without a seed to hand out the plants keep their one breeding. */
+        if (seedBase == null) {
+            LOGGER.error(
+                    "Monster plants were not bred: no item for monsterplant.seed.item_id and none named {}", SEED_ITEM);
+            return;
+        }
+
         if (claimBreeding(this, pet)) {
 
             // Persist changes to database
@@ -401,32 +421,29 @@ public class MonsterplantPet extends Pet implements IPetLook {
                 ownerTwo = this.room.getUser(pet.getUserId());
             }
 
-            Item seedBase;
+            MonsterplantBreedingResultComposer.Seed seedOne = giveSeed(ownerOne, seedBase, this.getRarity(), rare);
+            MonsterplantBreedingResultComposer.Seed seedTwo = giveSeed(ownerTwo, seedBase, pet.getRarity(), rare);
 
-            if (this.getRarity() < 8
-                    || pet.getRarity() < 8
-                    || Emulator.getRandom().nextInt(100) > this.getRarity() + pet.getRarity()) {
-                seedBase = Emulator.getGameEnvironment()
-                        .getItemManager()
-                        .getItem(Emulator.getConfig().getInt("monsterplant.seed.item_id"));
-            } else {
-                seedBase = Emulator.getGameEnvironment()
-                        .getItemManager()
-                        .getItem(Emulator.getConfig().getInt("monsterplant.seed_rare.item_id"));
-            }
+            /* Both owners watch the same result window, each seeing what the other got. */
+            MonsterplantBreedingResultComposer result = new MonsterplantBreedingResultComposer(seedOne, seedTwo);
 
-            if (seedBase != null) {
-                boolean rare = seedBase.getId() == Emulator.getConfig().getInt("monsterplant.seed_rare.item_id");
-                MonsterplantBreedingResultComposer.Seed seedOne = giveSeed(ownerOne, seedBase, this.getRarity(), rare);
-                MonsterplantBreedingResultComposer.Seed seedTwo = giveSeed(ownerTwo, seedBase, pet.getRarity(), rare);
-
-                // Both owners watch the same result window, each seeing what the other got.
-                MonsterplantBreedingResultComposer result = new MonsterplantBreedingResultComposer(seedOne, seedTwo);
-
-                if (ownerOne != null) ownerOne.getClient().sendResponse(result);
-                if (ownerTwo != null) ownerTwo.getClient().sendResponse(result);
-            }
+            if (ownerOne != null) ownerOne.getClient().sendResponse(result);
+            if (ownerTwo != null) ownerTwo.getClient().sendResponse(result);
         }
+    }
+
+    private static Item seedItem(boolean rare) {
+        return seedItem(
+                Emulator.getGameEnvironment().getItemManager(),
+                Emulator.getConfig().getInt(rare ? "monsterplant.seed_rare.item_id" : "monsterplant.seed.item_id", 0),
+                rare ? RARE_SEED_ITEM : SEED_ITEM);
+    }
+
+    /** The configured seed, or the item with the official name when the setting is missing or names no item. */
+    static Item seedItem(ItemManager items, int configuredId, String itemName) {
+        Item configured = items.getItem(configuredId);
+
+        return configured != null ? configured : items.getItem(itemName);
     }
 
     /** Hands one owner their seed and describes it the way the result window reads it. */
@@ -509,6 +526,13 @@ public class MonsterplantPet extends Pet implements IPetLook {
             this.room.sendComposer(new RoomPetRespectComposer(this, RoomPetRespectComposer.PET_TREATED).compose());
         }
     }
+
+    /**
+     * A plant grows, it does not level up: its level in the room is its growth stage. The experience of a treatment
+     * used to raise it to experience level 2 and up, which the clients took for the growth stage.
+     */
+    @Override
+    protected void levelUp() {}
 
     @Override
     public boolean canWalk() {

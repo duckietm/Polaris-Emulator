@@ -37,11 +37,16 @@ public class ReportEvent extends MessageHandler {
         int roomId = this.packet.readInt();
         // The picked chat lines (user id, text) come before the reporter fields. Unread, the reporter name was read
         // from the first line's bytes and every room or bully report with picked chat got garbage contact text.
-        // The ticket takes the room's own chat log, so the lines are skipped, while bytes remain.
+        // They only point at lines of the hotel's own chat log, which is the evidence: see ModToolEvidence.
         int chatEntries = this.packet.readInt();
+        ArrayList<ModToolChatLog> pickedLines = new ArrayList<>();
         for (int i = 0; i < chatEntries && this.packet.bytesAvailable() > 0; i++) {
-            this.packet.readInt();
-            if (this.packet.bytesAvailable() > 0) this.packet.readString();
+            int speakerId = this.packet.readInt();
+            String line = "";
+            if (this.packet.bytesAvailable() > 0) line = this.packet.readString();
+            if (i < ModToolReportInputGuard.MAX_PRIVATE_CHAT_LOGS) {
+                pickedLines.add(new ModToolChatLog(0, speakerId, "", ModToolReportInputGuard.normalize(line)));
+            }
         }
         // Official class_2390 and friends end with the unlawful-activity reporter name and
         // e-mail; older clients stop before them, so they are read only while bytes remain.
@@ -83,14 +88,20 @@ public class ReportEvent extends MessageHandler {
         }
 
         if (userId != -1) {
-            this.reportUser(cfhTopic, topic, userId, roomId, message);
+            this.reportUser(cfhTopic, topic, userId, roomId, message, pickedLines);
         } else {
-            this.reportRoom(cfhTopic, topic, room, roomId, message);
+            this.reportRoom(cfhTopic, topic, room, roomId, message, pickedLines);
         }
     }
 
     /** A report of a user: to the guardians when the topic asks for them and some are on duty, else a ticket. */
-    private void reportUser(CfhTopic cfhTopic, int topic, int userId, int roomId, String message) {
+    private void reportUser(
+            CfhTopic cfhTopic,
+            int topic,
+            int userId,
+            int roomId,
+            String message,
+            ArrayList<ModToolChatLog> pickedLines) {
         User reported = Emulator.getGameEnvironment().getUserManager().getUser(userId);
 
         // The guardians judge a user who is in the hotel; anyone else is a ticket for the moderators. A report of a
@@ -117,6 +128,7 @@ public class ReportEvent extends MessageHandler {
                 message,
                 ModToolTicketType.NORMAL);
         issue.category = topic;
+        issue.chatLogs = pickedLines;
         new InsertModToolIssue(issue).run();
 
         Emulator.getGameEnvironment().getModToolManager().addTicket(issue);
@@ -157,7 +169,13 @@ public class ReportEvent extends MessageHandler {
     }
 
     /** A report of a room opens a ticket against its owner. */
-    private void reportRoom(CfhTopic cfhTopic, int topic, Room room, int roomId, String message) {
+    private void reportRoom(
+            CfhTopic cfhTopic,
+            int topic,
+            Room room,
+            int roomId,
+            String message,
+            ArrayList<ModToolChatLog> pickedLines) {
         ModToolIssue issue = new ModToolIssue(
                 this.client.getUser().getUserInfo().getId(),
                 this.client.getUser().getUserInfo().getUsername(),
@@ -167,6 +185,7 @@ public class ReportEvent extends MessageHandler {
                 message,
                 ModToolTicketType.ROOM);
         issue.category = topic;
+        issue.chatLogs = pickedLines;
         new InsertModToolIssue(issue).run();
 
         // The topic's reply, as a user report answers: this used to echo the reporter's own message back.

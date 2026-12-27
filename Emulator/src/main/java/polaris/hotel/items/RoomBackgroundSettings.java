@@ -21,6 +21,9 @@ public final class RoomBackgroundSettings {
     /** The open default is told to the operator once, the first time it lets an outside image in. */
     private static final AtomicBoolean OPEN_DEFAULT_REPORTED = new AtomicBoolean();
 
+    /** The depth has no natural end: rooms use values past 10000 to put the image before or behind everything. */
+    private static final int MAX_DEPTH = 1_000_000;
+
     private static final String IMAGE_URL = "imageUrl";
     private static final String CLICK_URL = "clickUrl";
 
@@ -56,7 +59,7 @@ public final class RoomBackgroundSettings {
                     result.put(key, number.toString());
                 }
                 case "offsetZ" -> {
-                    Integer number = clamp(value, -1000, 1000);
+                    Integer number = clamp(value, -MAX_DEPTH, MAX_DEPTH);
                     if (number == null) return null;
                     result.put(key, number.toString());
                 }

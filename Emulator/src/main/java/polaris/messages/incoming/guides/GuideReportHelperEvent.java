@@ -45,7 +45,7 @@ public class GuideReportHelperEvent extends MessageHandler {
         environment().getModToolManager().addTicket(issue);
         environment().getModToolManager().updateTicketToMods(issue);
         this.client.sendResponse(
-                new ModToolReportReceivedAlertComposer(ModToolReportReceivedAlertComposer.REPORT_RECEIVED, message));
+                new ModToolReportReceivedAlertComposer(ModToolReportReceivedAlertComposer.REPORT_RECEIVED, ""));
 
         this.client.sendResponse(new GuideSessionDetachedComposer());
         this.client.sendResponse(new GuideSessionEndedComposer(GuideSessionEndedComposer.HELP_CASE_CLOSED));

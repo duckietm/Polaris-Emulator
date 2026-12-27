@@ -84,6 +84,8 @@ public final class WiredDefinitionWire {
             }
             if (box instanceof WiredOfficialSecondaryPicks picks) {
                 definition.stuffIds2 = picks.officialFurniIds2();
+            } else {
+                definition.stuffIds2 = WiredSourceFields.referencePicks(box);
             }
             if (box instanceof WiredOfficialSelector selector) {
                 definition.selectorFilter = selector.selectorFilter();

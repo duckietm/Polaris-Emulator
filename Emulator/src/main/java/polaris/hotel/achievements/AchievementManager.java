@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.achievements.resolution.AchievementResolutionManager;
 import polaris.hotel.catalog.CatalogPurchaseMath;
 import polaris.hotel.earnings.EarningsCategory;
 import polaris.hotel.earnings.EarningsNotifications;
@@ -67,7 +68,7 @@ public class AchievementManager {
 
     public static void progressAchievement(int userId, Achievement achievement, int amount) {
         if (achievement != null && amount > 0 && userId > 0) {
-            User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+            User user = loadedUser(userId);
 
             if (user != null) {
                 progressAchievement(user, achievement, amount);
@@ -102,6 +103,25 @@ public class AchievementManager {
         } catch (SQLException | RuntimeException e) {
             LOGGER.error("Unable to queue achievement {} for user {}", achievement.name, userId, e);
             return false;
+        }
+    }
+
+    /**
+     * Raises the progress stored for a user that is not online to {@code amount}, in one statement, and leaves a larger
+     * one alone. A room loaded several times before its owner logs in asks for the same furni each time.
+     */
+    private static void queueOfflineUpTo(int userId, Achievement achievement, int amount) {
+        try (Connection connection = openConnection();
+                PreparedStatement statement = connection.prepareStatement(""
+                        + "INSERT INTO users_achievements_queue (user_id, achievement_id, amount) VALUES (?, ?, ?) "
+                        + "ON DUPLICATE KEY UPDATE amount = GREATEST(amount, ?)")) {
+            statement.setInt(1, userId);
+            statement.setInt(2, achievement.id);
+            statement.setInt(3, amount);
+            statement.setInt(4, amount);
+            statement.execute();
+        } catch (SQLException | RuntimeException e) {
+            LOGGER.error("Unable to queue achievement {} for user {}", achievement.name, userId, e);
         }
     }
 
@@ -288,6 +308,9 @@ public class AchievementManager {
         }
 
         user.getClient().sendResponse(new AchievementProgressComposer(user, achievement));
+        if (!earnedLevels.isEmpty()) {
+            AchievementResolutionManager.getInstance().levelReached(user, achievement, newLevel.level);
+        }
         if (TALENTTRACK_ENABLED) {
             AchievementManager manager = Emulator.getGameEnvironment().getAchievementManager();
             for (TalentTrackType type : TalentTrackType.values()) {
@@ -323,6 +346,11 @@ public class AchievementManager {
                     user.getUserInfo().getId(),
                     exception);
         }
+    }
+
+    /** The user when the hotel holds them in memory, or null. */
+    private static User loadedUser(int userId) {
+        return Emulator.getGameEnvironment().getUserManager().getUser(userId);
     }
 
     private static Connection openConnection() throws SQLException {
@@ -429,7 +457,7 @@ public class AchievementManager {
             return 0;
         }
 
-        User user = Emulator.getGameEnvironment().getUserManager().getUser(userId);
+        User user = loadedUser(userId);
 
         if (user != null && user.getUserStats() != null) {
             return user.getUserStats().getAchievementProgress(achievement);
@@ -442,14 +470,22 @@ public class AchievementManager {
      * Advances a counting achievement to {@code total}, the number of qualifying items the user now owns. Only the
      * difference with the progress already recorded is awarded, so re-placing an item does not count it twice.
      *
-     * <p>Progress queued for an offline user is not part of that comparison, so a room loaded repeatedly before the
-     * owner logs in can still queue the same furni more than once.
+     * <p>For a user that is not online the difference is what the queue is raised to, not added to it: a room loaded
+     * repeatedly before the owner logs in counts the same furni once.
      */
     public static void progressCountAchievement(int userId, Achievement achievement, int total) {
+        if (achievement == null || userId <= 0) return;
+
         int difference = countDifference(total, getAchievementProgress(userId, achievement));
 
-        if (difference > 0) {
-            progressAchievement(userId, achievement, difference);
+        if (difference <= 0) return;
+
+        User user = loadedUser(userId);
+
+        if (user != null && user.isOnline()) {
+            progressAchievement(user, achievement, difference);
+        } else {
+            queueOfflineUpTo(userId, achievement, difference);
         }
     }
 

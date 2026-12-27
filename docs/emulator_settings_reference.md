@@ -141,7 +141,7 @@ Camera costs, storage and publish settings.
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
 | `camera.enabled` | `1` | `boolean` | Enable the in-room camera feature. |
-| `camera.extradata` | `{\"t\":%timestamp%, \"u\":\"%id%\", \"s\":%room_id%, \"w\":\"%url%\"}` | `template` | Extradata template written into camera photo items when they are created. |
+| `camera.extradata` | `{\"t\":%timestamp%, \"u\":\"%id%\", \"s\":%room_id%, \"w\":\"%url%\"}` | `template` | Extradata template written into camera photo items when they are created. Placeholders: `%timestamp%`, `%room_id%`, `%url%`, `%id%`, `%user_id%` and `%username%` (the photographer). A template without `n` and `%username%` gets the photographer's name as `n`. |
 | `camera.item_id` | `45970` | `integer` | Base item ID used by the generated camera photo furniture. |
 | `camera.price.credits` | `2` | `integer` | Credit price charged when taking a camera photo. |
 | `camera.price.points` | `0` | `boolean` | Amount of activity points charged when taking a camera photo. |
@@ -472,6 +472,7 @@ Core hotel gameplay, economy, room, catalog and moderation settings.
 | `hotel.users.clothingvalidation.onlogin` | `0` | `boolean` | Run clothing validation when the related action occurs: onlogin. |
 | `hotel.users.clothingvalidation.onmannequin` | `0` | `boolean` | Run clothing validation when the related action occurs: onmannequin. |
 | `hotel.users.clothingvalidation.onmimic` | `0` | `boolean` | Run clothing validation when the related action occurs: onmimic. |
+| `hotel.users.clothingvalidation.clubsets` | `0` | `boolean` | A player without an active club cannot save a look with Habbo Club clothing or colours (the client gets its current look back), nor store looks in the wardrobe. Reads the client's `FigureData.json` (`items.figuredata.path`); without it only the wardrobe is checked. |
 | `hotel.users.clothingvalidation.soldsets` | `1` | `boolean` | A saved look may only wear a sold set (one a clothing furni unlocks, from `catalog_clothing`) the player owns; otherwise the save is refused and the client gets its current look back. Needs no figuredata. |
 | `hotel.users.max.friends` | `300` | `integer` | Maximum number of friends allowed for normal users. |
 | `hotel.users.max.friends.hc` | `1100` | `integer` | Maximum number of friends allowed for HC users. |
@@ -499,6 +500,8 @@ Hotel-view widgets and promotional data.
 
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
+| `hotelview.badgereward.<code>.badge` | _not set_ | `string` | Badge given by a hotel-view "Request badge" slot with badge request code `<code>`. Add one row per code; a code without a badge gives nothing. |
+| `hotelview.badgereward.<code>.enabled` | _not set_ (`0`) | `boolean` | Whether players may still claim the badge of request code `<code>`. |
 | `hotelview.halloffame.query` | `SELECT users.look, users.username, users.id, users_settings.hof_points FROM users_settings INNER JOIN users ON users_settings.user_id = users.id WHERE hof_points > 0 ORDER BY hof_points DESC, users.id ASC LIMIT 10` | `sql` | SQL query used to populate the hotel-view hall of fame panel. |
 | `hotelview.promotional.points` | `100` | `integer` | Amount of activity points awarded by the hotel-view promotion. |
 | `hotelview.promotional.points.type` | `5` | `integer` | Activity point type used by the hotel-view promotional reward. |

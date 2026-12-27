@@ -3,7 +3,11 @@ package polaris.hotel.items.interactions.wired.effects;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static polaris.hotel.items.interactions.wired.effects.WiredEffectTestFixtures.base;
@@ -13,12 +17,20 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.items.interactions.wired.chest.ChestTransactionFailures;
+import polaris.hotel.items.interactions.wired.chest.InteractionWiredChestCurrency;
+import polaris.hotel.items.interactions.wired.chest.WiredTradingManager;
+import polaris.hotel.items.interactions.wired.chest.WiredTradingSession;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract.Term;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomLayout;
 import polaris.hotel.rooms.RoomUnit;
+import polaris.hotel.rooms.RoomWiredRuntime;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.core.WiredEvent;
 import polaris.messages.outgoing.MessageComposer;
@@ -45,6 +57,7 @@ class WiredEffectInitTransactionContractCountTest {
         when(payment.giveRulesFor(any(), any()))
                 .thenReturn(List.of(List.of(Term.currency(InteractionWiredContract.DIR_PAY, -1, 30))));
         when(payment.getRuleFor(any(), any())).thenReturn(List.of());
+        when(payment.getReceiveText()).thenReturn("");
         when(this.room.getUserItem(7)).thenReturn(payment);
     }
 
@@ -107,6 +120,53 @@ class WiredEffectInitTransactionContractCountTest {
         assertEquals(
                 ChestTransactionFailures.NO_OR_LOCKED_CHESTS,
                 ((WiredTransactionFailComposer) sent.getValue()).getReason());
+    }
+
+    /** An unlocked wired chest of someone else than the owner of the box, who is player 1. */
+    private WiredTradingManager tradingOn(int chestId) {
+        InteractionWiredChestCurrency chest =
+                new InteractionWiredChestCurrency(chestId, 2, mock(polaris.hotel.items.Item.class), "", 0, 0);
+        chest.getContents().enableWired();
+        chest.getContents().setLocked(false);
+        when(this.room.getUserItem(chestId)).thenReturn(chest);
+
+        WiredTradingManager trading = mock(WiredTradingManager.class);
+        RoomWiredRuntime runtime = mock(RoomWiredRuntime.class);
+        when(runtime.getTradingManager()).thenReturn(trading);
+        when(this.room.getWiredRuntime()).thenReturn(runtime);
+        return trading;
+    }
+
+    @Test
+    void aPlayerWhoIsTradingAlreadyRunsTheFailedStackWithReason4() throws Exception {
+        WiredTradingManager trading = this.tradingOn(40);
+        when(trading.getSession(this.user)).thenReturn(mock(WiredTradingSession.class));
+
+        this.run(this.box("[7,40]"));
+
+        assertEquals(1, this.events.size());
+        assertEquals(
+                ChestTransactionFailures.ALREADY_TRADING, this.events.getFirst().getTransactionFailureReason());
+    }
+
+    @Test
+    void theHotelCanKeepTheBoxToTheChestsOfItsOwner() throws Exception {
+        WiredTradingManager trading = this.tradingOn(40);
+        WiredEffectInitTransaction box = this.box("[7,40]");
+        ConfigurationManager configuration = mock(ConfigurationManager.class);
+        when(configuration.getBoolean(ChestPolicy.OWN_CHESTS_ONLY, false)).thenReturn(true);
+
+        try (MockedStatic<WiredPlatform> platform = mockStatic(WiredPlatform.class, CALLS_REAL_METHODS)) {
+            platform.when(WiredPlatform::configuration).thenReturn(configuration);
+            this.run(box);
+        }
+        verify(trading, never()).open(any(), any(), any(), anyInt(), any(), any(), anyInt(), any(), any());
+        assertEquals(
+                ChestTransactionFailures.NO_OR_LOCKED_CHESTS,
+                this.events.getFirst().getTransactionFailureReason());
+
+        this.run(box);
+        verify(trading).open(any(), any(), any(), anyInt(), any(), any(), anyInt(), any(), any());
     }
 
     @Test

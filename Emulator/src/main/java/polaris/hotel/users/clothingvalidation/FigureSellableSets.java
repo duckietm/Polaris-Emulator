@@ -10,8 +10,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.hotel.items.FurnidataJson;
@@ -21,6 +23,7 @@ import polaris.hotel.items.FurnidataSourceResolver;
  * Which figure sets the hotel's own FigureData.json gives away: every set whose {@code sellable} is off. It is the file
  * the client's avatar editor reads, and the editor offers those sets to everyone, whatever clothing furni also unlocks
  * them. Without the file nothing is known to be free. A changed file is read again the next time a set is asked for.
+ * The same file says which sets and colours are for Habbo Club members ({@code club} above 0).
  */
 public final class FigureSellableSets {
     private static final Logger LOGGER = LoggerFactory.getLogger(FigureSellableSets.class);
@@ -28,9 +31,14 @@ public final class FigureSellableSets {
             List.of("FigureData.json", "FigureData.jsonc", "figuredata.json", "figuredata.jsonc");
     private static final long MAX_BYTES = 64L * 1024 * 1024;
 
-    private record Loaded(Path source, long modified, long size, IntOpenHashSet freeSets) {}
+    private record Loaded(Path source, long modified, long size, IntOpenHashSet freeSets, ClubParts clubParts) {}
 
-    private static final Loaded NOTHING = new Loaded(null, 0L, 0L, new IntOpenHashSet());
+    /** The Habbo Club sets, and the Habbo Club colours of every set type (from its palette). */
+    record ClubParts(IntOpenHashSet sets, Map<String, IntOpenHashSet> colorsByType) {}
+
+    private static final ClubParts NO_CLUB_PARTS = new ClubParts(new IntOpenHashSet(), Map.of());
+
+    private static final Loaded NOTHING = new Loaded(null, 0L, 0L, new IntOpenHashSet(), NO_CLUB_PARTS);
 
     private volatile Loaded loaded = NOTHING;
 
@@ -61,6 +69,31 @@ public final class FigureSellableSets {
         return current.freeSets().contains(setId);
     }
 
+    /** Whether the look has a set or a colour the figuredata keeps for Habbo Club members. */
+    public boolean needsClub(String look) {
+        Loaded current = this.loaded;
+        if (current.source() == null || look == null) return false;
+        if (hasChanged(current)) current = this.reread();
+        return needsClub(look, current.clubParts());
+    }
+
+    static boolean needsClub(String look, ClubParts clubParts) {
+        for (String part : look.split("\\.")) {
+            String[] fields = part.split("-");
+            IntOpenHashSet clubColors = clubParts.colorsByType().get(fields[0]);
+            for (int index = 1; index < fields.length; index++) {
+                IntOpenHashSet clubIds = index == 1 ? clubParts.sets() : clubColors;
+                if (clubIds == null) break;
+                try {
+                    if (clubIds.contains(Integer.parseInt(fields[index]))) return true;
+                } catch (NumberFormatException _) {
+                    break;
+                }
+            }
+        }
+        return false;
+    }
+
     private synchronized Loaded reread() {
         // Another player's save may have read it while this one waited.
         if (hasChanged(this.loaded)) this.read(this.loaded.source());
@@ -69,19 +102,22 @@ public final class FigureSellableSets {
 
     private void read(Path source) {
         IntOpenHashSet freeSets = this.loaded.freeSets();
+        ClubParts clubParts = this.loaded.clubParts();
         long modified = 0L;
         long size = 0L;
         try {
             modified = Files.getLastModifiedTime(source).toMillis();
             size = Files.size(source);
             if (size > MAX_BYTES) throw new IOException("larger than " + MAX_BYTES + " bytes");
-            freeSets = freeSetsOf(FurnidataJson.parseObject(Files.readString(source, StandardCharsets.UTF_8)));
+            JsonObject figureData = FurnidataJson.parseObject(Files.readString(source, StandardCharsets.UTF_8));
+            freeSets = freeSetsOf(figureData);
+            clubParts = clubPartsOf(figureData);
             LOGGER.info("Figure Sets -> Loaded! ({} sets free to wear, source: {})", freeSets.size(), source);
         } catch (IOException | RuntimeException e) {
             // A half-written or broken file keeps what was known; it is tried again once it changes.
             LOGGER.warn("Figure Sets -> could not read {}: {}", source, e.getMessage());
         }
-        this.loaded = new Loaded(source, modified, size, freeSets);
+        this.loaded = new Loaded(source, modified, size, freeSets, clubParts);
     }
 
     private static boolean hasChanged(Loaded current) {
@@ -115,6 +151,49 @@ public final class FigureSellableSets {
 
         free.removeAll(sold);
         return free;
+    }
+
+    static ClubParts clubPartsOf(JsonObject figureData) {
+        IntOpenHashSet sets = new IntOpenHashSet();
+        Map<Integer, IntOpenHashSet> colorsByPalette = new HashMap<>();
+        Map<String, IntOpenHashSet> colorsByType = new HashMap<>();
+
+        for (JsonElement element : arrayOf(figureData, "palettes")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject palette = element.getAsJsonObject();
+            IntOpenHashSet colors = new IntOpenHashSet();
+            addClubIds(arrayOf(palette, "colors"), colors);
+            colorsByPalette.put(intOf(palette.get("id")), colors);
+        }
+
+        for (JsonElement element : arrayOf(figureData, "setTypes")) {
+            if (!element.isJsonObject()) continue;
+            JsonObject type = element.getAsJsonObject();
+            addClubIds(arrayOf(type, "sets"), sets);
+            JsonElement name = type.get("type");
+            IntOpenHashSet colors = colorsByPalette.get(intOf(type.get("paletteId")));
+            if (name != null && name.isJsonPrimitive() && colors != null) colorsByType.put(name.getAsString(), colors);
+        }
+
+        return new ClubParts(sets, colorsByType);
+    }
+
+    private static void addClubIds(JsonArray entries, IntOpenHashSet ids) {
+        for (JsonElement entry : entries) {
+            if (!entry.isJsonObject()) continue;
+            JsonObject values = entry.getAsJsonObject();
+            int id = intOf(values.get("id"));
+            if (id >= 0 && intOf(values.get("club")) > 0) ids.add(id);
+        }
+    }
+
+    private static int intOf(JsonElement value) {
+        if (value == null || !value.isJsonPrimitive()) return -1;
+        try {
+            return value.getAsInt();
+        } catch (NumberFormatException _) {
+            return -1;
+        }
     }
 
     private static JsonArray arrayOf(JsonObject parent, String key) {

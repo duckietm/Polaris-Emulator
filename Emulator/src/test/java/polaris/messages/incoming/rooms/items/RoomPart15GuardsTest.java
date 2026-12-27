@@ -47,7 +47,7 @@ class RoomPart15GuardsTest {
         assertTrue(seed.indexOf("if (item.hasRentPeriod()) { return; }", seedBranch) > seedBranch);
         assertTrue(seed.indexOf("if (item.hasRentPeriod()) { return; }", seedBranch)
                 < seed.indexOf("room.claimItem(item)", seedBranch));
-        assertTrue(box.contains("if (box.getUserId() != owner || box.hasRentPeriod()) return;"));
+        assertTrue(box.contains("UserItem key = box.hasRentPeriod() ? null"));
         assertTrue(box.contains("if (item.getUserId() == boxOwnerId || item.hasRentPeriod()) continue;"));
         assertTrue(disc.contains("item.getRoomId() == 0 && !item.hasRentPeriod()"));
     }

@@ -28,6 +28,7 @@ public class PetPickupEvent extends MessageHandler {
         if (pet != null) {
             if (this.client.getUser().getUserInfo().getId() == pet.getUserId()
                     || room.getOwnerId() == this.client.getUser().getUserInfo().getId()
+                    || room.hasRights(this.client.getUser())
                     || this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER)) {
                 // The maximum is the picker's own: a room owner clearing a visitor's pet is not stopped by how
                 // many pets they hold. Reserving the place before the pet leaves the room keeps two pickups at

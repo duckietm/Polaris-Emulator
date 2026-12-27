@@ -38,12 +38,14 @@ import polaris.Emulator;
 import polaris.database.Database;
 import polaris.database.TestDatabase;
 import polaris.database.migration.MigrationRunner;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.economy.EconomyOperation;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserBadge;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserInventory;
+import polaris.hotel.users.UserManager;
 import polaris.hotel.users.UserStats;
 import polaris.hotel.users.inventory.BadgesComponent;
 import polaris.plugin.PluginManager;
@@ -194,6 +196,28 @@ class AchievementRewardsIT {
                 1,
                 value(
                         "SELECT COUNT(*) FROM users_badges WHERE user_id = 910020 AND badge_code = 'ACH_AtomicRewardFriend5'"));
+    }
+
+    @Test
+    void aRoomLoadedAgainBeforeItsOwnerLogsInCountsTheSameFurniOnce() throws Exception {
+        execute(
+                "INSERT INTO users_achievements (user_id, achievement_name, progress) VALUES (910020, 'AtomicReward', 1)");
+        Database database = mock(Database.class);
+        when(database.getDataSource()).thenReturn(dataSource);
+        GameEnvironment environment = mock(GameEnvironment.class);
+        when(environment.getUserManager()).thenReturn(mock(UserManager.class));
+        try (var emulator = mockStatic(Emulator.class)) {
+            emulator.when(Emulator::getDatabase).thenReturn(database);
+            emulator.when(Emulator::getGameEnvironment).thenReturn(environment);
+
+            AchievementManager.progressCountAchievement(910020, achievement, 4);
+            AchievementManager.progressCountAchievement(910020, achievement, 4);
+            AchievementManager.progressCountAchievement(910020, achievement, 2);
+            assertEquals(3, value("SELECT amount FROM users_achievements_queue WHERE user_id = 910020"));
+
+            AchievementManager.progressCountAchievement(910020, achievement, 5);
+            assertEquals(4, value("SELECT amount FROM users_achievements_queue WHERE user_id = 910020"));
+        }
     }
 
     @Test

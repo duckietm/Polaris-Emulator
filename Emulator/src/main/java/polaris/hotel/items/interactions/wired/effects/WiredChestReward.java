@@ -4,7 +4,6 @@ import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.core.WiredContext;
-import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.core.WiredValueVariable;
 import polaris.hotel.wired.protocol.WiredVariableIds;
 
@@ -62,23 +61,21 @@ final class WiredChestReward {
     }
 
     /** What one rewarded user gets this time: everything, the amount, or the variable's value (null: nothing). */
-    Integer resolveAmount(WiredContext ctx, Room room, int minimumAmount) {
+    Integer resolveAmount(
+            WiredContext ctx, Room room, int minimumAmount, WiredChestTargets.VariableReference reference) {
         if (this.mode == MODE_EVERYTHING) return Integer.MAX_VALUE;
         if (!this.amountFromVariable) return this.amount;
-        Integer value = WiredValueVariable.read(
-                ctx,
-                room,
-                this.amountTarget,
-                this.amountVariableId,
-                WiredSourceUtil.SOURCE_TRIGGER,
-                WiredSourceUtil.SOURCE_TRIGGER);
+        Integer value = reference.read(ctx, room, this.amountTarget, this.amountVariableId);
         return (value == null || value < minimumAmount) ? null : value;
     }
 
+    /** One of the four official variable targets; anything else is a global variable, as every box had before. */
     static int normalizeTarget(int target) {
-        return target == WiredValueVariable.TARGET_CONTEXT
-                ? WiredValueVariable.TARGET_CONTEXT
-                : WiredValueVariable.TARGET_GLOBAL;
+        return switch (target) {
+            case WiredValueVariable.TARGET_FURNI, WiredValueVariable.TARGET_USER, WiredValueVariable.TARGET_CONTEXT ->
+                target;
+            default -> WiredValueVariable.TARGET_GLOBAL;
+        };
     }
 
     static String normalizePopup(String text) {
@@ -117,7 +114,8 @@ final class WiredChestReward {
         this.mode = stored.rewardMode == MODE_EVERYTHING ? MODE_EVERYTHING : MODE_AMOUNT;
         this.amountVariableId = Math.max(0, stored.amountVariableId);
         this.amountFromVariable = stored.amountFromVariable && this.amountVariableId > 0;
-        this.amountTarget = normalizeTarget(stored.amountTarget);
+        this.amountTarget =
+                stored.amountTarget == null ? WiredValueVariable.TARGET_GLOBAL : normalizeTarget(stored.amountTarget);
         this.showPopupByDefault = stored.showPopupByDefault;
         this.popupText = normalizePopup(stored.popupText);
     }
@@ -140,7 +138,7 @@ final class WiredChestReward {
     static class Stored {
         int rewardMode;
         boolean amountFromVariable;
-        int amountTarget;
+        Integer amountTarget;
         int amountVariableId;
         boolean showPopupByDefault;
         String popupText;

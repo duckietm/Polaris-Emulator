@@ -107,12 +107,11 @@ class JavaPacketSignatureExtractorTest {
                                 JavaPacketSide.INCOMING,
                                 "handle")
                         .fields()));
-        assertEquals(
-                List.of("int", "string", "int"),
-                scalarTypes(extractor
-                        .extract(
-                                realSource("incoming/modtool/ModToolKickEvent.java"), JavaPacketSide.INCOMING, "handle")
-                        .fields()));
+        List<WireSchema> kick = extractor
+                .extract(realSource("incoming/modtool/ModToolKickEvent.java"), JavaPacketSide.INCOMING, "handle")
+                .fields();
+        assertEquals(List.of("int", "string", "int"), scalarTypes(kick.subList(0, 3)));
+        assertEquals(new OptionalSchema("issueId", List.of(new ScalarSchema("int", "issueId"))), kick.get(3));
         assertEquals(
                 List.of("int", "boolean"),
                 scalarTypes(extractor
@@ -203,7 +202,7 @@ class JavaPacketSignatureExtractorTest {
                 expected,
                 List.of(new ScalarSchema("int", ""), new ScalarSchema("int", ""), new ScalarSchema("string", "")),
                 context);
-        assertThrows(
+        IllegalArgumentException swapped = assertThrows(
                 IllegalArgumentException.class,
                 () -> PacketContractVerifier.verify(
                         expected,
@@ -212,6 +211,58 @@ class JavaPacketSignatureExtractorTest {
                                 new ScalarSchema("string", ""),
                                 new ScalarSchema("int", "")),
                         context));
+        assertTrue(swapped.getMessage().contains("fields[1] expected int but observed string"), swapped.getMessage());
+    }
+
+    @Test
+    void verifierAcceptsAnAlwaysSentBlockThatEndsWithAListOrHoldsAnotherBlock() {
+        ListSchema rows = new ListSchema("int", List.of(new ScalarSchema("string", "label")));
+        PacketContractContext context =
+                new PacketContractContext("OPTIONAL_FIXTURE", "server_to_client", "Fixture.java");
+
+        PacketContractVerifier.verify(
+                List.of(new ScalarSchema("int", "id"), new OptionalSchema("bytesAvailable", List.of(rows))),
+                List.of(new ScalarSchema("int", ""), rows),
+                context);
+        PacketContractVerifier.verify(
+                List.of(
+                        new ScalarSchema("int", "id"),
+                        new OptionalSchema(
+                                "bytesAvailable",
+                                List.of(
+                                        new ScalarSchema("string", "figure"),
+                                        new OptionalSchema(
+                                                "bytesAvailable", List.of(new ScalarSchema("boolean", "online")))))),
+                List.of(new ScalarSchema("int", ""), new ScalarSchema("string", ""), new ScalarSchema("boolean", "")),
+                context);
+    }
+
+    @Test
+    void verifierUnfoldsOnlyABlockTheClientReadsWhileBytesAreLeftAndOnlyFromTheServer() {
+        List<WireSchema> sent = List.of(new ScalarSchema("int", ""), new ScalarSchema("string", ""));
+
+        IllegalArgumentException behindAFlag = assertThrows(
+                IllegalArgumentException.class,
+                () -> PacketContractVerifier.verify(
+                        List.of(
+                                new ScalarSchema("int", "id"),
+                                new OptionalSchema("hasFigure", List.of(new ScalarSchema("string", "figure")))),
+                        sent,
+                        new PacketContractContext("FLAG_FIXTURE", "server_to_client", "Fixture.java")));
+        assertTrue(
+                behindAFlag.getMessage().contains("fields[1] expected optional but observed scalar"),
+                behindAFlag.getMessage());
+        IllegalArgumentException fromTheClient = assertThrows(
+                IllegalArgumentException.class,
+                () -> PacketContractVerifier.verify(
+                        List.of(
+                                new ScalarSchema("int", "id"),
+                                new OptionalSchema("bytesAvailable", List.of(new ScalarSchema("string", "figure")))),
+                        sent,
+                        new PacketContractContext("INCOMING_FIXTURE", "client_to_server", "Fixture.java")));
+        assertTrue(
+                fromTheClient.getMessage().contains("fields[1] expected optional but observed scalar"),
+                fromTheClient.getMessage());
     }
 
     @Test
@@ -245,9 +296,30 @@ class JavaPacketSignatureExtractorTest {
     }
 
     @Test
+    void extractsAListOverTheValuesOrTheEntriesOfAMapAfterItsSize() throws Exception {
+        assertEquals("list<int>[string,list<int>[int]]", outgoingShape("ListOutgoingFixture.java", "mapValues"));
+        assertEquals("list<int>[string]", outgoingShape("ListOutgoingFixture.java", "mapEntries"));
+    }
+
+    @Test
+    void seesWhatIsWrittenThroughTheQualifiedReceiver() throws Exception {
+        // InventoryAchievementsComposer.this.response is the same response: its appends used to go unseen.
+        assertEquals("list<int>[string,list<int>[int]]", outgoingShape("ListOutgoingFixture.java", "mapValues"));
+        ExtractionResult result = extractor.extract(
+                fixture("ListOutgoingFixture.java"), JavaPacketSide.OUTGOING, "qualifiedReceiverInALoopThatIsNotAList");
+        assertTrue(result.unsupportedReason().orElseThrow().contains("Data-dependent packet operations"));
+    }
+
+    @Test
     void rejectsListsThatAreNotDescribedExactly() throws Exception {
         for (String method : List.of(
-                "countMismatch", "otherIterable", "conditionalBody", "breakBody", "detachedCounter", "emptyItem")) {
+                "countMismatch",
+                "otherIterable",
+                "otherMapValues",
+                "conditionalBody",
+                "breakBody",
+                "detachedCounter",
+                "emptyItem")) {
             ExtractionResult result =
                     extractor.extract(fixture("ListOutgoingFixture.java"), JavaPacketSide.OUTGOING, method);
             assertTrue(result.unsupportedReason().isPresent(), method);

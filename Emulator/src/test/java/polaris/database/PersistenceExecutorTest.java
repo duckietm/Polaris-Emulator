@@ -63,6 +63,9 @@ class PersistenceExecutorTest {
                         saturatedTaskCompleted.countDown();
                     }));
 
+            // The submitter waits for a free place: releasing the worker before it got that far left nothing saturated.
+            long giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (executor.metrics().saturationCount() == 0 && System.nanoTime() < giveUp) Thread.sleep(5);
             assertFalse(saturatedTaskCompleted.await(100, TimeUnit.MILLISECONDS));
             releaseWorker.countDown();
             submitter.join(2_000);

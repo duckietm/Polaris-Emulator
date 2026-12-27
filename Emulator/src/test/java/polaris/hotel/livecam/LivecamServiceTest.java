@@ -26,9 +26,15 @@ class LivecamServiceTest {
         final int id;
         boolean showable = true;
         int loads;
+        int keptLoaded;
 
         FakeStage(int id) {
             this.id = id;
+        }
+
+        @Override
+        public void keepLoaded() {
+            this.keptLoaded++;
         }
 
         @Override
@@ -255,6 +261,38 @@ class LivecamServiceTest {
 
         this.service.broadcast(10, new ServerMessage(99));
         assertEquals(List.of(99), viewer.headers(), "the client stays in the room and is not sent it again");
+    }
+
+    @Test
+    void theRoomOnAirIsKeptLoadedWhileSomeoneWatches() {
+        FakeViewer viewer = join("a");
+
+        this.service.tick();
+        this.service.tick();
+        assertEquals(2, this.hotel.rooms.get(10).keptLoaded);
+        assertEquals(0, this.hotel.rooms.get(20).keptLoaded);
+
+        this.service.remove(viewer);
+        this.service.tick();
+        assertEquals(2, this.hotel.rooms.get(10).keptLoaded);
+    }
+
+    @Test
+    void theOnlyRoomLoadedAnewIsEnteredAnew() {
+        this.hotel.rooms.remove(20);
+        this.hotel.rooms.remove(30);
+        FakeViewer viewer = join("a");
+        this.watch(viewer, 10);
+
+        // The room unloaded; taking it again loads it as a new stage, with units and furni the viewer has not seen.
+        this.hotel.rooms.get(10).showable = false;
+        this.hotel.rooms.put(10, new FakeStage(10));
+        this.service.tick();
+        assertEquals(10, viewer.lastStatusRoom());
+        viewer.received.clear();
+
+        this.watch(viewer, 10);
+        assertEquals(List.of(OPEN_HEADER, CONTENT_HEADER), viewer.headers());
     }
 
     @Test

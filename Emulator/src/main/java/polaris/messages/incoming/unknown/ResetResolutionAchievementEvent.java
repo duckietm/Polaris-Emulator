@@ -2,6 +2,7 @@ package polaris.messages.incoming.unknown;
 
 import polaris.hotel.achievements.resolution.AchievementResolution;
 import polaris.hotel.achievements.resolution.AchievementResolutionManager;
+import polaris.hotel.items.interactions.InteractionAchievementResolution;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
@@ -39,5 +40,9 @@ public class ResetResolutionAchievementEvent extends MessageHandler {
         if (resolution == null || resolution.completed()) return;
 
         manager.clear(itemId);
+
+        if (item instanceof InteractionAchievementResolution statue) {
+            statue.show(room, null, null, 0);
+        }
     }
 }

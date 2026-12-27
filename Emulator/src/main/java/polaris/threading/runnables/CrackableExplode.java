@@ -4,11 +4,13 @@ import java.sql.SQLException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.CrackableReward;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.InteractionCrackable;
+import polaris.hotel.items.interactions.InteractionTrophy;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -27,12 +29,26 @@ public class CrackableExplode implements Runnable {
     private final boolean toInventory;
     private final short x;
     private final short y;
+    /** The text a mystery trophy's owner typed, engraved in the trophy that comes out; null for any other crackable. */
+    private final String inscription;
 
     public CrackableExplode(Room room, InteractionCrackable item, User user, boolean toInventory, short x, short y) {
+        this(room, item, user, toInventory, x, y, null);
+    }
+
+    public CrackableExplode(
+            Room room,
+            InteractionCrackable item,
+            User user,
+            boolean toInventory,
+            short x,
+            short y,
+            String inscription) {
         this.room = room;
         this.userItem = item;
         this.user = user;
         this.toInventory = toInventory;
+        this.inscription = inscription;
 
         this.x = x;
         this.y = y;
@@ -51,7 +67,7 @@ public class CrackableExplode implements Runnable {
             return;
         }
 
-        ItemManager itemManager = Emulator.getGameEnvironment().getItemManager();
+        ItemManager itemManager = gameEnvironment().getItemManager();
         Item rewardItem =
                 itemManager.getCrackableReward(this.userItem.getBaseItem().getId());
         boolean deleteCrackable = !this.userItem.resetable();
@@ -64,7 +80,8 @@ public class CrackableExplode implements Runnable {
                     this.userItem,
                     deleteCrackable,
                     this.userItem.allowAnyone() ? this.user.getUserInfo().getId() : this.userItem.getUserId(),
-                    rewardItem);
+                    rewardItem,
+                    this.rewardExtradata(rewardItem));
         } catch (SQLException e) {
             LOGGER.error("Crackable {} could not be paid out, it stays as it was", this.userItem.getId(), e);
             return;
@@ -103,6 +120,18 @@ public class CrackableExplode implements Runnable {
         }
 
         this.room.updateTile(this.room.getLayout().getTile(this.x, this.y));
+    }
+
+    private String rewardExtradata(Item reward) {
+        if (this.inscription == null
+                || reward == null
+                || reward.getInteractionType().getType() != InteractionTrophy.class) return "";
+
+        return gameEnvironment().getCatalogManager().prepareFurnitureExtraData(this.user, reward, this.inscription);
+    }
+
+    private static GameEnvironment gameEnvironment() {
+        return Emulator.getGameEnvironment();
     }
 
     /** The subscription a subscription box gives, once the box is used up. */

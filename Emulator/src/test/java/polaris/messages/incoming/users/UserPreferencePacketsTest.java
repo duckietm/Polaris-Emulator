@@ -33,6 +33,14 @@ class UserPreferencePacketsTest {
     }
 
     @Test
+    void anUnknownChatTextSizeCountsAsNotChosen() {
+        assertEquals(0, UserPreferencePackets.sanitizeChatFontSize(0));
+        assertEquals(4, UserPreferencePackets.sanitizeChatFontSize(4));
+        assertEquals(-1, UserPreferencePackets.sanitizeChatFontSize(5));
+        assertEquals(-1, UserPreferencePackets.sanitizeChatFontSize(-7));
+    }
+
+    @Test
     void parsesTheOnlineIndicatorPreferenceAndFallsBackToEveryone() {
         assertEquals(2, UserPreferencePackets.parseOnlineIndicatorPreference(message(buffer().integer(2))));
         assertEquals(0, UserPreferencePackets.parseOnlineIndicatorPreference(message(buffer().integer(5))));

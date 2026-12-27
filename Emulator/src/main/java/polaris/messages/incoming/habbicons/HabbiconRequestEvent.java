@@ -23,6 +23,12 @@ public final class HabbiconRequestEvent extends MessageHandler {
         HabbiconService service = client.getUser().getHabbiconService();
         HabbiconService.Action action = action(packet.getMessageId());
         int id = packet.getMessageId() == Incoming.GetHabbiconShopDataEvent ? 0 : packet.readInt();
+        // A claim costs nothing; the two purchases are refused while the account's safety lock is on.
+        if ((action == HabbiconService.Action.BUY || action == HabbiconService.Action.BUY_COLLECTION)
+                && client.getUser().refusesPurchaseWhileSafetyLocked()) {
+            fail(action, SERVER_ERROR);
+            return;
+        }
         try {
             if (action != null) {
                 service.change(client.getUser(), action, id);

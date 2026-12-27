@@ -2,6 +2,7 @@ package polaris.messages.incoming.modtool;
 
 import java.util.ArrayList;
 import polaris.Emulator;
+import polaris.hotel.modtool.CfhTopic;
 import polaris.hotel.modtool.ModToolChatLog;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolManager;
@@ -11,6 +12,7 @@ import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.HelperRequestDisabledComposer;
+import polaris.messages.outgoing.modtool.ModToolReportReceivedAlertComposer;
 import polaris.threading.runnables.InsertModToolIssue;
 
 public class ReportFriendPrivateChatEvent extends MessageHandler {
@@ -96,6 +98,10 @@ public class ReportFriendPrivateChatEvent extends MessageHandler {
         issue.category = category;
         issue.chatLogs = chatLogs;
         new InsertModToolIssue(issue).run();
+
+        CfhTopic topic = modTools.getCfhTopic(category);
+        this.client.sendResponse(new ModToolReportReceivedAlertComposer(
+                ModToolReportReceivedAlertComposer.REPORT_RECEIVED, topic == null ? "" : topic.reply));
         modTools.addTicket(issue);
         modTools.updateTicketToMods(issue);
     }

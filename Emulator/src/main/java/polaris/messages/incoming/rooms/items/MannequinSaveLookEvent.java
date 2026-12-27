@@ -9,12 +9,17 @@ import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
 
 public class MannequinSaveLookEvent extends MessageHandler {
+    /** AIR's rule: the room's owner, staff who act as one, and anybody with rights in the room dress a mannequin. */
+    static boolean mayDress(Room room, User user) {
+        return room.isOwner(user) || MoodLightTurnOnEvent.mayControl(room, user);
+    }
+
     @Override
     public void handle() throws Exception {
         User user = this.client.getUser();
         Room room = user.getUserInfo().getCurrentRoom();
 
-        if (room == null || !room.isOwner(user)) return;
+        if (room == null || !mayDress(room, user)) return;
 
         int itemId = BuildersClubItemIds.fromWire(this.currentRoom(), this.packet.readInt());
         if (!RoomItemInputGuard.isPositiveId(itemId)) return;

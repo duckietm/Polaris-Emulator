@@ -48,7 +48,10 @@ public class WardrobeComponent {
                         int value = set.getInt("clothing_id");
                         this.clothing.add(value);
 
-                        for (String x : set.getString("setid").split(Pattern.quote(","))) {
+                        String setIds = set.getString("setid");
+                        if (setIds == null) continue;
+
+                        for (String x : setIds.split(Pattern.quote(","))) {
                             try {
                                 this.clothingSets.add(Integer.parseInt(x));
                             } catch (Exception _) {
@@ -202,10 +205,11 @@ public class WardrobeComponent {
                 if (this.needsUpdate) {
                     this.needsUpdate = false;
                     try (PreparedStatement statement = connection.prepareStatement(
-                            "UPDATE users_wardrobe SET look = ? WHERE slot_id = ? AND user_id = ?")) {
+                            "UPDATE users_wardrobe SET look = ?, gender = ? WHERE slot_id = ? AND user_id = ?")) {
                         statement.setString(1, this.look);
-                        statement.setInt(2, this.slotId);
-                        statement.setInt(3, this.user.getUserInfo().getId());
+                        statement.setString(2, this.gender.name());
+                        statement.setInt(3, this.slotId);
+                        statement.setInt(4, this.user.getUserInfo().getId());
                         statement.execute();
                     }
                 }

@@ -27,6 +27,8 @@ public final class Quest {
     private final int waitSeconds;
     private final String catalogPageName;
     private final String imageVersion;
+    private final int startsAt;
+    private final int endsAt;
 
     public Quest(
             int id,
@@ -46,6 +48,49 @@ public final class Quest {
             int waitSeconds,
             String catalogPageName,
             String imageVersion) {
+        this(
+                id,
+                campaignCode,
+                code,
+                chainCode,
+                sortOrder,
+                goalType,
+                goalData,
+                goalCount,
+                rewardType,
+                rewardAmount,
+                rewardBadge,
+                easy,
+                daily,
+                seasonalSeconds,
+                waitSeconds,
+                catalogPageName,
+                imageVersion,
+                0,
+                0);
+    }
+
+    /** A quest with dates: unix seconds, 0 = no start or no end. */
+    public Quest(
+            int id,
+            String campaignCode,
+            String code,
+            String chainCode,
+            int sortOrder,
+            QuestGoalType goalType,
+            String goalData,
+            int goalCount,
+            int rewardType,
+            int rewardAmount,
+            String rewardBadge,
+            boolean easy,
+            boolean daily,
+            int seasonalSeconds,
+            int waitSeconds,
+            String catalogPageName,
+            String imageVersion,
+            int startsAt,
+            int endsAt) {
         this.id = id;
         this.campaignCode = campaignCode;
         this.code = code;
@@ -63,6 +108,8 @@ public final class Quest {
         this.waitSeconds = waitSeconds;
         this.catalogPageName = catalogPageName == null ? "" : catalogPageName;
         this.imageVersion = imageVersion == null ? "" : imageVersion;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
     }
 
     public static Quest fromResultSet(ResultSet set) throws SQLException {
@@ -83,7 +130,9 @@ public final class Quest {
                 set.getInt("seasonal_seconds"),
                 set.getInt("wait_seconds"),
                 set.getString("catalog_page_name"),
-                set.getString("image_version"));
+                set.getString("image_version"),
+                set.getInt("starts_at"),
+                set.getInt("ends_at"));
     }
 
     public int getId() {
@@ -156,6 +205,25 @@ public final class Quest {
 
     public String getImageVersion() {
         return this.imageVersion;
+    }
+
+    /** When the quest opens, unix seconds; 0 when it has no start date. */
+    public int getStartsAt() {
+        return this.startsAt;
+    }
+
+    /** When the quest closes, unix seconds; 0 when it has no end date. */
+    public int getEndsAt() {
+        return this.endsAt;
+    }
+
+    public boolean hasEnded(int now) {
+        return this.endsAt > 0 && now >= this.endsAt;
+    }
+
+    /** Whether the quest can be started and shown now. */
+    public boolean isOpen(int now) {
+        return now >= this.startsAt && !this.hasEnded(now);
     }
 
     /** The official quest "type" string; the client only inspects it for the catalog link. */

@@ -2,16 +2,22 @@ package polaris.hotel.items.interactions.wired.chest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.ItemInteraction;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
@@ -226,26 +232,81 @@ class ChestExtradataWireTest {
     }
 
     @Test
-    void aChestOnShowNamesDistinctTypesOnly() {
+    void aChestThatPrefersDifferentItemsNamesEveryTypeFirst() {
         InteractionWiredChestFurni chest = new InteractionWiredChestFurni(1, 2, mock(Item.class), "", 0, 0);
-        chest.getContents().setPreview(1, 4);
+        chest.getContents().setPreview(6, 4);
         chest.getContents().addFurniItem(storedFurni(1389, 9500));
         chest.getContents().addFurniItem(storedFurni(1389, 9500));
         chest.getContents().addFurniItem(storedFurni(77, 88));
 
-        // Four of the same chair on a lid says less than four different things.
         // isWallItem,typeId entries joined by semicolons -- the shape the client reads.
-        assertEquals("false,9500;false,88", read(chest).data().get("visuals"));
+        assertEquals("false,9500;false,88;false,9500", read(chest).data().get("visuals"));
     }
 
     @Test
     void aChestOnShowStopsAtTheCountItsOwnerChose() {
         InteractionWiredChestFurni chest = new InteractionWiredChestFurni(1, 2, mock(Item.class), "", 0, 0);
-        chest.getContents().setPreview(1, 1);
+        chest.getContents().setPreview(5, 1);
         chest.getContents().addFurniItem(storedFurni(1389, 9500));
         chest.getContents().addFurniItem(storedFurni(77, 88));
 
         assertEquals("false,9500", read(chest).data().get("visuals"));
+    }
+
+    @Test
+    void wallFurniAndPostersAreNamedAsWhatTheyAre() {
+        InteractionWiredChestFurni chest = new InteractionWiredChestFurni(1, 2, mock(Item.class), "", 0, 0);
+        chest.getContents().setPreview(6, 4);
+        for (String poster : new String[] {"12", "44", ""}) {
+            ChestFurniStoredItem wall = storedFurni(500, 4001);
+            wall.wallItem = true;
+            wall.legacyPosterId = poster;
+            chest.getContents().addFurniItem(wall);
+        }
+
+        assertEquals("true,4001,12;true,4001,44;true,4001", read(chest).data().get("visuals"));
+    }
+
+    @Test
+    void aLidThatWiredMovesFollowsItsOwnStateAndNotWhoLooksInside() {
+        InteractionWiredChestFurni chest = new InteractionWiredChestFurni(1, 2, mock(Item.class), "", 0, 0);
+        chest.getContents().setAppearanceState(3);
+        User viewer = mock(User.class, RETURNS_DEEP_STUBS);
+        when(viewer.getUserInfo().getId()).thenReturn(99);
+
+        chest.openFor(viewer, null);
+        assertEquals("0", read(chest).data().get("state"));
+
+        chest.setExtradata("1");
+        assertEquals("1", read(chest).data().get("state"));
+        chest.closeFor(viewer, null);
+        assertEquals("1", read(chest).data().get("state"));
+    }
+
+    @Test
+    void theLidIsWhereItWasWhenTheRoomLoadsAgain() throws Exception {
+        ResultSet row = mock(ResultSet.class);
+        when(row.getString("extra_data")).thenReturn("1");
+        when(row.getString("limited_data")).thenReturn("0:0");
+        when(row.getString("wired_data")).thenReturn("");
+        when(row.getMetaData()).thenReturn(mock(ResultSetMetaData.class));
+
+        assertEquals("1", new InteractionWiredChestFurni(row, mock(Item.class)).getExtradata());
+    }
+
+    @Test
+    void theRoomHearsOnceThatTheChestHoldsMoreOrLess() {
+        Item base = mock(Item.class);
+        when(base.getInteractionType()).thenReturn(new ItemInteraction("wf_chest", InteractionWiredChestFurni.class));
+        InteractionWiredChestFurni chest = new InteractionWiredChestFurni(1, 2, base, "", 0, 0);
+        Room room = mock(Room.class);
+        chest.publishState(room);
+        chest.getContents().addFurniItem(storedFurni(1389, 9500));
+
+        chest.publishState(room);
+        chest.publishState(room);
+
+        verify(room, times(2)).sendComposer(any());
     }
 
     @Test

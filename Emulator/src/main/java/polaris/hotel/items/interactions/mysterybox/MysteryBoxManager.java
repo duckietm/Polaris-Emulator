@@ -1,19 +1,24 @@
 package polaris.hotel.items.interactions.mysterybox;
 
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.hotel.GameEnvironment;
+import polaris.hotel.catalog.CatalogItem;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.outgoing.rooms.items.RemoveFloorItemComposer;
+import polaris.threading.ThreadPooling;
 import polaris.threading.runnables.QueryDeleteUserItem;
 
 /**
  * Mystery box: a box and a key of the same colour, held by two different players, opened together.
  *
  * <p>Clicking the box looks for a key of that colour somebody else placed in the room and opens a
- * wait both of them see. Clicking that key while the wait is open ends it: each player draws a prize
- * from the catalog pool and both pieces of furniture are used up. Either player can walk away, and a
+ * wait both of them see; the key's owner may open it from the box as well. The other player's answer ends
+ * it: each draws a prize from the catalog pool and both pieces of furniture are used up. Either player can walk away, and a
  * wait nobody answers expires on its own.
  *
  * <p>The open waits live in memory because they are worth nothing once the hotel restarts: the
@@ -26,6 +31,9 @@ public class MysteryBoxManager {
 
     /** The open waits, by the id of the box they were opened on. */
     private final ConcurrentHashMap<Integer, MysteryBoxWait> waits = new ConcurrentHashMap<>();
+
+    /** Who opened the wait on a box, by the box's id: the other player has to answer it. */
+    private final ConcurrentHashMap<Integer, Integer> openers = new ConcurrentHashMap<>();
 
     private MysteryBoxManager() {}
 
@@ -40,7 +48,7 @@ public class MysteryBoxManager {
         if (wait == null) return null;
 
         if (Emulator.getIntUnixTimestamp() - wait.openedAt() > WAIT_SECONDS) {
-            this.waits.remove(boxItemId, wait);
+            this.expire(wait);
             return null;
         }
 
@@ -48,44 +56,91 @@ public class MysteryBoxManager {
     }
 
     /**
-     * The box was clicked. A key of the same colour that belongs to somebody else and sits in this
-     * room opens a wait; without one there is nothing to say, so the click does nothing visible.
+     * The box was clicked, by its owner or by somebody with a key of its colour in the room (AIR offers the action to
+     * both). The first click opens the wait both players see; the other player's click on the box or the key ends it.
      */
     public void clickBox(User user, Room room, UserItem box) {
         if (user == null || room == null || box == null) return;
 
-        int owner = user.getUserInfo().getId();
+        int userId = user.getUserInfo().getId();
+        boolean isOwner = box.getUserId() == userId;
+        MysteryBoxWait open = this.waitOn(box.getId());
 
-        // A rented box or key is on loan: opening it would turn the rent into permanent prizes.
-        if (box.getUserId() != owner || box.hasRentPeriod()) return;
-
-        if (this.waitOn(box.getId()) != null) return;
+        if (open != null) {
+            if (open.boxOwnerId() == userId || open.keyOwnerId() == userId) this.answer(user, room, open);
+            return;
+        }
 
         String colour = MysteryBoxColour.of(box.getBaseItem().getName());
-        UserItem key = this.findKey(room, colour, owner);
+        UserItem key = box.hasRentPeriod() ? null : this.findKey(room, colour, box.getUserId(), isOwner ? 0 : userId);
 
-        if (key == null) return;
+        if (key == null) {
+            MysteryBoxSupport.tell(
+                    user,
+                    isOwner ? "furniture.mysterybox.no_key" : "furniture.mysterybox.no_own_key",
+                    isOwner
+                            ? "Nobody in this room has a key that fits this box."
+                            : "Place your own key of this colour in the room first.");
+            return;
+        }
 
+        User boxOwner = room.getUser(box.getUserId());
         User keyOwner = room.getUser(key.getUserId());
 
-        if (keyOwner == null || keyOwner.getClient() == null) return;
+        if (boxOwner == null || boxOwner.getClient() == null || keyOwner == null || keyOwner.getClient() == null) {
+            MysteryBoxSupport.tell(
+                    user, "furniture.mysterybox.other_absent", "The other player has to be in this room as well.");
+            return;
+        }
 
-        MysteryBoxWait wait =
-                new MysteryBoxWait(box.getId(), owner, key.getId(), key.getUserId(), Emulator.getIntUnixTimestamp());
+        MysteryBoxWait wait = new MysteryBoxWait(
+                box.getId(), box.getUserId(), key.getId(), key.getUserId(), Emulator.getIntUnixTimestamp());
+        this.openers.put(box.getId(), userId);
         this.waits.put(box.getId(), wait);
+        this.closeWhenUnanswered(wait);
 
-        MysteryBoxSupport.sendWait(user);
+        MysteryBoxSupport.sendWait(boxOwner);
         MysteryBoxSupport.sendWait(keyOwner);
     }
 
-    /** A key of this colour that belongs to somebody other than the box owner, in this room. */
-    private UserItem findKey(Room room, String colour, int boxOwnerId) {
+    /** Ends a wait nobody answered in time and closes the window both players still have open. */
+    private void closeWhenUnanswered(MysteryBoxWait wait) {
+        ThreadPooling threading = WiredPlatform.threading();
+
+        if (threading == null) return;
+
+        threading.run(() -> this.expire(wait), (WAIT_SECONDS + 1) * 1000L);
+    }
+
+    /** Takes the wait away; true only for the call that did. */
+    private boolean close(MysteryBoxWait wait) {
+        if (!this.waits.remove(wait.boxItemId(), wait)) return false;
+
+        this.openers.remove(wait.boxItemId());
+        return true;
+    }
+
+    void expire(MysteryBoxWait wait) {
+        if (!this.close(wait)) return;
+
+        GameEnvironment environment = WiredPlatform.gameEnvironment();
+
+        if (environment == null) return;
+
+        MysteryBoxSupport.sendClose(environment.getUserManager().getUser(wait.boxOwnerId()));
+        MysteryBoxSupport.sendClose(environment.getUserManager().getUser(wait.keyOwnerId()));
+    }
+
+    /** A key of this colour somebody other than the box owner placed in this room; only {@code keyOwnerId}'s when set. */
+    private UserItem findKey(Room room, String colour, int boxOwnerId, int keyOwnerId) {
         for (UserItem item : room.getFloorItems()) {
             if (item == null || item.getBaseItem() == null) continue;
 
             if (!(item instanceof InteractionMysteryBoxKey)) continue;
 
             if (item.getUserId() == boxOwnerId || item.hasRentPeriod()) continue;
+
+            if (keyOwnerId > 0 && item.getUserId() != keyOwnerId) continue;
 
             if (!MysteryBoxColour.of(item.getBaseItem().getName()).equals(colour)) continue;
 
@@ -95,10 +150,7 @@ public class MysteryBoxManager {
         return null;
     }
 
-    /**
-     * The key was clicked. It only means something while its box is waiting: then both players draw
-     * a prize, both pieces are used up and the wait is over.
-     */
+    /** The key was clicked. It only means something while its box is waiting for it. */
     public void clickKey(User user, Room room, UserItem key) {
         if (user == null || room == null || key == null) return;
 
@@ -106,39 +158,67 @@ public class MysteryBoxManager {
 
         MysteryBoxWait wait = this.waitFor(key.getId());
 
-        if (wait == null) return;
-
-        // Only the call that ends the wait opens the box: two clicks of the key at once gave the prizes twice.
-        if (!this.waits.remove(wait.boxItemId(), wait)) return;
-
-        UserItem box = room.getUserItem(wait.boxItemId());
-        User boxOwner = room.getUser(wait.boxOwnerId());
-
-        if (box == null || boxOwner == null) {
-            MysteryBoxSupport.sendClose(user);
+        if (wait == null) {
+            MysteryBoxSupport.tell(
+                    user, "furniture.mysterybox.no_box_waiting", "No mystery box is waiting for this key right now.");
             return;
         }
 
-        // Box and key leave the room before the prizes are drawn: picked up meanwhile, they stayed in an inventory
-        // with their rows deleted and could be used again until the next login.
+        this.answer(user, room, wait);
+    }
+
+    /**
+     * The other player answered the wait: both draw a prize, box and key are used up and the wait is over. The player
+     * who opened the wait cannot answer it. Nothing is used up unless there is a prize for both, and box and key leave the room before the
+     * prizes are given, so neither can be picked up and used again. A rented box or key never opens a wait.
+     */
+    private void answer(User user, Room room, MysteryBoxWait wait) {
+        Integer opener = this.openers.get(wait.boxItemId());
+
+        if (opener != null && opener == user.getUserInfo().getId()) return;
+
+        if (!this.close(wait)) return;
+
+        UserItem box = room.getUserItem(wait.boxItemId());
+        UserItem key = room.getUserItem(wait.keyItemId());
+        User boxOwner = room.getUser(wait.boxOwnerId());
+        User keyOwner = room.getUser(wait.keyOwnerId());
+
+        if (box == null || key == null || boxOwner == null || keyOwner == null) {
+            MysteryBoxSupport.sendClose(boxOwner);
+            MysteryBoxSupport.sendClose(keyOwner);
+            return;
+        }
+
+        MysteryBoxPrizes prizes = MysteryBoxPrizes.getInstance();
+        String colour = MysteryBoxColour.of(box.getBaseItem().getName());
+        CatalogItem boxPrize = prizes.drawCatalogItem(colour);
+        CatalogItem keyPrize = prizes.drawCatalogItem(colour);
+
+        if (boxPrize == null || keyPrize == null) {
+            for (User player : List.of(boxOwner, keyOwner)) {
+                MysteryBoxSupport.sendClose(player);
+                MysteryBoxSupport.tell(
+                        player, "furniture.mysterybox.no_prizes", "This box has no prizes yet. Nothing was used up.");
+            }
+            return;
+        }
+
         if (!room.claimItem(box)) {
-            MysteryBoxSupport.sendClose(user);
+            MysteryBoxSupport.sendClose(keyOwner);
             MysteryBoxSupport.sendClose(boxOwner);
             return;
         }
 
         if (!room.claimItem(key)) {
             room.addUserItem(box);
-            MysteryBoxSupport.sendClose(user);
+            MysteryBoxSupport.sendClose(keyOwner);
             MysteryBoxSupport.sendClose(boxOwner);
             return;
         }
 
-        MysteryBoxPrizes prizes = MysteryBoxPrizes.getInstance();
-        String colour = MysteryBoxColour.of(box.getBaseItem().getName());
-
-        MysteryBoxSupport.sendPrize(boxOwner, prizes.award(boxOwner, colour));
-        MysteryBoxSupport.sendPrize(user, prizes.award(user, colour));
+        MysteryBoxSupport.sendPrize(boxOwner, prizes.give(boxOwner, boxPrize));
+        MysteryBoxSupport.sendPrize(keyOwner, prizes.give(keyOwner, keyPrize));
 
         this.consume(room, box);
         this.consume(room, key);
@@ -164,7 +244,7 @@ public class MysteryBoxManager {
         for (MysteryBoxWait wait : this.waits.values()) {
             if (wait.boxOwnerId() != userId && wait.keyOwnerId() != userId) continue;
 
-            this.waits.remove(wait.boxItemId(), wait);
+            this.close(wait);
 
             Room room = user.getUserInfo().getCurrentRoom();
             User other = room == null

@@ -10,6 +10,7 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.outgoing.camera.CameraPurchaseFailedComposer;
 import polaris.messages.outgoing.camera.CameraPurchaseSuccesfullComposer;
 import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
 import polaris.messages.outgoing.inventory.AddUserItemComposer;
@@ -23,11 +24,13 @@ public class CameraPurchaseEvent extends MessageHandler {
     public static int CAMERA_PURCHASE_POINTS = 0;
     public static int CAMERA_PURCHASE_POINTS_TYPE = 5;
 
-    // A double click must not buy (and charge) twice: one purchase per second, as the other
-    // purchase handlers do. A second packet for the same photo is refused by the claim below.
+    /**
+     * A double click must not buy (and charge) twice: the checkout waits for the answer, and a second packet racing the
+     * first is refused by the claim below. A longer limit would swallow a wanted second copy without an answer.
+     */
     @Override
     public int getRatelimit() {
-        return 1000;
+        return 250;
     }
 
     /** True when the user is still in the room the pending photo was taken in. */
@@ -40,13 +43,22 @@ public class CameraPurchaseEvent extends MessageHandler {
     public void handle() {
         this.packet.readString();
 
+        boolean bought = this.purchase();
+        if (!bought) this.client.sendResponse(new CameraPurchaseFailedComposer());
+    }
+
+    /**
+     * Claims the photo before anything is charged or created, so a second packet racing this one stops there. The claim
+     * ends with the purchase: another copy can be bought afterwards. False when nothing was bought.
+     */
+    private boolean purchase() {
         User user = this.client.getUser();
         UserInfo userInfo = user.getUserInfo();
 
         if (userInfo.getCredits() < CAMERA_PURCHASE_CREDITS) {
             user.alert("You don't have enough credits!");
             this.client.sendResponse(new NotEnoughPointsTypeComposer(true, false, 0));
-            return;
+            return false;
         }
 
         if (userInfo.getCurrencyAmount(CAMERA_PURCHASE_POINTS_TYPE) < CAMERA_PURCHASE_POINTS) {
@@ -54,7 +66,7 @@ public class CameraPurchaseEvent extends MessageHandler {
                     + Emulator.getTexts().getValue("seasonal.name." + CAMERA_PURCHASE_POINTS_TYPE, "currency") + "!";
             user.alert(alertMessage);
             this.client.sendResponse(new NotEnoughPointsTypeComposer(false, true, CAMERA_PURCHASE_POINTS_TYPE));
-            return;
+            return false;
         }
 
         int photoTimestamp = userInfo.getPhotoTimestamp();
@@ -71,12 +83,12 @@ public class CameraPurchaseEvent extends MessageHandler {
                     userInfo.getUsername(),
                     photoTimestamp,
                     photoJSON == null || photoJSON.isEmpty());
-            return;
+            return false;
         }
 
         if (userInfo.getCurrentRoom() == null) {
             LOGGER.warn("Camera purchase for {} aborted: user is not in a room.", userInfo.getUsername());
-            return;
+            return false;
         }
 
         if (!isInPhotoRoom(userInfo)) {
@@ -86,12 +98,12 @@ public class CameraPurchaseEvent extends MessageHandler {
                     photoRoomId,
                     userInfo.getCurrentRoom().getId());
             user.alert("You can only buy a photo in the room where you took it.");
-            return;
+            return false;
         }
 
         if (Emulator.getPluginManager()
                 .fireEvent(new UserPurchasePictureEvent(user, photoURL, photoRoomId, photoTimestamp))
-                .isCancelled()) return;
+                .isCancelled()) return false;
 
         int cameraItemId = Emulator.getConfig().getInt("camera.item_id");
         Item item = Emulator.getGameEnvironment().getItemManager().getItem(cameraItemId);
@@ -104,23 +116,22 @@ public class CameraPurchaseEvent extends MessageHandler {
                             ? "not found"
                             : "interaction '" + item.getInteractionType().getName() + "'");
             user.alert(Emulator.getTexts().getValue("camera.error.creation"));
-            return;
+            return false;
         }
 
-        // Claim the photo before anything is charged or created: a second packet for the same
-        // photo, even one racing this one, stops here.
         if (!userInfo.claimPhotoPurchase(photoTimestamp)) {
             LOGGER.warn(
-                    "Camera purchase for {} ignored: photo {} was already bought.",
+                    "Camera purchase for {} ignored: photo {} is being bought already.",
                     userInfo.getUsername(),
                     photoTimestamp);
-            return;
+            return false;
         }
 
         if (!this.charge(user)) {
             userInfo.releasePhotoPurchase(photoTimestamp);
-            user.alert("You don't have enough credits!");
-            return;
+            user.alert(CameraRoomPictureEvent.text(
+                    "camera.purchase.refused", "The purchase was refused. Nothing was charged."));
+            return false;
         }
 
         UserItem photoItem =
@@ -133,12 +144,13 @@ public class CameraPurchaseEvent extends MessageHandler {
             this.refund(user);
             userInfo.releasePhotoPurchase(photoTimestamp);
             user.alert(Emulator.getTexts().getValue("camera.error.creation"));
-            return;
+            return false;
         }
 
         photoItem.setExtradata(photoItem.getExtradata().replace("%id%", Integer.toString(photoItem.getId())));
         photoItem.needsUpdate(true);
         user.getInventory().getItemsComponent().addItem(photoItem);
+        userInfo.releasePhotoPurchase(photoTimestamp);
 
         this.client.sendResponse(new CameraPurchaseSuccesfullComposer());
         this.client.sendResponse(new AddUserItemComposer(photoItem));
@@ -146,6 +158,7 @@ public class CameraPurchaseEvent extends MessageHandler {
 
         AchievementManager.progressAchievement(
                 user, Emulator.getGameEnvironment().getAchievementManager().getAchievement("CameraPhotoCount"));
+        return true;
     }
 
     /** Takes the price, all of it or nothing. */

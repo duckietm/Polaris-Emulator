@@ -13,6 +13,7 @@ import polaris.hotel.items.interactions.wired.WiredRewardPolicy;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomFloorItemLimit;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.User;
@@ -72,7 +73,7 @@ public class WiredEffectPlaceFurni extends InteractionWiredEffect {
 
         if (tile == null) return;
 
-        int ceiling = Emulator.getConfig().getInt("hotel.rooms.max.furniture", 2500);
+        int ceiling = RoomFloorItemLimit.effectiveMaxFloorItems();
         User owner = Emulator.getGameEnvironment().getUserManager().getUser(room.getOwnerId());
 
         for (int i = 0; i < this.quantity; i++) {

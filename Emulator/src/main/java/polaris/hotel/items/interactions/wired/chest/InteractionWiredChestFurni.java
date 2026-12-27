@@ -30,7 +30,7 @@ public class InteractionWiredChestFurni extends InteractionWiredChest {
     /**
      * Player-first: clicking the furni chest opens the player Scrigno UI (item grid + withdraw) instead of
      * the wired-config dialog. Who may look inside is {@link ChestOpenHelper#mayOpen} (AIR: everyone when
-     * the chest says so, else its owner and players with rights, so an owner without rights in the room
+     * the chest says so, else its owner and who may read the room's wired, so an owner without rights in the room
      * still reaches their own chest); withdrawing is checked again server-side (see ChestWithdrawFurniEvent).
      */
     @Override

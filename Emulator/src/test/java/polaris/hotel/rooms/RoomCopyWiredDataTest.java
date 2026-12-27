@@ -28,6 +28,26 @@ class RoomCopyWiredDataTest {
     }
 
     @Test
+    void aVariableSavedAsTextIsTheCopysToo() {
+        assertEquals(
+                "{\"variableToken\":\"custom:900\",\"referenceVariableToken\":\"internal:100\",\"timeToken\":\"901\","
+                        + "\"variables\":[\"user:900\",\"\",\"custom:777\",\"n\"],\"variableIds\":[\"901\"]}",
+                RoomCopyWiredData.remap(
+                        "{\"variableToken\":\"custom:100\",\"referenceVariableToken\":\"internal:100\","
+                                + "\"timeToken\":\"101\",\"variables\":[\"user:100\",\"\",\"custom:777\",\"n\"],"
+                                + "\"variableIds\":[\"101\"]}",
+                        IDS));
+    }
+
+    @Test
+    void aTextThatLooksLikeAVariableStays() {
+        String data = "{\"message\":\"custom:100\",\"variableName\":\"100\",\"state\":\"5\",\"variableId\":"
+                + "\"9999999999\"}";
+
+        assertSame(data, RoomCopyWiredData.remap(data, IDS));
+    }
+
+    @Test
     void theFurniOfAMatchSettingAreFoundInsideItsList() {
         assertEquals(
                 "{\"items\":[{\"item_id\":900,\"state\":\"1\",\"rotation\":2,\"x\":5,\"y\":5}]}",

@@ -35,6 +35,8 @@ public class EarningsCenterManager {
     private static final int MAX_CONFIGURED_REWARD = 1_000_000;
     private static final int MAX_ITEM_QUANTITY = 100;
     private static final int MAX_HC_DAYS = 365;
+    private static final String SCORE_PREFIX = "score:";
+    private static final String LEVEL_PREFIX = "level:";
 
     private final ConfigSource config;
     private final ClaimRepository claims;
@@ -152,10 +154,16 @@ public class EarningsCenterManager {
         }
 
         String periodKey = periodKey(user, category, now, definition.cooldownSeconds());
+        ProgressSteps steps = progressSteps(user, category);
 
-        boolean claimRecorded;
+        int rewardTimes;
         try {
-            claimRecorded = this.claims.recordClaim(userId, category.getKey(), periodKey, now);
+            if (steps == null) {
+                rewardTimes = this.claims.recordClaim(userId, category.getKey(), periodKey, now) ? 1 : 0;
+            } else {
+                rewardTimes = this.claims.recordSteps(
+                        userId, category.getKey(), steps.prefix(), steps.first(), steps.current(), now);
+            }
         } catch (SQLException e) {
             // The claim marker was never written and no reward was applied, so a
             // retry is safe and cannot duplicate anything.
@@ -169,13 +177,13 @@ public class EarningsCenterManager {
                     category, EarningsClaimResult.Status.ERROR, buildEntry(user, userId, category, now));
         }
 
-        if (!claimRecorded) {
+        if (rewardTimes < 1) {
             return new EarningsClaimResult(
                     category, EarningsClaimResult.Status.ALREADY_CLAIMED, buildEntry(user, userId, category, now));
         }
 
         try {
-            this.rewards.grant(user, definition.rewards());
+            this.rewards.grant(user, multiplied(definition.rewards(), rewardTimes));
             return new EarningsClaimResult(
                     category, EarningsClaimResult.Status.SUCCESS, buildEntry(user, userId, category, now));
         } catch (SQLException e) {
@@ -233,6 +241,11 @@ public class EarningsCenterManager {
                 return new EarningsEntry(category, true, false, 0, definition.rewards());
             }
 
+            ProgressSteps steps = progressSteps(user, category);
+            if (steps != null) {
+                return buildStepsEntry(userId, category, now, definition, steps);
+            }
+
             String periodKey = periodKey(user, category, now, definition.cooldownSeconds());
 
             try {
@@ -245,6 +258,74 @@ public class EarningsCenterManager {
         }
 
         return new EarningsEntry(category, definition.enabled(), claimable, nextClaimAt, definition.rewards());
+    }
+
+    /** A row that progress opens shows the reward of all its unclaimed steps together. */
+    private EarningsEntry buildStepsEntry(
+            int userId, EarningsCategory category, int now, CategoryDefinition definition, ProgressSteps steps) {
+        int pending = 0;
+        try {
+            pending = this.claims.unclaimedSteps(
+                    userId, category.getKey(), steps.prefix(), steps.first(), steps.current());
+        } catch (SQLException e) {
+            LOGGER.warn("Earnings steps for {} could not be read", category.getKey(), e);
+        }
+        return pending > 0
+                ? new EarningsEntry(category, true, true, 0, multiplied(definition.rewards(), pending))
+                : new EarningsEntry(
+                        category,
+                        true,
+                        false,
+                        nextPeriodStart(now, definition.cooldownSeconds()),
+                        definition.rewards());
+    }
+
+    /**
+     * The steps of a row that progress opens (one per score step or talent level), or null for a row that time or
+     * another source opens. {@code earnings.<row>.steps.max} limits how many of the newest are paid; 0 is no limit.
+     */
+    private ProgressSteps progressSteps(User user, EarningsCategory category) {
+        if (progressPeriod(user, category) == null) return null;
+
+        String key = CONFIG_PREFIX + category.getKey() + ".";
+        String prefix;
+        int first;
+        int current;
+        if (category == EarningsCategory.ACHIEVEMENTS) {
+            prefix = SCORE_PREFIX;
+            first = Math.max(1, this.config.getInt(key + "min_score", 1)) / scoreStep();
+            current = user.getUserStats().getAchievementScore() / scoreStep();
+        } else {
+            prefix = LEVEL_PREFIX;
+            first = Math.max(0, this.config.getInt(key + "min_level", 1));
+            current = highestLevel(user);
+        }
+
+        int max = this.config.getInt(key + "steps.max", 0);
+        return new ProgressSteps(prefix, max > 0 ? Math.max(first, current - max + 1) : first, current);
+    }
+
+    private int scoreStep() {
+        return Math.max(
+                1, this.config.getInt(CONFIG_PREFIX + EarningsCategory.ACHIEVEMENTS.getKey() + ".score.step", 100));
+    }
+
+    private static int highestLevel(User user) {
+        return Math.max(user.getUserStats().citizenshipLevel, user.getUserStats().helpersLevel);
+    }
+
+    /** The rewards {@code times} over; a badge is given once however many steps are paid. */
+    private static List<EarningsReward> multiplied(List<EarningsReward> rewards, int times) {
+        if (times <= 1) return rewards;
+        return rewards.stream()
+                .map(reward -> EarningsReward.TYPE_BADGE.equals(reward.getType())
+                        ? reward
+                        : new EarningsReward(
+                                reward.getType(),
+                                (int) Math.min((long) reward.getAmount() * times, Integer.MAX_VALUE),
+                                reward.getPointsType(),
+                                reward.getData()))
+                .toList();
     }
 
     private CategoryDefinition loadDefinition(User user, EarningsCategory category) {
@@ -290,8 +371,7 @@ public class EarningsCenterManager {
 
         if (category == EarningsCategory.LEVEL_PROGRESS) {
             int minimumLevel = Math.max(0, this.config.getInt(CONFIG_PREFIX + category.getKey() + ".min_level", 1));
-            int highestLevel = Math.max(user.getUserStats().citizenshipLevel, user.getUserStats().helpersLevel);
-            return highestLevel >= minimumLevel;
+            return highestLevel(user) >= minimumLevel;
         }
 
         return true;
@@ -344,13 +424,11 @@ public class EarningsCenterManager {
     private String periodKey(User user, EarningsCategory category, int now, int cooldownSeconds) {
         if (nativeEnabled(category) && user != null && user.getUserStats() != null) {
             if (category == EarningsCategory.ACHIEVEMENTS) {
-                int scoreStep = Math.max(1, this.config.getInt(CONFIG_PREFIX + category.getKey() + ".score.step", 100));
-                return "score:" + (user.getUserStats().getAchievementScore() / scoreStep);
+                return SCORE_PREFIX + (user.getUserStats().getAchievementScore() / scoreStep());
             }
 
             if (category == EarningsCategory.LEVEL_PROGRESS) {
-                int highestLevel = Math.max(user.getUserStats().citizenshipLevel, user.getUserStats().helpersLevel);
-                return "level:" + highestLevel;
+                return LEVEL_PREFIX + highestLevel(user);
             }
         }
 
@@ -362,6 +440,8 @@ public class EarningsCenterManager {
     }
 
     private record CategoryDefinition(boolean enabled, int cooldownSeconds, List<EarningsReward> rewards) {}
+
+    private record ProgressSteps(String prefix, int first, int current) {}
 
     public interface ConfigSource {
         boolean getBoolean(String key, boolean defaultValue);
@@ -375,6 +455,24 @@ public class EarningsCenterManager {
         boolean hasClaim(int userId, String category, String periodKey) throws SQLException;
 
         boolean recordClaim(int userId, String category, String periodKey, int claimedAt) throws SQLException;
+
+        /**
+         * How many of the steps {@code first..current} come after the last one claimed. A claim is kept under
+         * {@code prefix + step} and covers the steps before it.
+         */
+        default int unclaimedSteps(int userId, String category, String prefix, int first, int current)
+                throws SQLException {
+            int unclaimed = 0;
+            for (int step = current; step >= first && !hasClaim(userId, category, prefix + step); step--) unclaimed++;
+            return unclaimed;
+        }
+
+        /** Claims those steps and returns how many there were; 0 when they are claimed already. */
+        default int recordSteps(int userId, String category, String prefix, int first, int current, int claimedAt)
+                throws SQLException {
+            int unclaimed = unclaimedSteps(userId, category, prefix, first, current);
+            return unclaimed > 0 && recordClaim(userId, category, prefix + current, claimedAt) ? unclaimed : 0;
+        }
     }
 
     public interface RewardApplier {
@@ -411,7 +509,7 @@ public class EarningsCenterManager {
     private static class JdbcClaimRepository implements ClaimRepository {
         @Override
         public boolean hasClaim(int userId, String category, String periodKey) throws SQLException {
-            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
+            try (Connection connection = connection();
                     PreparedStatement statement = connection.prepareStatement(
                             "SELECT 1 FROM users_earnings_claims WHERE user_id = ? AND category = ? AND period_key = ? LIMIT 1")) {
                 statement.setInt(1, userId);
@@ -423,17 +521,88 @@ public class EarningsCenterManager {
 
         @Override
         public boolean recordClaim(int userId, String category, String periodKey, int claimedAt) throws SQLException {
-            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                    PreparedStatement statement = connection.prepareStatement(
-                            "INSERT INTO users_earnings_claims (user_id, category, period_key, claimed_at) VALUES (?, ?, ?, FROM_UNIXTIME(?))")) {
+            try (Connection connection = connection()) {
+                return insertClaim(connection, userId, category, periodKey, claimedAt);
+            } catch (SQLIntegrityConstraintViolationException _) {
+                return false;
+            }
+        }
+
+        @Override
+        public int unclaimedSteps(int userId, String category, String prefix, int first, int current)
+                throws SQLException {
+            try (Connection connection = connection()) {
+                return unclaimedSteps(connection, userId, category, prefix, first, current);
+            }
+        }
+
+        /**
+         * The player's row is locked while the last claimed step is read and the new one is written: two claims at
+         * once, one before and one after a step up, would otherwise both pay the steps in between.
+         */
+        @Override
+        public int recordSteps(int userId, String category, String prefix, int first, int current, int claimedAt)
+                throws SQLException {
+            try (Connection connection = connection()) {
+                boolean autoCommit = connection.getAutoCommit();
+                connection.setAutoCommit(false);
+                try {
+                    try (PreparedStatement lock =
+                            connection.prepareStatement("SELECT id FROM users WHERE id = ? FOR UPDATE")) {
+                        lock.setInt(1, userId);
+                        lock.executeQuery().close();
+                    }
+                    int unclaimed = unclaimedSteps(connection, userId, category, prefix, first, current);
+                    if (unclaimed > 0 && !insertClaim(connection, userId, category, prefix + current, claimedAt)) {
+                        unclaimed = 0;
+                    }
+                    connection.commit();
+                    return unclaimed;
+                } catch (SQLException | RuntimeException e) {
+                    connection.rollback();
+                    throw e;
+                } finally {
+                    connection.setAutoCommit(autoCommit);
+                }
+            }
+        }
+
+        private static int unclaimedSteps(
+                Connection connection, int userId, String category, String prefix, int first, int current)
+                throws SQLException {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT MAX(CAST(SUBSTRING(period_key, ?) AS SIGNED)) AS last_step FROM users_earnings_claims"
+                            + " WHERE user_id = ? AND category = ? AND period_key LIKE ?")) {
+                statement.setInt(1, prefix.length() + 1);
+                statement.setInt(2, userId);
+                statement.setString(3, category);
+                statement.setString(4, prefix + "%");
+                try (ResultSet set = statement.executeQuery()) {
+                    int from = first;
+                    if (set.next()) {
+                        int last = set.getInt("last_step");
+                        if (!set.wasNull()) from = Math.max(first, last + 1);
+                    }
+                    return Math.max(0, current - from + 1);
+                }
+            }
+        }
+
+        private static boolean insertClaim(
+                Connection connection, int userId, String category, String periodKey, int claimedAt)
+                throws SQLException {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO users_earnings_claims (user_id, category, period_key, claimed_at) VALUES (?, ?, ?, FROM_UNIXTIME(?))")) {
                 statement.setInt(1, userId);
                 statement.setString(2, category);
                 statement.setString(3, periodKey);
                 statement.setInt(4, claimedAt);
                 return statement.executeUpdate() == 1;
-            } catch (SQLIntegrityConstraintViolationException _) {
-                return false;
             }
+        }
+
+        private static Connection connection() throws SQLException {
+            return Emulator.getDatabase().getDataSource().getConnection();
         }
     }
 

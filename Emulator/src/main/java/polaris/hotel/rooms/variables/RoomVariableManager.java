@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.database.ReadRetry;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraPointerVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraRoomVariable;
@@ -37,6 +38,7 @@ public class RoomVariableManager {
     private final Room room;
     private final ConcurrentHashMap<Integer, VariableAssignment> activeAssignmentsByDefinitionId;
     private volatile boolean persistentValuesLoaded;
+    private final ReadRetry readRetry = new ReadRetry();
     private final java.util.concurrent.atomic.AtomicBoolean broadcastRequested =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
@@ -46,13 +48,14 @@ public class RoomVariableManager {
         this.persistentValuesLoaded = false;
     }
 
+    /** Reads the saved values once. While they cannot be read, none is written or deleted in their place. */
     public void ensurePersistentValuesLoaded() {
         if (this.persistentValuesLoaded) {
             return;
         }
 
         synchronized (this) {
-            if (this.persistentValuesLoaded) {
+            if (this.persistentValuesLoaded || this.room.isFurniUnread() || !this.readRetry.isDue()) {
                 return;
             }
 
@@ -81,6 +84,8 @@ public class RoomVariableManager {
                 }
             } catch (SQLException e) {
                 LOGGER.error("Failed to restore wired room variables for room {}", this.room.getId(), e);
+                this.readRetry.failed();
+                return;
             }
 
             for (Integer definitionItemId : staleDefinitionIds) {
@@ -252,6 +257,12 @@ public class RoomVariableManager {
             return changed;
         }
 
+        WiredExtraRoomVariable definition = (WiredExtraRoomVariable) extra;
+        if (definition.isPermanentAvailability() && !this.persistentValuesLoaded) {
+            // Its saved value is unknown: a new one would replace it.
+            return false;
+        }
+
         VariableAssignment assignment = this.activeAssignmentsByDefinitionId.get(definitionItemId);
 
         if (assignment == null) {
@@ -263,8 +274,6 @@ public class RoomVariableManager {
         } else {
             assignment.setValue(value, Emulator.getIntUnixTimestamp());
         }
-
-        WiredExtraRoomVariable definition = (WiredExtraRoomVariable) extra;
 
         if (definition.isPermanentAvailability()) {
             this.upsertPersistentAssignment(definitionItemId, assignment);

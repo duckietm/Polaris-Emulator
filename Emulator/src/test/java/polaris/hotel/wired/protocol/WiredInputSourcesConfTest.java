@@ -90,4 +90,27 @@ class WiredInputSourcesConfTest {
         for (int i = 0; i < values.length; i++) values[i] = in.readInt();
         return values;
     }
+
+    @Test
+    void theChestBoxesHaveTheirReferenceSlotsAndTheTransactionTriggersTheirPicks() {
+        WiredInputSourcesConf items = WiredInputSourcesConf.forInteraction("wf_cnd_chest_has_items");
+        assertArrayEquals(new int[] {100, 0}, items.defaultFurni());
+        assertEquals(1, items.allowedUsers().length);
+
+        WiredInputSourcesConf types = WiredInputSourcesConf.forInteraction("wf_cnd_chest_has_item_type");
+        assertArrayEquals(new int[] {100, 101, 0}, types.defaultFurni());
+        assertEquals(3, types.allowedFurni().length);
+        assertEquals(1, types.allowedUsers().length);
+        assertTrue(types.allowWallFurni(), "a poster can be the type");
+
+        WiredInputSourcesConf contract = WiredInputSourcesConf.forInteraction("wf_xtra_custom_contract");
+        assertEquals(4, contract.allowedFurni().length);
+        assertEquals(2, contract.allowedUsers().length);
+
+        for (String trigger : new String[] {"wf_trg_transaction_complete", "wf_trg_transaction_fail"}) {
+            WiredInputSourcesConf conf = WiredInputSourcesConf.forInteraction(trigger);
+            assertArrayEquals(new int[][] {{100}}, conf.allowedFurni());
+            assertArrayEquals(new int[] {100}, conf.defaultFurni());
+        }
+    }
 }

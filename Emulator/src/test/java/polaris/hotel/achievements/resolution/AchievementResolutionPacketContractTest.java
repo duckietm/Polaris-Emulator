@@ -57,4 +57,26 @@ class AchievementResolutionPacketContractTest {
         assertTrue(source("polaris/messages/incoming/unknown/ResetResolutionAchievementEvent.java")
                 .contains("resolution == null || resolution.completed()"));
     }
+
+    @Test
+    void anExpiredOrLostPromiseNoLongerBlocksItsAchievement() throws Exception {
+        String manager = source("polaris/hotel/achievements/resolution/AchievementResolutionManager.java");
+
+        assertTrue(manager.contains("completed_at = 0\"\n                                + \" AND ends_at > ?"));
+        assertTrue(manager.contains("i.id IS NULL OR i.user_id <> r.user_id"));
+    }
+
+    @Test
+    void aReachedLevelIsWrittenDownAtOnce() throws Exception {
+        assertTrue(source("polaris/hotel/achievements/AchievementManager.java")
+                .contains("levelReached(user, achievement, newLevel.level)"));
+    }
+
+    @Test
+    void everyAnswerBringsTheStatueUpToDate() throws Exception {
+        assertTrue(source("polaris/messages/incoming/unknown/RequestResolutionEvent.java")
+                .contains("showOnStatue(item, room, user, resolution, now)"));
+        assertTrue(source("polaris/messages/incoming/unknown/ResetResolutionAchievementEvent.java")
+                .contains("statue.show(room, null, null, 0)"));
+    }
 }

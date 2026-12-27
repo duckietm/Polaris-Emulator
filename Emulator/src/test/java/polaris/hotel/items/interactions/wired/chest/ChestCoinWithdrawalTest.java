@@ -76,6 +76,21 @@ class ChestCoinWithdrawalTest {
     }
 
     @Test
+    void refusedCoinsGoBackPastACapacityThatWasLoweredMeanwhile() {
+        InteractionWiredChestCurrency chest = this.chestWith(500);
+        ChestWithdrawals.usePayer((_, _, _) -> {
+            chest.getContents().setCapacity(100);
+            return false;
+        });
+
+        assertTrue(ChestWithdrawals.coins(owner(), chest, null, 200, ChestTransactionLog.SOURCE_USER)
+                .isEmpty());
+
+        assertEquals(500, chest.getContents().getCoins());
+        assertEquals(500, this.store.chests.get(60).coins());
+    }
+
+    @Test
     void coinsThePurseRefusesStayInTheChest() {
         InteractionWiredChestCurrency chest = this.chestWith(500);
         this.purseAccepts = false;

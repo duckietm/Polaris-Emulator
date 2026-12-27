@@ -172,11 +172,11 @@ public class Messenger {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT users.id, users.look, users.username, messenger_friendships.relation FROM messenger_friendships INNER JOIN users ON users.id = messenger_friendships.user_two_id WHERE user_one_id = ? ORDER BY RAND() LIMIT 50")) {
+                        "SELECT users.id, users.look, users.username, messenger_friendships.relation FROM messenger_friendships INNER JOIN users ON users.id = messenger_friendships.user_two_id WHERE user_one_id = ? AND messenger_friendships.relation > 0")) {
             statement.setInt(1, userId);
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
-                    if (set.getInt("relation") == 0) continue;
+                    if (!map.containsKey(set.getInt("relation"))) continue;
 
                     MessengerBuddy buddy = new MessengerBuddy(
                             set.getInt("id"),

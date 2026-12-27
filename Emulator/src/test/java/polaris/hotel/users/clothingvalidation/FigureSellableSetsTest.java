@@ -76,4 +76,24 @@ class FigureSellableSetsTest {
                 "https://hotel.example/gamedata/config/FigureData.json",
                 FigureSellableSets.besideUrl("https://hotel.example/gamedata/config/FurnitureData.json?t=1"));
     }
+
+    @Test
+    void namesTheLooksWithClubClothingOrClubColours() throws IOException {
+        Files.writeString(this.folder.resolve("FigureData.json"), """
+                {"palettes": [
+                  {"id": 1, "colors": [{"id": 10, "club": 0}, {"id": 11, "club": 2}]},
+                  {"id": 2, "colors": [{"id": 10, "club": 2}, {"id": 11, "club": 0}]}],
+                 "setTypes": [
+                  {"type": "hd", "paletteId": 1, "sets": [{"id": 180, "club": 0}]},
+                  {"type": "ch", "paletteId": 2, "sets": [{"id": 210, "club": 0}, {"id": 211, "club": 2}]}]}""");
+        FigureSellableSets figure = this.load();
+
+        assertFalse(figure.needsClub("hd-180-10.ch-210-11"));
+        assertTrue(figure.needsClub("hd-180-10.ch-211-11"));
+        assertTrue(figure.needsClub("hd-180-11.ch-210-11"));
+        assertTrue(figure.needsClub("hd-180-10.ch-210-11-10"));
+        assertFalse(figure.needsClub(""));
+        assertFalse(figure.needsClub(null));
+        assertFalse(new FigureSellableSets().needsClub("ch-211-11"));
+    }
 }

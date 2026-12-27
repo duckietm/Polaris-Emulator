@@ -3,6 +3,7 @@ package polaris.hotel.pets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import polaris.Emulator;
+import polaris.hotel.pets.actions.ActionBreed;
 import polaris.hotel.pets.actions.ActionDown;
 import polaris.hotel.pets.actions.ActionNest;
 import polaris.hotel.pets.actions.ActionPlayDead;
@@ -58,6 +59,7 @@ public class PetCommand implements Comparable<PetCommand> {
         int minEnergy = Emulator.getConfig().getInt("pet.command.min_energy", 15);
         if (pet.getEnergy() < minEnergy || pet.getEnergy() < this.energyCost) {
             pet.say(pet.getPetData().randomVocal(PetVocalsType.TIRED));
+            if (this.action instanceof ActionBreed) ActionBreed.refuseTired(pet, user);
             pet.recordCommandExecution(this.id);
             return;
         }

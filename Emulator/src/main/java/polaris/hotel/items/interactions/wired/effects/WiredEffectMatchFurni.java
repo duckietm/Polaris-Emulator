@@ -19,6 +19,7 @@ import polaris.WiredPlatform;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.FurnitureDirections;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.WiredChestLid;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredInputGuard;
 import polaris.hotel.items.interactions.wired.WiredSettings;
@@ -108,8 +109,13 @@ public class WiredEffectMatchFurni extends InteractionWiredEffect implements Int
         return dealt;
     }
 
+    /** Whether the furni's state is saved and put back: a chest's too while its lid is moved by wired. */
+    private static boolean isStateReset(UserItem item) {
+        return item.allowWiredResetState() || WiredChestLid.isSteeredByWired(item);
+    }
+
     void applySetting(Room room, UserItem item, WiredMatchFurniSetting setting, WiredContext ctx) {
-        if (this.state && (this.checkForWiredResetPermission && item.allowWiredResetState())) {
+        if (this.state && (this.checkForWiredResetPermission && isStateReset(item))) {
             if (!setting.state.equals(" ") && !item.getExtradata().equals(setting.state)) {
                 item.setExtradata(setting.state);
                 item.needsUpdate(true);
@@ -311,7 +317,7 @@ public class WiredEffectMatchFurni extends InteractionWiredEffect implements Int
 
             newSettings.add(new WiredMatchFurniSetting(
                     it.getId(),
-                    this.checkForWiredResetPermission && it.allowWiredResetState() ? it.getExtradata() : " ",
+                    this.checkForWiredResetPermission && isStateReset(it) ? it.getExtradata() : " ",
                     it.getRotation(),
                     it.getX(),
                     it.getY(),

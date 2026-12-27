@@ -16,15 +16,14 @@ import polaris.hotel.modtool.ModToolSanctions;
  */
 class SanctionMuteLengthTest {
 
-    private static final Path SOURCE =
-            Path.of("src/main/java/polaris/messages/incoming/modtool/ModToolSanctionMuteEvent.java");
+    private static final Path SOURCE = Path.of("src/main/java/polaris/hotel/modtool/ModToolPickedSanction.java");
 
     @Test
     void theMuteEndIsHoursFromNowInSeconds() throws Exception {
         String source = Files.readString(SOURCE);
 
         assertTrue(
-                source.contains("ModToolManager.hoursToSeconds(muteHours)"),
+                source.contains("ModToolManager.hoursToSeconds(hours)"),
                 "the length is converted to seconds once:\n" + source);
         assertFalse(source.contains("System.currentTimeMillis()"), "and never mixed with milliseconds");
     }
@@ -39,10 +38,7 @@ class SanctionMuteLengthTest {
     }
 
     @Test
-    void aMissingSanctionLevelDoesNotThrow() throws Exception {
-        String source = Files.readString(SOURCE);
-
-        assertTrue(source.contains("applied == null ?"), "an unknown level is handled, not dereferenced");
+    void aMissingSanctionLevelDoesNotThrow() {
         assertEquals(0, ModToolSanctions.muteHours(null));
         assertEquals(0, ModToolSanctions.appliedHours(null, 0));
     }

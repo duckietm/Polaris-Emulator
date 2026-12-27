@@ -1,17 +1,23 @@
 package polaris.messages.incoming.modtool;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 import polaris.Emulator;
 import polaris.hotel.guilds.forums.ForumThread;
+import polaris.hotel.guilds.forums.ForumThreadComment;
 import polaris.hotel.modtool.ModToolChatLog;
+import polaris.hotel.modtool.ModToolEvidence;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolIssueChatlogType;
+import polaris.hotel.modtool.ModToolManager;
 import polaris.hotel.modtool.ModToolTicketType;
 import polaris.hotel.modtool.ScripterManager;
+import polaris.hotel.modtool.WordFilter;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.users.UserInfo;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModToolIssueChatlogComposer;
 
@@ -29,69 +35,51 @@ public class ModToolRequestIssueChatlogEvent extends MessageHandler {
                     Emulator.getGameEnvironment().getModToolManager().getTicket(ticketId);
 
             if (issue != null) {
+                ModToolManager modTools = Emulator.getGameEnvironment().getModToolManager();
                 List<ModToolChatLog> chatlog = new ArrayList<>();
                 ModToolIssueChatlogType chatlogType = ModToolIssueChatlogType.CHAT;
+                int messageIndex = -1;
 
                 if (issue.type == ModToolTicketType.IM) {
-                    chatlog = Emulator.getGameEnvironment()
-                            .getModToolManager()
-                            .getMessengerChatlog(issue.reportedId, issue.senderId);
                     chatlogType = ModToolIssueChatlogType.IM;
+                    chatlog = modTools.getMessengerChatlogAround(issue.reportedId, issue.senderId, issue.timestamp);
                 } else if (issue.type == ModToolTicketType.DISCUSSION) {
-                    if (issue.commentId == -1) {
-                        chatlogType = ModToolIssueChatlogType.FORUM_THREAD;
+                    chatlogType = issue.commentId == -1
+                            ? ModToolIssueChatlogType.FORUM_THREAD
+                            : ModToolIssueChatlogType.FORUM_COMMENT;
 
-                        ForumThread thread = ForumThread.getById(issue.threadId);
+                    ForumThread thread = ForumThread.getById(issue.threadId);
 
-                        if (thread != null) {
-                            chatlog = thread.getComments().stream()
-                                    .map(c -> new ModToolChatLog(
-                                            c.getCreatedAt(),
-                                            c.getUser().getUserInfo().getId(),
-                                            c.getUser().getUserInfo().getUsername(),
-                                            c.getMessage()))
-                                    .collect(Collectors.toList());
-                        }
-                    } else {
-                        chatlogType = ModToolIssueChatlogType.FORUM_COMMENT;
+                    if (thread != null) {
+                        Map<Integer, String> names = new HashMap<>();
 
-                        ForumThread thread = ForumThread.getById(issue.threadId);
+                        for (ForumThreadComment comment : thread.getComments()) {
+                            boolean reported = comment.getCommentId() == issue.commentId;
+                            if (reported) messageIndex = comment.getIndex();
 
-                        if (thread != null) {
-                            chatlog = thread.getComments().stream()
-                                    .map(c -> new ModToolChatLog(
-                                            c.getCreatedAt(),
-                                            c.getUser().getUserInfo().getId(),
-                                            c.getUser().getUserInfo().getUsername(),
-                                            c.getMessage(),
-                                            c.getCommentId() == issue.commentId))
-                                    .collect(Collectors.toList());
+                            chatlog.add(new ModToolChatLog(
+                                    comment.getCreatedAt(),
+                                    comment.getUserId(),
+                                    names.computeIfAbsent(comment.getUserId(), ModToolRequestIssueChatlogEvent::nameOf),
+                                    comment.getMessage(),
+                                    reported));
                         }
                     }
                 } else if (issue.type == ModToolTicketType.PHOTO) {
                     if (issue.photoItem != null) {
                         chatlogType = ModToolIssueChatlogType.PHOTO;
-
-                        chatlog = Emulator.getGameEnvironment()
-                                .getModToolManager()
-                                .getRoomChatlog(issue.roomId);
+                        chatlog = modTools.getRoomChatlogAround(issue.roomId, issue.timestamp);
                     }
+                } else if (issue.roomId > 0) {
+                    chatlog = modTools.getRoomChatlogAround(issue.roomId, issue.timestamp);
                 } else {
-                    chatlogType = ModToolIssueChatlogType.CHAT;
+                    chatlog.addAll(modTools.getUserChatlogAround(issue.reportedId, issue.timestamp));
+                    chatlog.addAll(modTools.getUserChatlogAround(issue.senderId, issue.timestamp));
+                }
 
-                    if (issue.roomId > 0) {
-                        chatlog = Emulator.getGameEnvironment()
-                                .getModToolManager()
-                                .getRoomChatlog(issue.roomId);
-                    } else {
-                        chatlog = new ArrayList<>();
-                        chatlog.addAll(Emulator.getGameEnvironment()
-                                .getModToolManager()
-                                .getUserChatlog(issue.reportedId));
-                        chatlog.addAll(Emulator.getGameEnvironment()
-                                .getModToolManager()
-                                .getUserChatlog(issue.senderId));
-                    }
+                if (issue.chatLogs != null) {
+                    WordFilter filter = Emulator.getGameEnvironment().getWordFilter();
+                    chatlog = ModToolEvidence.highlight(chatlog, issue.chatLogs, text -> filter.filter(text, null));
                 }
 
                 Room room = ModToolRoomLookup.find(Emulator.getGameEnvironment().getRoomManager(), issue.roomId);
@@ -100,7 +88,8 @@ public class ModToolRequestIssueChatlogEvent extends MessageHandler {
                 if (room != null) {
                     roomName = room.getName();
                 }
-                this.client.sendResponse(new ModToolIssueChatlogComposer(issue, chatlog, roomName, chatlogType));
+                this.client.sendResponse(
+                        new ModToolIssueChatlogComposer(issue, chatlog, roomName, chatlogType, messageIndex));
             }
         } else {
             ScripterManager.scripterDetected(
@@ -111,5 +100,12 @@ public class ModToolRequestIssueChatlogEvent extends MessageHandler {
                                     "%username%",
                                     this.client.getUser().getUserInfo().getUsername()));
         }
+    }
+
+    /** The name of a forum writer, who is mostly not online when a moderator reads the thread. */
+    private static String nameOf(int userId) {
+        UserInfo info = ModToolAlertEvent.users().getUserInfo(userId);
+
+        return info == null ? "" : info.getUsername();
     }
 }

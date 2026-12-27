@@ -52,7 +52,7 @@ public class PetInformationComposer extends MessageComposer {
 
         this.response.appendInt(this.pet instanceof MonsterplantPet plant ? plant.getRarity() : 0);
 
-        // Can ride: pet has saddle, no one riding or user owns pet, and (user owns pet or anyone can ride)
+        /* The official "has a free saddle": saddled and ridden by nobody, for its owner as well. */
         boolean canRide = false;
         if (this.pet instanceof RideablePet rideablePet && this.requestingUser != null) {
             boolean hasSaddle = rideablePet.hasSaddle();
@@ -60,7 +60,7 @@ public class PetInformationComposer extends MessageComposer {
             boolean isOwner =
                     this.pet.getUserId() == this.requestingUser.getUserInfo().getId();
             boolean canRidePermission = isOwner || rideablePet.anyoneCanRide();
-            canRide = hasSaddle && (noRider || isOwner) && canRidePermission;
+            canRide = hasSaddle && noRider && canRidePermission;
         }
         this.response.appendBoolean(canRide);
 
@@ -72,7 +72,7 @@ public class PetInformationComposer extends MessageComposer {
         this.response.appendInt(0);
         this.response.appendInt(
                 this.pet instanceof RideablePet rideable && rideable.anyoneCanRide() ? 1 : 0); // anyone can ride
-        this.response.appendBoolean(this.pet instanceof MonsterplantPet plant && plant.canBreed()); // State Grown
+        this.response.appendBoolean(this.pet instanceof MonsterplantPet plant && plant.breedable()); // State Grown
         this.response.appendBoolean(!(this.pet instanceof MonsterplantPet plant && plant.isFullyGrown())); // unknown 1
         this.response.appendBoolean(this.pet instanceof MonsterplantPet plant && plant.isDead()); // Dead
         this.response.appendInt(this.pet instanceof MonsterplantPet plant ? plant.getRarity() : 0);

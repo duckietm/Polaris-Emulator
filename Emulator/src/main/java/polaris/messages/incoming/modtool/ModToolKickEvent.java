@@ -1,6 +1,7 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
+import polaris.hotel.modtool.ModToolManager;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
@@ -29,6 +30,11 @@ public class ModToolKickEvent extends MessageHandler {
         int userId = this.packet.readInt();
         String message = ModToolInputGuard.normalize(this.packet.readString());
         this.packet.readInt(); // Moderator category; kick auditing currently stores the normalized message.
+        int issueId = 0;
+
+        if (this.packet.bytesAvailable() > 0) {
+            issueId = this.packet.readInt();
+        }
 
         if (!ModToolTicketGuard.isPositiveId(userId) || !ModToolInputGuard.isSafeMessage(message)) {
             return;
@@ -36,7 +42,19 @@ public class ModToolKickEvent extends MessageHandler {
 
         User target = Emulator.getGameEnvironment().getUserManager().getUser(userId);
 
+        if (target == null) {
+            ModToolSanctionAlertEvent.tellNotApplied(this.client, userId);
+            return;
+        }
+
+        if (target.hasPermission(Permission.ACC_UNKICKABLE)
+                || !ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
+            this.client.sendResponse(new ModeratorActionResultComposer(userId, false));
+            return;
+        }
+
         Emulator.getGameEnvironment().getModToolManager().kick(this.client.getUser(), target, message);
-        this.client.sendResponse(new ModeratorActionResultComposer(userId, target != null));
+        ModToolTicketSanctionLog.log(this.client.getUser(), issueId, "KICK", userId, 0);
+        this.client.sendResponse(new ModeratorActionResultComposer(userId, true));
     }
 }

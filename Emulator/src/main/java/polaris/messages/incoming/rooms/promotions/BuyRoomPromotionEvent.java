@@ -11,12 +11,12 @@ import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomRightLevels;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
-import polaris.messages.incoming.rooms.items.RoomItemInputGuard;
 import polaris.messages.outgoing.catalog.AlertPurchaseFailedComposer;
 import polaris.messages.outgoing.catalog.AlertPurchaseUnavailableComposer;
 import polaris.messages.outgoing.catalog.NotEnoughPointsTypeComposer;
 import polaris.messages.outgoing.catalog.PurchaseOKComposer;
 import polaris.messages.outgoing.navigator.NewNavigatorEventCategoriesComposer;
+import polaris.messages.outgoing.rooms.promotions.RoomAdErrorComposer;
 import polaris.messages.outgoing.rooms.promotions.RoomPromotionMessageComposer;
 
 public class BuyRoomPromotionEvent extends MessageHandler {
@@ -27,11 +27,9 @@ public class BuyRoomPromotionEvent extends MessageHandler {
         int pageId = this.packet.readInt();
         int itemId = this.packet.readInt();
         int roomId = this.packet.readInt();
-        String title =
-                RoomItemInputGuard.trimToMax(this.packet.readString(), RoomItemInputGuard.MAX_PROMOTION_TITLE_LENGTH);
+        String title = RoomEventText.name(this.packet.readString());
         this.packet.readBoolean(); // extendedPromotion - not used
-        String description = RoomItemInputGuard.trimToMax(
-                this.packet.readString(), RoomItemInputGuard.MAX_PROMOTION_DESCRIPTION_LENGTH);
+        String description = RoomEventText.description(this.packet.readString());
         int categoryId = this.packet.readInt();
 
         if (NewNavigatorEventCategoriesComposer.CATEGORIES.stream().noneMatch(c -> c.getId() == categoryId)) {
@@ -73,6 +71,8 @@ public class BuyRoomPromotionEvent extends MessageHandler {
         }
 
         // The event shows in the navigator, in the room and in friends' notifications, hotel-wide.
+        String sentTitle = title;
+        String sentDescription = description;
         title = environment().getWordFilter().filter(title, user);
         description = environment().getWordFilter().filter(description, user);
 
@@ -97,6 +97,12 @@ public class BuyRoomPromotionEvent extends MessageHandler {
         }
 
         if (room.isPromoted()) {
+            if (newEvent) {
+                for (RoomAdErrorComposer notice :
+                        RoomEventText.notices(sentTitle, title, sentDescription, description)) {
+                    this.client.sendResponse(notice);
+                }
+            }
             this.client.sendResponse(new PurchaseOKComposer());
             room.sendComposer(new RoomPromotionMessageComposer(room, room.getPromotion()).compose());
             if (newEvent) {

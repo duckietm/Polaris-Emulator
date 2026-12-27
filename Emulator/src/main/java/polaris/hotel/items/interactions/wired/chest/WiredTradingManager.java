@@ -11,6 +11,7 @@ import java.util.Set;
 import polaris.Emulator;
 import polaris.WiredPlatform;
 import polaris.hotel.earnings.WiredEarnings;
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.interactions.wired.chest.ContractRequirementEvaluator.Match;
 import polaris.hotel.items.interactions.wired.chest.ContractRequirementEvaluator.OfferedItem;
@@ -55,6 +56,9 @@ public class WiredTradingManager {
 
     /** How long a negotiation Cancel Transaction ended waits for its replacement before the window is told. */
     static final long REPLACEMENT_GRACE_MS = 1000L;
+
+    /** AIR {@code trade_error.6}, no funds available: the chests cannot pay what the offer buys. */
+    private static final int ERROR_NO_FUNDS = 6;
 
     private final Room room;
     private final Map<Integer, Negotiation> sessions = new HashMap<>();
@@ -124,8 +128,8 @@ public class WiredTradingManager {
     }
 
     /**
-     * Open a contract trade, replacing whatever the player had open (the client is told this one
-     * overrides the last). AIR: a contract only works with chests that answer wired and are not
+     * Open a contract trade. A player who is trading already is told so (fail 4) and nothing opens; replacing a trade
+     * takes a Cancel Transaction before it ({@link #cancelForReplacement}). AIR: a contract only works with chests that answer wired and are not
      * locked; with none the player is told so (fail 15) and nothing opens.
      */
     public WiredTradingSession open(
@@ -266,32 +270,42 @@ public class WiredTradingManager {
             Collection<Integer> contractIds) {
         if (user == null || user.getClient() == null || rules == null) return null;
 
-        boolean replaced;
-        WiredTradingSession session;
+        int userId = user.getUserInfo().getId();
+        InventoryVault vault = new InventoryVault(user);
+        // Coins are paid with credit furni, so the "wallet" a contract is judged against is the
+        // value of the credit furni on the table.
+        WiredTradingSession session = new WiredTradingSession(
+                rules, multiplier, vault, _ -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
+        // A deposit or a donation takes anything; a contract's table no more than the contract asks.
+        if (depositOnly || donation) session.openTable();
+        Negotiation negotiation = new Negotiation(
+                session,
+                List.copyOf(chests),
+                vault,
+                depositOnly,
+                contractType,
+                rewardText,
+                donation,
+                contractIds == null ? List.of() : List.copyOf(contractIds));
 
-        synchronized (this) {
-            // A negotiation Cancel Transaction ended to be replaced counts as the previous trade: the window keeps
-            // open and takes the new requirements.
-            boolean awaited = this.pendingCancels.remove(user.getUserInfo().getId()) != null;
-            replaced = closeQuietly(user) || awaited;
-            InventoryVault vault = new InventoryVault(user);
-            // Coins are paid with credit furni, so the "wallet" a contract is judged against is the
-            // value of the credit furni on the table.
-            session = new WiredTradingSession(
-                    rules, multiplier, vault, _ -> vault.heldCredits(), timeoutSeconds, System.currentTimeMillis());
-            // A deposit or a donation takes anything; a contract's table no more than the contract asks.
-            if (depositOnly || donation) session.openTable();
-            this.sessions.put(
-                    user.getUserInfo().getId(),
-                    new Negotiation(
-                            session,
-                            List.copyOf(chests),
-                            vault,
-                            depositOnly,
-                            contractType,
-                            rewardText,
-                            donation,
-                            contractIds == null ? List.of() : List.copyOf(contractIds)));
+        // The previous negotiation is looked at before the manager's lock is taken: this waits for a settlement that
+        // may be running, and that settlement needs the manager's lock to finish.
+        boolean replaced = false;
+        boolean opened = false;
+        while (!opened) {
+            if (depositOnly && isOwnDeposit(getNegotiation(user))) replaced |= closeQuietly(user);
+            if (this.staysOpen(user)) {
+                ChestTransactionFailures.send(user, ChestTransactionFailures.ALREADY_TRADING);
+                return null;
+            }
+            synchronized (this) {
+                if (this.sessions.putIfAbsent(userId, negotiation) == null) {
+                    opened = true;
+                    // A negotiation Cancel Transaction ended to be replaced counts as the previous trade: the window
+                    // keeps open and takes the new requirements.
+                    replaced |= this.pendingCancels.remove(userId) != null;
+                }
+            }
         }
 
         user.getClient()
@@ -299,19 +313,19 @@ public class WiredTradingManager {
                         requirementType,
                         rewardText,
                         layoutType,
-                        rules.asksForNothing() && !depositOnly && !donation,
+                        !depositOnly,
                         replaced,
                         timeoutSeconds,
                         rules,
                         session.getMultiplier()));
         pushState(user, session);
-        if (!depositOnly) this.scheduleTimeout(user, session, timeoutSeconds);
+        this.scheduleTimeout(user, session, timeoutSeconds);
         return session;
     }
 
     /**
-     * AIR "cancel a trade automatically on timeout": a contract negotiation with a timeout ends when
-     * it lapses, not only when a late confirmation arrives.
+     * AIR "cancel a trade automatically on timeout": a contract negotiation or a chest deposit with a timeout ends
+     * when it lapses, not only when a late confirmation arrives.
      */
     private void scheduleTimeout(User user, WiredTradingSession session, int timeoutSeconds) {
         if (timeoutSeconds <= 0) return;
@@ -368,14 +382,15 @@ public class WiredTradingManager {
         if (contractIds != null && !startedFromAny(negotiation, contractIds)) return false;
 
         int userId = user.getUserInfo().getId();
-        synchronized (this) {
-            if (this.sessions.get(userId) != negotiation) return false;
-            this.sessions.remove(userId);
-            this.pendingCancels.put(userId, ChestTransactionFailures.TRADE_CANCELLED);
+        synchronized (negotiation.session()) {
+            synchronized (this) {
+                if (this.sessions.get(userId) != negotiation) return false;
+                this.sessions.remove(userId);
+                this.pendingCancels.put(userId, ChestTransactionFailures.TRADE_CANCELLED);
+            }
+            returnHeldItems(user, negotiation.session());
         }
-
-        returnHeldItems(user, negotiation.session());
-        raiseFailure(user, ChestTransactionFailures.TRADE_CANCELLED);
+        raiseFailure(user, negotiation, ChestTransactionFailures.TRADE_CANCELLED);
 
         ThreadPooling threading = WiredPlatform.threading();
         if (threading != null) threading.run(() -> this.flushReplacement(user), REPLACEMENT_GRACE_MS);
@@ -450,7 +465,8 @@ public class WiredTradingManager {
                 error = WiredTradeErrorComposer.TOO_MANY_DIFFERENT_ITEMS;
                 continue;
             }
-            if (negotiation.depositOnly() && exceedsDepositRoom(negotiation, already + allowed.size() + 1, item)) {
+            if (negotiation.depositOnly()
+                    && exceedsDepositRoom(negotiation, already + allowed.size() + 1, pending, item)) {
                 error = WiredTradeErrorComposer.EXCEEDS_CAPACITY;
                 break;
             }
@@ -498,17 +514,31 @@ public class WiredTradingManager {
         return InteractionWiredChest.canStore(item);
     }
 
-    private static boolean exceedsDepositRoom(Negotiation negotiation, int count, UserItem next) {
+    /** {@code pending} are the items of the same packet already let through, whose coins are not on the table yet. */
+    private static boolean exceedsDepositRoom(
+            Negotiation negotiation, int count, List<OfferedItem> pending, UserItem next) {
         InteractionWiredChest chest = negotiation.chests().getFirst();
         ChestStorage storage = chest.getContents();
         if (chest.chestKind() == ChestStorage.KIND_FURNI) {
             return storage.furniItemCount() + count > storage.getCapacity();
         }
         long coins = (long) negotiation.vault().heldCredits() + ChestAirWire.creditValue(next);
+        for (OfferedItem item : pending) coins += item.creditValue();
         return storage.getCoins() + coins > storage.getCapacity();
     }
 
-    /** Push the table back to the player: both sides and whether it can be accepted. */
+    /** Whether the chests the negotiation may still use hold all of {@code reward} now; checked again at the confirm. */
+    private boolean coversReward(Negotiation negotiation, List<Term> reward) {
+        if (reward.isEmpty()) return true;
+        List<InteractionWiredChest> chests = this.usableHere(negotiation);
+        return WiredChestPayouts.holding(
+                chests, () -> WiredChestPayouts.coverFailure(chests, reward) == ChestTransactionFailures.NONE);
+    }
+
+    /**
+     * Push the table back to the player: both sides and whether it can be accepted. An offer that meets the contract
+     * while the chests cannot pay its reward is not acceptable, and the player is told so (trade error 6).
+     */
     public void pushState(User user, WiredTradingSession session) {
         if (user == null || user.getClient() == null || session == null) return;
 
@@ -524,6 +554,11 @@ public class WiredTradingManager {
                 : WiredChestPayouts.preview(negotiation.chests(), reward);
         boolean plainTable = negotiation != null && (negotiation.depositOnly() || negotiation.donation());
         boolean canAccept = plainTable ? !session.getOfferedItems().isEmpty() : session.canAccept();
+        if (canAccept && !plainTable && negotiation != null && !this.coversReward(negotiation, reward)) {
+            canAccept = false;
+            session.withdrawAcceptance();
+            user.getClient().sendResponse(new WiredTradeErrorComposer(ERROR_NO_FUNDS));
+        }
         // AIR reads the extra as the "met N times" count of the two multiplier modes.
         int extra = plainTable || session.getMultiplier().mode() == ContractMultiplier.MODE_NORMAL
                 ? (canAccept ? 1 : 0)
@@ -555,16 +590,10 @@ public class WiredTradingManager {
 
     /** End a negotiation, hand back what it held, and tell the player why (AIR reason). */
     public void cancel(User user, int failureId) {
-        Negotiation negotiation;
-        synchronized (this) {
-            negotiation =
-                    this.sessions.remove(user == null ? -1 : user.getUserInfo().getId());
-        }
-        if (negotiation == null) return;
+        Negotiation negotiation = getNegotiation(user);
+        if (!end(user, negotiation)) return;
 
-        returnHeldItems(user, negotiation.session());
-
-        if (user != null && user.getClient() != null) {
+        if (user.getClient() != null) {
             user.getClient()
                     .sendResponse(new WiredTradeCancelledComposer(ChestTransactionFailures.fromSession(failureId)));
         }
@@ -575,7 +604,7 @@ public class WiredTradingManager {
                     ChestTransactionFailures.fromSession(failureId),
                     MONITOR_SOURCE,
                     firstOf(negotiation.contractIds()));
-            raiseFailure(user, ChestTransactionFailures.fromSession(failureId));
+            raiseFailure(user, negotiation, ChestTransactionFailures.fromSession(failureId));
         }
     }
 
@@ -589,22 +618,16 @@ public class WiredTradingManager {
      * fires nothing.
      */
     private void complete(User user, int successType, WiredEvent.TransactionTotals totals) {
-        Negotiation negotiation;
-        synchronized (this) {
-            negotiation =
-                    this.sessions.remove(user == null ? -1 : user.getUserInfo().getId());
-        }
-        if (negotiation == null) return;
+        Negotiation negotiation = getNegotiation(user);
+        if (!end(user, negotiation)) return;
 
-        returnHeldItems(user, negotiation.session());
-
-        if (user != null && user.getClient() != null) {
+        if (user.getClient() != null) {
             user.getClient().sendResponse(new WiredTradeCompletedComposer());
             if (successType >= 0) user.getClient().sendResponse(new WiredTransactionSuccessComposer(successType));
         }
 
         if (!negotiation.depositOnly()) {
-            raise(user, WiredEvent.Type.TRANSACTION_COMPLETE, ChestTransactionFailures.NONE, totals);
+            raise(user, negotiation, WiredEvent.Type.TRANSACTION_COMPLETE, ChestTransactionFailures.NONE, totals);
         }
     }
 
@@ -634,7 +657,7 @@ public class WiredTradingManager {
 
     private boolean settleHeld(User user, Negotiation negotiation, long nowMillis) {
         // A trade lock given while the window was open counts at the confirm, as in the room trade.
-        if (user != null && user.getUserStats() != null && !user.getUserStats().allowTrade()) {
+        if (user.getUserStats() != null && !user.getUserStats().allowTrade()) {
             cancel(user, ChestTransactionFailures.USER_CANT_TRADE);
             return false;
         }
@@ -653,13 +676,14 @@ public class WiredTradingManager {
                 cancel(user, confirmation.failureId());
                 return false;
             }
-            return settleDonation(user, negotiation);
+            return !this.refusesOwners(user, negotiation) && settleDonation(user, negotiation);
         }
 
         if (!confirmation.settled()) {
             cancel(user, confirmation.failureId());
             return false;
         }
+        if (this.refusesOwners(user, negotiation)) return false;
 
         // The contract as many times over as the confirmation settled: the price, the reward and the
         // chest checks all use the multiplied amounts.
@@ -699,29 +723,25 @@ public class WiredTradingManager {
                             WiredChestPayouts.coins(paidRule));
                     if (creditPayment == null) return ChestTransactionFailures.INSUFFICIENT_FUNDS;
 
-                    int room = storeFailure(chests, furniPayment, creditPayment);
-                    if (room != ChestTransactionFailures.NONE) return room;
+                    int storageFailure = storeFailure(chests, furniPayment, creditPayment);
+                    if (storageFailure != ChestTransactionFailures.NONE) return storageFailure;
 
-                    Payment payment = pay(user, negotiation, chests, furniPayment, creditPayment, overflow);
+                    Payment completedPayment = pay(user, negotiation, chests, furniPayment, creditPayment, overflow);
 
                     // Paid in part (a chest or the database refused some of it): the reward used to be handed out
                     // anyway, and what was not taken went back to the player when the table closed. Now what
                     // reached a chest comes back too, and nothing is given.
-                    if (payment.consumed().size() != furniPayment.size() + creditPayment.size()) {
-                        this.refundDeposits(user, payment);
+                    if (completedPayment.consumed().size() != furniPayment.size() + creditPayment.size()) {
+                        this.refundDeposits(user, completedPayment);
                         return ChestTransactionFailures.TRADE_CANCELLED;
                     }
-                    negotiation.session().consume(payment.consumed());
+                    WiredTradingSession session = negotiation.session();
+                    session.consume(completedPayment.consumed());
 
                     List<Term> given =
                             WiredChestPayouts.give(user, this.room, chests, reward, this.earningsCategory(negotiation));
-                    if (!given.isEmpty() && user.getClient() != null) {
-                        user.getClient()
-                                .sendResponse(
-                                        WiredTransactionSuccessComposer.reward(given, negotiation.rewardText(), false));
-                    }
                     totals[0] = WiredTransactionVariables.totals(
-                            negotiation.session().settledTimes(), furniPayment.size(), coinsOf(creditPayment), given);
+                            session.settledTimes(), furniPayment.size(), coinsOf(creditPayment), given);
                     return ChestTransactionFailures.NONE;
                 }));
 
@@ -737,6 +757,13 @@ public class WiredTradingManager {
                         ? WiredTransactionSuccessComposer.TYPE_PAYMENT
                         : WiredTransactionSuccessComposer.TYPE_TRADE,
                 totals[0]);
+        return true;
+    }
+
+    /** A trade lock the owner of a chest got while the window was open counts at the confirm too. */
+    private boolean refusesOwners(User user, Negotiation negotiation) {
+        if (!ChestPolicy.refusesOwnersOf(this.usableHere(negotiation))) return false;
+        cancelWithReason(user, ChestTransactionFailures.CHEST_OWNER_CANT_TRADE);
         return true;
     }
 
@@ -835,7 +862,6 @@ public class WiredTradingManager {
             ChestOverflow overflow) {
         List<Integer> consumed = new ArrayList<>();
         Map<InteractionWiredChest, List<Integer>> furniByChest = new LinkedHashMap<>();
-        int userId = user.getUserInfo().getId();
 
         List<UserItem> remaining = new ArrayList<>(furni);
         for (InteractionWiredChest chest : chests) {
@@ -992,8 +1018,8 @@ public class WiredTradingManager {
                 () -> WiredChestPayouts.holding(chests, () -> {
                     if (chests.isEmpty()) return ChestTransactionFailures.NO_OR_LOCKED_CHESTS;
 
-                    int room = storeFailure(chests, furni, credits);
-                    if (room != ChestTransactionFailures.NONE) return room;
+                    int full = storeFailure(chests, furni, credits);
+                    if (full != ChestTransactionFailures.NONE) return full;
 
                     negotiation
                             .session()
@@ -1080,21 +1106,16 @@ public class WiredTradingManager {
     }
 
     private void cancelWithReason(User user, int airReason) {
-        Negotiation negotiation;
-        synchronized (this) {
-            negotiation =
-                    this.sessions.remove(user == null ? -1 : user.getUserInfo().getId());
-        }
-        if (negotiation == null) return;
+        Negotiation negotiation = getNegotiation(user);
+        if (!end(user, negotiation)) return;
 
-        returnHeldItems(user, negotiation.session());
-        if (user != null && user.getClient() != null) {
+        if (user.getClient() != null) {
             user.getClient().sendResponse(new WiredTradeCancelledComposer(airReason));
         }
         if (!negotiation.depositOnly()) {
             ChestTransactionFailures.noteOnMonitor(
                     this.room, airReason, MONITOR_SOURCE, firstOf(negotiation.contractIds()));
-            raiseFailure(user, airReason);
+            raiseFailure(user, negotiation, airReason);
         }
     }
 
@@ -1124,21 +1145,29 @@ public class WiredTradingManager {
     }
 
     /** TRANSACTION_FAIL with its reason, for {@code @event.transaction_failed.reason}. */
-    private void raiseFailure(User user, int reason) {
-        this.raise(user, WiredEvent.Type.TRANSACTION_FAIL, reason, null);
+    private void raiseFailure(User user, Negotiation negotiation, int reason) {
+        this.raise(user, negotiation, WiredEvent.Type.TRANSACTION_FAIL, reason, null);
     }
 
     /**
      * Fire the room's transaction triggers for how a contract trade ended. A negotiated contract does
-     * not settle until the player confirms or walks away, so the triggers fire from here.
+     * not settle until the player confirms or walks away, so the triggers fire from here. The contract is the
+     * triggering furni, which is what the triggers' picks are compared with.
      */
-    private void raise(User user, WiredEvent.Type type, int failureReason, WiredEvent.TransactionTotals totals) {
+    private void raise(
+            User user,
+            Negotiation negotiation,
+            WiredEvent.Type type,
+            int failureReason,
+            WiredEvent.TransactionTotals totals) {
         if (this.room == null || user == null) return;
 
         WiredEvent.Builder builder = WiredEvent.builder(type, this.room)
                 .transactionFailureReason(failureReason)
                 .transactionTotals(totals);
         if (user.getRoomUnit() != null) builder.actor(user.getRoomUnit());
+        UserItem contract = this.room.getUserItem(firstOf(negotiation.contractIds()));
+        if (contract != null) builder.sourceItem(contract);
 
         WiredManager.dispatchEffectTriggeredEvent(builder.build());
     }
@@ -1177,11 +1206,39 @@ public class WiredTradingManager {
      * Close without telling anyone — used when a new negotiation replaces an old one, where the open
      * packet that follows is the message.
      */
-    private boolean closeQuietly(User user) {
-        Negotiation previous = this.sessions.remove(user.getUserInfo().getId());
-        if (previous == null) return false;
+    /** Whether the player's negotiation is still there once a settlement of it that may be running has finished. */
+    private boolean staysOpen(User user) {
+        Negotiation current = getNegotiation(user);
+        if (current == null) return false;
+        synchronized (current.session()) {
+            return getNegotiation(user) == current;
+        }
+    }
 
-        returnHeldItems(user, previous.session());
+    private static boolean isOwnDeposit(Negotiation negotiation) {
+        return negotiation != null && negotiation.depositOnly();
+    }
+
+    private boolean closeQuietly(User user) {
+        return end(user, getNegotiation(user));
+    }
+
+    /**
+     * Takes the negotiation off the table and hands back what it holds, unless it has ended or was replaced meanwhile.
+     * The session's lock comes before the manager's, the order {@link #settle} uses: a running settlement finishes
+     * first, and the two can never wait for each other.
+     */
+    private boolean end(User user, Negotiation negotiation) {
+        if (user == null || negotiation == null) return false;
+
+        int userId = user.getUserInfo().getId();
+        synchronized (negotiation.session()) {
+            synchronized (this) {
+                if (this.sessions.get(userId) != negotiation) return false;
+                this.sessions.remove(userId);
+            }
+            returnHeldItems(user, negotiation.session());
+        }
         return true;
     }
 

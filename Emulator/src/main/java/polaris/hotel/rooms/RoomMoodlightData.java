@@ -1,5 +1,8 @@
 package polaris.hotel.rooms;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+
 public class RoomMoodlightData {
     private int id;
     private boolean enabled;
@@ -21,6 +24,17 @@ public class RoomMoodlightData {
         this.color = color;
         this.intensity = intensity;
         this.keepLights = keepLights;
+    }
+
+    /** The three presets of a room that saved none yet, new for each room: shared ones carried a setting to every room. */
+    static Int2ObjectMap<RoomMoodlightData> defaults() {
+        Int2ObjectMap<RoomMoodlightData> presets = new Int2ObjectOpenHashMap<>();
+        for (int id = 1; id <= 3; id++) {
+            RoomMoodlightData data = fromString("");
+            data.setId(id);
+            presets.put(id, data);
+        }
+        return presets;
     }
 
     public static RoomMoodlightData fromString(String s) {

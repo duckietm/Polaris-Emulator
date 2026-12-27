@@ -8,10 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.mockito.MockedStatic;
@@ -27,11 +30,13 @@ import polaris.hotel.items.interactions.InteractionOneWayGate;
 import polaris.hotel.items.interactions.InteractionRoller;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomFloorItemLimit;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.rooms.variables.RoomFurniVariableManager;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.WiredMatchFurniSetting;
+import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.protocol.WiredActionCodes;
 import polaris.messages.incoming.wired.WiredSaveException;
@@ -88,6 +93,38 @@ class WiredEffectPlaceTemporaryFurniTest {
         assertArrayEquals(
                 new int[] {WiredSourceUtil.SOURCE_CLICKED_USER, WiredSourceUtil.SOURCE_TRIGGER},
                 box.officialUserSources());
+    }
+
+    @Test
+    void aRoomAtTheHotelsFloorCapGetsNoCopies() throws Exception {
+        Room room = mock(Room.class, Answers.RETURNS_DEEP_STUBS);
+        UserItem chair = floorItem(11, 501, 3, 4, 1.5, 2, "1");
+        when(room.getUserItem(11)).thenReturn(chair);
+        when(room.getFloorItems()).thenReturn(Set.of(chair));
+        when(room.getUsers()).thenReturn(List.of());
+        WiredContext context = mock(WiredContext.class);
+        when(context.room()).thenReturn(room);
+
+        WiredEffectPlaceTemporaryFurni box = new WiredEffectPlaceTemporaryFurni(1, 1, mock(Item.class), "", 0, 0);
+        box.setRoomId(7);
+        GameEnvironment environment = mock(GameEnvironment.class, Answers.RETURNS_DEEP_STUBS);
+        when(environment.getRoomManager().getRoom(7)).thenReturn(room);
+        ItemManager items = mock(ItemManager.class);
+        when(environment.getItemManager()).thenReturn(items);
+        try (MockedStatic<WiredPlatform> platform = mockStatic(WiredPlatform.class)) {
+            platform.when(WiredPlatform::gameEnvironment).thenReturn(environment);
+            assertTrue(box.saveData(new WiredSettings(new int[10], "", new int[] {11}, -1), null));
+
+            RoomFloorItemLimit.configure(1);
+            box.execute(context);
+            verify(items, never()).getItem(501);
+
+            RoomFloorItemLimit.configure(2);
+            box.execute(context);
+            verify(items).getItem(501);
+        } finally {
+            RoomFloorItemLimit.configure(RoomFloorItemLimit.DEFAULT_MAX_FLOOR_ITEMS);
+        }
     }
 
     @Test

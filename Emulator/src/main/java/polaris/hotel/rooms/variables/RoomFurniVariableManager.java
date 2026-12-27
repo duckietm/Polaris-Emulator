@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.database.ReadRetry;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraFurniVariable;
@@ -42,6 +43,7 @@ public class RoomFurniVariableManager {
     private final ConcurrentHashMap<Integer, ConcurrentHashMap<Integer, RoomVariableAssignment>>
             activeAssignmentsByFurniId;
     private volatile boolean permanentAssignmentsLoaded;
+    private final ReadRetry readRetry = new ReadRetry();
     private final java.util.concurrent.atomic.AtomicBoolean broadcastRequested =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
@@ -51,13 +53,14 @@ public class RoomFurniVariableManager {
         this.permanentAssignmentsLoaded = false;
     }
 
+    /** Reads the saved values once. While they cannot be read, none is written or deleted in their place. */
     public void ensurePermanentAssignmentsLoaded() {
         if (this.permanentAssignmentsLoaded) {
             return;
         }
 
         synchronized (this) {
-            if (this.permanentAssignmentsLoaded) {
+            if (this.permanentAssignmentsLoaded || this.room.isFurniUnread() || !this.readRetry.isDue()) {
                 return;
             }
 
@@ -96,6 +99,8 @@ public class RoomFurniVariableManager {
                 }
             } catch (SQLException e) {
                 LOGGER.error("Failed to restore wired furni variables for room {}", this.room.getId(), e);
+                this.readRetry.failed();
+                return;
             }
 
             for (int[] staleRow : staleRows) {
@@ -169,6 +174,10 @@ public class RoomFurniVariableManager {
         }
 
         this.ensurePermanentAssignmentsLoaded();
+        if (definition.isPermanentAvailability() && !this.permanentAssignmentsLoaded) {
+            // Its saved value is unknown: a new one would replace it.
+            return false;
+        }
 
         int furniId = furni.getId();
         Integer normalizedValue = definition.hasValue() ? value : null;

@@ -2,6 +2,7 @@ package polaris.messages.incoming.friends;
 
 import polaris.Emulator;
 import polaris.hotel.messenger.MessengerBuddy;
+import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.RoomChatMessage;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.users.User;
@@ -22,14 +23,16 @@ public class StalkFriendEvent extends MessageHandler {
 
         MessengerBuddy buddy = this.client.getUser().getMessenger().getFriend(friendId);
 
-        if (buddy == null) {
+        boolean asModerator = buddy == null && this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL);
+
+        if (buddy == null && !asModerator) {
             this.client.sendResponse(new StalkErrorComposer(StalkErrorComposer.NOT_IN_FRIEND_LIST));
             return;
         }
 
         User user = Emulator.getGameEnvironment().getUserManager().getUser(friendId);
 
-        boolean canStalk = this.client.getUser().hasPermission("acc_can_stalk");
+        boolean canStalk = asModerator || this.client.getUser().hasPermission("acc_can_stalk");
 
         // A friend who hides being online looks offline here too, so following does not give it away.
         if (user == null || !user.isOnline() || hiddenFrom(user.getUserStats().hideOnline, canStalk)) {
@@ -51,8 +54,10 @@ public class StalkFriendEvent extends MessageHandler {
                 != this.client.getUser().getUserInfo().getCurrentRoom()) {
             this.client.sendResponse(new ForwardToRoomComposer(
                     user.getUserInfo().getCurrentRoom().getId()));
-            polaris.hotel.quests.QuestProgressEvents.progress(
-                    this.client.getUser(), polaris.hotel.quests.QuestGoalType.FOLLOW_FRIEND, 1);
+            if (buddy != null) {
+                polaris.hotel.quests.QuestProgressEvents.progress(
+                        this.client.getUser(), polaris.hotel.quests.QuestGoalType.FOLLOW_FRIEND, 1);
+            }
         } else {
             this.client.sendResponse(new RoomUserWhisperComposer(new RoomChatMessage(
                     Emulator.getTexts()

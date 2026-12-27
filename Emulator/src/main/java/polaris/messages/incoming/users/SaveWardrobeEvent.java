@@ -3,8 +3,10 @@ package polaris.messages.incoming.users;
 import polaris.Emulator;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.clothingvalidation.ClothingValidationManager;
+import polaris.hotel.users.clothingvalidation.ClubClothingCheck;
 import polaris.hotel.users.inventory.WardrobeComponent;
 import polaris.messages.incoming.MessageHandler;
+import polaris.messages.outgoing.users.UserWardrobeComposer;
 import polaris.plugin.events.users.UserSavedWardrobeEvent;
 
 public class SaveWardrobeEvent extends MessageHandler {
@@ -34,6 +36,12 @@ public class SaveWardrobeEvent extends MessageHandler {
         final String gender = this.packet.readString();
 
         if (!isAcceptable(slotId, look, gender)) return;
+
+        if (ClubClothingCheck.refusesWardrobe(this.client.getUser())) {
+            this.client.sendResponse(new UserWardrobeComposer(
+                    this.client.getUser().getInventory().getWardrobeComponent()));
+            return;
+        }
 
         // The same wearability check as saving the current look, when the hotel turns it on.
         final String storedLook = ClothingValidationManager.VALIDATE_ON_CHANGE_LOOKS

@@ -29,7 +29,7 @@ class RoomBackgroundSettingsTest {
                         "offsetY",
                         "-99999",
                         "offsetZ",
-                        "5000",
+                        "5000000",
                         "scale",
                         "9999",
                         "alpha",
@@ -49,12 +49,18 @@ class RoomBackgroundSettingsTest {
                         "offsetY",
                         "-10000",
                         "offsetZ",
-                        "1000",
+                        "1000000",
                         "scale",
                         "500",
                         "alpha",
                         "0"),
                 result);
+    }
+
+    @Test
+    void keepsADepthPastTenThousand() {
+        assertEquals(pairs("offsetZ", "15000"), RoomBackgroundSettings.sanitize(pairs("offsetZ", "15000"), ""));
+        assertEquals(pairs("offsetZ", "-15000"), RoomBackgroundSettings.sanitize(pairs("offsetZ", "-15000"), ""));
     }
 
     @Test

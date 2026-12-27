@@ -106,13 +106,19 @@ final class PacketContractCatalogGenerator {
                 .forEach(javaPacket -> {
                     TypeScriptPacketInventoryEntry tsPacket =
                             typescriptByKey.get(key(javaPacket.direction(), javaPacket.header()));
+                    boolean fromServer = "server_to_client".equals(javaPacket.direction());
+                    // What the server writes, with a list it writes out by hand described as the list it is.
+                    List<WireSchema> written = fromServer
+                            ? HandWrittenLists.rolled(wires(alwaysSentFields(tsPacket.fields())), javaPacket.fields())
+                            : javaPacket.fields();
                     List<String> javaSignature =
-                            javaPacket.fields().stream().map(this::signature).toList();
+                            written.stream().map(this::signature).toList();
                     List<String> tsSignature =
                             tsPacket.fields().stream().map(this::signature).toList();
                     boolean analyzable = javaPacket.unsupportedReason() == null && tsPacket.unsupportedReason() == null;
-                    if (analyzable && signaturesCompatible(javaSignature, tsSignature)) {
-                        contracts.add(contract(javaPacket, tsPacket, !javaSignature.equals(tsSignature)));
+                    boolean alwaysSent = fromServer && javaSignature.equals(alwaysSentSignature(tsPacket.fields()));
+                    if (analyzable && (alwaysSent || signaturesCompatible(javaSignature, tsSignature))) {
+                        contracts.add(contract(javaPacket, tsPacket, written, !javaSignature.equals(tsSignature)));
                     } else {
                         exemptions.add(exemption(javaPacket, tsPacket, javaSignature, tsSignature));
                     }
@@ -157,13 +163,16 @@ final class PacketContractCatalogGenerator {
     }
 
     private JsonObject contract(
-            JavaPacketInventoryEntry javaPacket, TypeScriptPacketInventoryEntry tsPacket, boolean useTypeScriptFields) {
+            JavaPacketInventoryEntry javaPacket,
+            TypeScriptPacketInventoryEntry tsPacket,
+            List<WireSchema> written,
+            boolean useTypeScriptFields) {
         JsonObject result = base(javaPacket, tsPacket);
         JsonArray fields = new JsonArray();
         if (useTypeScriptFields) {
             tsPacket.fields().forEach(field -> fields.add(schemaJson(field)));
         } else {
-            javaPacket.fields().forEach(field -> fields.add(schemaJson(field)));
+            written.forEach(field -> fields.add(schemaJson(field)));
         }
         result.add("fields", fields);
         return result;
@@ -175,6 +184,62 @@ final class PacketContractCatalogGenerator {
         if (!javaSignature.equals(typescriptSignature.subList(0, javaSignature.size()))) return false;
         return typescriptSignature.subList(javaSignature.size(), typescriptSignature.size()).stream()
                 .allMatch(field -> field.startsWith("optional<"));
+    }
+
+    /**
+     * The TypeScript fields as a server that sends all of them writes them. A trailing block the client reads only
+     * while bytes are left, for older servers, is unfolded into its fields, so a server that always sends that
+     * block compares as equal instead of being set aside as a wire mismatch.
+     */
+    List<String> alwaysSentSignature(List<JsonObject> fields) {
+        return alwaysSentFields(fields).stream().map(this::signature).toList();
+    }
+
+    private List<JsonObject> alwaysSentFields(List<JsonObject> fields) {
+        List<JsonObject> result = new ArrayList<>();
+        for (int index = 0; index < fields.size(); index++) {
+            JsonObject field = fields.get(index);
+            boolean trailingBlock = index == fields.size() - 1
+                    && field.get("type").getAsString().equals("optional")
+                    && field.get("controller").getAsString().equals("bytesAvailable");
+            if (!trailingBlock) {
+                result.add(field);
+                continue;
+            }
+            result.addAll(alwaysSentFields(objects(field.getAsJsonArray("fields"))));
+        }
+        return result;
+    }
+
+    /** The TypeScript fields as the schema the Java side is described with, so one can be walked along the other. */
+    private List<WireSchema> wires(List<JsonObject> fields) {
+        return fields.stream().map(this::wire).toList();
+    }
+
+    private WireSchema wire(JsonObject field) {
+        String type = field.get("type").getAsString();
+        if (type.equals("list")) {
+            return new ListSchema(field.get("countType").getAsString(), wires(objects(field.getAsJsonArray("item"))));
+        }
+        if (type.equals("optional")) {
+            return new OptionalSchema(
+                    field.get("controller").getAsString(), wires(objects(field.getAsJsonArray("fields"))));
+        }
+        if (type.equals("variant")) {
+            Map<String, List<WireSchema>> branches = new TreeMap<>();
+            field.getAsJsonObject("branches")
+                    .entrySet()
+                    .forEach(branch -> branches.put(
+                            branch.getKey(), wires(objects(branch.getValue().getAsJsonArray()))));
+            return new VariantSchema(field.get("discriminator").getAsString(), branches);
+        }
+        return new ScalarSchema(type, field.has("name") ? field.get("name").getAsString() : "");
+    }
+
+    private static List<JsonObject> objects(JsonArray array) {
+        List<JsonObject> result = new ArrayList<>();
+        array.forEach(entry -> result.add(entry.getAsJsonObject()));
+        return result;
     }
 
     private JsonObject exemption(

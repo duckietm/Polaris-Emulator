@@ -92,7 +92,8 @@ public class SetStackHelperHeightEvent extends MessageHandler {
                         .getUser()
                         .getUserInfo()
                         .getCurrentRoom()
-                        .sendComposer(new UpdateStackHeightTileHeightComposer(item, (int) ((height) * 100)).compose());
+                        .sendComposer(new UpdateStackHeightTileHeightComposer(item, (int) Math.round(height * 100))
+                                .compose());
             }
         }
     }

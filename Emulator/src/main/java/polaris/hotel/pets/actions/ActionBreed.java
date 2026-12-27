@@ -1,11 +1,14 @@
 package polaris.hotel.pets.actions;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.apache.commons.lang3.Strings;
 import polaris.hotel.items.interactions.pets.InteractionPetBreedingNest;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetAction;
 import polaris.hotel.pets.PetTasks;
 import polaris.hotel.pets.PetVocalsType;
+import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
 import polaris.messages.outgoing.rooms.pets.breeding.PetBreedingStartFailedComposer;
@@ -21,26 +24,45 @@ public class ActionBreed extends PetAction {
         // with their own and take the offspring (rolled from the other pet's level).
         if (user == null || pet.getUserId() != user.getUserInfo().getId()) return false;
 
-        InteractionPetBreedingNest nest = null;
+        List<InteractionPetBreedingNest> nests = new ArrayList<>();
         for (UserItem item : pet.getRoom().getRoomSpecialTypes().getItemsOfType(InteractionPetBreedingNest.class)) {
-            if (Strings.CI.contains(
-                    item.getBaseItem().getName(), pet.getPetData().getName())) {
-                if (!((InteractionPetBreedingNest) item).boxFull()) {
-                    nest = (InteractionPetBreedingNest) item;
-                    break;
-                }
-            }
+            nests.add((InteractionPetBreedingNest) item);
         }
 
-        if (nest != null) {
-            pet.getRoomUnit().setGoalLocation(pet.getRoom().getLayout().getTile(nest.getX(), nest.getY()));
-            pet.say(pet.getPetData().randomVocal(PetVocalsType.GENERIC_HAPPY));
+        List<InteractionPetBreedingNest> suitable = nests.stream()
+                .filter(nest -> Strings.CI.contains(
+                        nest.getBaseItem().getName(), pet.getPetData().getName()))
+                .toList();
+        InteractionPetBreedingNest free =
+                suitable.stream().filter(nest -> !nest.boxFull()).findFirst().orElse(null);
 
-            return true;
-        } else {
-            user.getClient().sendResponse(new PetBreedingStartFailedComposer(PetBreedingStartFailedComposer.NO_NESTS));
+        if (nests.isEmpty()) return refuse(user, PetBreedingStartFailedComposer.NO_NESTS);
+        if (nests.stream().anyMatch(nest -> nest.petOne == pet || nest.petTwo == pet)) {
+            return refuse(user, PetBreedingStartFailedComposer.ALREADY_IN_NEST);
+        }
+        if (suitable.isEmpty()) return refuse(user, PetBreedingStartFailedComposer.NO_SUITABLE_NESTS);
+        if (free == null) return refuse(user, PetBreedingStartFailedComposer.NEST_FULL);
+
+        RoomTile tile = pet.getRoom().getLayout().getTile(free.getX(), free.getY());
+        pet.getRoomUnit().setGoalLocation(tile);
+        /* A goal without a route is given up at once, so the unit then heads for another tile. */
+        if (tile != null && !tile.equals(pet.getRoomUnit().getGoal())) {
+            return refuse(user, PetBreedingStartFailedComposer.NO_PATH_TO_NEST);
         }
 
+        pet.say(pet.getPetData().randomVocal(PetVocalsType.GENERIC_HAPPY));
+        return true;
+    }
+
+    /** The pet has no energy left for the breed command; only its owner is told. */
+    public static void refuseTired(Pet pet, User user) {
+        if (user != null && pet.getUserId() == user.getUserInfo().getId()) {
+            refuse(user, PetBreedingStartFailedComposer.TOO_TIRED);
+        }
+    }
+
+    private static boolean refuse(User user, int reason) {
+        user.getClient().sendResponse(new PetBreedingStartFailedComposer(reason));
         return false;
     }
 }

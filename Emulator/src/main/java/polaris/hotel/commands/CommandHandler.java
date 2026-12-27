@@ -15,11 +15,13 @@ import polaris.hotel.permissions.Permission;
 import polaris.hotel.permissions.PermissionSetting;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.PetCommand;
+import polaris.hotel.pets.PetCommandRules;
 import polaris.hotel.pets.PetVocalsType;
 import polaris.hotel.pets.RideablePet;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomChatMessageBubbles;
 import polaris.hotel.rooms.RoomRightLevels;
+import polaris.hotel.users.User;
 import polaris.messages.outgoing.rooms.users.RoomUserTypingComposer;
 import polaris.plugin.events.users.UserCommandEvent;
 import polaris.plugin.events.users.UserExecuteCommandEvent;
@@ -296,7 +298,10 @@ public class CommandHandler {
             } else {
                 String[] args = commandLine.trim().split("\\s+");
 
-                if (args.length <= 1) return CommandOutcome.UNKNOWN;
+                if (args.length <= 1) {
+                    PetCommandRules.hearName(gameClient.getUser(), args[0]);
+                    return CommandOutcome.UNKNOWN;
+                }
 
                 if (gameClient.getUser().getUserInfo().getCurrentRoom() != null) {
                     Room room = gameClient.getUser().getUserInfo().getCurrentRoom();
@@ -314,32 +319,13 @@ public class CommandHandler {
 
                                 s = new StringBuilder(s.substring(0, s.length() - 1));
 
-                                for (PetCommand command : pet.getPetData().getPetCommands()) {
-                                    if (command.key.equalsIgnoreCase(s.toString())) {
-                                        if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) {
-                                            if (rideablePet
-                                                            .getRider()
-                                                            .getUserInfo()
-                                                            .getId()
-                                                    == gameClient
-                                                            .getUser()
-                                                            .getUserInfo()
-                                                            .getId()) {
-                                                rideablePet
-                                                        .getRider()
-                                                        .getUserInfo()
-                                                        .dismountPet();
-                                            }
-                                            break;
-                                        }
+                                User user = gameClient.getUser();
+                                if (!PetCommandRules.mayCommand(pet, user)) continue;
 
-                                        if (command.level <= pet.getLevel())
-                                            pet.handleCommand(command, gameClient.getUser(), args);
-                                        else pet.say(pet.getPetData().randomVocal(PetVocalsType.UNKNOWN_COMMAND));
+                                PetCommand command = user.getPetCommandNames()
+                                        .find(pet.getPetData().getPetCommands(), s.toString(), pet.getLevel());
 
-                                        break;
-                                    }
-                                }
+                                if (command != null) tellPet(pet, command, user, args);
                             }
                         }
                     }
@@ -347,6 +333,18 @@ public class CommandHandler {
             }
         }
         return CommandOutcome.UNKNOWN;
+    }
+
+    private static void tellPet(Pet pet, PetCommand command, User user, String[] args) {
+        if (pet instanceof RideablePet rideablePet && rideablePet.getRider() != null) {
+            User rider = rideablePet.getRider();
+            if (rider.getUserInfo().getId() == user.getUserInfo().getId())
+                rider.getUserInfo().dismountPet();
+            return;
+        }
+
+        if (command.level <= pet.getLevel()) pet.handleCommand(command, user, args);
+        else pet.say(pet.getPetData().randomVocal(PetVocalsType.UNKNOWN_COMMAND));
     }
 
     public static Command getCommand(String key) {

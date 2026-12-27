@@ -72,8 +72,7 @@ public final class DatabaseChestStore implements ChestStore {
                         set.getString("settings"));
             }
         } catch (SQLException e) {
-            LOGGER.error("Could not load wired chest {}", chestId, e);
-            return null;
+            throw new ChestUnreadableException(chestId, e);
         }
     }
 
@@ -152,7 +151,7 @@ public final class DatabaseChestStore implements ChestStore {
                 }
             }
         } catch (SQLException e) {
-            LOGGER.error("Could not load the furni of wired chest {}", chestId, e);
+            throw new ChestUnreadableException(chestId, e);
         }
         return rows;
     }

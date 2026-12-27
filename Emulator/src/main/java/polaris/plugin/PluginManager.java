@@ -101,6 +101,7 @@ public class PluginManager {
         new WiredConfigurationBinder(configuration).bind();
         new NetworkConfigurationBinder(configuration).bind();
         new CatalogConfigurationBinder(configuration, runtimeReady).bind();
+        new CameraConfigurationBinder(configuration).bind();
 
         if (runtimeReady) {
             Emulator.getGameEnvironment().getCreditsScheduler().reloadConfig();

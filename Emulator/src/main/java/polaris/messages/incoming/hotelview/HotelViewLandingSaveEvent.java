@@ -42,7 +42,8 @@ public class HotelViewLandingSaveEvent extends MessageHandler {
             "communitygoalvsmodevote",
             "widgetcontainer",
             // The concurrent-users goal (AIR element_concurrentusersinfo) as a slot of its own.
-            "concurrentusersgoal");
+            "concurrentusersgoal",
+            "requestbadge");
 
     @Override
     public int getRatelimit() {

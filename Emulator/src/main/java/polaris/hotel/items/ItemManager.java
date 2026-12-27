@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.catalog.RecyclerBox;
 import polaris.hotel.catalog.RecyclerPrize;
+import polaris.hotel.items.interactions.InteractionAchievementResolution;
 import polaris.hotel.items.interactions.InteractionAntenna;
 import polaris.hotel.items.interactions.InteractionAreaHideControl;
 import polaris.hotel.items.interactions.InteractionArrow;
@@ -584,6 +585,8 @@ public class ItemManager {
         this.interactionsList.add(new ItemInteraction("guild_gate", InteractionGuildGate.class));
         this.interactionsList.add(new ItemInteraction("background_toner", InteractionBackgroundToner.class));
         this.interactionsList.add(new ItemInteraction("badge_display", InteractionBadgeDisplay.class));
+        this.interactionsList.add(
+                new ItemInteraction("achievement_resolution", InteractionAchievementResolution.class));
         this.interactionsList.add(new ItemInteraction("mannequin", InteractionMannequin.class));
         this.interactionsList.add(new ItemInteraction("ads_bg", InteractionRoomAds.class));
         this.interactionsList.add(new ItemInteraction("trophy", InteractionTrophy.class));
@@ -1774,6 +1777,13 @@ public class ItemManager {
      */
     public UserItem crackInTransaction(UserItem crackable, boolean deleteCrackable, int ownerId, Item reward)
             throws SQLException {
+        return this.crackInTransaction(crackable, deleteCrackable, ownerId, reward, "");
+    }
+
+    /** As above, with the extradata the reward is created with (a mystery trophy's inscription). */
+    public UserItem crackInTransaction(
+            UserItem crackable, boolean deleteCrackable, int ownerId, Item reward, String rewardExtradata)
+            throws SQLException {
         return inTransaction(connection -> {
             if (deleteCrackable) {
                 try (PreparedStatement statement = connection.prepareStatement("DELETE FROM items WHERE id = ?")) {
@@ -1784,7 +1794,7 @@ public class ItemManager {
                 }
             }
 
-            return reward == null ? null : this.createItem(connection, ownerId, reward, 0, 0, "");
+            return reward == null ? null : this.createItem(connection, ownerId, reward, 0, 0, rewardExtradata);
         });
     }
 

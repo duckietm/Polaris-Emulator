@@ -25,8 +25,8 @@ public final class BadgeRarity {
         if (ownerCount > 50) return COMMON;
         if (ownerCount > 10) return RARE;
         if (ownerCount > 6) return EPIC;
-        if (ownerCount > 3) return LEGENDARY;
-        if (ownerCount > 1) return MYTHICAL;
+        if (ownerCount > 3) return MYTHICAL;
+        if (ownerCount > 1) return LEGENDARY;
         if (ownerCount > 0) return UNIQUE;
         return COMMON;
     }

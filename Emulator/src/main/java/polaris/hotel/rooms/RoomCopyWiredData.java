@@ -7,6 +7,8 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Re-points a wired box's saved data at the furni of a copied room. A box names the furni it works on (and the
@@ -15,13 +17,16 @@ import java.util.Map;
  *
  * <p>Only numbers under a field that names a furni are touched (item, furni, chest, contract, variable, picked,
  * selected, secondary, target and audience ids), and only when the number is the id of a furni that was copied:
- * a base item id, a hand item, a colour or a delay stays what it is.
+ * a base item id, a hand item, a colour or a delay stays what it is. A variable is also saved as text, by the id of
+ * the furni that defines it ({@code custom:12}, {@code user:12}, or just {@code 12} in a field for variables): that
+ * id follows too.
  */
 public final class RoomCopyWiredData {
     private static final String[] FURNI_FIELDS = {
         "item", "furni", "chest", "contract", "variable", "picked", "selected", "secondary", "target", "audience"
     };
     private static final String[] OTHER_IDS = {"base", "hand", "sprite", "inventory", "cached", "group", "type_id"};
+    private static final Pattern VARIABLE_TOKEN = Pattern.compile("(custom:|user:|furni:|room:|ctx:|)(\\d{1,10})");
 
     private RoomCopyWiredData() {}
 
@@ -40,8 +45,15 @@ public final class RoomCopyWiredData {
         }
 
         boolean[] changed = {false};
-        JsonElement remapped = walk(root, false, newIdByOldId, changed);
+        JsonElement remapped = walk(root, "", newIdByOldId, changed);
         return changed[0] ? remapped.toString() : wiredData;
+    }
+
+    /** Whether a field of this name holds the tokens of variables: not their names, nor a text about them. */
+    static boolean namesVariables(String field) {
+        String name = field.toLowerCase(Locale.ROOT);
+        if (name.endsWith("token") || name.endsWith("tokens")) return true;
+        return name.contains("variable") && (name.endsWith("id") || name.endsWith("ids") || name.endsWith("variables"));
     }
 
     /** Whether a field of this name holds furni ids. */
@@ -59,13 +71,12 @@ public final class RoomCopyWiredData {
         return false;
     }
 
-    private static JsonElement walk(
-            JsonElement element, boolean furniField, Map<Integer, Integer> ids, boolean[] changed) {
+    private static JsonElement walk(JsonElement element, String field, Map<Integer, Integer> ids, boolean[] changed) {
         if (element.isJsonObject()) {
             JsonObject copy = new JsonObject();
             for (Map.Entry<String, JsonElement> entry :
                     element.getAsJsonObject().entrySet()) {
-                copy.add(entry.getKey(), walk(entry.getValue(), namesFurni(entry.getKey()), ids, changed));
+                copy.add(entry.getKey(), walk(entry.getValue(), entry.getKey(), ids, changed));
             }
             return copy;
         }
@@ -73,13 +84,21 @@ public final class RoomCopyWiredData {
         if (element.isJsonArray()) {
             JsonArray copy = new JsonArray();
             // The entries of a list of ids are ids; the objects of a list are looked at field by field.
-            for (JsonElement entry : element.getAsJsonArray()) copy.add(walk(entry, furniField, ids, changed));
+            for (JsonElement entry : element.getAsJsonArray()) copy.add(walk(entry, field, ids, changed));
             return copy;
         }
 
-        if (furniField && element.isJsonPrimitive()) {
+        if (element.isJsonPrimitive()) {
             JsonPrimitive primitive = element.getAsJsonPrimitive();
-            if (primitive.isNumber()) {
+            if (primitive.isString() && namesVariables(field)) {
+                Matcher token = VARIABLE_TOKEN.matcher(primitive.getAsString());
+                long id = token.matches() ? Long.parseLong(token.group(2)) : 0;
+                Integer replacement = id > 0 && id <= Integer.MAX_VALUE ? ids.get((int) id) : null;
+                if (replacement != null) {
+                    changed[0] = true;
+                    return new JsonPrimitive(token.group(1) + replacement);
+                }
+            } else if (primitive.isNumber() && namesFurni(field)) {
                 double value = primitive.getAsDouble();
                 if (value == Math.rint(value) && value > 0 && value <= Integer.MAX_VALUE) {
                     Integer replacement = ids.get((int) value);

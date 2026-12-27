@@ -1,7 +1,9 @@
 package polaris.messages.incoming.rooms.items.youtube;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -23,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import polaris.Emulator;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.Item;
 import polaris.hotel.items.ItemManager;
 import polaris.hotel.items.YoutubeManager;
 import polaris.hotel.items.interactions.InteractionYoutubeTV;
@@ -62,6 +65,9 @@ class YoutubeTvTimingTest {
 
         this.tv = mock(InteractionYoutubeTV.class);
         when(this.tv.getId()).thenReturn(TV_ID);
+        Item base = mock(Item.class);
+        when(base.getId()).thenReturn(9);
+        when(this.tv.getBaseItem()).thenReturn(base);
         when(this.room.getUserItem(TV_ID)).thenReturn(this.tv);
 
         YoutubeManager.YoutubeVideo video = mock(YoutubeManager.YoutubeVideo.class);
@@ -73,7 +79,7 @@ class YoutubeTvTimingTest {
         this.tv.currentVideo = video;
 
         YoutubeManager youtube = mock(YoutubeManager.class);
-        when(youtube.getPlaylistsForItemId(TV_ID)).thenReturn(new ArrayList<>(List.of(this.playlist)));
+        when(youtube.getPlaylistsFor(9, TV_ID)).thenReturn(new ArrayList<>(List.of(this.playlist)));
         ItemManager items = mock(ItemManager.class);
         when(items.getYoutubeManager()).thenReturn(youtube);
         GameEnvironment environment = mock(GameEnvironment.class);
@@ -175,5 +181,38 @@ class YoutubeTvTimingTest {
         ArgumentCaptor<MessageComposer> sent = ArgumentCaptor.forClass(MessageComposer.class);
         verify(this.client, org.mockito.Mockito.times(2)).sendResponse(sent.capture());
         assertInstanceOf(YoutubeVideoComposer.class, sent.getAllValues().get(1), "the list clears the player");
+    }
+
+    @Test
+    void theOwnerOfTheTvControlsItInAnotherRoomAndAVisitorDoesNot() {
+        User visitor = mock(User.class);
+        UserInfo info = mock(UserInfo.class);
+        when(visitor.getUserInfo()).thenReturn(info);
+        when(info.getId()).thenReturn(8);
+        when(this.tv.getUserId()).thenReturn(9);
+        assertFalse(YoutubeRequestPlaylistChange.mayControl(this.room, this.tv, visitor));
+
+        when(this.tv.getUserId()).thenReturn(8);
+        assertTrue(YoutubeRequestPlaylistChange.mayControl(this.room, this.tv, visitor));
+    }
+
+    @Test
+    void deselectingThePlaylistStopsTheVideoForEveryoneOnce() {
+        YoutubeRequestPlaylistChange.stop(this.room, this.tv);
+        YoutubeRequestPlaylistChange.stop(this.room, this.tv);
+
+        verify(this.tv).cancelAdvancement();
+        verify(this.room).sendComposer(any(ServerMessage.class));
+        assertNull(this.tv.currentVideo);
+        assertNull(this.tv.currentPlaylist);
+        assertEquals("", videoId(new YoutubeVideoComposer(TV_ID, null, false, 0).compose()));
+    }
+
+    private static String videoId(ServerMessage message) {
+        ByteBuf body = message.get();
+        body.skipBytes(10);
+        byte[] text = new byte[body.readShort()];
+        body.readBytes(text);
+        return new String(text, StandardCharsets.UTF_8);
     }
 }

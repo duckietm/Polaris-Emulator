@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import polaris.hotel.items.interactions.InteractionArrow;
 import polaris.hotel.items.interactions.InteractionTeleport;
+import polaris.hotel.items.interactions.InteractionWiredRoomLinker;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserInfo;
@@ -67,6 +68,9 @@ class TeleportRelinkingTest {
         InteractionArrow linker = mock(InteractionArrow.class);
         when(linker.getUserId()).thenReturn(OWNER);
         assertFalse(TeleportRelinking.isRelinkableBy(linker, this.owner));
+        InteractionWiredRoomLinker wiredLinker = mock(InteractionWiredRoomLinker.class);
+        when(wiredLinker.getUserId()).thenReturn(OWNER);
+        assertFalse(TeleportRelinking.isRelinkableBy(wiredLinker, this.owner));
         when(this.b.isTemporary()).thenReturn(true);
         assertFalse(TeleportRelinking.isRelinkableBy(this.b, this.owner));
     }

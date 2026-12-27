@@ -16,7 +16,7 @@ public class RoomUserShoutEvent extends MessageHandler {
     public void handle() throws Exception {
         if (this.client.getUser().getUserInfo().getCurrentRoom() == null) return;
 
-        if (!this.client.getUser().getUserStats().allowTalk()) return;
+        if (MutedChat.refuse(this.client.getUser())) return;
 
         RoomChatMessage message = new RoomChatMessage(this);
 

@@ -8,6 +8,7 @@ public enum ModToolChatRecordDataContext {
     GROUP_ID("groupId", 1),
     THREAD_ID("threadId", 1),
     MESSAGE_ID("messageId", 1),
+    MESSAGE_INDEX("messageIndex", 1),
     PHOTO_ID("extraDataId", 2);
 
     public final String key;

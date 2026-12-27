@@ -7,6 +7,7 @@ import java.util.List;
 import polaris.WiredPlatform;
 import polaris.hotel.earnings.WiredEarnings;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredSettings;
@@ -16,6 +17,7 @@ import polaris.hotel.items.interactions.wired.chest.ContractMultiplier;
 import polaris.hotel.items.interactions.wired.chest.ContractRules;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.items.interactions.wired.chest.WiredChestPayouts;
+import polaris.hotel.items.interactions.wired.chest.WiredTradingSession;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
@@ -53,7 +55,7 @@ import polaris.messages.outgoing.rooms.items.WiredTransactionSuccessComposer;
  * their builder picks one contract. The asset source/sink is the wired chest ({@link InteractionWiredChest}).</p>
  *
  * <p>Official layout (47, AIR {@code chests/class_4135}): ints {@code [mode, multiplier, multiplier from
- * a variable, variable target (global or context), timeout on, timeout seconds]}, the variable as the
+ * a variable, variable target (furni, user, global or context), timeout on, timeout seconds]}, the variable as the
  * definition's first variable id. Mode 0 runs the contract once, 1 exactly the multiplier times, 2 as
  * many times as the offer covers up to the multiplier ({@link ContractMultiplier}); the multiplier is
  * 1..500. The timeout (30..3600 s, 300 by default) ends the negotiation when it lapses; without it the
@@ -152,7 +154,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         if (contractRefusal != ChestTransactionFailures.NONE) {
             for (User trader : traders) ChestTransactionFailures.send(trader, contractRefusal);
             ChestTransactionFailures.noteOnMonitor(room, contractRefusal, MONITOR_SOURCE, this.getId());
-            this.fail(ctx, room, contractRefusal);
+            this.fail(ctx, room, contracts, contractRefusal);
             return;
         }
 
@@ -161,7 +163,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             // Nobody to trade with: the box runs from something without a user, which is the setup's doing.
             ChestTransactionFailures.noteOnMonitor(
                     room, ChestTransactionFailures.MISCONFIGURED, MONITOR_SOURCE, this.getId());
-            this.fail(ctx, room, ChestTransactionFailures.MISCONFIGURED);
+            this.fail(ctx, room, contracts, ChestTransactionFailures.MISCONFIGURED);
             return;
         }
 
@@ -173,6 +175,14 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             }
         }
         List<InteractionWiredChest> chests = WiredChestPayouts.usable(linked);
+        if (ChestPolicy.ownChestsOnly()) chests.removeIf(chest -> chest.getUserId() != this.getUserId());
+        if (ChestPolicy.refusesOwnersOf(chests)) {
+            for (User trader : traders) ChestTransactionFailures.send(trader, ChestPolicy.CHEST_OWNER_CANT_TRADE);
+            ChestTransactionFailures.noteOnMonitor(
+                    room, ChestPolicy.CHEST_OWNER_CANT_TRADE, MONITOR_SOURCE, this.getId());
+            this.fail(ctx, room, contracts, ChestPolicy.CHEST_OWNER_CANT_TRADE);
+            return;
+        }
         List<Integer> started = contracts.stream().map(UserItem::getId).toList();
         ContractMultiplier runs = this.multiplierFor(ctx, room);
         int timeout = this.negotiationTimeout();
@@ -194,7 +204,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         // Contracts move furni and credits between players through the chests: a player who may not trade is refused,
         // as for a deposit or the Give from Chest effects.
         if (ChestTransactionFailures.skipsNonTrader(actor)) {
-            this.fail(ctx, room, ChestTransactionFailures.USER_CANT_TRADE);
+            this.fail(ctx, room, contracts, ChestTransactionFailures.USER_CANT_TRADE);
             return;
         }
 
@@ -206,16 +216,17 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             ChestTransactionFailures.send(actor, ChestTransactionFailures.NO_OR_LOCKED_CHESTS);
             ChestTransactionFailures.noteOnMonitor(
                     room, ChestTransactionFailures.NO_OR_LOCKED_CHESTS, MONITOR_SOURCE, this.getId());
-            this.fail(ctx, room, ChestTransactionFailures.NO_OR_LOCKED_CHESTS);
+            this.fail(ctx, room, contracts, ChestTransactionFailures.NO_OR_LOCKED_CHESTS);
             return;
         }
 
         // A payment contract in the official donation mode takes whatever the player offers; it has no
         // amounts for a multiplier to scale.
         if (negotiated) {
-            room.getWiredRuntime()
+            WiredTradingSession opened = room.getWiredRuntime()
                     .getTradingManager()
                     .openDonation(actor, tradeText(contracts), layoutType(contracts), timeout, chests, started);
+            this.noteRefused(ctx, room, actor, contracts, opened);
             return;
         }
 
@@ -226,11 +237,11 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             // A custom contract whose furni or variable amount cannot be resolved this run.
             ChestTransactionFailures.noteOnMonitor(
                     room, ChestTransactionFailures.MISCONFIGURED, MONITOR_SOURCE, this.getId());
-            this.fail(ctx, room, ChestTransactionFailures.MISCONFIGURED);
+            this.fail(ctx, room, contracts, ChestTransactionFailures.MISCONFIGURED);
             return;
         }
         if (!rules.asksForNothing()) {
-            room.getWiredRuntime()
+            WiredTradingSession opened = room.getWiredRuntime()
                     .getTradingManager()
                     .open(
                             actor,
@@ -242,6 +253,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
                             timeout,
                             chests,
                             started);
+            this.noteRefused(ctx, room, actor, contracts, opened);
             return;
         }
 
@@ -273,19 +285,32 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         if (failure != ChestTransactionFailures.NONE) {
             ChestTransactionFailures.send(actor, failure);
             ChestTransactionFailures.noteOnMonitor(room, failure, MONITOR_SOURCE, this.getId());
-            this.fail(ctx, room, failure);
+            this.fail(ctx, room, contracts, failure);
             return;
         }
-        this.dispatch(this.event(ctx, room, WiredEvent.Type.TRANSACTION_COMPLETE)
+        this.dispatch(this.event(ctx, room, contracts, WiredEvent.Type.TRANSACTION_COMPLETE)
                 .transactionTotals(WiredTransactionVariables.totals(
                         rewardRuns(runs), 0, 0, paid.isEmpty() ? List.of() : paid.getFirst()))
                 .build());
     }
 
     /**
-     * How many times a reward that asks for nothing is paid: the fixed multiplier, else once. The auto
-     * multiplier counts how often an offer covers the price, and with no price there is nothing to count.
+     * The transaction failed stack for a player who was trading already. A box that itself runs from a transaction
+     * trigger stays silent: its own failure would start that stack over and over while the trade is open.
      */
+    private void noteRefused(
+            WiredContext ctx,
+            Room room,
+            User actor,
+            List<InteractionWiredContract> contracts,
+            WiredTradingSession opened) {
+        if (opened != null || room.getWiredRuntime().getTradingManager().getSession(actor) == null) return;
+        WiredEvent.Type running = ctx.eventType();
+        if (running == WiredEvent.Type.TRANSACTION_COMPLETE || running == WiredEvent.Type.TRANSACTION_FAIL) return;
+
+        this.fail(ctx, room, contracts, ChestTransactionFailures.ALREADY_TRADING);
+    }
+
     /** Everything the reward takes out of the chests is one "contract reward" line in the transaction log. */
     private int loggedAsReward(
             List<? extends InteractionWiredContract> contracts, int times, java.util.function.IntSupplier payout) {
@@ -296,6 +321,10 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         }
     }
 
+    /**
+     * How many times a reward that asks for nothing is paid: the fixed multiplier, else once. The auto
+     * multiplier counts how often an offer covers the price, and with no price there is nothing to count.
+     */
     static int rewardRuns(ContractMultiplier runs) {
         return runs.mode() == ContractMultiplier.MODE_FIXED ? runs.value() : 1;
     }
@@ -305,13 +334,9 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         if (this.mode == ContractMultiplier.MODE_NORMAL) return ContractMultiplier.NONE;
         if (!this.multiplierFromVariable) return new ContractMultiplier(this.mode, this.multiplier);
 
-        Integer value = WiredValueVariable.read(
-                ctx,
-                room,
-                this.multiplierTarget,
-                this.multiplierVariableId,
-                WiredSourceUtil.SOURCE_TRIGGER,
-                WiredSourceUtil.SOURCE_TRIGGER);
+        Integer value = new WiredChestTargets.VariableReference(
+                        this.referenceFurniSource, this.chestIds, this.contractIds, this.referenceUserSource)
+                .read(ctx, room, this.multiplierTarget, this.multiplierVariableId);
         // A variable without a value runs the contract once, as the smallest multiplier.
         return new ContractMultiplier(this.mode, value == null ? ContractMultiplier.MIN : value);
     }
@@ -476,15 +501,21 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
     }
 
     /** Raises TRANSACTION_FAIL carrying the reason, which the stack reads as {@code @event.transaction_failed.reason}. */
-    private void fail(WiredContext ctx, Room room, int reason) {
-        this.dispatch(this.event(ctx, room, WiredEvent.Type.TRANSACTION_FAIL)
+    private void fail(WiredContext ctx, Room room, List<InteractionWiredContract> contracts, int reason) {
+        this.dispatch(this.event(ctx, room, contracts, WiredEvent.Type.TRANSACTION_FAIL)
                 .transactionFailureReason(reason)
                 .build());
     }
 
-    private WiredEvent.Builder event(WiredContext ctx, Room room, WiredEvent.Type eventType) {
+    /**
+     * The triggering furni of the event is what the transaction triggers' picks name: the contract, or this box when it
+     * did not run with exactly one.
+     */
+    private WiredEvent.Builder event(
+            WiredContext ctx, Room room, List<InteractionWiredContract> contracts, WiredEvent.Type eventType) {
         RoomTile tile = (room.getLayout() != null) ? room.getLayout().getTile(this.getX(), this.getY()) : null;
-        WiredEvent.Builder builder = WiredEvent.builder(eventType, room).sourceItem(this);
+        WiredEvent.Builder builder =
+                WiredEvent.builder(eventType, room).sourceItem(contracts.size() == 1 ? contracts.getFirst() : this);
         if (tile != null) builder.tile(tile);
         ctx.actor().ifPresent(builder::actor);
         return builder;
@@ -508,6 +539,8 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
 
     @Override
     public boolean saveData(WiredSettings settings, GameClient gameClient) throws WiredSaveException {
+        this.validatePicks(settings);
+
         int[] params = settings.getIntParams();
         String[] variableIds = settings.getVariableIds();
         // The variable list's id (room:12); a bare box id from an older client still reads.
@@ -529,12 +562,6 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         this.userSource = settings.userSource(0, WiredSourceUtil.SOURCE_TRIGGER);
         this.referenceUserSource = settings.userSource(1, DEFAULT_REFERENCE_SOURCE);
 
-        // AIR refuses picked chests that hold no chest; a stored box still loads.
-        int chestSource = normalizeFurniSource(settings.furniSource(0, DEFAULT_CHEST_SOURCE), DEFAULT_CHEST_SOURCE);
-        if (chestSource == WiredSourceUtil.SOURCE_SELECTED && !picksAChest(this.getRoom(), settings.getFurniIds())) {
-            throw new WiredSaveException(REQUIRE_CHESTS);
-        }
-
         copyPicks(this.chestIds, settings.getFurniIds());
         copyPicks(this.contractIds, settings.getFurniIds2());
         this.mixedPicks = false;
@@ -543,6 +570,33 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
     }
 
     static final String REQUIRE_CHESTS = "wiredfurni.error.require_chests";
+
+    /**
+     * AIR takes only wired chests as the first picks (at least one while the chests come from them) and only contracts
+     * as the second. A pick the room no longer holds is not checked; a stored box still loads and runs with what it has.
+     */
+    private void validatePicks(WiredSettings settings) throws WiredSaveException {
+        Room room = this.getRoom();
+        if (isPickSource(normalizeFurniSource(settings.furniSource(0, DEFAULT_CHEST_SOURCE), DEFAULT_CHEST_SOURCE))) {
+            if (!picksAChest(room, settings.getFurniIds())) throw new WiredSaveException(REQUIRE_CHESTS);
+            for (int id : settings.getFurniIds()) {
+                UserItem item = room.getUserItem(id);
+                if (item != null && !(item instanceof InteractionWiredChest chest && chest.answersWired())) {
+                    throw new WiredSaveException(REQUIRE_CHESTS);
+                }
+            }
+        }
+        if (room == null || settings.getFurniIds2() == null) return;
+        if (isPickSource(
+                normalizeFurniSource(settings.furniSource(1, DEFAULT_CONTRACT_SOURCE), DEFAULT_CONTRACT_SOURCE))) {
+            for (int id : settings.getFurniIds2()) {
+                UserItem item = room.getUserItem(id);
+                if (item != null && !(item instanceof InteractionWiredContract)) {
+                    throw new WiredSaveException(WiredEffectCancelTransaction.REQUIRE_CONTRACTS);
+                }
+            }
+        }
+    }
 
     static boolean picksAChest(Room room, int[] furniIds) {
         if (room == null || furniIds == null) {

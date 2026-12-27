@@ -1,7 +1,9 @@
 package polaris.hotel.wired.protocol;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -16,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class WiredSourceFields {
     private static final int[] NONE = new int[0];
     private static final Map<Class<?>, Field[]> FIELDS = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Optional<Field>> REFERENCE_PICKS = new ConcurrentHashMap<>();
 
     private WiredSourceFields() {}
 
@@ -27,6 +30,35 @@ public final class WiredSourceFields {
     /** The box's user sources, one per user slot; empty for a box without one. */
     public static int[] userSources(Object box) {
         return read(box, fields(box)[1]);
+    }
+
+    /**
+     * The second picks of a box that keeps them in a {@code referencePicks} list without being a
+     * {@link WiredOfficialSecondaryPicks}; empty for any other box.
+     */
+    static int[] referencePicks(Object box) {
+        if (box == null) return NONE;
+        Field field = REFERENCE_PICKS
+                .computeIfAbsent(box.getClass(), WiredSourceFields::findReferencePicks)
+                .orElse(null);
+        if (field == null) return NONE;
+        try {
+            return ((List<?>) field.get(box))
+                    .stream().mapToInt(id -> (Integer) id).toArray();
+        } catch (IllegalAccessException _) {
+            return NONE;
+        }
+    }
+
+    private static Optional<Field> findReferencePicks(Class<?> type) {
+        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
+            for (Field field : current.getDeclaredFields()) {
+                if (!field.getName().equals("referencePicks") || field.getType() != List.class) continue;
+                field.setAccessible(true);
+                return Optional.of(field);
+            }
+        }
+        return Optional.empty();
     }
 
     private static int[] read(Object box, Field field) {

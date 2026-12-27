@@ -307,7 +307,10 @@ final class RoomConfigurationBinder extends ConfigurationBinder {
                     this.configuration.getBoolean("hotel.users.clothingvalidation.onfballgate", false);
             polaris.hotel.users.clothingvalidation.SoldClothingCheck.ENABLED.set(
                     this.configuration.getBoolean("hotel.users.clothingvalidation.soldsets", true));
-            if (polaris.hotel.users.clothingvalidation.SoldClothingCheck.ENABLED.get()) {
+            polaris.hotel.users.clothingvalidation.ClubClothingCheck.ENABLED.set(
+                    this.configuration.getBoolean("hotel.users.clothingvalidation.clubsets", false));
+            if (polaris.hotel.users.clothingvalidation.SoldClothingCheck.ENABLED.get()
+                    || polaris.hotel.users.clothingvalidation.ClubClothingCheck.ENABLED.get()) {
                 polaris.hotel.users.clothingvalidation.SoldClothingCheck.FIGURE_SETS.load(
                         this.configuration.getValue("items.figuredata.path", ""),
                         this.configuration.getValue("items.furnidata.path", ""),

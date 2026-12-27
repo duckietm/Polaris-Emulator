@@ -110,6 +110,19 @@ class RewardTrackSafetyTest {
     }
 
     @Test
+    void premiumIsNotSoldToASafetyLockedAccount() {
+        Fixture manager = new Fixture();
+        User user = user(7);
+        when(user.refusesPurchaseWhileSafetyLocked()).thenReturn(true);
+
+        assertEquals(RewardTrackManager.PREMIUM_FAILED, manager.purchasePremium(user, "season_1"));
+        assertTrue(manager.payments.isEmpty());
+
+        when(user.refusesPurchaseWhileSafetyLocked()).thenReturn(false);
+        assertEquals(RewardTrackManager.RESULT_OK, manager.purchasePremium(user, "season_1"));
+    }
+
+    @Test
     void prizesAreNotClaimedOnASeasonThatIsNotRunning() {
         Fixture manager = new Fixture();
         RewardTrack ended = new RewardTrack("season_0", "blue", 1, 1, 2, true, 1.5, 50, 25, 10);

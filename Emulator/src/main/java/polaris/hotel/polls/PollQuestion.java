@@ -63,13 +63,22 @@ public class PollQuestion implements ISerialize, Comparable<PollQuestion> {
         this.subQuestions.add(pollQuestion);
     }
 
+    /**
+     * The number the client matches a follow-up question on. The official client counts the choices from 1 and reads
+     * 0 as "no follow-up", while the hotel's follow-up questions name their choice from 0 (min_selections). Both go
+     * out one higher, so every stored follow-up keeps the choice it had and the first choice can have one too.
+     */
+    static int wireChoice(int choice) {
+        return choice + 1;
+    }
+
     @Override
     public void serialize(ServerMessage message) {
         message.appendInt(this.id);
         message.appendInt(this.order);
         message.appendInt(this.type);
         message.appendString(this.question);
-        message.appendInt(this.minSelections);
+        message.appendInt(this.parentId > 0 ? wireChoice(this.minSelections) : this.minSelections);
         message.appendInt(0);
         message.appendInt(this.options.size());
 
@@ -77,7 +86,7 @@ public class PollQuestion implements ISerialize, Comparable<PollQuestion> {
             for (Map.Entry<Integer, String[]> set : this.options.entrySet()) {
                 message.appendString(set.getValue()[0]);
                 message.appendString(set.getValue()[1]);
-                message.appendInt(set.getKey());
+                message.appendInt(wireChoice(set.getKey()));
             }
         }
 

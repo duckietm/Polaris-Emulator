@@ -101,11 +101,28 @@ public final class QuestProgressEvents {
         }
     }
 
-    /** A user logged in: the reward tracks are pushed, the official client never asks for them. */
+    /**
+     * A user logged in: the reward tracks, the daily tasks (the toolbar counts what can be claimed) and the quest they
+     * are on are pushed; the client asks for them only once it opens their windows.
+     */
     public static void loggedIn(User user) {
         GameEnvironment environment = environment();
-        if (environment != null && environment.getRewardTrackManager() != null) {
+        if (environment == null) {
+            return;
+        }
+        if (environment.getRewardTrackManager() != null) {
             environment.getRewardTrackManager().sendRewardTracksOnLogin(user);
+        }
+        try {
+            DailyTaskManager dailyTasks = environment.getDailyTaskManager();
+            if (dailyTasks != null && !dailyTasks.getTasks().isEmpty()) {
+                dailyTasks.sendActiveTasks(user);
+            }
+            if (environment.getQuestManager() != null) {
+                environment.getQuestManager().sendTrackedQuest(user);
+            }
+        } catch (RuntimeException exception) {
+            LOGGER.error("Quest push at login failed for {}", user.getUserInfo().getUsername(), exception);
         }
     }
 

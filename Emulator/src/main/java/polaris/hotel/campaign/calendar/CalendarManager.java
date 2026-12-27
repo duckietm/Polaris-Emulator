@@ -1,7 +1,5 @@
 package polaris.hotel.campaign.calendar;
 
-import static java.time.temporal.ChronoUnit.DAYS;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -25,6 +23,7 @@ import polaris.core.ConfigurationManager;
 import polaris.database.SqlQueries;
 import polaris.hotel.items.Item;
 import polaris.hotel.users.User;
+import polaris.messages.outgoing.events.calendar.AdventCalendarDataComposer;
 import polaris.messages.outgoing.events.calendar.AdventCalendarProductComposer;
 import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
 import polaris.plugin.events.users.calendar.UserClaimRewardEvent;
@@ -188,25 +187,42 @@ public class CalendarManager {
         return Emulator.getConfig();
     }
 
+    /**
+     * Opens a door for the player. A refused door is answered too: the client keeps a clicked door waiting for its
+     * answer, and a calendar left open over midnight learns from it which day it is now.
+     */
     public void claimCalendarReward(User user, String campaignName, int day, boolean force) {
-        CalendarCampaign campaign = calendarCampaigns.get().values().stream()
-                .filter(cc -> Objects.equals(cc.getName(), campaignName))
-                .findFirst()
-                .orElse(null);
-        if (campaign == null) return;
+        if (!this.openDoor(user, campaignName, day, force)) this.refuseDoor(user, campaignName);
+    }
+
+    private void refuseDoor(User user, String campaignName) {
+        user.getClient().sendResponse(new AdventCalendarProductComposer(false, null, user));
+
+        CalendarCampaign campaign = this.getCalendarCampaign(campaignName);
+        if (campaign == null || !this.mayOpen(user, campaign)) return;
+
+        AdventCalendarDataComposer calendar =
+                CalendarSchedule.dataFor(campaign, user, Instant.now().getEpochSecond());
+        if (calendar != null) user.getClient().sendResponse(calendar);
+    }
+
+    private boolean mayOpen(User user, CalendarCampaign campaign) {
         ConfigurationManager config = config();
-        if (!mayOpenCampaign(
+        return mayOpenCampaign(
                 config.getBoolean("hotel.calendar.enabled"),
                 config.getValue("hotel.calendar.default"),
                 campaign.getName(),
-                user.hasPermission("cmd_calendar_staff"))) {
-            return;
-        }
+                user.hasPermission("cmd_calendar_staff"));
+    }
+
+    private boolean openDoor(User user, String campaignName, int day, boolean force) {
+        CalendarCampaign campaign = this.getCalendarCampaign(campaignName);
+        if (campaign == null || !this.mayOpen(user, campaign)) return false;
         // The day comes straight off the packet. A negative one makes the window
         // check (daysBetween - day >= 0) pass for every day before the campaign
         // started, and every (campaign, day) pair is distinct, so the already-claimed
         // check never fires: day = -1, -2, -3 ... is one random reward per packet.
-        if (!isDayInCampaign(campaign, day)) return;
+        if (!isDayInCampaign(campaign, day)) return false;
         if (user.getUserStats().calendarRewardsClaimed.stream()
                 .noneMatch(claimed -> claimed.getCampaignId() == campaign.getId() && claimed.getDay() == day)) {
 
@@ -217,19 +233,18 @@ public class CalendarManager {
                         "Calendar campaign '{}' has no reward for day {} and no reward without a day; nothing was given.",
                         campaign.getName(),
                         day + 1);
-                return;
+                return false;
             }
-            int daysBetween =
-                    (int) DAYS.between(new Timestamp(campaign.getStartTimestamp() * 1000L).toInstant(), Instant.now());
-            if (daysBetween >= 0 && daysBetween <= campaign.getTotalDays()) {
-                int diff = (daysBetween - day);
+            long now = Instant.now().getEpochSecond();
+            if (CalendarSchedule.isRunning(campaign, now)) {
+                int diff = (CalendarSchedule.daysSinceStart(campaign, now) - day);
                 if ((((diff <= 2 || !campaign.getLockExpired()) && diff >= 0)
                         || (force && user.hasPermission("acc_calendar_force")))) {
 
                     if (Emulator.getPluginManager()
                             .fireEvent(new UserClaimRewardEvent(user, campaign, day, object, force))
                             .isCancelled()) {
-                        return;
+                        return false;
                     }
 
                     // Claim the day in the database before handing anything over: with the
@@ -244,10 +259,10 @@ public class CalendarManager {
                                 day,
                                 object.getId(),
                                 Emulator.getIntUnixTimestamp());
-                        if (claimed == 0) return;
+                        if (claimed == 0) return false;
                     } catch (SqlQueries.DataAccessException e) {
                         LOGGER.error("Caught SQL exception", e);
-                        return;
+                        return false;
                     }
 
                     user.getUserStats()
@@ -261,8 +276,10 @@ public class CalendarManager {
                     user.getClient().sendResponse(new AdventCalendarProductComposer(true, object, user));
                     object.give(user);
                     sendRewardBubbles(user, object);
+                    return true;
                 }
             }
         }
+        return false;
     }
 }

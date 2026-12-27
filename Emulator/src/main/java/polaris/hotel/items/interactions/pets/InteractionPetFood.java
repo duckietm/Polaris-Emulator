@@ -79,10 +79,10 @@ public class InteractionPetFood extends InteractionDefault {
 
     /**
      * Whether a pet can still eat from food at {@code state}. The last state is the empty bowl: it stays in the room
-     * and is never eaten from, so food with a single state is never eaten either.
+     * and is never eaten from. Food the hotel gave one state or none holds a single portion.
      */
     public static boolean hasPortionLeft(int state, int stateCount) {
-        return state < stateCount - 1;
+        return state < Math.max(1, stateCount - 1);
     }
 
     public boolean hasPortionLeft() {

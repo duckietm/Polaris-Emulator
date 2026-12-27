@@ -20,7 +20,7 @@ public class GuideSessionAttachedComposer extends MessageComposer {
         // :test 3549 b:1 i:1 s:abcd i:100
         this.response.init(Outgoing.GuideSessionAttachedComposer);
         this.response.appendBoolean(this.isHelper); // ? //isHelper
-        this.response.appendInt(1); // ? Tour type
+        this.response.appendInt(this.tour.getRequestType());
         this.response.appendString(this.tour.getHelpRequest()); // ? Instruction (Help message)
         this.response.appendInt(
                 this.isHelper

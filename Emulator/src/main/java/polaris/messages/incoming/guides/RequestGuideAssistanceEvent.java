@@ -14,13 +14,13 @@ public class RequestGuideAssistanceEvent extends MessageHandler {
 
     @Override
     public void handle() throws Exception {
-        this.packet.readInt();
+        int requestType = this.packet.readInt();
         // The request text reaches a helper's screen like a guide message, so it gets the same length cap and word
         // filter; it had neither, and no pace either.
         String message = GuideUserMessageEvent.normalize(this.packet.readString());
 
         GameEnvironment environment = Emulator.getGameEnvironment();
-        GuideTour activeTour = environment.getGuideManager().getGuideTourByUser(this.client.getUser());
+        GuideTour activeTour = environment.getGuideManager().getActiveGuideTourByUser(this.client.getUser());
 
         if (activeTour != null) {
             this.client.sendResponse(new GuideSessionErrorComposer(GuideSessionErrorComposer.SOMETHING_WRONG_REQUEST));
@@ -31,9 +31,10 @@ public class RequestGuideAssistanceEvent extends MessageHandler {
             message = environment.getWordFilter().filter(message, this.client.getUser());
         }
 
-        GuideTour tour = new GuideTour(this.client.getUser(), message);
+        GuideTour tour = new GuideTour(this.client.getUser(), message, requestType);
         tour.setStartTime(Emulator.getIntUnixTimestamp());
 
+        environment.getGuideManager().forgetEndedTours(this.client.getUser());
         environment.getGuideManager().findHelper(tour);
     }
 }

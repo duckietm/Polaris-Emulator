@@ -14,6 +14,7 @@ import polaris.Emulator;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.items.FurnitureUsagePolicy;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.WiredChestLid;
 import polaris.hotel.items.interactions.InteractionBadgeDisplay;
 import polaris.hotel.items.interactions.InteractionClothing;
 import polaris.hotel.items.interactions.InteractionCrackable;
@@ -257,7 +258,9 @@ public class WiredEffectToggleRandom extends InteractionWiredEffect {
             try {
                 // States run 0..stateCount-1; the old "+ 1" could write stateCount itself, a state
                 // the furni does not have.
-                int stateCount = item.getBaseItem().getStateCount();
+                int stateCount = WiredChestLid.isSteeredByWired(item)
+                        ? WiredChestLid.STATE_COUNT
+                        : item.getBaseItem().getStateCount();
                 String next = Integer.toString(Emulator.getRandom().nextInt(Math.max(1, stateCount)));
 
                 // AIR writes and sends nothing when the pick is the state the furni already shows.
@@ -278,7 +281,7 @@ public class WiredEffectToggleRandom extends InteractionWiredEffect {
     static boolean isRandomised(UserItem item) {
         String name = FurnitureUsagePolicy.baseName(item);
 
-        if (RANDOMISED_SWITCHES.contains(name)) {
+        if (RANDOMISED_SWITCHES.contains(name) || WiredChestLid.isSteeredByWired(item)) {
             return true;
         }
 

@@ -1,6 +1,7 @@
 package polaris.messages.incoming.rooms.items;
 
 import polaris.Emulator;
+import polaris.hotel.items.interactions.InteractionCrackable;
 import polaris.hotel.items.interactions.InteractionTrophy;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.Room;
@@ -33,6 +34,11 @@ public class OpenMysteryTrophyEvent extends MessageHandler {
 
         if (item == null || item.getUserId() != user.getUserInfo().getId()) return;
 
+        if (item instanceof InteractionCrackable box) {
+            this.openBox(user, room, box, text);
+            return;
+        }
+
         if (item.getBaseItem().getInteractionType().getType() != InteractionTrophy.class) return;
 
         if (item.getExtradata() != null && !item.getExtradata().isEmpty()) return;
@@ -43,5 +49,15 @@ public class OpenMysteryTrophyEvent extends MessageHandler {
         item.needsUpdate(true);
         room.updateItem(item);
         Emulator.getThreading().run(item);
+    }
+
+    /**
+     * A mystery trophy set up as a crackable, the way the furni comes: it opens into one of its prizes, engraved with
+     * the text when that prize is a trophy. Every other crackable keeps its own way of opening.
+     */
+    private void openBox(User user, Room room, InteractionCrackable box, String text) {
+        if (!box.getBaseItem().getName().contains("mysterytrophy")) return;
+
+        box.openWithInscription(user, room, text);
     }
 }

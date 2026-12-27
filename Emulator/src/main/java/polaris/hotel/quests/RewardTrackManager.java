@@ -1120,6 +1120,9 @@ public class RewardTrackManager {
                     result = missingCurrency(user, track);
                 }
             }
+            if (result == RESULT_OK && user.refusesPurchaseWhileSafetyLocked()) {
+                result = PREMIUM_FAILED;
+            }
             if (result == RESULT_OK) {
                 // Paid outside the state lock; the fixed ledger ids make a concurrent second purchase a no-op.
                 result = this.payPremium(user, track);

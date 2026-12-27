@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -37,9 +38,20 @@ public class QuestManager {
     public static final class UserQuestState {
         private final int userId;
         private final Map<Integer, UserQuestProgress> progress = new ConcurrentHashMap<>();
+        private final boolean unread;
 
         public UserQuestState(int userId) {
+            this(userId, false);
+        }
+
+        private UserQuestState(int userId, boolean unread) {
             this.userId = userId;
+            this.unread = unread;
+        }
+
+        /** Whether the database could not be read: it shows no quest done, and none may be accepted on it. */
+        boolean isUnread() {
+            return this.unread;
         }
 
         public int getUserId() {
@@ -169,14 +181,18 @@ public class QuestManager {
     }
 
     public UserQuestState stateFor(int userId) {
-        return this.users.computeIfAbsent(userId, this::load);
+        // A state that could not be read is not kept, so the next call reads again: an empty one kept here offered the
+        // completed quests, and their rewards, a second time.
+        UserQuestState state = this.users.computeIfAbsent(userId, this::load);
+        return state != null ? state : new UserQuestState(userId, true);
     }
 
     public void unload(int userId) {
         this.users.remove(userId);
     }
 
-    private UserQuestState load(int userId) {
+    /** The user's stored quests; null when the database could not be read. */
+    UserQuestState load(int userId) {
         UserQuestState state = new UserQuestState(userId);
         if (!this.persistent) {
             return state;
@@ -197,6 +213,7 @@ public class QuestManager {
             }
         } catch (SQLException exception) {
             LOGGER.error("Could not load the quests of user {}", userId, exception);
+            return null;
         }
         return state;
     }
@@ -231,18 +248,50 @@ public class QuestManager {
 
     // ------------------------------------------------------------------ wire helpers
 
-    /** The current quest of a campaign: the first one the user has not completed, null when the campaign is done. */
+    /**
+     * The current quest of a campaign: the first one the user has not completed. One that ended before is missed and
+     * skipped; null when the campaign is done, or when its next quest has not started yet.
+     */
     public Quest currentQuest(String campaignCode, UserQuestState state) {
         List<Quest> chain = this.campaigns.get(campaignCode);
         if (chain == null) {
             return null;
         }
+        int now = now();
         for (Quest quest : chain) {
-            if (!state.isCompleted(quest.getId())) {
-                return quest;
+            if (!state.isCompleted(quest.getId()) && !quest.hasEnded(now)) {
+                return quest.isOpen(now) ? quest : null;
             }
         }
         return null;
+    }
+
+    private static boolean isCompletedCampaign(List<Quest> chain, UserQuestState state) {
+        return state.completedCount(chain) == chain.size();
+    }
+
+    private static int now() {
+        return (int) Instant.now().getEpochSecond();
+    }
+
+    /**
+     * Stops the tracked quest when its end date has passed; the client tells the player it expired. Its progress stays
+     * but no longer counts.
+     */
+    private void expireTracked(User user, UserQuestState state) {
+        UserQuestProgress entry;
+        Quest quest;
+        synchronized (state) {
+            entry = state.accepted();
+            quest = entry == null ? null : this.quests.get(entry.getQuestId());
+            int now = now();
+            if (quest == null || !quest.hasEnded(now)) {
+                return;
+            }
+            entry.setAccepted(false, now);
+        }
+        this.save(state.getUserId(), entry);
+        user.getClient().sendResponse(new QuestExpiredComposer(true, this.toWire(quest, state)));
     }
 
     public QuestsComposer.Quest toWire(Quest quest, UserQuestState state) {
@@ -275,7 +324,11 @@ public class QuestManager {
                 quest.isSeasonal() ? this.secondsLeft(quest, entry) : 0);
     }
 
+    /** The countdown of a seasonal quest: to its end date, or without one from the moment it was accepted. */
     private int secondsLeft(Quest quest, UserQuestProgress entry) {
+        if (quest.getEndsAt() > 0) {
+            return Math.max(0, quest.getEndsAt() - now());
+        }
         if (entry == null || !entry.isAccepted() || entry.getAcceptedAt() < 1) {
             return quest.getSeasonalSeconds();
         }
@@ -331,7 +384,7 @@ public class QuestManager {
         for (Map.Entry<String, List<Quest>> campaign : this.campaigns.entrySet()) {
             Quest current = this.currentQuest(campaign.getKey(), state);
             if (current == null) {
-                if (!isSeasonalCampaign(campaign.getValue())) {
+                if (!isSeasonalCampaign(campaign.getValue()) && isCompletedCampaign(campaign.getValue(), state)) {
                     entries.add(completedCampaignWire(
                             campaign.getKey(), campaign.getValue().size()));
                 }
@@ -350,7 +403,7 @@ public class QuestManager {
             Quest current = this.currentQuest(campaign.getKey(), state);
             if (current != null && current.isSeasonal()) {
                 entries.add(this.toWire(current, state));
-            } else if (current == null && !chain.isEmpty() && isSeasonalCampaign(chain)) {
+            } else if (current == null && isSeasonalCampaign(chain) && isCompletedCampaign(chain, state)) {
                 entries.add(completedCampaignWire(
                         campaign.getKey(), chain.size(), chain.getLast().getSortOrder()));
             }
@@ -361,16 +414,19 @@ public class QuestManager {
     // ------------------------------------------------------------------ actions
 
     public void sendQuests(User user, boolean openWindow) {
+        this.expireTracked(user, this.stateFor(user));
         user.getClient().sendResponse(new QuestsComposer(this.campaignEntries(user), openWindow));
     }
 
     public void sendSeasonalQuests(User user) {
+        this.expireTracked(user, this.stateFor(user));
         user.getClient().sendResponse(new SeasonalQuestsComposer(this.seasonalEntries(user)));
     }
 
     /** OpenQuestTracker: the client asks for the quest it should track. */
     public void sendTrackedQuest(User user) {
         UserQuestState state = this.stateFor(user);
+        this.expireTracked(user, state);
         UserQuestProgress accepted = state.accepted();
         if (accepted == null) {
             return;
@@ -389,6 +445,7 @@ public class QuestManager {
      */
     public boolean openTracker(User user) {
         UserQuestState state = this.stateFor(user);
+        this.expireTracked(user, state);
         if (state.accepted() != null) {
             this.sendTrackedQuest(user);
             return true;
@@ -433,11 +490,15 @@ public class QuestManager {
             return false;
         }
         UserQuestState state = this.stateFor(user);
+        if (state.isUnread()) {
+            return false;
+        }
         if (quest.isDaily()
-                ? this.completedToday(state, quest)
+                ? this.completedToday(state, quest) || !quest.isOpen(now())
                 : this.currentQuest(quest.getCampaignCode(), state) != quest) {
             return false;
         }
+        this.expireTracked(user, state);
         Runnable announce = WiredQuestVariables.watch(user, this);
         try {
             this.acceptChecked(user, quest, state);
@@ -521,8 +582,9 @@ public class QuestManager {
     /** The daily quests still open today, by difficulty. */
     public List<Quest> openDailyQuests(UserQuestState state, boolean easy) {
         List<Quest> open = new ArrayList<>();
+        int now = now();
         for (Quest quest : this.dailyPool) {
-            if (quest.isEasy() == easy && !this.completedToday(state, quest)) {
+            if (quest.isEasy() == easy && quest.isOpen(now) && !this.completedToday(state, quest)) {
                 open.add(quest);
             }
         }
@@ -532,6 +594,7 @@ public class QuestManager {
     /** GetDailyQuest(easy, index): the accepted daily quest wins, else the index-th open one. */
     public DailyQuestComposer dailyQuest(User user, boolean easy, int index) {
         UserQuestState state = this.stateFor(user);
+        this.expireTracked(user, state);
         List<Quest> easyOpen = this.openDailyQuests(state, true);
         List<Quest> hardOpen = this.openDailyQuests(state, false);
         UserQuestProgress accepted = state.accepted();
@@ -564,6 +627,7 @@ public class QuestManager {
             return;
         }
         UserQuestState state = this.stateFor(user);
+        this.expireTracked(user, state);
         UserQuestProgress tracked = state.accepted();
         Quest trackedQuest = tracked == null ? null : this.quests.get(tracked.getQuestId());
         if (trackedQuest == null || trackedQuest.getGoalType() != goalType) {
@@ -634,6 +698,7 @@ public class QuestManager {
 
     private boolean setWiredProgressChecked(User user, Quest quest, int value) {
         UserQuestState state = this.stateFor(user);
+        this.expireTracked(user, state);
         UserQuestProgress entry;
         boolean completed;
         synchronized (state) {

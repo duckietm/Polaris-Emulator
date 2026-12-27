@@ -87,6 +87,31 @@ class ModToolIssueChatlogComposerTest {
     }
 
     @Test
+    void aForumPostSaysWhereItIsInItsThread() {
+        ModToolIssue issue = issue(ModToolTicketType.DISCUSSION, 0);
+        issue.groupId = 4;
+        issue.threadId = 5;
+        issue.commentId = 6;
+
+        ByteBuf packet = new ModToolIssueChatlogComposer(
+                        issue, new ArrayList<>(), "", ModToolIssueChatlogType.FORUM_COMMENT, 27)
+                .compose()
+                .get();
+        try {
+            header(packet, 0);
+            packet.readByte();
+            assertEquals(4, packet.readShort());
+            packet.skipBytes(2 + 7 + 1 + 4 + 2 + 8 + 1 + 4 + 2 + 9 + 1 + 4);
+            assertContextKey(packet, "messageIndex", 1);
+            assertEquals(27, packet.readInt());
+            assertEquals(0, packet.readShort());
+            assertFalse(packet.isReadable());
+        } finally {
+            packet.release();
+        }
+    }
+
+    @Test
     void photoSendsRoomIdAndToleratesAMissingPhoto() {
         ModToolIssue withPhoto = issue(ModToolTicketType.PHOTO, 77);
         withPhoto.photoItem = mock(UserItem.class);

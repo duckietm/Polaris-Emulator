@@ -28,6 +28,7 @@ import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.items.interactions.wired.interfaces.InteractionWiredMatchFurniSettings;
 import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.rooms.RoomFloorItemLimit;
 import polaris.hotel.rooms.RoomTile;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
@@ -229,8 +230,7 @@ public class WiredEffectPlaceTemporaryFurni extends InteractionWiredEffect
 
         double altitudeOffset = this.offsetAltitude / 100.0;
         Integer spawnValue = this.spawnValue(ctx, room);
-        ConfigurationManager config = WiredPlatform.configuration();
-        int ceiling = (config == null) ? 2500 : config.getInt("hotel.rooms.max.furniture", 2500);
+        int ceiling = RoomFloorItemLimit.effectiveMaxFloorItems();
 
         boolean failed = false;
 

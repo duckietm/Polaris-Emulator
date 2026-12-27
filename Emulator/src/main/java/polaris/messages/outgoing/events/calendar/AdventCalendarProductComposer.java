@@ -30,11 +30,30 @@ public class AdventCalendarProductComposer extends MessageComposer {
 
     /**
      * The reward part of the packet (product name, custom image, furni classname) and, after it, the Octane extension
-     * with what the reward holds. Also written per opened day by {@link AdventCalendarDataComposer}.
+     * with what the reward holds. Also written per opened day by {@link AdventCalendarDataComposer}. Without a reward (a
+     * refused door) every field is empty.
      */
     public static void appendReward(ServerMessage response, CalendarRewardObject reward, User user) {
         double pixelModifier = user != null && user.getUserStats().hasActiveClub() ? CalendarManager.HC_MODIFIER : 1.0;
-        String className = "";
+        response.appendString(reward == null ? "" : productName(reward, pixelModifier));
+        response.appendString(reward == null ? "" : reward.getCustomImage());
+        response.appendString(
+                reward == null || reward.getItem() == null
+                        ? ""
+                        : reward.getItem().getName());
+        // Octane extension, read only when present: what the reward holds, so the opened box can show its picture
+        // for a badge, a subscription or a currency as well as for a furni.
+        response.appendString(reward == null || reward.getBadge() == null ? "" : reward.getBadge());
+        response.appendInt(reward == null ? 0 : reward.getCredits());
+        response.appendInt(reward == null ? 0 : (int) (reward.getPixels() * (pixelModifier)));
+        response.appendInt(reward == null ? 0 : reward.getPoints());
+        response.appendInt(reward == null ? 0 : reward.getPointsType());
+        response.appendString(
+                reward == null || reward.getSubscriptionType() == null ? "" : reward.getSubscriptionType());
+        response.appendInt(reward == null ? 0 : reward.getSubscriptionDays());
+    }
+
+    private static String productName(CalendarRewardObject reward, double pixelModifier) {
         String productName = reward.getProductName()
                 .replace("%credits%", String.valueOf(reward.getCredits()))
                 .replace("%pixels%", String.valueOf((int) (reward.getPixels() * (pixelModifier))))
@@ -46,24 +65,10 @@ public class AdventCalendarProductComposer extends MessageComposer {
                     .replace("%subscription_type%", reward.getSubscriptionType())
                     .replace("%subscription_days%", String.valueOf(reward.getSubscriptionDays()));
         }
-
         if (reward.getItem() != null) {
             productName = productName.replace("%item%", reward.getItem().getName());
-            className = reward.getItem().getName();
         }
-
-        response.appendString(productName);
-        response.appendString(reward.getCustomImage());
-        response.appendString(className);
-        // Octane extension, read only when present: what the reward holds, so the opened box can show its picture
-        // for a badge, a subscription or a currency as well as for a furni.
-        response.appendString(reward.getBadge() == null ? "" : reward.getBadge());
-        response.appendInt(reward.getCredits());
-        response.appendInt((int) (reward.getPixels() * (pixelModifier)));
-        response.appendInt(reward.getPoints());
-        response.appendInt(reward.getPointsType());
-        response.appendString(reward.getSubscriptionType() == null ? "" : reward.getSubscriptionType());
-        response.appendInt(reward.getSubscriptionDays());
+        return productName;
     }
 
     public boolean isVisible() {

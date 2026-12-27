@@ -22,7 +22,7 @@ public final class ChestFurniDepositHelper {
 
         Room room = user.getUserInfo().getCurrentRoom();
         if (room == null) return false;
-        if (ChestTransactionFailures.depositRefusal(chest, user, room.hasRights(user))
+        if (ChestTransactionFailures.depositRefusal(chest, user, room.canModifyWired(user))
                 != ChestTransactionFailures.NONE) {
             return false;
         }

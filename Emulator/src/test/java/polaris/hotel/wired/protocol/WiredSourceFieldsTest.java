@@ -81,4 +81,15 @@ class WiredSourceFieldsTest {
         in.release();
         return new int[][] {furni, users};
     }
+
+    private static final class BoxWithReferences {
+        private final java.util.List<Integer> referencePicks = java.util.List.of(4, 5);
+    }
+
+    @Test
+    void aBoxesReferencePicksAreItsSecondPicks() {
+        assertArrayEquals(new int[] {4, 5}, WiredSourceFields.referencePicks(new BoxWithReferences()));
+        assertArrayEquals(new int[0], WiredSourceFields.referencePicks(new Object()));
+        assertArrayEquals(new int[0], WiredSourceFields.referencePicks(null));
+    }
 }

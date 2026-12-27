@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntPredicate;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.rooms.RoomQueueStatusMessage;
 
@@ -183,15 +185,79 @@ public final class RoomVisitorQueueSupport {
         }
 
         synchronized (queue) {
-            for (Map.Entry<Integer, Integer> entry : queue.entrySet()) {
-                int userId = entry.getKey();
-                int target = entry.getValue();
-                queue.remove(userId);
-                return new int[] {userId, target};
+            Integer userId = nextInLine(queue, RoomVisitorQueueSupport::isClubMember);
+            if (userId == null) {
+                return null;
+            }
+            return new int[] {userId, queue.remove(userId)};
+        }
+    }
+
+    /**
+     * Whose turn it is: the front of the line, unless a visitor without HC stands there and a club member is waiting
+     * for the visitor queue behind them, who goes first (the official club queue). A spectator at the front keeps
+     * their turn.
+     */
+    static Integer nextInLine(Map<Integer, Integer> queue, IntPredicate clubMember) {
+        Integer front = null;
+        for (Map.Entry<Integer, Integer> entry : queue.entrySet()) {
+            boolean visitor = entry.getValue() == RoomQueueStatusMessage.TARGET_VISITOR;
+            if (front == null) {
+                front = entry.getKey();
+                if (!visitor) {
+                    return front;
+                }
+            }
+            if (visitor && clubMember.test(entry.getKey())) {
+                return entry.getKey();
             }
         }
 
-        return null;
+        return front;
+    }
+
+    /**
+     * How many visitors wait ahead of {@code userId} in each queue type, as the official client reads it: a club
+     * member reads {@code c} (the club members ahead), everybody else {@code d} (all club members plus the others
+     * ahead). With both types present the client shows the HC text to club members.
+     */
+    static Map<String, Integer> visitorQueueSizes(Map<Integer, Integer> queue, int userId, IntPredicate clubMember) {
+        boolean club = clubMember.test(userId);
+        boolean passed = false;
+        int clubAhead = 0;
+        int normalAhead = 0;
+
+        for (Map.Entry<Integer, Integer> entry : queue.entrySet()) {
+            if (entry.getKey() == userId) {
+                passed = true;
+                continue;
+            }
+            if (entry.getValue() != RoomQueueStatusMessage.TARGET_VISITOR) {
+                continue;
+            }
+            if (clubMember.test(entry.getKey())) {
+                if (!club || !passed) {
+                    clubAhead++;
+                }
+            } else if (!passed) {
+                normalAhead++;
+            }
+        }
+
+        Map<String, Integer> sizes = new LinkedHashMap<>();
+        sizes.put(RoomQueueStatusMessage.QUEUE_TYPE_CLUB, clubAhead);
+        sizes.put(RoomQueueStatusMessage.QUEUE_TYPE_NORMAL, clubAhead + normalAhead);
+        return sizes;
+    }
+
+    private static boolean isClubMember(int userId) {
+        User user = onlineUser(userId);
+        return user != null && RoomQueueStatusMessage.QUEUE_TYPE_CLUB.equals(queueTypeOf(user));
+    }
+
+    private static User onlineUser(int userId) {
+        GameEnvironment environment = polaris.Emulator.getGameEnvironment();
+        return environment == null ? null : environment.getUserManager().getUser(userId);
     }
 
     /** Pops the user at the front of the queue, or null when it is empty. */
@@ -317,13 +383,26 @@ public final class RoomVisitorQueueSupport {
             targets = new LinkedHashMap<>(queue);
         }
 
+        Map<Integer, Integer> present = new LinkedHashMap<>(targets);
+        present.keySet().removeIf(userId -> onlineUser(userId) == null);
+
         for (Integer userId : order) {
-            User queued = polaris.Emulator.getGameEnvironment().getUserManager().getUser(userId);
+            User queued = onlineUser(userId);
             if (queued == null || queued.getClient() == null) {
                 continue;
             }
 
             int target = targets.getOrDefault(userId, RoomQueueStatusMessage.TARGET_VISITOR);
+            if (target == RoomQueueStatusMessage.TARGET_VISITOR) {
+                queued.getClient()
+                        .sendResponse(new RoomQueueStatusMessage(
+                                room.getId(),
+                                "visitors",
+                                target,
+                                visitorQueueSizes(present, userId, RoomVisitorQueueSupport::isClubMember)));
+                continue;
+            }
+
             String queueType = queueTypeOf(queued);
             int ahead = 0;
 
@@ -331,8 +410,7 @@ public final class RoomVisitorQueueSupport {
                 if (otherId.equals(userId)) {
                     break;
                 }
-                User other =
-                        polaris.Emulator.getGameEnvironment().getUserManager().getUser(otherId);
+                User other = onlineUser(otherId);
                 if (other == null) {
                     continue;
                 }

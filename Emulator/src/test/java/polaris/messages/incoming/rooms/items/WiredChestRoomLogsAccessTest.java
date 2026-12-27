@@ -8,38 +8,47 @@ import static org.mockito.Mockito.when;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
-import polaris.hotel.items.interactions.wired.chest.ChestStorage;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.rooms.Room;
+import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
 import polaris.hotel.users.UserItem;
 
-/** Who without room rights may read the paged log of one chest. */
+/** Who may read the paged log of one chest without the right to read the room's wired. */
 class WiredChestRoomLogsAccessTest {
+    private static final int OWNER = 2;
+
     private static Room roomWith(int id, UserItem item) {
         Room room = mock(Room.class);
         when(room.getUserItem(id)).thenReturn(item);
         return room;
     }
 
-    private static InteractionWiredChest chest(boolean open) {
-        ChestStorage contents = mock(ChestStorage.class);
-        when(contents.isAccessOpen()).thenReturn(open);
+    private static InteractionWiredChest chest() {
         InteractionWiredChest chest = mock(InteractionWiredChest.class);
-        when(chest.getContents()).thenReturn(contents);
+        when(chest.getUserId()).thenReturn(OWNER);
         return chest;
     }
 
-    @Test
-    void anOpenChestShowsItsLogToAnyone() {
-        assertTrue(WiredChestRoomLogsEvent.mayReadChestLog(roomWith(7, chest(true)), 7));
+    private static User user(int id) {
+        UserInfo info = mock(UserInfo.class);
+        when(info.getId()).thenReturn(id);
+        User user = mock(User.class);
+        when(user.getUserInfo()).thenReturn(info);
+        return user;
     }
 
     @Test
-    void aPrivateChestTheWholeRoomAndOtherFurniStayBehindRights() {
-        assertFalse(WiredChestRoomLogsEvent.mayReadChestLog(roomWith(7, chest(false)), 7));
-        assertFalse(WiredChestRoomLogsEvent.mayReadChestLog(roomWith(7, chest(true)), 0));
-        assertFalse(WiredChestRoomLogsEvent.mayReadChestLog(roomWith(7, mock(UserItem.class)), 7));
-        assertFalse(WiredChestRoomLogsEvent.mayReadChestLog(roomWith(7, null), 7));
+    void theOwnerReadsTheLogOfTheirOwnChest() {
+        assertTrue(WiredChestRoomLogsEvent.ownsChest(roomWith(7, chest()), user(OWNER), 7));
+    }
+
+    @Test
+    void someoneElsesChestTheWholeRoomAndOtherFurniStayClosed() {
+        assertFalse(WiredChestRoomLogsEvent.ownsChest(roomWith(7, chest()), user(9), 7));
+        assertFalse(WiredChestRoomLogsEvent.ownsChest(roomWith(7, chest()), user(OWNER), 0));
+        assertFalse(WiredChestRoomLogsEvent.ownsChest(roomWith(7, mock(UserItem.class)), user(OWNER), 7));
+        assertFalse(WiredChestRoomLogsEvent.ownsChest(roomWith(7, null), user(OWNER), 7));
     }
 
     @Test
@@ -47,7 +56,7 @@ class WiredChestRoomLogsAccessTest {
         String handler = Files.readString(
                 Path.of("src/main/java/polaris/messages/incoming/rooms/items/WiredChestRoomLogsEvent.java"));
 
-        assertTrue(handler.indexOf("if (!room.hasRights(user) && !mayReadChestLog(room, chestId)) return;")
-                < handler.indexOf("ChestTransactionLog.transactions("));
+        int check = handler.indexOf("if (!room.canInspectWired(user) && !ownsChest(room, user, chestId)) return;");
+        assertTrue(check > 0 && check < handler.indexOf("ChestTransactionLog.transactions("));
     }
 }

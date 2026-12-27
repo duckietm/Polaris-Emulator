@@ -11,6 +11,7 @@ import polaris.hotel.bots.Bot;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.pets.RideablePet;
+import polaris.hotel.rooms.competition.RoomCompetitionManager;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.inventory.AddPetComposer;
 import polaris.messages.outgoing.users.UserHomeRoomComposer;
@@ -18,8 +19,8 @@ import polaris.messages.outgoing.users.UserHomeRoomComposer;
 /**
  * Deletes a room the way its owner does from the navigator: everyone leaves,
  * furni, bots and pets go back to their owners, the room's group is removed,
- * and the room with its custom model, rights, votes, word filter, bans, favourites, home rooms and waiting
- * line is dropped.
+ * and the room with its custom model, rights, votes, word filter, bans, favourites, home rooms, competition
+ * entries and waiting line is dropped.
  *
  * <p>The room must be loaded with its data, otherwise there are no items to
  * give back. Callers pass the services they already hold, so this class needs
@@ -109,6 +110,8 @@ public final class RoomDeleter {
         }
 
         environment.getRoomManager().unloadRoom(room);
+
+        RoomCompetitionManager.removeRoom(roomId, connection);
 
         try (PreparedStatement statement =
                 connection.prepareStatement("UPDATE users SET home_room = 0 WHERE home_room = ?")) {

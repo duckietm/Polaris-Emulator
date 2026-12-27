@@ -36,6 +36,12 @@ class BadgeRequestContractTest {
     }
 
     @Test
+    void staffCanSaveARequestBadgeSlot() throws Exception {
+        assertTrue(source("polaris/messages/incoming/hotelview/HotelViewLandingSaveEvent.java")
+                .contains("\"requestbadge\""));
+    }
+
+    @Test
     void aClosedOfferGrantsNothingAndSaysSo() throws Exception {
         String claim = source("polaris/messages/incoming/hotelview/HotelViewClaimBadgeEvent.java");
 

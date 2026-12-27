@@ -85,6 +85,8 @@ For `points`, `pointsType` carries the currency type. For `badge`, `data` carrie
 - `achievements`: configured rewards gated by achievement score buckets
 - `level_progress`: configured rewards gated by citizenship/helper talent level
 
+One claim of `achievements` or `level_progress` pays every step (score bucket or level) since the player's last claim, or since `min_score` / `min_level` when they never claimed; the entry shows the total. A badge is given once. `earnings.achievements.steps.max` and `earnings.level_progress.steps.max` limit how many of the newest steps are paid (`0` = all, `1` = only the newest); the older ones are then lost.
+
 ## Result Status
 
 - `success`

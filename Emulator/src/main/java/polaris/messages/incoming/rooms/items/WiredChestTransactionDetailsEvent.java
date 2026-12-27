@@ -26,7 +26,7 @@ public class WiredChestTransactionDetailsEvent extends MessageHandler {
         if (user == null) return;
 
         Room room = user.getUserInfo().getCurrentRoom();
-        if (room == null || !room.hasRights(user)) return;
+        if (room == null) return;
 
         int transactionId = this.packet.readInt();
         if (transactionId <= 0) return;
@@ -34,6 +34,11 @@ public class WiredChestTransactionDetailsEvent extends MessageHandler {
         ChestTransactionLog.TransactionDetails details =
                 ChestTransactionLog.transactionDetails(room.getId(), transactionId);
         if (details == null) return;
+        if (!room.canInspectWired(user)
+                && details.chestIds().stream()
+                        .noneMatch(chestId -> WiredChestRoomLogsEvent.ownsChest(room, user, chestId))) {
+            return;
+        }
 
         this.client.sendResponse(new WiredChestTransactionDetailsComposer(details));
     }

@@ -384,14 +384,16 @@ public final class CollectiblesService {
             for (Owned token : this.owned(userId)) ownedAssets.add(token.assetId());
         }
         for (OpenReward open : this.openRewards(userId, level, xpPerLevel, now)) {
-            if (!ownedAssets.isEmpty())
-                this.recordClaimAssets(userId, open.reward().claimKey(), ownedAssets, now);
+            String claimKey = open.reward().claimKey();
+            List<Long> marked =
+                    ownedAssets.isEmpty() ? List.of() : this.recordClaimAssets(userId, claimKey, ownedAssets, now);
+            int mintedBefore = minted.size();
             for (int i = open.claimedAmount(); i < open.reward().claimLimit(); i++) {
-                if (!this.recordClaim(
-                        userId, open.reward().claimKey(), open.reward().claimLimit(), now)) break;
+                if (!this.recordClaim(userId, claimKey, open.reward().claimLimit(), now)) break;
                 Optional<Owned> owned = this.mint(userId, open.product().productCode(), "level", now);
                 if (owned.isEmpty()) {
-                    this.unrecordClaim(userId, open.reward().claimKey());
+                    this.unrecordClaim(userId, claimKey);
+                    if (minted.size() == mintedBefore) this.unrecordClaimAssets(userId, claimKey, marked);
                     break;
                 }
                 minted.add(owned.get());
@@ -504,7 +506,9 @@ public final class CollectiblesService {
         return picked;
     }
 
-    private void recordClaimAssets(int userId, String claimKey, List<Long> assets, int now) throws SQLException {
+    /** Marks the tokens as used for a claim and returns those this call marked; the others already were. */
+    private List<Long> recordClaimAssets(int userId, String claimKey, List<Long> assets, int now) throws SQLException {
+        List<Long> marked = new ArrayList<>();
         try (Connection connection = this.dataSource.getConnection();
                 PreparedStatement insert = connection.prepareStatement(
                         "INSERT IGNORE INTO collectible_claim_assets (claim_key, asset_id, user_id, claimed_at) VALUES (?, ?, ?, ?)")) {
@@ -513,13 +517,14 @@ public final class CollectiblesService {
                 insert.setLong(2, asset);
                 insert.setInt(3, userId);
                 insert.setInt(4, now);
-                insert.addBatch();
+                if (insert.executeUpdate() == 1) marked.add(asset);
             }
-            insert.executeBatch();
         }
+        return marked;
     }
 
     private void unrecordClaimAssets(int userId, String claimKey, List<Long> assets) throws SQLException {
+        if (assets.isEmpty()) return;
         try (Connection connection = this.dataSource.getConnection();
                 PreparedStatement delete = connection.prepareStatement(
                         "DELETE FROM collectible_claim_assets WHERE claim_key = ? AND asset_id = ? AND user_id = ?")) {

@@ -12,6 +12,7 @@ public class YoutubeVideoComposer extends MessageComposer {
     private final boolean playing;
     private final int startTime;
 
+    /** Without a video the screen is empty: the client stops its player on an empty id. */
     public YoutubeVideoComposer(int itemId, YoutubeManager.YoutubeVideo video, boolean playing, int startTime) {
         this.itemId = itemId;
         this.video = video;
@@ -23,9 +24,9 @@ public class YoutubeVideoComposer extends MessageComposer {
     protected ServerMessage composeInternal() {
         this.response.init(Outgoing.YoutubeMessageComposer2);
         this.response.appendInt(BuildersClubItemIds.toWire(this.itemId));
-        this.response.appendString(this.video.getId());
+        this.response.appendString(this.video == null ? "" : this.video.getId());
         this.response.appendInt(this.startTime);
-        this.response.appendInt(this.video.getDuration());
+        this.response.appendInt(this.video == null ? 0 : this.video.getDuration());
         this.response.appendInt(this.playing ? 1 : 2);
         return this.response;
     }

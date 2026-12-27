@@ -10,7 +10,7 @@ import polaris.Emulator;
  */
 public class MonsterplantBreedingRequests {
     /** How long an unanswered request stands. */
-    static final int TIMEOUT_SECONDS = 60;
+    public static final int TIMEOUT_SECONDS = 60;
 
     private static final MonsterplantBreedingRequests INSTANCE = new MonsterplantBreedingRequests();
 
@@ -28,8 +28,19 @@ public class MonsterplantBreedingRequests {
 
     /** Records the asking, replacing whatever stood for that plant before. */
     public void open(int requesterId, int requesterPetId, int askedPetId) {
-        this.requests.put(
-                askedPetId, new Request(requesterId, requesterPetId, askedPetId, Emulator.getIntUnixTimestamp()));
+        this.ask(requesterId, requesterPetId, askedPetId);
+    }
+
+    /** {@link #open} that hands back the new request, so that its end can be scheduled. */
+    public Request ask(int requesterId, int requesterPetId, int askedPetId) {
+        Request request = new Request(requesterId, requesterPetId, askedPetId, Emulator.getIntUnixTimestamp());
+        this.requests.put(askedPetId, request);
+        return request;
+    }
+
+    /** Takes exactly this request off its plant; false when it was answered, withdrawn or replaced before. */
+    public boolean expire(Request request) {
+        return this.requests.remove(request.askedPetId(), request);
     }
 
     /** The request standing on this plant, or null when there is none or it has gone stale. */
@@ -38,10 +49,8 @@ public class MonsterplantBreedingRequests {
 
         if (request == null) return null;
 
-        if (Emulator.getIntUnixTimestamp() - request.openedAt() > TIMEOUT_SECONDS) {
-            this.requests.remove(askedPetId, request);
-            return null;
-        }
+        /* A stale one stays filed for {@link #expire}, which tells both sides. */
+        if (Emulator.getIntUnixTimestamp() - request.openedAt() > TIMEOUT_SECONDS) return null;
 
         return request;
     }

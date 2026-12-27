@@ -2,7 +2,14 @@ package polaris.hotel.items.interactions.games.football;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
 import polaris.hotel.items.Item;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
@@ -21,6 +28,8 @@ import polaris.util.figure.FigureUtil;
 
 public class InteractionFootballGate extends UserItem {
     private static final String CACHE_KEY = "fball_gate_look";
+    static final String KEEP_CLOTHES_SETTING = "hotel.footballgate.keep.clothes.enabled";
+    private static final Set<String> CLOTHING_TYPES = Set.of("ch", "ca", "cc", "cp", "lg", "wa", "sh");
     private String figureM;
     private String figureF;
 
@@ -135,11 +144,19 @@ public class InteractionFootballGate extends UserItem {
 
                 user.getUserStats().cache.remove(CACHE_KEY);
             } else {
-                String finalLook = FigureUtil.mergeFigures(
-                        user.getUserInfo().getLook(),
-                        user.getUserInfo().getGender() == UserGender.F ? this.figureF : this.figureM,
-                        new String[] {"hd", "hr", "ha", "he", "ea", "fa"},
-                        new String[] {"ch", "ca", "cc", "cp", "lg", "wa", "sh"});
+                String ownLook = user.getUserInfo().getLook();
+                String gateLook = user.getUserInfo().getGender() == UserGender.F ? this.figureF : this.figureM;
+                String finalLook = keepsClothes()
+                        ? dressed(ownLook, gateLook)
+                        : FigureUtil.mergeFigures(
+                                ownLook, gateLook, new String[] {"hd", "hr", "ha", "he", "ea", "fa"}, new String[] {
+                                    "ch", "ca", "cc", "cp", "lg", "wa", "sh"
+                                });
+
+                if (finalLook == null) {
+                    super.onWalkOn(roomUnit, room, objects);
+                    return;
+                }
 
                 UserSavedLookEvent lookEvent =
                         new UserSavedLookEvent(user, user.getUserInfo().getGender(), finalLook);
@@ -160,5 +177,31 @@ public class InteractionFootballGate extends UserItem {
         }
 
         super.onWalkOn(roomUnit, room, objects);
+    }
+
+    private static boolean keepsClothes() {
+        ConfigurationManager configuration = WiredPlatform.configuration();
+        return configuration != null && configuration.getBoolean(KEEP_CLOTHES_SETTING, false);
+    }
+
+    /**
+     * The player's look with only the clothes the gate has an own version of replaced; null when the gate has no
+     * outfit for them, so that nothing changes.
+     */
+    static String dressed(String ownLook, String gateLook) {
+        Map<String, String> outfit = new LinkedHashMap<>();
+        for (String part : gateLook.split("\\.")) {
+            String type = part.split("-", 2)[0];
+            if (CLOTHING_TYPES.contains(type)) outfit.putIfAbsent(type, part);
+        }
+        if (outfit.isEmpty()) return null;
+
+        List<String> look = new ArrayList<>();
+        for (String part : ownLook.split("\\.")) {
+            if (!part.isEmpty() && !outfit.containsKey(part.split("-", 2)[0])) look.add(part);
+        }
+        look.addAll(outfit.values());
+
+        return String.join(".", look);
     }
 }

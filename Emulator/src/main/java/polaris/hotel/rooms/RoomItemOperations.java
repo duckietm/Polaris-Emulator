@@ -2,6 +2,7 @@ package polaris.hotel.rooms;
 
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.interactions.VariableHeightItem;
+import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.users.UserItem;
 import polaris.messages.outgoing.rooms.items.FloorItemUpdateComposer;
 import polaris.messages.outgoing.rooms.items.ItemStateComposer;
@@ -42,6 +43,12 @@ final class RoomItemOperations {
         }
     }
 
+    /** A chest keeps its state in its furni data, which the plain state packet does not carry. */
+    private void updateChestLid(InteractionWiredChest chest) {
+        chest.needsUpdate(true);
+        if (!WiredFurniStateBatch.defer(this.room, chest)) chest.publishSettings(this.room);
+    }
+
     void updateItemState(UserItem item) {
         if (item == null) {
             return;
@@ -49,6 +56,11 @@ final class RoomItemOperations {
 
         if (RoomAreaHideSupport.isControllerItem(item)) {
             this.updateItem(item);
+            return;
+        }
+
+        if (item instanceof InteractionWiredChest chest) {
+            this.updateChestLid(chest);
             return;
         }
 

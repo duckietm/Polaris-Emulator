@@ -1,12 +1,14 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
+import polaris.hotel.modtool.ModToolManager;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserManager;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModToolIssueResponseAlertComposer;
+import polaris.messages.outgoing.modtool.ModeratorActionResultComposer;
 import polaris.plugin.events.support.SupportUserAlertedReason;
 
 public class ModToolAlertEvent extends MessageHandler {
@@ -27,7 +29,10 @@ public class ModToolAlertEvent extends MessageHandler {
 
             User alertedUser = users().getUser(userId);
 
-            if (alertedUser == null) return;
+            if (alertedUser == null) {
+                ModToolSanctionAlertEvent.tellNotApplied(this.client, userId);
+                return;
+            }
 
             // Writing to somebody whose report you are holding is answering that report: the client
             // shows it under the call for help, not as a warning out of nowhere.
@@ -38,6 +43,11 @@ public class ModToolAlertEvent extends MessageHandler {
                                     alertedUser.getUserInfo().getId())
                     != null) {
                 alertedUser.getClient().sendResponse(new ModToolIssueResponseAlertComposer(message));
+                return;
+            }
+
+            if (!ModToolManager.canModerateTarget(this.client.getUser(), userId)) {
+                this.client.sendResponse(new ModeratorActionResultComposer(userId, false));
                 return;
             }
 

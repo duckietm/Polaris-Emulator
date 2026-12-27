@@ -11,6 +11,7 @@ import polaris.hotel.games.GameTeamColors;
 import polaris.hotel.items.FurnitureDirections;
 import polaris.hotel.items.FurnitureType;
 import polaris.hotel.items.Item;
+import polaris.hotel.items.WiredChestLid;
 import polaris.hotel.items.interactions.InteractionWired;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.rooms.BuildersClubItemIds;
@@ -1084,11 +1085,17 @@ public final class WiredInternalVariableSupport {
      * and writing the state the furni already has changes nothing.
      */
     static Integer furniStateWrite(UserItem item, int value) {
-        if (item == null || item.getBaseItem() == null || item instanceof InteractionWired || isAntenna(item)) {
+        if (item == null || item.getBaseItem() == null) {
             return null;
         }
 
-        int stateCount = item.getBaseItem().getStateCount();
+        boolean chestLid = WiredChestLid.isSteeredByWired(item);
+        if ((item instanceof InteractionWired && !chestLid) || isAntenna(item)) {
+            return null;
+        }
+
+        int stateCount =
+                chestLid ? WiredChestLid.STATE_COUNT : item.getBaseItem().getStateCount();
         if (stateCount <= 0) {
             return null;
         }

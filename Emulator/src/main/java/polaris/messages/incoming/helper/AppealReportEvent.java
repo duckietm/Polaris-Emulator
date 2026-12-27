@@ -1,6 +1,7 @@
 package polaris.messages.incoming.helper;
 
 import polaris.Emulator;
+import polaris.hotel.modtool.ModToolAppeals;
 import polaris.hotel.modtool.MyReportStatus;
 import polaris.hotel.modtool.MyReportStatusRepository;
 import polaris.messages.incoming.MessageHandler;
@@ -12,7 +13,7 @@ import polaris.messages.outgoing.modtool.MyReportsStatusComposer;
  * decided, ended without a sanction and has not been appealed yet, and the server checks
  * the same three things before filing the appeal.
  *
- * <p>Filing it marks the ticket appealed and tells the staff on duty, then the refreshed
+ * <p>Filing it marks the ticket appealed, puts it back in the moderators' open reports and tells the staff on duty, then the refreshed
  * list goes back so the window redraws with the appeal pending.
  */
 public class AppealReportEvent extends MessageHandler {
@@ -34,6 +35,8 @@ public class AppealReportEvent extends MessageHandler {
         if (report == null || !report.canBeAppealed()) return;
 
         if (!MyReportStatusRepository.appeal(userId, reportId, Emulator.getIntUnixTimestamp())) return;
+
+        ModToolAppeals.reopen(reportId);
 
         Emulator.getGameEnvironment()
                 .getUserManager()

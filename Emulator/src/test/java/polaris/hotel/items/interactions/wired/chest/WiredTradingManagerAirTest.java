@@ -324,11 +324,9 @@ class WiredTradingManagerAirTest {
         assertEquals(1, trophies.getContents().furniItemCount());
         assertEquals(1, this.store.inventoryCount(PLAYER), "the trophy is the player's now");
         List<WiredTransactionSuccessComposer> successes = this.sent(WiredTransactionSuccessComposer.class);
+        assertEquals(1, successes.size(), "one message for one trade");
         assertEquals(
-                WiredTransactionSuccessComposer.TYPE_REWARD,
-                successes.getFirst().getType());
-        assertEquals(
-                WiredTransactionSuccessComposer.TYPE_TRADE, successes.getLast().getType());
+                WiredTransactionSuccessComposer.TYPE_TRADE, successes.getFirst().getType());
     }
 
     @Test
@@ -888,6 +886,7 @@ class WiredTradingManagerAirTest {
 
         manager.openDeposit(this.user, chest, 300);
         assertFalse(manager.cancelRunning(this.user, null), "the player's own deposit stays open");
+        manager.cancel(this.user, WiredTradingSession.FAILURE_SILENT);
 
         InteractionWiredChestCurrency coins =
                 wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0));
@@ -989,8 +988,8 @@ class WiredTradingManagerAirTest {
         }
     }
 
-    private void openTrophyTrade(WiredTradingManager manager, InteractionWiredChest... chests) {
-        manager.open(
+    private WiredTradingSession openTrophyTrade(WiredTradingManager manager, InteractionWiredChest... chests) {
+        return manager.open(
                 this.user,
                 this.thirtyCoinsForTrophies(1),
                 ContractMultiplier.NONE,
@@ -1000,6 +999,116 @@ class WiredTradingManagerAirTest {
                 0,
                 List.of(chests),
                 List.of(77));
+    }
+
+    private List<Integer> transactionFailures() {
+        return this.sent(polaris.messages.outgoing.rooms.items.WiredTransactionFailComposer.class).stream()
+                .map(composer -> (int) field(composer, "reason"))
+                .toList();
+    }
+
+    @Test
+    void aPlayerWhoIsTradingAlreadyKeepsThatTradeAndHearsWhy() {
+        InteractionWiredChestCurrency coins =
+                wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0));
+        InteractionWiredChestFurni trophies = this.trophyChest(1);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(301, "CF_30", 1);
+
+        WiredTradingSession first = this.openTrophyTrade(manager, coins, trophies);
+        manager.offer(this.user, List.of(301), false);
+
+        assertNull(this.openTrophyTrade(manager, coins, trophies));
+        assertNull(manager.openDonation(this.user, "", "generic", 60, List.of(coins)));
+
+        assertEquals(first, manager.getSession(this.user));
+        assertEquals(1, this.sent(WiredTradeOpenComposer.class).size(), "the open window is left alone");
+        assertEquals(
+                List.of(ChestTransactionFailures.ALREADY_TRADING, ChestTransactionFailures.ALREADY_TRADING),
+                this.transactionFailures());
+        assertFalse(this.inventory.containsKey(301), "the offer stays on the table");
+    }
+
+    @Test
+    void anotherDepositReplacesThePlayersOwnDeposit() {
+        InteractionWiredChestFurni chest = new InteractionWiredChestFurni(20, OWNER, chestFurni(), "", 0, 0);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+
+        WiredTradingSession first = manager.openDeposit(this.user, chest, 300);
+        WiredTradingSession second = manager.openDeposit(this.user, chest, 300);
+
+        assertNotNull(second);
+        assertTrue(first != second);
+        assertTrue(overridesPrevious(this.sent(WiredTradeOpenComposer.class).getLast()));
+    }
+
+    @Test
+    void aContractShowsWhatItAsksAtOnceAndADepositDoesNot() {
+        InteractionWiredChestCurrency coins =
+                wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0));
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+
+        this.openTrophyTrade(manager, coins, this.trophyChest(1));
+        manager.cancel(this.user, WiredTradingSession.FAILURE_SILENT);
+        manager.openDeposit(this.user, coins, 300);
+
+        List<WiredTradeOpenComposer> opened = this.sent(WiredTradeOpenComposer.class);
+        assertEquals(true, field(opened.getFirst(), "showRequirementsImmediate"));
+        assertEquals(false, field(opened.getLast(), "showRequirementsImmediate"));
+    }
+
+    @Test
+    void confirmingBeforeTheCountdownEndsSaysItWentTooFast() {
+        InteractionWiredChestCurrency coins =
+                wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0));
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(301, "CF_30", 1);
+
+        this.openTrophyTrade(manager, coins, this.trophyChest(1));
+        manager.offer(this.user, List.of(301), false);
+        assertTrue(manager.getSession(this.user).accept(0L));
+        assertFalse(manager.settle(this.user, 500L));
+
+        assertEquals(
+                ChestTransactionFailures.TOO_FAST,
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
+        assertTrue(this.inventory.containsKey(301), "the offer went back");
+    }
+
+    @Test
+    void aChestOwnerWithATradeLockRefusesTheContractOnlyWhenTheHotelAsksForIt() {
+        InteractionWiredChestCurrency coins = org.mockito.Mockito.spy(
+                wiredChest(new InteractionWiredChestCurrency(30, OWNER, chestFurni(), "", 0, 0)));
+        User owner = mock(User.class);
+        polaris.hotel.users.UserStats stats = mock(polaris.hotel.users.UserStats.class);
+        when(owner.getUserStats()).thenReturn(stats);
+        when(stats.allowTrade()).thenReturn(false);
+        doReturn(owner).when(coins).owner();
+        InteractionWiredChestFurni trophies = this.trophyChest(1);
+        WiredTradingManager manager = new WiredTradingManager(this.room);
+        give(301, "CF_30", 1);
+        this.openTrophyTrade(manager, coins, trophies);
+        manager.offer(this.user, List.of(301), false);
+
+        polaris.core.ConfigurationManager configuration = mock(
+                polaris.core.ConfigurationManager.class,
+                call -> polaris.hotel.items.ChestPolicy.OWNER_TRADE_LOCK.equals(
+                                call.getArguments().length > 0 ? call.getArgument(0) : null)
+                        ? (Object) true
+                        : org.mockito.Mockito.RETURNS_DEFAULTS.answer(call));
+        try (MockedStatic<polaris.WiredPlatform> platform =
+                mockStatic(polaris.WiredPlatform.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            platform.when(polaris.WiredPlatform::configuration).thenReturn(configuration);
+            assertFalse(this.acceptAndConfirm(manager));
+        }
+        assertEquals(
+                ChestTransactionFailures.CHEST_OWNER_CANT_TRADE,
+                failureId(this.sent(WiredTradeCancelledComposer.class).getFirst()));
+        assertTrue(this.inventory.containsKey(301), "the offer went back");
+
+        this.openTrophyTrade(manager, coins, trophies);
+        manager.offer(this.user, List.of(301), false);
+        assertTrue(this.acceptAndConfirm(manager), "the setting is off by default");
     }
 
     @Test
@@ -1164,6 +1273,7 @@ class WiredTradingManagerAirTest {
                 ChestTransactionFailures.ALREADY_TRADING,
                 ChestTransactionFailures.INSUFFICIENT_FUNDS,
                 ChestTransactionFailures.EMPTY,
+                ChestTransactionFailures.TOO_FAST,
                 ChestTransactionFailures.TOO_MANY_OFFERS)) {
             assertFalse(ChestTransactionFailures.countsOnMonitor(reason), "reason " + reason);
         }

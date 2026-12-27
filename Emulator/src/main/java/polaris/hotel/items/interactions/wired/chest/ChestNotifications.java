@@ -39,8 +39,10 @@ public final class ChestNotifications {
                 contents(chest).isNotifyDonation());
     }
 
-    /** A player took something out. */
+    /** Someone else than the owner took something out. */
     public static void withdrawal(InteractionWiredChest chest, Room room, User actor, int amount) {
+        if (isOwner(chest, actor)) return;
+
         send(
                 chest,
                 room,

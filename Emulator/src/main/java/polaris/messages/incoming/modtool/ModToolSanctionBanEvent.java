@@ -66,7 +66,10 @@ public class ModToolSanctionBanEvent extends MessageHandler {
         if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
             // As the mute, trade lock and alert do: a moderator never bans a colleague of the same or higher rank.
             boolean banned = ModToolManager.canModerateTarget(this.client.getUser(), userId)
-                    && ModToolPickedSanction.ban(this.client.getUser(), userId, message, duration, cfhTopic);
+                    && (banType == BAN_100_YEARS
+                            ? ModToolPickedSanction.banWithComputer(
+                                    this.client.getUser(), userId, message, duration, cfhTopic)
+                            : ModToolPickedSanction.ban(this.client.getUser(), userId, message, duration, cfhTopic));
 
             if (banned) {
                 ModToolTicketSanctionLog.log(this.client.getUser(), issueId, "BAN", userId, cfhTopic);

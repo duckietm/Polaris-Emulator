@@ -774,6 +774,12 @@ class SecureLoginEventBehaviourTest {
         this.fresh();
         this.sanctions = this.sanctionList(new ModToolSanctionItem(1, 7, 2, NOW + 600, true, NOW + 600, 0, "off"));
         this.login("sanctions / disabled", "ticket-1", "");
+
+        this.fresh();
+        this.sanctions = this.sanctionList(
+                new ModToolSanctionItem(1, 7, 0, 0, false, 0, NOW - 600, "trade"),
+                new ModToolSanctionItem(2, 7, 0, 0, false, 0, 0, "a later alert"));
+        this.login("sanctions / disabled, trade lock over", "ticket-1", "");
     }
 
     // ---------------------------------------------------------------- the harness

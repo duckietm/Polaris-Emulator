@@ -48,7 +48,7 @@ class SanctionLevelAndOfflineTest {
 
         assertFalse(source.contains("sanctionLevel++"), "the level comes from nextLevel:\n" + source);
         assertTrue(
-                source.contains("if (user != null) {\n                    user.alert(reason);"),
+                source.contains("if (user != null) {\n                    ModToolPickedSanction.warn(user, reason);"),
                 "an alert needs someone online");
         assertTrue(source.contains("muteOffline(userId, seconds);"), "an offline mute is written to the settings row");
         assertTrue(

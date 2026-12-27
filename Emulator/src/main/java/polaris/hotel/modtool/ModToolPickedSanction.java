@@ -7,8 +7,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
+import polaris.hotel.users.UserInfo;
+import polaris.hotel.users.UserManager;
+import polaris.messages.outgoing.generic.alerts.ModerationCautionComposer;
 
 /**
  * The sanctions a moderator picks by name. Each does exactly what was picked and leaves the user's place on the
@@ -35,9 +39,23 @@ public final class ModToolPickedSanction {
 
         if (user == null || !ModToolManager.canModerateTarget(moderator, userId)) return false;
 
-        user.alert(message);
+        warn(user, message);
         countCaution(moderator, userId, ModToolDefaultSanction.ALERT, message, 0);
         return true;
+    }
+
+    static final String OPENS_HABBO_WAY = "modtools.caution.opens_habbo_way";
+
+    /** Warns the user, as a caution without a link when the hotel wants the client to open the Habbo Way after it. */
+    static void warn(User user, String message) {
+        ConfigurationManager configuration = WiredPlatform.configuration();
+
+        if (configuration != null && configuration.getBoolean(OPENS_HABBO_WAY)) {
+            user.getClient().sendResponse(new ModerationCautionComposer(message, ""));
+            return;
+        }
+
+        user.alert(message);
     }
 
     /** Mutes a user for {@code hours} and tells them why; an offline user is muted from their next login on. */
@@ -62,9 +80,29 @@ public final class ModToolPickedSanction {
 
     /** Bans the account for {@code seconds}, online or not. */
     public static boolean ban(User moderator, int userId, String message, int seconds, int topicId) {
+        return ban(moderator, userId, message, seconds, topicId, ModToolBanType.ACCOUNT);
+    }
+
+    /**
+     * Bans the account and the computer it last played on, and with it the accounts that are on that computer now. An
+     * account whose computer is not known is banned alone: its address would take in people who share only a network.
+     */
+    public static boolean banWithComputer(User moderator, int userId, String message, int seconds, int topicId) {
+        User user = online(userId);
+        UserInfo info = user != null ? user.getUserInfo() : UserManager.getOfflineUserInfo(userId);
+        boolean known = info != null
+                && info.getMachineID() != null
+                && !info.getMachineID().isEmpty();
+
+        return ban(
+                moderator, userId, message, seconds, topicId, known ? ModToolBanType.MACHINE : ModToolBanType.ACCOUNT);
+    }
+
+    private static boolean ban(
+            User moderator, int userId, String message, int seconds, int topicId, ModToolBanType type) {
         List<ModToolBan> bans = WiredPlatform.gameEnvironment()
                 .getModToolManager()
-                .ban(userId, moderator, message, seconds, ModToolBanType.ACCOUNT, topicId);
+                .ban(userId, moderator, message, seconds, type, topicId);
 
         if (bans == null || bans.isEmpty()) return false;
 

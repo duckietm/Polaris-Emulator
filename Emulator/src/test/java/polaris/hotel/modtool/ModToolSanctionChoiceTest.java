@@ -30,6 +30,7 @@ import polaris.database.Database;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
+import polaris.messages.outgoing.generic.alerts.ModerationCautionComposer;
 
 /** What a moderator picks is what happens, and "default sanction" is what its preview says. */
 class ModToolSanctionChoiceTest {
@@ -132,6 +133,18 @@ class ModToolSanctionChoiceTest {
     }
 
     @Test
+    void aWarningOpensTheHabboWayOnlyWhereTheHotelWantsIt() {
+        this.online(true);
+        when(this.configuration.getBoolean(ModToolPickedSanction.OPENS_HABBO_WAY))
+                .thenReturn(true);
+
+        assertTrue(ModToolPickedSanction.alert(this.moderator, TARGET, "typed"));
+
+        verify(this.target, never()).alert(anyString());
+        verify(this.target.getClient()).sendResponse(any(ModerationCautionComposer.class));
+    }
+
+    @Test
     void theLadderStepShownIsTheOneRun() throws Exception {
         this.ladder(2, new ModToolSanctionLevelItem(3, "MUTE", 6, 30));
         ModToolDefaultSanction sanction = ModToolDefaultSanction.of(topic(168, 0), TARGET);
@@ -186,6 +199,18 @@ class ModToolSanctionChoiceTest {
         assertTrue(ModToolPickedSanction.tradeLock(this.moderator, TARGET, "why", 604_800));
         verify(lock).setInt(3, NOW + 604_800);
         this.manager.verify(() -> ModToolManager.bumpUserSettingCounter(TARGET, "tradelock_amount"));
+    }
+
+    @Test
+    void aBanWithTheComputerNeedsAKnownComputer() {
+        this.online(true);
+        when(this.target.getUserInfo().getMachineID()).thenReturn("abc");
+        ModToolPickedSanction.banWithComputer(this.moderator, TARGET, "why", 60, 9);
+        verify(this.environment.getModToolManager()).ban(TARGET, this.moderator, "why", 60, ModToolBanType.MACHINE, 9);
+
+        when(this.target.getUserInfo().getMachineID()).thenReturn("");
+        ModToolPickedSanction.banWithComputer(this.moderator, TARGET, "why", 60, 9);
+        verify(this.environment.getModToolManager()).ban(TARGET, this.moderator, "why", 60, ModToolBanType.ACCOUNT, 9);
     }
 
     @Test

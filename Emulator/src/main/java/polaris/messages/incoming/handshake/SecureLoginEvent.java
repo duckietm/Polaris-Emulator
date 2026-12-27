@@ -580,13 +580,29 @@ public class SecureLoginEvent extends MessageHandler {
         }
     }
 
+    private static void replayTradeLock(
+            User user, ModToolSanctions modToolSanctions, ArrayList<ModToolSanctionItem> sanctions, int now) {
+        int tradeLockedUntil = 0;
+        for (ModToolSanctionItem sanction : sanctions) {
+            tradeLockedUntil = Math.max(tradeLockedUntil, sanction.tradeLockedUntil);
+        }
+        if (tradeLockedUntil > now) {
+            if (sanctions.getLast().tradeLockedUntil > now) user.getUserStats().setAllowTrade(false);
+        } else if (tradeLockedUntil > 0) {
+            for (ModToolSanctionItem sanction : sanctions) {
+                if (sanction.tradeLockedUntil > 0) modToolSanctions.updateTradeLockedUntil(sanction.id, 0);
+            }
+            user.getUserStats().setAllowTrade(true);
+        }
+    }
+
     /**
      * Applies the user's latest sanction: an ongoing probation is shown, an ended mute is lifted. A trade lock is
-     * lifted when no sanction of the user has one that still runs.
+     * lifted when no sanction of the user has one that still runs, also in a hotel without the sanction ladder: the
+     * mod tools and the housekeeping give trade locks there too, and those never ended.
      */
     private void replaySanctions(User user) {
-        if (!Emulator.getConfig().getBoolean("hotel.sanctions.enabled")) return;
-
+        boolean ladder = Emulator.getConfig().getBoolean("hotel.sanctions.enabled");
         ModToolSanctions modToolSanctions = Emulator.getGameEnvironment().getModToolSanctions();
         int userId = user.getUserInfo().getId();
         ArrayList<ModToolSanctionItem> modToolSanctionItems =
@@ -596,26 +612,18 @@ public class SecureLoginEvent extends MessageHandler {
         ModToolSanctionItem item = modToolSanctionItems.getLast();
         int now = Emulator.getIntUnixTimestamp();
 
+        if (!ladder) {
+            replayTradeLock(user, modToolSanctions, modToolSanctionItems, now);
+            return;
+        }
+
         if (item.sanctionLevel > 0 && item.probationTimestamp != 0 && item.probationTimestamp > now) {
             this.client.sendResponse(new ModToolSanctionInfoComposer(user));
         } else if (item.sanctionLevel > 0 && item.probationTimestamp != 0 && item.probationTimestamp <= now) {
             modToolSanctions.updateSanction(item.id, 0);
         }
 
-        // A sanction given after the trade lock (a mute, an alert) is the latest one, so the lock's end is looked for
-        // in all of them: it used to be missed, and the lock then stayed for good.
-        int tradeLockedUntil = 0;
-        for (ModToolSanctionItem sanction : modToolSanctionItems) {
-            tradeLockedUntil = Math.max(tradeLockedUntil, sanction.tradeLockedUntil);
-        }
-        if (tradeLockedUntil > now) {
-            if (item.tradeLockedUntil > now) user.getUserStats().setAllowTrade(false);
-        } else if (tradeLockedUntil > 0) {
-            for (ModToolSanctionItem sanction : modToolSanctionItems) {
-                if (sanction.tradeLockedUntil > 0) modToolSanctions.updateTradeLockedUntil(sanction.id, 0);
-            }
-            user.getUserStats().setAllowTrade(true);
-        }
+        replayTradeLock(user, modToolSanctions, modToolSanctionItems, now);
 
         if (item.isMuted && item.muteDuration > 0 && item.muteDuration <= now) {
             modToolSanctions.updateMuteDuration(item.id, 0);

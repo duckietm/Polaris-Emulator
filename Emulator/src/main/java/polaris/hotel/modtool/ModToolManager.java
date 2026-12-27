@@ -159,13 +159,16 @@ public class ModToolManager {
         }
     }
 
+    static final String SELECT_TICKETS =
+            "SELECT S.username as sender_username, R.username AS reported_username, M.username as mod_username, support_tickets.* FROM support_tickets LEFT JOIN users as S ON S.id = sender_id LEFT JOIN users AS R ON R.id = reported_id LEFT JOIN users AS M ON M.id = mod_id ";
+
+    /** The reports still to be handled, and the closed ones whose appeal nobody answered yet. */
     private void loadTickets(Connection connection) {
         synchronized (this.tickets) {
             try (Statement statement = connection.createStatement();
-                    ResultSet set = statement.executeQuery(
-                            "SELECT S.username as sender_username, R.username AS reported_username, M.username as mod_username, support_tickets.* FROM support_tickets LEFT JOIN users as S ON S.id = sender_id LEFT JOIN users AS R ON R.id = reported_id LEFT JOIN users AS M ON M.id = mod_id WHERE state != 0")) {
+                    ResultSet set = statement.executeQuery(SELECT_TICKETS + "WHERE state != 0 OR appeal_state = 1")) {
                 while (set.next()) {
-                    this.tickets.put(set.getInt("id"), new ModToolIssue(set));
+                    this.tickets.put(set.getInt("id"), ModToolAppeals.restore(new ModToolIssue(set)));
                 }
             } catch (SQLException e) {
                 LOGGER.error("Caught SQL exception", e);
@@ -228,6 +231,9 @@ public class ModToolManager {
         return null;
     }
 
+    /** The official topic of a report nobody made by hand; a moderator gives it a real topic before a sanction. */
+    static final int AUTO_TRIGGERED_TOPIC = 28;
+
     public void quickTicket(User reported, String reason, String message) {
         ModToolIssue issue = new ModToolIssue(
                 0,
@@ -237,6 +243,7 @@ public class ModToolManager {
                 0,
                 message,
                 ModToolTicketType.AUTOMATIC);
+        issue.category = AUTO_TRIGGERED_TOPIC;
 
         Emulator.getGameEnvironment().getModToolManager().addTicket(issue);
         Emulator.getGameEnvironment().getModToolManager().updateTicketToMods(issue);
@@ -1056,6 +1063,7 @@ public class ModToolManager {
         issue.state = ModToolTicketState.CLOSED;
         issue.closedTimestamp = Emulator.getIntUnixTimestamp();
         issue.sanctioned = false;
+        ModToolAppeals.settle(issue);
         issue.updateInDatabase();
 
         this.updateTicketToMods(issue);
@@ -1068,6 +1076,7 @@ public class ModToolManager {
         // whether it ended in a sanction; useless means nobody was sanctioned.
         issue.closedTimestamp = Emulator.getIntUnixTimestamp();
         issue.sanctioned = false;
+        ModToolAppeals.settle(issue);
         issue.updateInDatabase();
 
         if (sender != null) {
@@ -1083,6 +1092,7 @@ public class ModToolManager {
         issue.state = ModToolTicketState.CLOSED;
         issue.closedTimestamp = Emulator.getIntUnixTimestamp();
         issue.sanctioned = false;
+        ModToolAppeals.settle(issue);
         issue.updateInDatabase();
         if (sender != null) {
             sender.getClient().sendResponse(new ModToolIssueHandledComposer(ModToolIssueHandledComposer.ABUSIVE));
@@ -1101,6 +1111,7 @@ public class ModToolManager {
         issue.state = ModToolTicketState.CLOSED;
         issue.closedTimestamp = Emulator.getIntUnixTimestamp();
         issue.sanctioned = true;
+        ModToolAppeals.settle(issue);
         issue.updateInDatabase();
 
         if (sender != null) {
@@ -1184,11 +1195,14 @@ public class ModToolManager {
         return this.cfhCategories;
     }
 
+    /** The reporter's own open calls for help. An appealed report is with the moderators and does not hold up a new one. */
     public List<ModToolIssue> openTicketsForUser(User user) {
         List<ModToolIssue> issues = new ArrayList<>();
         synchronized (this.tickets) {
             for (ModToolIssue object : this.tickets.values()) {
-                if (object.senderId == user.getUserInfo().getId() && object.state == ModToolTicketState.OPEN) {
+                if (object.senderId == user.getUserInfo().getId()
+                        && object.state == ModToolTicketState.OPEN
+                        && !ModToolAppeals.isPending(object)) {
                     issues.add(object);
                 }
             }

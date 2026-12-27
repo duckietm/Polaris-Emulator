@@ -53,8 +53,17 @@ class RoomPart14GuardsTest {
 
         assertTrue(clothing.contains(
                 "&& !item.hasRentPeriod() && !BuildersClubRoomSupport.isTrackedItem(item.getId())) {"));
-        assertTrue(box.contains(
-                "if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) {"));
+        assertTrue(box.contains("if (this.hasRentPeriod() || BuildersClubRoomSupport.isTrackedItem(this.getId())) {"));
+    }
+
+    @Test
+    void anEffectBoxIsWornInTheRoomAndNotKept() throws Exception {
+        String box = flat("src/main/java/polaris/hotel/items/interactions/InteractionFXBox.java");
+
+        assertFalse(box.contains("createEffect("), "the box says: until you leave the room");
+        int worn = box.indexOf("room.giveEffect(client.getUser(), effectId, -1);");
+        int refused = box.indexOf("getEffectId() != effectId");
+        assertTrue(worn > 0 && refused > worn && box.indexOf("this.setExtradata(\"1\");") > refused);
     }
 
     @Test

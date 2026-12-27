@@ -45,6 +45,23 @@ class ChestNotificationsTest {
     }
 
     @Test
+    void theOwnerIsNotToldAboutTheirOwnWithdrawal() {
+        polaris.hotel.users.UserInfo ownInfo = mock(polaris.hotel.users.UserInfo.class);
+        when(ownInfo.getId()).thenReturn(OWNER);
+        when(this.owner.getUserInfo()).thenReturn(ownInfo);
+        ChestNotifications.withdrawal(this.chest(0, this.owner), this.room, this.owner, 5);
+        verify(this.client, never()).sendResponse(isA(ChestNotificationComposer.class));
+
+        polaris.hotel.users.UserInfo visitorInfo = mock(polaris.hotel.users.UserInfo.class);
+        when(visitorInfo.getId()).thenReturn(9);
+        when(visitorInfo.getUsername()).thenReturn("Visitor");
+        User visitor = mock(User.class);
+        when(visitor.getUserInfo()).thenReturn(visitorInfo);
+        ChestNotifications.withdrawal(this.chest(0, this.owner), this.room, visitor, 5);
+        verify(this.client, times(1)).sendResponse(isA(ChestNotificationComposer.class));
+    }
+
+    @Test
     void theSecondModeStaysQuietWhileTheOwnerIsInTheRoom() {
         when(this.room.getUser(OWNER)).thenReturn(this.owner);
         ChestNotifications.wired(this.chest(1, this.owner), this.room, 5);

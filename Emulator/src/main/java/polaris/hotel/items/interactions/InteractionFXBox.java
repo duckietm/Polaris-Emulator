@@ -63,8 +63,16 @@ public class InteractionFXBox extends InteractionDefault {
                 return;
             }
 
-            client.getUser().getInventory().getEffectsComponent().createEffect(effectId, 0);
-            client.getUser().getInventory().getEffectsComponent().enableEffect(effectId);
+            room.giveEffect(client.getUser(), effectId, -1);
+
+            if (client.getUser().getRoomUnit().getEffectId() != effectId) {
+                client.getUser()
+                        .whisperLocalizedOrDefault(
+                                "furniture.effectbox.not_now",
+                                "You cannot wear this effect here right now, so the box stays closed.",
+                                RoomChatMessageBubbles.ALERT);
+                return;
+            }
 
             this.setExtradata("1");
             room.updateItemState(this);

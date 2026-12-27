@@ -500,6 +500,8 @@ Hotel-view widgets and promotional data.
 
 | Key | Default value | Type | Purpose |
 |---|---|---|---|
+| `hotelview.badgereward.<code>.badge` | _not set_ | `string` | Badge given by a hotel-view "Request badge" slot with badge request code `<code>`. Add one row per code; a code without a badge gives nothing. |
+| `hotelview.badgereward.<code>.enabled` | _not set_ (`0`) | `boolean` | Whether players may still claim the badge of request code `<code>`. |
 | `hotelview.halloffame.query` | `SELECT users.look, users.username, users.id, users_settings.hof_points FROM users_settings INNER JOIN users ON users_settings.user_id = users.id WHERE hof_points > 0 ORDER BY hof_points DESC, users.id ASC LIMIT 10` | `sql` | SQL query used to populate the hotel-view hall of fame panel. |
 | `hotelview.promotional.points` | `100` | `integer` | Amount of activity points awarded by the hotel-view promotion. |
 | `hotelview.promotional.points.type` | `5` | `integer` | Activity point type used by the hotel-view promotional reward. |

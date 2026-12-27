@@ -278,7 +278,7 @@ public class ModToolSanctions {
             case "ALERT":
                 // An offline user has nobody to alert; the sanction row is their record.
                 if (user != null) {
-                    user.alert(reason);
+                    ModToolPickedSanction.warn(user, reason);
                 }
                 break;
             case "BAN":

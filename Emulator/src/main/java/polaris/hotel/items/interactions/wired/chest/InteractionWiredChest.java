@@ -18,6 +18,7 @@ import polaris.Emulator;
 import polaris.WiredPlatform;
 import polaris.database.ReadRetry;
 import polaris.hotel.GameEnvironment;
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.WiredChestLid;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
@@ -458,6 +459,7 @@ public abstract class InteractionWiredChest extends InteractionWiredExtra {
         data.put("chest_name", this.getContents().getName());
         data.put("chest_desc", this.getContents().getDescription());
         data.put("locked", this.getContents().isLocked() ? "1" : "0");
+        data.put("withdraw_owner_only", ChestPolicy.isWithdrawOwnerOnly(this) ? "1" : "0");
         data.put("auto_lock", this.getContents().isAutoLock() ? "1" : "0");
         data.put("capacity", Integer.toString(this.getContents().getCapacity()));
         data.put("contents_count", Integer.toString(this.storedCount()));

@@ -116,7 +116,7 @@ public class ModToolIssue implements ISerialize {
         message.appendString(this.reportedUsername); // Reported user name.
         message.appendInt(this.modId); // ADMIN User ID?
         message.appendString(this.modName); // ADMIN User name?
-        message.appendString(this.message);
+        message.appendString(ModToolAppeals.messageOf(this));
         message.appendInt(0);
 
         message.appendInt(0);

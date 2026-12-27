@@ -136,6 +136,17 @@ class ModToolSanctionHandlersTest {
     }
 
     @Test
+    void aHundredYearsTakesTheComputerTooUnlessItIsAvatarOnly() throws Exception {
+        this.handle(new ModToolSanctionBanEvent(), TARGET, "why", TOPIC, 6, false);
+        this.picked.verify(() ->
+                ModToolPickedSanction.banWithComputer(eq(this.moderator), eq(TARGET), eq("why"), anyInt(), eq(TOPIC)));
+
+        this.handle(new ModToolSanctionBanEvent(), TARGET, "why", TOPIC, 106, false);
+        this.picked.verify(
+                () -> ModToolPickedSanction.ban(eq(this.moderator), eq(TARGET), eq("why"), anyInt(), eq(TOPIC)));
+    }
+
+    @Test
     void withoutAReportNothingIsLogged() throws Exception {
         this.picked
                 .when(() -> ModToolPickedSanction.mute(any(), anyInt(), anyString(), anyInt()))

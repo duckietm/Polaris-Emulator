@@ -7,6 +7,7 @@ import java.util.List;
 import polaris.WiredPlatform;
 import polaris.hotel.earnings.WiredEarnings;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.wired.WiredSettings;
@@ -16,6 +17,7 @@ import polaris.hotel.items.interactions.wired.chest.ContractMultiplier;
 import polaris.hotel.items.interactions.wired.chest.ContractRules;
 import polaris.hotel.items.interactions.wired.chest.InteractionWiredChest;
 import polaris.hotel.items.interactions.wired.chest.WiredChestPayouts;
+import polaris.hotel.items.interactions.wired.chest.WiredTradingSession;
 import polaris.hotel.items.interactions.wired.contract.InteractionWiredContract;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
@@ -173,6 +175,14 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             }
         }
         List<InteractionWiredChest> chests = WiredChestPayouts.usable(linked);
+        if (ChestPolicy.ownChestsOnly()) chests.removeIf(chest -> chest.getUserId() != this.getUserId());
+        if (ChestPolicy.refusesOwnersOf(chests)) {
+            for (User trader : traders) ChestTransactionFailures.send(trader, ChestPolicy.CHEST_OWNER_CANT_TRADE);
+            ChestTransactionFailures.noteOnMonitor(
+                    room, ChestPolicy.CHEST_OWNER_CANT_TRADE, MONITOR_SOURCE, this.getId());
+            this.fail(ctx, room, contracts, ChestPolicy.CHEST_OWNER_CANT_TRADE);
+            return;
+        }
         List<Integer> started = contracts.stream().map(UserItem::getId).toList();
         ContractMultiplier runs = this.multiplierFor(ctx, room);
         int timeout = this.negotiationTimeout();
@@ -213,9 +223,10 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         // A payment contract in the official donation mode takes whatever the player offers; it has no
         // amounts for a multiplier to scale.
         if (negotiated) {
-            room.getWiredRuntime()
+            WiredTradingSession opened = room.getWiredRuntime()
                     .getTradingManager()
                     .openDonation(actor, tradeText(contracts), layoutType(contracts), timeout, chests, started);
+            this.noteRefused(ctx, room, actor, contracts, opened);
             return;
         }
 
@@ -230,7 +241,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
             return;
         }
         if (!rules.asksForNothing()) {
-            room.getWiredRuntime()
+            WiredTradingSession opened = room.getWiredRuntime()
                     .getTradingManager()
                     .open(
                             actor,
@@ -242,6 +253,7 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
                             timeout,
                             chests,
                             started);
+            this.noteRefused(ctx, room, actor, contracts, opened);
             return;
         }
 
@@ -283,9 +295,22 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
     }
 
     /**
-     * How many times a reward that asks for nothing is paid: the fixed multiplier, else once. The auto
-     * multiplier counts how often an offer covers the price, and with no price there is nothing to count.
+     * The transaction failed stack for a player who was trading already. A box that itself runs from a transaction
+     * trigger stays silent: its own failure would start that stack over and over while the trade is open.
      */
+    private void noteRefused(
+            WiredContext ctx,
+            Room room,
+            User actor,
+            List<InteractionWiredContract> contracts,
+            WiredTradingSession opened) {
+        if (opened != null || room.getWiredRuntime().getTradingManager().getSession(actor) == null) return;
+        WiredEvent.Type running = ctx.eventType();
+        if (running == WiredEvent.Type.TRANSACTION_COMPLETE || running == WiredEvent.Type.TRANSACTION_FAIL) return;
+
+        this.fail(ctx, room, contracts, ChestTransactionFailures.ALREADY_TRADING);
+    }
+
     /** Everything the reward takes out of the chests is one "contract reward" line in the transaction log. */
     private int loggedAsReward(
             List<? extends InteractionWiredContract> contracts, int times, java.util.function.IntSupplier payout) {
@@ -296,6 +321,10 @@ public class WiredEffectInitTransaction extends InteractionWiredEffect
         }
     }
 
+    /**
+     * How many times a reward that asks for nothing is paid: the fixed multiplier, else once. The auto
+     * multiplier counts how often an offer covers the price, and with no price there is nothing to count.
+     */
     static int rewardRuns(ContractMultiplier runs) {
         return runs.mode() == ContractMultiplier.MODE_FIXED ? runs.value() : 1;
     }

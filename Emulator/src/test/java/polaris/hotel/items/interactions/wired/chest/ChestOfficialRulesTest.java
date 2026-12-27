@@ -108,6 +108,24 @@ class ChestOfficialRulesTest {
     }
 
     @Test
+    void onlyTheOwnerEmptiesAChestThatIsNotAWiredChest() {
+        InteractionWiredChestCurrency chest = currencyChest();
+        chest.getContents().setLocked(false);
+
+        assertEquals(
+                ChestTransactionFailures.NO_OR_LOCKED_CHESTS,
+                ChestTransactionFailures.withdrawRefusal(chest, user(9), true));
+        assertEquals(ChestTransactionFailures.NONE, ChestTransactionFailures.withdrawRefusal(chest, user(OWNER), true));
+
+        chest.getContents().enableWired();
+        chest.getContents().setLocked(false);
+        assertEquals(
+                ChestTransactionFailures.NONE,
+                ChestTransactionFailures.withdrawRefusal(chest, user(9), true),
+                "an unlocked wired chest");
+    }
+
+    @Test
     void aRefusalReachesThePlayerAsTheTransactionFailPacket() throws Exception {
         User user = user(OWNER);
 

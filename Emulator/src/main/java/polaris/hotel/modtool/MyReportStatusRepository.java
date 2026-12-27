@@ -68,13 +68,13 @@ public final class MyReportStatusRepository {
     }
 
     /**
-     * Files the appeal. Returns false when the row moved on in the meantime, so a
+     * Files the appeal, which opens the report again. Returns false when the row moved on in the meantime, so a
      * duplicate click cannot appeal twice.
      */
     public static boolean appeal(int userId, int reportId, int timestamp) {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "UPDATE support_tickets SET appeal_state = ?, appeal_timestamp = ?, appeal_resolved_timestamp = 0 "
+                        "UPDATE support_tickets SET appeal_state = ?, appeal_timestamp = ?, appeal_resolved_timestamp = 0, state = 1, mod_id = -1 "
                                 + "WHERE id = ? AND sender_id = ? AND appeal_state = ? AND state = 0 AND sanctioned = 0")) {
             statement.setInt(1, MyReportStatus.APPEAL_PENDING);
             statement.setInt(2, timestamp);

@@ -62,6 +62,9 @@ public class WiredTradingSession {
     public static final int FAILURE_CONTRACT_GONE = 4;
     public static final int FAILURE_REWARD_UNAVAILABLE = 5;
 
+    /** The confirmation came before the countdown ended; already the official reason. */
+    static final int FAILURE_TOO_FAST = ChestTransactionFailures.TOO_FAST;
+
     /** {@link #offerRefusal}: the item may go on the table. */
     public static final int OFFER_ACCEPTED = -1;
 
@@ -387,7 +390,7 @@ public class WiredTradingSession {
      */
     public synchronized Confirmation confirm(long nowMillis) {
         if (this.closed) return Confirmation.refused(FAILURE_SILENT);
-        if (this.state == STATE_COUNTDOWN) readyToConfirm(nowMillis);
+        if (this.state == STATE_COUNTDOWN && !readyToConfirm(nowMillis)) return Confirmation.refused(FAILURE_TOO_FAST);
         if (this.state != STATE_CONFIRMING) return Confirmation.refused(FAILURE_SILENT);
         if (hasExpired(nowMillis)) return Confirmation.refused(FAILURE_TIMEOUT);
 

@@ -1,5 +1,6 @@
 package polaris.hotel.items.interactions.wired.chest;
 
+import polaris.hotel.items.ChestPolicy;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.users.User;
 import polaris.hotel.users.UserItem;
@@ -31,6 +32,9 @@ public final class ChestTransactionFailures {
     /** The player may not trade (a trade lock), so may not deposit either. */
     public static final int USER_CANT_TRADE = 8;
 
+    /** The owner of a chest the contract uses may not trade. */
+    static final int CHEST_OWNER_CANT_TRADE = ChestPolicy.CHEST_OWNER_CANT_TRADE;
+
     public static final int EMPTY = 10;
     public static final int CHEST_FULL = 11;
 
@@ -46,6 +50,10 @@ public final class ChestTransactionFailures {
     public static final int CANNOT_GIVE_ALL_TO_MANY = 16;
 
     public static final int TOO_MANY_OFFERS = 17;
+
+    /** Confirmed before the countdown of the trade window ended. */
+    static final int TOO_FAST = 18;
+
     public static final int EXCEEDS_CAPACITY = 19;
 
     /**
@@ -72,6 +80,7 @@ public final class ChestTransactionFailures {
         }
         boolean owner = user != null && user.getUserInfo().getId() == chest.getUserId();
         if ((!hasRights && !owner) || chest.isLockedFor(user)) return NO_OR_LOCKED_CHESTS;
+        if (!owner && ChestPolicy.isWithdrawOwnerOnly(chest)) return NO_OR_LOCKED_CHESTS;
         return NONE;
     }
 
@@ -125,7 +134,8 @@ public final class ChestTransactionFailures {
                     INSUFFICIENT_FUNDS,
                     USER_CANT_TRADE,
                     EMPTY,
-                    TOO_MANY_OFFERS -> false;
+                    TOO_MANY_OFFERS,
+                    TOO_FAST -> false;
             default -> true;
         };
     }
@@ -149,6 +159,7 @@ public final class ChestTransactionFailures {
         return switch (reason) {
             case MISCONFIGURED -> "misconfigured (" + reason + ")";
             case FUNDS_GONE -> "the chests no longer hold the reward (" + reason + ")";
+            case CHEST_OWNER_CANT_TRADE -> "a chest owner may not trade (" + reason + ")";
             case CHEST_FULL -> "the chests are full (" + reason + ")";
             case NOT_A_WIRED_CHEST -> "not a wired chest (" + reason + ")";
             case CHEST_NOT_IN_ROOM -> "the chest is not in the room (" + reason + ")";
@@ -162,7 +173,6 @@ public final class ChestTransactionFailures {
         };
     }
 
-    /** Tell the player the transaction failed and why. */
     /**
      * AIR: a chest give skips a user who may not trade and tells them so (fail 8), without a wired error dialog or
      * Transaction Failed; the others are still given. True when this user was skipped.
@@ -176,6 +186,7 @@ public final class ChestTransactionFailures {
         return true;
     }
 
+    /** Tell the player the transaction failed and why. */
     public static void send(User user, int reason) {
         if (user == null || user.getClient() == null || reason == NONE) return;
 

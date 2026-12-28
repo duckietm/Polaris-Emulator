@@ -2,6 +2,7 @@ package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
@@ -24,6 +25,8 @@ public class ModToolChangeRoomSettingsEvent extends MessageHandler {
                 final boolean lockDoor = this.packet.readInt() == 1;
                 final boolean changeTitle = this.packet.readInt() == 1;
                 final boolean kickUsers = this.packet.readInt() == 1;
+
+                if (kickUsers && ModToolPermissions.refuses(this.client, Permission.ACC_MODTOOL_USER_KICK)) return;
 
                 if (!ModToolManager.canModerateTarget(this.client.getUser(), room.getOwnerId())) {
                     this.client.sendResponse(new ModeratorActionResultComposer(room.getOwnerId(), false));

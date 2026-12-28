@@ -12,6 +12,7 @@ import polaris.hotel.modtool.ModToolEvidence;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolIssueChatlogType;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ModToolTicketType;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.modtool.WordFilter;
@@ -30,6 +31,8 @@ public class ModToolRequestIssueChatlogEvent extends MessageHandler {
             if (!ModToolTicketGuard.isPositiveId(ticketId)) {
                 return;
             }
+
+            if (ModToolPermissions.refuses(this.client, Permission.ACC_MODTOOL_TICKET_Q)) return;
 
             ModToolIssue issue =
                     Emulator.getGameEnvironment().getModToolManager().getTicket(ticketId);

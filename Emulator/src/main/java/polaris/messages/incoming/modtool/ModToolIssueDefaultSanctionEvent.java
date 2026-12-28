@@ -8,6 +8,7 @@ import polaris.hotel.modtool.CfhTopic;
 import polaris.hotel.modtool.ModToolDefaultSanction;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.messages.incoming.MessageHandler;
@@ -64,6 +65,9 @@ public class ModToolIssueDefaultSanctionEvent extends MessageHandler {
                     modTools.getCfhTopic(ModToolTicketGuard.isPositiveId(category) ? category : primary.category);
             int topicId = topic == null ? 0 : topic.id;
             ModToolDefaultSanction sanction = ModToolDefaultSanction.of(topic, primary.reportedId);
+
+            if (ModToolPermissions.refusesAction(
+                    this.client, ModToolPermissions.permissionFor(sanction.type()), primary.reportedId)) return;
 
             if (!sanction.apply(this.client.getUser(), primary.reportedId, topicId, "")) {
                 ModToolSanctionAlertEvent.tellNotApplied(this.client, primary.reportedId);

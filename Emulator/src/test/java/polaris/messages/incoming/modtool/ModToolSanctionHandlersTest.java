@@ -3,6 +3,7 @@ package polaris.messages.incoming.modtool;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -24,12 +25,15 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.core.ConfigurationManager;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.gameclients.GameClient;
 import polaris.hotel.modtool.HousekeepingAuditLog;
 import polaris.hotel.modtool.ModToolDefaultSanction;
 import polaris.hotel.modtool.ModToolIssue;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ModToolPickedSanction;
 import polaris.hotel.modtool.ModToolTicketState;
 import polaris.hotel.modtool.ModToolTicketType;
@@ -266,5 +270,96 @@ class ModToolSanctionHandlersTest {
                         Outgoing.ModToolIssueHandledComposer,
                         Outgoing.ModToolIssueHandledComposer),
                 sent.getAllValues().stream().map(ServerMessage::getHeader).toList());
+    }
+
+    private MockedStatic<WiredPlatform> permissionPerAction() {
+        ConfigurationManager configuration = mock(ConfigurationManager.class);
+        when(configuration.getBoolean(ModToolPermissions.SETTING, false)).thenReturn(true);
+        MockedStatic<WiredPlatform> platform = mockStatic(WiredPlatform.class);
+        platform.when(WiredPlatform::configuration).thenReturn(configuration);
+        return platform;
+    }
+
+    @Test
+    void withAPermissionPerActionTheToolAloneIsNotEnough() throws Exception {
+        try (MockedStatic<WiredPlatform> _ = this.permissionPerAction()) {
+            this.handle(new ModToolSanctionAlertEvent(), TARGET, "why", TOPIC);
+            this.handle(new ModToolSanctionMuteEvent(), TARGET, "why", TOPIC);
+            this.handle(new ModToolSanctionTradeLockEvent(), TARGET, "why", 60, TOPIC);
+            this.handle(new ModToolSanctionBanEvent(), TARGET, "why", TOPIC, 4, false);
+            this.handle(new ModToolKickEvent(), TARGET, "why", TOPIC);
+            this.handle(new ModToolAlertEvent(), TARGET, "why");
+            this.handle(new ModToolWarnEvent(), TARGET, "why");
+        }
+
+        List<MessageComposer> sent = this.sent();
+        assertEquals(7, sent.size());
+        for (MessageComposer composer : sent) this.assertResult(composer, false);
+        this.picked.verifyNoInteractions();
+        verify(this.modTools, never()).kick(any(), any(), anyString());
+    }
+
+    @Test
+    void aBanPermissionOpensBansAndNothingElse() throws Exception {
+        when(this.moderator.hasPermission(Permission.ACC_MODTOOL_USER_BAN)).thenReturn(true);
+        this.picked
+                .when(() -> ModToolPickedSanction.ban(any(), anyInt(), anyString(), anyInt(), anyInt()))
+                .thenReturn(true);
+
+        try (MockedStatic<WiredPlatform> _ = this.permissionPerAction()) {
+            this.handle(new ModToolSanctionBanEvent(), TARGET, "why", TOPIC, 4, false);
+            this.handle(new ModToolSanctionMuteEvent(), TARGET, "why", TOPIC);
+        }
+
+        List<MessageComposer> sent = this.sent();
+        this.assertResult(sent.getFirst(), true);
+        this.assertResult(sent.getLast(), false);
+    }
+
+    @Test
+    void aDefaultSanctionNeedsThePermissionOfWhatItStandsFor() throws Exception {
+        when(this.moderator.hasPermission(Permission.ACC_MODTOOL_USER_ALERT)).thenReturn(true);
+        this.issue(1, MODERATOR);
+        ModToolDefaultSanction ban = new ModToolDefaultSanction("BAN", "7 days ban", 168, 0, -1, "");
+
+        try (MockedStatic<WiredPlatform> _ = this.permissionPerAction();
+                MockedStatic<ModToolDefaultSanction> choice = mockStatic(ModToolDefaultSanction.class)) {
+            choice.when(() -> ModToolDefaultSanction.of(any(), eq(TARGET))).thenReturn(ban);
+
+            this.handle(new ModToolIssueDefaultSanctionEvent(), 1, 0, 5);
+            this.handle(new ModToolDefaultSanctionEvent(), TARGET, TOPIC, "why");
+        }
+
+        List<MessageComposer> sent = this.sent();
+        assertEquals(2, sent.size());
+        for (MessageComposer composer : sent) this.assertResult(composer, false);
+        this.picked.verifyNoInteractions();
+        verify(this.modTools, never()).closeTicketAsHandled(any(), any());
+    }
+
+    @Test
+    void chatlogsReportsAndRoomActionsHaveTheirOwnPermissionToo() throws Exception {
+        Room room = mock(Room.class);
+        when(this.moderator.getUserInfo().getCurrentRoom()).thenReturn(room);
+        when(this.environment.getRoomManager().getRoom(anyInt())).thenReturn(room);
+        this.issue(1, 0);
+
+        try (MockedStatic<WiredPlatform> _ = this.permissionPerAction()) {
+            this.handle(new ModToolRequestRoomChatlogEvent(), 0, 5);
+            this.handle(new ModToolRequestRoomUserChatlogEvent(), TARGET);
+            this.handle(new ModToolRequestUserChatlogEvent(), TARGET);
+            this.handle(new ModToolRequestRoomInfoEvent(), 5);
+            this.handle(new ModToolRequestIssueChatlogEvent(), 1);
+            this.handle(new ModToolPickTicketEvent(), 1, 1);
+            this.handle(new ModToolRoomAlertEvent(), 3, "hello", "");
+            this.handle(new ModToolChangeRoomSettingsEvent(), 5, 0, 0, 1);
+        }
+
+        List<MessageComposer> sent = this.sent();
+        assertEquals(8, sent.size());
+        for (MessageComposer composer : sent) assertInstanceOf(ModToolIssueHandledComposer.class, composer);
+        verify(this.modTools, never()).tryPickTicket(any(), any(), any());
+        verify(this.modTools, never()).roomAction(any(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+        verify(room, never()).sendComposer(any());
     }
 }

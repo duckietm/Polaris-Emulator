@@ -2,6 +2,7 @@ package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
@@ -39,6 +40,8 @@ public class ModToolKickEvent extends MessageHandler {
         if (!ModToolTicketGuard.isPositiveId(userId) || !ModToolInputGuard.isSafeMessage(message)) {
             return;
         }
+
+        if (ModToolPermissions.refusesAction(this.client, Permission.ACC_MODTOOL_USER_KICK, userId)) return;
 
         User target = Emulator.getGameEnvironment().getUserManager().getUser(userId);
 

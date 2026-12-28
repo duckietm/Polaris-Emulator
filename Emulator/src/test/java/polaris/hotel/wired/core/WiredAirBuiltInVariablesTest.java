@@ -104,6 +104,22 @@ class WiredAirBuiltInVariablesTest {
         assertFalse(WiredInternalVariableSupport.canUseUserDestination("~plant.shape"), "read only");
     }
 
+    @Test
+    void theWiredEffectIsOnlyTheOneABoxGave() {
+        RoomUnit unit = mock(RoomUnit.class);
+        when(unit.getEffectId()).thenReturn(12);
+        when(unit.getWiredEffectPriority()).thenReturn(-1);
+        when(this.room.getUser(unit)).thenReturn(mock(polaris.hotel.users.User.class));
+
+        assertEquals(0, WiredInternalVariableSupport.readUserValue(this.room, unit, "@wired_effect"), "their own");
+        when(unit.getWiredEffectPriority()).thenReturn(2);
+        assertEquals(12, WiredInternalVariableSupport.readUserValue(this.room, unit, "@wired_effect"));
+        assertTrue(WiredInternalVariableSupport.canUseUserDestination("@wired_effect"));
+        assertFalse(WiredInternalVariableSupport.canUseUserDestination("@is_camera_controlled"), "read only");
+        assertEquals(0, WiredInternalVariableSupport.readUserValue(this.room, unit, "@is_camera_controlled"));
+        assertFalse(WiredInternalVariableSupport.hasUserValue(this.room, unit, "@is_camera_controlled"));
+    }
+
     // ---- @habbicon / @event.habbicon -----------------------------------------------------------
 
     @Test

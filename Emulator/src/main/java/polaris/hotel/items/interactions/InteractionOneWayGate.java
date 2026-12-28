@@ -10,9 +10,11 @@ import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.interfaces.ConditionalGate;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomTile;
+import polaris.hotel.rooms.RoomTileState;
 import polaris.hotel.rooms.RoomUnit;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wiredofficial.WiredCinematic;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.rooms.items.ItemIntStateComposer;
 import polaris.threading.runnables.RoomUnitWalkToLocation;
@@ -88,18 +90,19 @@ public class InteractionOneWayGate extends UserItem implements ConditionalGate {
             if (unit == null) return;
 
             if (tileInfront.x == unit.getX() && tileInfront.y == unit.getY()) {
-                if (!currentLocation.hasUnits()) {
+                RoomTile behind = room.getLayout().getTileInFront(currentLocation, this.getRotation() + 4);
+                if (this.passingUnit == null
+                        && !currentLocation.hasUnits()
+                        && mayLeaveTo(room, unit, behind)
+                        && !WiredCinematic.walkBlocked(room, client.getUser())) {
                     List<Runnable> onSuccess = new ArrayList<>();
                     List<Runnable> onFail = new ArrayList<>();
 
                     onSuccess.add(() -> {
                         unit.setCanLeaveRoomByDoor(false);
                         walkable = this.getBaseItem().allowWalk();
-                        RoomTile tile = room.getLayout()
-                                .getTileInFront(
-                                        room.getLayout().getTile(this.getX(), this.getY()), this.getRotation() + 4);
-                        unit.setGoalLocation(tile);
-                        Emulator.getThreading().run(new RoomUnitWalkToLocation(unit, tile, room, onFail, onFail));
+                        unit.setGoalLocation(behind);
+                        Emulator.getThreading().run(new RoomUnitWalkToLocation(unit, behind, room, onFail, onFail));
 
                         Emulator.getThreading()
                                 .run(
@@ -112,38 +115,34 @@ public class InteractionOneWayGate extends UserItem implements ConditionalGate {
                     });
 
                     onFail.add(() -> {
-                        this.passingUnit = null;
                         unit.setCanLeaveRoomByDoor(true);
+                        unit.removeOverrideTile(currentLocation);
+                        if (this.passingUnit != null && this.passingUnit != unit) return;
+                        this.passingUnit = null;
                         walkable = this.getBaseItem().allowWalk();
                         room.updateTile(currentLocation);
                         room.sendComposer(new ItemIntStateComposer(this.getId(), 0).compose());
-                        unit.removeOverrideTile(currentLocation);
                     });
 
                     this.passingUnit = unit;
                     walkable = true;
                     room.updateTile(currentLocation);
                     unit.addOverrideTile(currentLocation);
+                    unit.lookAtPoint(currentLocation);
                     unit.setGoalLocation(currentLocation);
                     Emulator.getThreading()
                             .run(new RoomUnitWalkToLocation(unit, currentLocation, room, onSuccess, onFail));
                     room.sendComposer(new ItemIntStateComposer(this.getId(), 1).compose());
-
-                    /*
-                    room.scheduledTasks.add(new Runnable()
-                    {
-                        @Override
-                        public void run()
-                        {
-                            gate.roomUnitID = client.getUser().getRoomUnit().getId();
-                            room.updateTile(gatePosition);
-                            client.getUser().getRoomUnit().setGoalLocation(room.getLayout().getTileInFront(room.getLayout().getTile(InteractionOneWayGate.this.getX(), InteractionOneWayGate.this.getY()), InteractionOneWayGate.this.getRotation() + 4));
-                        }
-                    });
-                    */
                 }
             }
         }
+    }
+
+    /** Whether the user can walk on from the gate: a gate with no way out behind it stays shut. */
+    static boolean mayLeaveTo(Room room, RoomUnit unit, RoomTile behind) {
+        if (behind == null || (behind.hasUnits() && !room.isAllowWalkthrough())) return false;
+        return (behind.state != RoomTileState.BLOCKED && behind.state != RoomTileState.INVALID)
+                || unit.canOverrideTile(behind);
     }
 
     private void refresh(Room room) {

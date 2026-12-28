@@ -17,11 +17,12 @@ import polaris.hotel.wired.core.WiredQuantifier;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.protocol.WiredOfficialQuantifier;
 import polaris.hotel.wired.protocol.WiredOfficialSources;
+import polaris.hotel.wiredofficial.WiredUserEffects;
 import polaris.messages.ServerMessage;
 
 /**
- * wf_cnd_user_has_effect (AIR condition 49): the users wear the effect of int param 0 (0: no effect at all), or with
- * int param 1 set any effect of the picked FX furni. All or any of the users, by the quantifier.
+ * wf_cnd_user_has_effect (AIR condition 49): the users wear the WIRED effect of int param 0 (0: no WIRED effect), or with
+ * int param 1 set any effect of the picked FX furni. An effect a user put on themselves does not count. All or any of the users, by the quantifier.
  */
 public class WiredConditionUserHasUserEffect extends InteractionWiredCondition
         implements WiredOfficialQuantifier, WiredOfficialSources {
@@ -85,7 +86,7 @@ public class WiredConditionUserHasUserEffect extends InteractionWiredCondition
         int effectId = state.intParam(0);
         List<Boolean> results = new ArrayList<>();
         for (RoomUnit unit : targets) {
-            int worn = unit.getEffectId();
+            int worn = WiredUserEffects.worn(unit);
             results.add(fromFx ? worn > 0 && fxEffects.contains(worn) : worn == effectId);
         }
         return this.negated() != WiredQuantifier.fold(results, requireAll);

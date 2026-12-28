@@ -349,7 +349,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
 
             // A hand item is only ever handed over: Assign gives the item whatever the user holds, every other
             // operation leaves the hand as it is (observed on AIR WIN63-202610201032).
-            if (HAND_ITEM_KEY.equals(key)) {
+            if (HAND_ITEM_KEY.equals(key) || WIRED_EFFECT_KEY.equals(key)) {
                 if (this.operation == OP_ASSIGN) this.writeUserInternalValue(room, roomUnit, key, referenceValue);
                 continue;
             }
@@ -970,6 +970,7 @@ public class WiredEffectChangeVariableValue extends InteractionWiredEffect
     }
 
     private static final String HAND_ITEM_KEY = "@handitem_id";
+    private static final String WIRED_EFFECT_KEY = "@wired_effect";
 
     private static int written(long before, long after) {
         return after > before ? WRITTEN_RAISED : after < before ? WRITTEN_LOWERED : WRITTEN_SAME;

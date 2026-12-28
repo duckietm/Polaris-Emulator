@@ -37,8 +37,8 @@ import polaris.messages.ServerMessage;
 
 /**
  * Chest Has Item Types (furni classname {@code wf_cnd_chest_has_item_type}, AIR {@code class_4118} on
- * ChestHasAmount). Passes when the furni the selected {@link InteractionWiredChest}(s) hold of the picked
- * furni types compare to an amount.
+ * ChestHasAmount). Passes when what the selected {@link InteractionWiredChest}(s) hold together of each picked
+ * furni type, or of at least one of them by the quantifier, compares to an amount.
  *
  * <p>As AIR: furni slot 0 picks the item types (any furni in the room stands for its type, first picks),
  * slot 1 the chests (second picks), furni slot 2 and user slot 0 whose variable the amount is read on, and the ints are Chest Has Items' {@code [value, valueIsVariable,
@@ -103,7 +103,10 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
         }
         posters.keySet().removeAll(types);
 
-        int total = 0;
+        Map<Integer, Integer> totals = new LinkedHashMap<>();
+        for (int baseId : types) totals.put(baseId, 0);
+        Map<String, Integer> posterTotals = new LinkedHashMap<>();
+        posters.forEach((baseId, ids) -> ids.forEach(id -> posterTotals.put(baseId + ":" + id, 0)));
         List<InteractionWiredChest> seen = new ArrayList<>();
         for (UserItem item : this.resolve(ctx, room, this.chestSource, this.chestIds)) {
             if (!(item instanceof InteractionWiredChest chest) || seen.contains(chest)) continue;
@@ -111,17 +114,21 @@ public class WiredConditionChestHasItemType extends InteractionWiredCondition
             // Wired only reaches a chest whose owner upgraded it to answer wired.
             if (!chest.answersWired()) continue;
             for (int baseId : types) {
-                total += chest.getContents().count(ChestStorage.KIND_FURNI, baseId);
+                totals.merge(baseId, chest.getContents().count(ChestStorage.KIND_FURNI, baseId), Integer::sum);
             }
             if (posters.isEmpty()) continue;
             for (ChestFurniStoredItem row : chest.getContents().furniItems()) {
-                Set<String> picked = posters.get(row.baseItemId);
-                if (row.wallItem && picked != null && picked.contains(posterIdOf(row.legacyPosterId))) total++;
+                if (!row.wallItem) continue;
+                posterTotals.computeIfPresent(
+                        row.baseItemId + ":" + posterIdOf(row.legacyPosterId), (_, count) -> count + 1);
             }
         }
         // With no chest AIR counts 0 and still compares ("equal to 0" passes).
-        Integer threshold = this.resolveAmount(ctx, room);
-        return threshold != null && WiredComparison.compare(total, threshold, this.comparison);
+        List<Integer> counts = new ArrayList<>(totals.values());
+        counts.addAll(posterTotals.values());
+        if (counts.isEmpty()) counts.add(0);
+        return WiredConditionChestHasItems.matches(
+                counts, this.resolveAmount(ctx, room), this.comparison, this.quantifier);
     }
 
     private static boolean isPoster(UserItem item) {

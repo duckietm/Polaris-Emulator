@@ -384,6 +384,44 @@ class WiredConditionChestOfficialTest {
                 "the typed type of an older box still counts every poster, once");
     }
 
+    @Test
+    void eachChestIsComparedOnItsOwn() throws Exception {
+        Room room = room();
+        InteractionWiredChest second = mock(InteractionWiredChest.class);
+        ChestStorage contents = mock(ChestStorage.class);
+        when(second.answersWired()).thenReturn(true);
+        when(second.getContents()).thenReturn(contents);
+        when(contents.total(ChestStorage.KIND_FURNI)).thenReturn(1);
+        when(room.getUserItem(5)).thenReturn(second);
+        WiredConditionChestHasItems box =
+                new WiredConditionChestHasItems(18, 1, WiredConditionTestSupport.boxBase(), "", 0, 0);
+
+        load(box, room, "{\"amount\":5,\"comparison\":5,\"chestIds\":[1,5],\"valueTarget\":-10,\"quantifier\":0}");
+        assertFalse(box.evaluate(WiredConditionTestSupport.context(room, null)), "one chest holds 1, not 5");
+        load(box, room, "{\"amount\":5,\"comparison\":5,\"chestIds\":[1,5],\"valueTarget\":-10,\"quantifier\":1}");
+        assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)), "at least one chest holds 5");
+        load(box, room, "{\"amount\":6,\"comparison\":1,\"chestIds\":[1,5],\"valueTarget\":-10,\"quantifier\":1}");
+        assertFalse(box.evaluate(WiredConditionTestSupport.context(room, null)), "the chests are not added up");
+    }
+
+    @Test
+    void eachPickedTypeIsComparedOnItsOwn() throws Exception {
+        Room room = room();
+        UserItem other = mock(UserItem.class);
+        Item otherBase = mock(Item.class);
+        when(otherBase.getId()).thenReturn(901);
+        when(other.getBaseItem()).thenReturn(otherBase);
+        when(room.getUserItem(6)).thenReturn(other);
+        WiredConditionChestHasItemType box =
+                new WiredConditionChestHasItemType(19, 1, WiredConditionTestSupport.boxBase(), "", 0, 0);
+        String saved = "{\"typeItemIds\":[2,6],\"amount\":1,\"comparison\":5,\"chestIds\":[1],\"valueTarget\":-10,";
+
+        load(box, room, saved + "\"quantifier\":0}");
+        assertFalse(box.evaluate(WiredConditionTestSupport.context(room, null)), "none of the second type");
+        load(box, room, saved + "\"quantifier\":1}");
+        assertTrue(box.evaluate(WiredConditionTestSupport.context(room, null)));
+    }
+
     private static ChestFurniStoredItem posterRow(int baseId, String posterId) {
         ChestFurniStoredItem row = new ChestFurniStoredItem();
         row.wallItem = true;

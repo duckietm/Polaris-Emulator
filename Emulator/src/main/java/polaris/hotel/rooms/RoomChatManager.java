@@ -418,11 +418,9 @@ public class RoomChatManager {
                             ? roomChatMessage.getBubble().getType()
                             : -1));
         }
-        // A speech visibility action of the line's stack limits who sees a spoken or shouted line (not a whisper,
-        // not a line the trigger hides) and colours its indicator.
         WiredSpeechVisibility.Visibility seen =
                 runsWired ? WiredSpeechVisibility.take(user.getRoomUnit(), wiredHeard) : null;
-        if (seen != null && chatType != RoomChatType.WHISPER && !suppressSaysOutput) {
+        if (seen != null && chatType != RoomChatType.WHISPER) {
             roomChatMessage.setSpeechIndicatorColor(seen.color());
         } else {
             seen = null;
@@ -440,14 +438,14 @@ public class RoomChatManager {
                 }
             } else if (chatType == RoomChatType.TALK) {
                 if (suppressSaysOutput) {
-                    whisperBackToSpeaker(user, roomChatMessage);
+                    this.whisperHiddenLine(user, roomChatMessage, tentRectangle, seen);
                 } else {
                     roomChatMessage.delivered = true;
                     this.handleTalk(user, roomChatMessage, prefixMessage, clearPrefixMessage, tentRectangle, seen);
                 }
             } else if (chatType == RoomChatType.SHOUT) {
                 if (suppressSaysOutput) {
-                    whisperBackToSpeaker(user, roomChatMessage);
+                    this.whisperHiddenLine(user, roomChatMessage, tentRectangle, seen);
                 } else {
                     roomChatMessage.delivered = true;
                     this.handleShout(user, roomChatMessage, prefixMessage, clearPrefixMessage, tentRectangle, seen);
@@ -585,6 +583,39 @@ public class RoomChatManager {
         user.getClient()
                 .sendResponse(new RoomUserWhisperComposer(
                         new RoomChatMessage(roomChatMessage.getMessage(), user, user, roomChatMessage.getBubble())));
+    }
+
+    /**
+     * A line the trigger hides, whispered to its speaker and, when the stack set a speech visibility, to that audience:
+     * only those within chat distance, or in the speaker's tent, who do not ignore or block the speaker.
+     */
+    private void whisperHiddenLine(
+            User user,
+            RoomChatMessage roomChatMessage,
+            Rectangle tentRectangle,
+            WiredSpeechVisibility.Visibility visibility) {
+        if (visibility == null) {
+            whisperBackToSpeaker(user, roomChatMessage);
+            return;
+        }
+
+        RoomChatMessage line =
+                new RoomChatMessage(roomChatMessage.getMessage(), user, user, roomChatMessage.getBubble());
+        line.setSpeechIndicatorColor(visibility.color());
+        ServerMessage message = new RoomUserWhisperComposer(line).compose();
+        user.getClient().sendResponse(message);
+        RoomTile spokenAt = user.getRoomUnit().getCurrentLocation();
+        for (User listener : this.room.getUsers()) {
+            if (listener == user || !visibility.sees(listener.getRoomUnit(), user.getRoomUnit())) continue;
+            RoomTile heardAt = listener.getRoomUnit().getCurrentLocation();
+            boolean near = tentRectangle == null
+                    ? heardAt.distance(spokenAt) <= this.room.getChatDistance()
+                    : RoomLayout.tileInSquare(tentRectangle, heardAt);
+            if (!near
+                    || listener.getUserStats().userIgnored(user.getUserInfo().getId())
+                    || listener.getUserStats().userBlocked(user.getUserInfo().getId())) continue;
+            deliverTo(listener, user, line, message, RoomUserWhisperComposer::new, null, null);
+        }
     }
 
     /**

@@ -78,6 +78,8 @@ final class WiredInternalVariableRegistry {
                 "@is_trading",
                 "@is_frozen",
                 "@effect_id",
+                "@wired_effect",
+                "@is_camera_controlled",
                 "@team_score",
                 "@player_score",
                 "@team_color",
@@ -110,6 +112,7 @@ final class WiredInternalVariableRegistry {
                 "@altitude",
                 "@handitem_id",
                 "@effect_id",
+                "@wired_effect",
                 "@team_score",
                 "@player_score",
                 WiredHabbiconVariables.HABBICON);
@@ -143,6 +146,7 @@ final class WiredInternalVariableRegistry {
         builder.register(Capability.FURNI_REFERENCE, WiredSmartVariables.FURNI_KEYS.toArray(String[]::new));
         builder.register(
                 Capability.FURNI_REFERENCE,
+                WiredProjectileFlight.POSITION,
                 WiredProjectileFlight.POSITION_X,
                 WiredProjectileFlight.POSITION_Y,
                 WiredProjectileFlight.POSITION_ALTITUDE,

@@ -526,6 +526,46 @@ class WiredOfficialBoxesTest {
     }
 
     @Test
+    void theGiveEffectBoxPicksOneFxFurniForAllUsers() {
+        Set<Integer> given = new java.util.TreeSet<>();
+        WiredEffectGiveUserEffect box = this.box(newGive());
+        int[] picks =
+                new int[] {this.effectTile(11).getId(), this.effectTile(12).getId()};
+        WiredSettings settings = this.settings("", picks, 0, 1);
+        settings.setFurniSourceTypes(new int[] {WiredSourceUtil.SOURCE_SELECTED});
+        save(box, settings);
+        RoomUnit first = this.player(1);
+        RoomUnit second = this.player(2);
+        this.resolvedUsers.addAll(List.of(first, second));
+        for (int run = 0; run < 60; run++) {
+            List<Integer> effects = new ArrayList<>();
+            doAnswer(call -> effects.add(call.getArgument(1)))
+                    .when(this.room)
+                    .giveEffect(any(RoomUnit.class), anyInt(), anyInt());
+            box.execute(this.context(null));
+            assertEquals(2, effects.size());
+            assertEquals(effects.getFirst(), effects.getLast(), "every user of a run gets the same effect");
+            given.addAll(effects);
+        }
+        assertEquals(Set.of(11, 12), given);
+
+        WiredSettings mixed =
+                this.settings("", new int[] {picks[0], this.furni("chair").getId()}, 0, 1);
+        mixed.setFurniSourceTypes(new int[] {WiredSourceUtil.SOURCE_SELECTED});
+        assertEquals(WiredUserEffects.REQUIRE_FX_FURNI, refusal(() -> save(box, mixed)), "every pick must give one");
+    }
+
+    private UserItem effectTile(int effectId) {
+        Item base = base("effect_tile", polaris.hotel.items.interactions.InteractionEffectTile.class);
+        when(base.getEffectM()).thenReturn(effectId);
+        when(base.getEffectF()).thenReturn(effectId);
+        UserItem tile = new polaris.hotel.items.interactions.InteractionEffectTile(id(), 1, base, "", 0, 0);
+        tile.setRoomId(ROOM_ID);
+        this.items.put(tile.getId(), tile);
+        return tile;
+    }
+
+    @Test
     void effectZeroTakesOffOnlyAWiredEffect() {
         RoomUnit wired = this.player(1);
         when(wired.getWiredEffectPriority()).thenReturn(2);
@@ -549,6 +589,9 @@ class WiredOfficialBoxesTest {
         this.resolvedUsers.add(unit);
 
         when(unit.getEffectId()).thenReturn(5);
+        when(unit.getWiredEffectPriority()).thenReturn(-1);
+        assertFalse(has.evaluate(this.context(null)), "an effect of the user's own does not count");
+        when(unit.getWiredEffectPriority()).thenReturn(2);
         assertTrue(has.evaluate(this.context(null)));
         assertFalse(not.evaluate(this.context(null)));
         when(unit.getEffectId()).thenReturn(6);

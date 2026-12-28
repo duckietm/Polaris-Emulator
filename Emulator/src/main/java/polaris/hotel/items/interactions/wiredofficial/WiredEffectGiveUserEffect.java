@@ -12,11 +12,13 @@ import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredSourceUtil;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 import polaris.hotel.wiredofficial.WiredUserEffects;
 
 /**
  * wf_act_give_user_effect (AIR action 83): gives the users a WIRED effect, from the room's list (int param 0, 0 takes
- * the WIRED effect off) or the effect of the picked FX furni (int param 1 set). Legacy code 167.
+ * the WIRED effect off) or the effect of one of the picked FX furni (int param 1 set), picked at random for
+ * all users of the run. Legacy code 167.
  */
 public class WiredEffectGiveUserEffect extends WiredOfficialEffect {
     public static final int LEGACY_CODE = 167;
@@ -60,10 +62,10 @@ public class WiredEffectGiveUserEffect extends WiredOfficialEffect {
         boolean fromFx = state.intParam(1) == 1;
         List<UserItem> fxFurni = fromFx ? WiredUserEffectRules.fxFurni(state.items(ctx, 0)) : List.of();
         if (fromFx && fxFurni.isEmpty()) return;
+        UserItem fx = fromFx ? WiredRandomPicks.one(fxFurni) : null;
         for (RoomUnit unit : state.users(ctx, 0)) {
             if (unit.getRoomUnitType() != RoomUnitType.USER) continue;
-            int effectId =
-                    fromFx ? WiredUserEffects.fxEffectFor(fxFurni.getFirst(), room.getUser(unit)) : state.intParam(0);
+            int effectId = fromFx ? WiredUserEffects.fxEffectFor(fx, room.getUser(unit)) : state.intParam(0);
             if (fromFx && effectId <= 0) continue;
             WiredUserEffects.give(room, unit, effectId);
         }

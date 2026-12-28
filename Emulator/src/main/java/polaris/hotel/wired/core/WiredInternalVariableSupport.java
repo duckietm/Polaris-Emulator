@@ -30,6 +30,8 @@ import polaris.hotel.users.User;
 import polaris.hotel.users.UserGender;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.arrays.WiredArrayRuntimeSupport;
+import polaris.hotel.wiredofficial.WiredCinematic;
+import polaris.hotel.wiredofficial.WiredUserEffects;
 import polaris.messages.outgoing.users.UserProfileLevel;
 import polaris.util.HotelDateTimeUtil;
 
@@ -119,6 +121,8 @@ public final class WiredInternalVariableSupport {
             case "@is_trading" -> user != null && room.getActiveTradeForUser(user) != null;
             case "@is_frozen" -> WiredFreezeUtil.isFrozen(roomUnit);
             case "@effect_id" -> roomUnit.getEffectId() > 0;
+            case "@wired_effect" -> user != null || bot != null;
+            case "@is_camera_controlled" -> user != null && WiredCinematic.isControlled(room, user);
             case "@player_score" ->
                 user != null && user.getUserInfo() != null && user.getUserInfo().getGamePlayer() != null;
             case "@team_score", "@team_color", "@team_type" -> getTeamEffectData(roomUnit.getEffectId()) != null;
@@ -243,6 +247,8 @@ public final class WiredInternalVariableSupport {
             case "@is_trading" -> (user != null && room.getActiveTradeForUser(user) != null) ? 1 : 0;
             case "@is_frozen" -> WiredFreezeUtil.isFrozen(roomUnit) ? 1 : 0;
             case "@effect_id" -> roomUnit.getEffectId();
+            case "@wired_effect" -> user != null || bot != null ? WiredUserEffects.worn(roomUnit) : null;
+            case "@is_camera_controlled" -> user != null && WiredCinematic.isControlled(room, user) ? 1 : 0;
             case "@team_score" -> getUserTeamScore(room, user);
             case "@player_score" ->
                 user == null || user.getUserInfo() == null || user.getUserInfo().getGamePlayer() == null
@@ -335,6 +341,10 @@ public final class WiredInternalVariableSupport {
                 room.giveEffect(roomUnit, value, Integer.MAX_VALUE);
                 yield true;
             }
+            case "@wired_effect" ->
+                room.getPet(roomUnit) == null
+                        && WiredUserEffects.isAllowed(room, value)
+                        && WiredUserEffects.give(room, roomUnit, value);
             case WiredHabbiconVariables.HABBICON -> WiredHabbiconVariables.write(room, roomUnit, value);
             case "@handitem_id" -> {
                 User user = room.getUser(roomUnit);
@@ -462,7 +472,8 @@ public final class WiredInternalVariableSupport {
             case "@owner_id" -> item.getUserId();
             case "@gravity" -> room.getWiredRuntime().isGravityEnabled(item) ? 1 : 0;
             case "@opacity" -> room.getWiredRuntime().globalOpacity(item);
-            case WiredProjectileFlight.POSITION_X,
+            case WiredProjectileFlight.POSITION,
+                    WiredProjectileFlight.POSITION_X,
                     WiredProjectileFlight.POSITION_Y,
                     WiredProjectileFlight.POSITION_ALTITUDE,
                     WiredProjectileFlight.IS_TRAVELING,

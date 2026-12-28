@@ -19,10 +19,11 @@ final class WiredUserEffectRules {
         boolean fromFx = WiredOfficialBoxState.sentInt(settings, 1) == 1;
         if (fromFx) {
             if (!WiredOfficialBoxState.sentPicksSource(settings, 0)) return;
-            for (UserItem item : WiredOfficialBoxState.sentItems(room, settings.getFurniIds())) {
-                if (WiredUserEffects.isFxFurni(item)) return;
+            List<UserItem> picked = WiredOfficialBoxState.sentItems(room, settings.getFurniIds());
+            if (picked.isEmpty() || !picked.stream().allMatch(WiredUserEffects::isFxFurni)) {
+                throw new WiredSaveRefusedException(WiredUserEffects.REQUIRE_FX_FURNI);
             }
-            throw new WiredSaveRefusedException(WiredUserEffects.REQUIRE_FX_FURNI);
+            return;
         }
         if (!WiredUserEffects.isAllowed(room, effectId)) {
             throw new WiredSaveRefusedException(WiredUserEffects.INVALID_EFFECT);

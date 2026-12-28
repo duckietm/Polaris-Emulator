@@ -20,6 +20,9 @@ public class InteractionMannequin extends UserItem {
     /** AIR's mannequin clothing: chest accessory, coat, shirt, trousers, shoes and belt. */
     private static final Set<String> CLOTHING_TYPES = Set.of("ca", "cc", "ch", "lg", "sh", "wa");
 
+    /** What belongs to the wearer's head: a mannequin neither keeps nor hands out these. */
+    private static final Set<String> HEAD_TYPES = Set.of("hd", "hr", "he", "ea", "ha", "fa");
+
     public InteractionMannequin(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
     }
@@ -69,17 +72,28 @@ public class InteractionMannequin extends UserItem {
         return false;
     }
 
+    /** The clothes of a look, without the parts of the head. */
+    public static String clothesOf(String look) {
+        StringBuilder clothes = new StringBuilder();
+        for (String part : look.split("\\.")) {
+            if (part.isBlank() || HEAD_TYPES.contains(part.split("-", 2)[0])) continue;
+            if (!clothes.isEmpty()) clothes.append('.');
+            clothes.append(part);
+        }
+        return clothes.toString();
+    }
+
     /**
      * The player's look dressed in the mannequin's clothes: every clothing part of the player goes and the mannequin's
-     * take their place (AIR), so the result is the one the window previews. The head (hd) is never taken from the
-     * mannequin. Appending the parts without replacing them used to add another shoe, belt, jacket... on every click,
+     * take their place (AIR), so the result is the one the window previews. Head, hair and what is worn on them are
+     * never taken from the mannequin. Appending the parts without replacing them used to add another shoe, belt, jacket... on every click,
      * until the look outgrew what may be saved. Null when the mannequin wears nothing.
      */
     static String mannequinLook(String playerLook, String mannequinFigure) {
         Map<String, String> worn = new LinkedHashMap<>();
         for (String part : mannequinFigure.split("\\.")) {
             String type = part.split("-", 2)[0];
-            if (part.isBlank() || type.equals("hd")) continue;
+            if (part.isBlank() || HEAD_TYPES.contains(type)) continue;
             worn.put(type, part);
         }
 

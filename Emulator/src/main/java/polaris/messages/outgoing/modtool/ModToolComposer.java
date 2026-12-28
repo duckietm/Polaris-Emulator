@@ -7,6 +7,7 @@ import java.util.Map;
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolCategory;
 import polaris.hotel.modtool.ModToolIssue;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ModToolTicketState;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
@@ -62,13 +63,19 @@ public class ModToolComposer extends MessageComposer {
 
         this.response.appendBoolean(
                 this.user.hasPermission(Permission.ACC_MODTOOL_TICKET_Q)); // ticketQueueueuhuehuehuehue
-        this.response.appendBoolean(this.user.hasPermission(Permission.ACC_MODTOOL_USER_LOGS)); // user chatlogs
-        this.response.appendBoolean(this.user.hasPermission(Permission.ACC_MODTOOL_USER_ALERT)); // can send caution
-        this.response.appendBoolean(this.user.hasPermission(Permission.ACC_MODTOOL_USER_KICK)); // can send kick
-        this.response.appendBoolean(this.user.hasPermission(Permission.ACC_MODTOOL_USER_BAN)); // can send ban
-        this.response.appendBoolean(this.user.hasPermission(Permission.ACC_MODTOOL_ROOM_INFO)); // room info ??Not sure
-        this.response.appendBoolean(
-                this.user.hasPermission(Permission.ACC_MODTOOL_ROOM_LOGS)); // room chatlogs ??Not sure
+        boolean perAction = ModToolPermissions.perAction();
+        boolean userLogs = this.user.hasPermission(Permission.ACC_MODTOOL_USER_LOGS);
+        boolean roomInfo = this.user.hasPermission(Permission.ACC_MODTOOL_ROOM_INFO);
+        boolean roomLogs = this.user.hasPermission(Permission.ACC_MODTOOL_ROOM_LOGS);
+        boolean mayAlert = this.user.hasPermission(Permission.ACC_MODTOOL_USER_ALERT);
+        boolean mayKick = this.user.hasPermission(Permission.ACC_MODTOOL_USER_KICK);
+
+        this.response.appendBoolean(userLogs || (perAction && roomLogs));
+        this.response.appendBoolean(mayAlert);
+        this.response.appendBoolean(mayKick);
+        this.response.appendBoolean(this.user.hasPermission(Permission.ACC_MODTOOL_USER_BAN));
+        this.response.appendBoolean(perAction ? mayAlert : roomInfo);
+        this.response.appendBoolean(perAction ? mayKick : roomLogs);
 
         synchronized (Emulator.getGameEnvironment().getModToolManager().getPresets()) {
             this.response.appendInt(Emulator.getGameEnvironment()

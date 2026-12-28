@@ -1,6 +1,7 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.UserInfo;
@@ -17,6 +18,8 @@ public class ModToolRequestUserChatlogEvent extends MessageHandler {
             if (!ModToolTicketGuard.isPositiveId(userId)) {
                 return;
             }
+
+            if (ModToolPermissions.refuses(this.client, Permission.ACC_MODTOOL_USER_LOGS)) return;
 
             UserInfo userInfo = UserManager.getOfflineUserInfo(userId);
             if (userInfo == null) {

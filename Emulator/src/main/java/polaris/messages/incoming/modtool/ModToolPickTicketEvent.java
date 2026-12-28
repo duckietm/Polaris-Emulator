@@ -2,6 +2,7 @@ package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolIssue;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ModToolSanctionPreview;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
@@ -21,6 +22,8 @@ public class ModToolPickTicketEvent extends MessageHandler {
             if (!ModToolTicketGuard.isValidReleaseBatch(count)) {
                 return;
             }
+
+            if (ModToolPermissions.refuses(this.client, Permission.ACC_MODTOOL_TICKET_Q)) return;
 
             while (count-- > 0) {
                 this.pick(this.packet.readInt());

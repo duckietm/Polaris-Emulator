@@ -1,6 +1,7 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
@@ -16,6 +17,8 @@ public class ModToolRequestRoomInfoEvent extends MessageHandler {
             if (!ModToolTicketGuard.isPositiveId(roomId)) {
                 return;
             }
+
+            if (ModToolPermissions.refuses(this.client, Permission.ACC_MODTOOL_ROOM_INFO)) return;
 
             Room room = ModToolRoomLookup.find(Emulator.getGameEnvironment().getRoomManager(), roomId);
 

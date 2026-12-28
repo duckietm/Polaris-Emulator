@@ -2,6 +2,7 @@ package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.Room;
@@ -24,6 +25,8 @@ public class ModToolRoomAlertEvent extends MessageHandler {
             if (!ModToolInputGuard.isSafeMessage(message)) {
                 return;
             }
+
+            if (ModToolPermissions.refuses(this.client, Permission.ACC_MODTOOL_USER_ALERT)) return;
 
             Room room = this.client.getUser().getUserInfo().getCurrentRoom();
             if (room != null) {

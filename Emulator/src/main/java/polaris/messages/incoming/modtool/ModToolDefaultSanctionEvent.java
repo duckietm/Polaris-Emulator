@@ -4,6 +4,7 @@ import polaris.Emulator;
 import polaris.hotel.modtool.CfhTopic;
 import polaris.hotel.modtool.ModToolDefaultSanction;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.modtool.ModeratorActionResultComposer;
@@ -55,6 +56,9 @@ public class ModToolDefaultSanctionEvent extends MessageHandler {
         }
 
         ModToolDefaultSanction sanction = ModToolDefaultSanction.of(topic, userId);
+        if (ModToolPermissions.refusesAction(this.client, ModToolPermissions.permissionFor(sanction.type()), userId))
+            return;
+
         String reason = ModToolInputGuard.isSafeMessage(message) ? message : "";
 
         if (!sanction.apply(this.client.getUser(), userId, topic.id, reason)) {

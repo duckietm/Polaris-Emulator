@@ -1,6 +1,7 @@
 package polaris.messages.incoming.modtool;
 
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ModToolPickedSanction;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.incoming.MessageHandler;
@@ -31,6 +32,7 @@ public class ModToolSanctionMuteEvent extends MessageHandler {
         }
 
         if (!this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) return;
+        if (ModToolPermissions.refusesAction(this.client, Permission.ACC_MODTOOL_USER_ALERT, userId)) return;
 
         boolean muted = ModToolManager.canModerateTarget(this.client.getUser(), userId)
                 && ModToolPickedSanction.mute(this.client.getUser(), userId, message, ModToolPickedSanction.MUTE_HOURS);

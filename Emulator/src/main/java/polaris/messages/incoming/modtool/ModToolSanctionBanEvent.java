@@ -2,6 +2,7 @@ package polaris.messages.incoming.modtool;
 
 import polaris.Emulator;
 import polaris.hotel.modtool.ModToolManager;
+import polaris.hotel.modtool.ModToolPermissions;
 import polaris.hotel.modtool.ModToolPickedSanction;
 import polaris.hotel.modtool.ScripterManager;
 import polaris.hotel.permissions.Permission;
@@ -64,6 +65,8 @@ public class ModToolSanctionBanEvent extends MessageHandler {
                 return;
         }
         if (this.client.getUser().hasPermission(Permission.ACC_SUPPORTTOOL)) {
+            if (ModToolPermissions.refusesAction(this.client, Permission.ACC_MODTOOL_USER_BAN, userId)) return;
+
             // As the mute, trade lock and alert do: a moderator never bans a colleague of the same or higher rank.
             boolean banned = ModToolManager.canModerateTarget(this.client.getUser(), userId)
                     && (banType == BAN_100_YEARS

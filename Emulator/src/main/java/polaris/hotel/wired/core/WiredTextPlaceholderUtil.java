@@ -593,7 +593,16 @@ public final class WiredTextPlaceholderUtil {
         return row == null || row.hasValue();
     }
 
-    private static String resolveUserVariableValue(Room room, RoomUnit roomUnit, WiredExtraTextOutputVariable extra) {
+    /** A built-in value as the add-on shows it: its name in the textual display when it has one, else the number. */
+    private static String internalText(
+            Room room, WiredExtraTextOutputVariable extra, int target, String key, long value) {
+        String name = extra.getDisplayType(room) == WiredExtraTextOutputVariable.DISPLAY_TEXTUAL
+                ? RoomWiredInternalVariables.nameOf(target, key, value)
+                : null;
+        return name != null ? name : String.valueOf(value);
+    }
+
+    static String resolveUserVariableValue(Room room, RoomUnit roomUnit, WiredExtraTextOutputVariable extra) {
         if (room == null || roomUnit == null) {
             return null;
         }
@@ -601,7 +610,7 @@ public final class WiredTextPlaceholderUtil {
         if (WiredExtraTextOutputVariable.isInternalVariableToken(extra.getVariableToken())) {
             String key = WiredExtraTextOutputVariable.getInternalVariableKey(extra.getVariableToken());
             Integer value = internalHasValue(1, key) ? readUserInternalValue(room, roomUnit, key) : null;
-            return value != null ? String.valueOf(value) : NO_VALUE;
+            return value != null ? internalText(room, extra, 1, key, value) : NO_VALUE;
         }
 
         int holder = UserVariableHolders.of(room, roomUnit);
@@ -628,7 +637,7 @@ public final class WiredTextPlaceholderUtil {
         if (WiredExtraTextOutputVariable.isInternalVariableToken(extra.getVariableToken())) {
             String key = WiredExtraTextOutputVariable.getInternalVariableKey(extra.getVariableToken());
             Integer value = internalHasValue(0, key) ? readFurniInternalValue(room, item, key) : null;
-            return value != null ? String.valueOf(value) : NO_VALUE;
+            return value != null ? internalText(room, extra, 0, key, value) : NO_VALUE;
         }
 
         if (!room.getFurniVariableManager().hasVariable(item.getId(), extra.getVariableItemId())) {
@@ -652,9 +661,9 @@ public final class WiredTextPlaceholderUtil {
         }
 
         if (WiredExtraTextOutputVariable.isInternalVariableToken(extra.getVariableToken())) {
-            Integer value = readRoomInternalValue(
-                    room, WiredExtraTextOutputVariable.getInternalVariableKey(extra.getVariableToken()));
-            return value != null ? String.valueOf(value) : null;
+            String key = WiredExtraTextOutputVariable.getInternalVariableKey(extra.getVariableToken());
+            Integer value = readRoomInternalValue(room, key);
+            return value != null ? internalText(room, extra, -10, key, value) : null;
         }
 
         Integer value = room.getRoomVariableManager().getCurrentValue(extra.getVariableItemId());
@@ -671,9 +680,9 @@ public final class WiredTextPlaceholderUtil {
         }
 
         if (WiredExtraTextOutputVariable.isInternalVariableToken(extra.getVariableToken())) {
-            Long value = WiredInternalVariableSupport.readContextLongValue(
-                    ctx, WiredExtraTextOutputVariable.getInternalVariableKey(extra.getVariableToken()));
-            return value != null ? String.valueOf(value) : null;
+            String key = WiredExtraTextOutputVariable.getInternalVariableKey(extra.getVariableToken());
+            Long value = WiredInternalVariableSupport.readContextLongValue(ctx, key);
+            return value != null ? internalText(ctx.room(), extra, -20, key, value) : null;
         }
 
         if (!WiredContextVariableSupport.hasVariable(ctx, extra.getVariableItemId())) {

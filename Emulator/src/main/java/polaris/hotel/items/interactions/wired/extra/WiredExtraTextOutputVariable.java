@@ -16,6 +16,7 @@ import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.WiredSettings;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomUnit;
+import polaris.hotel.rooms.RoomWiredInternalVariables;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
 import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.arrays.WiredArrayAddress;
@@ -525,7 +526,20 @@ public class WiredExtraTextOutputVariable extends InteractionWiredExtra
         this.variableItemId = getCustomItemId(this.variableToken);
     }
 
+    private static int officialTargetOf(int targetType) {
+        return switch (targetType) {
+            case TARGET_FURNI -> 0;
+            case TARGET_ROOM -> -10;
+            case TARGET_CONTEXT -> -20;
+            default -> 1;
+        };
+    }
+
     private static boolean canUseTextualDisplay(Room room, int targetType, String variableToken, int fieldId) {
+        if (isInternalVariableToken(variableToken)) {
+            return RoomWiredInternalVariables.namesValues(
+                    officialTargetOf(targetType), getInternalVariableKey(variableToken));
+        }
         if (room == null || !isCustomVariableToken(variableToken)) {
             return false;
         }

@@ -2,13 +2,7 @@ package polaris.hotel.items.interactions.wiredofficial;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.wired.WiredSaveRefusedException;
@@ -24,12 +18,15 @@ import polaris.hotel.wired.WiredEffectType;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredMoveCarryHelper;
 import polaris.hotel.wired.core.WiredSourceUtil;
+import polaris.hotel.wiredofficial.WiredRandomPicks;
 
 /**
  * wf_act_move_furni_towards (AIR action 81): each run moves each furni of the first selection up to int param 1 tiles
- * (1-100) along a path towards the nearest target, stopping next to it. The target is the users of the user selection
- * (int param 0 = 1) or the furni of the second selection (0). The path follows the normal furni moving rules, diagonals
- * included; furni with no path stay. Legacy code 165.
+ * (1-100) along a path towards one target, picked at random for the whole run: one of the users of the user selection
+ * (int param 0 = 1) or of the furni of the second selection (0). The furni goes onto a target furni it can stand on and
+ * stops next to a user or any other furni ({@link FurniTowardsRoute}). The path follows the normal furni moving rules,
+ * diagonals included; furni with no path stay, and so do those beyond the room's {@link FurniTowardsBudget} until the
+ * next run. Legacy code 165.
  */
 public class WiredEffectMoveFurniTowardsTarget extends WiredOfficialEffect {
     public static final int LEGACY_CODE = 165;
@@ -37,8 +34,9 @@ public class WiredEffectMoveFurniTowardsTarget extends WiredOfficialEffect {
     static final int TARGET_FURNI = 0;
     static final int TARGET_USERS = 1;
     static final int MAX_TILES = 100;
-    /** At most this many tiles are searched per furni and run. */
-    static final int SEARCH_LIMIT = 4096;
+
+    /** Where the next run starts in its furni: the first one the room's search budget left out. */
+    private volatile int nextFirst;
 
     public WiredEffectMoveFurniTowardsTarget(ResultSet set, Item baseItem) throws SQLException {
         super(set, baseItem);
@@ -94,60 +92,88 @@ public class WiredEffectMoveFurniTowardsTarget extends WiredOfficialEffect {
         List<RoomUnit> targetUnits = users ? state.users(ctx, 0) : List.of();
         int steps = Math.max(1, Math.min(MAX_TILES, state.intParam(1)));
 
-        for (UserItem item : moving) {
-            Set<RoomTile> goals = new HashSet<>();
-            Set<RoomTile> occupied = new HashSet<>();
-            for (UserItem target : targetFurni) {
-                if (target == item) continue;
-                Set<RoomTile> footprint = footprint(room, target);
-                occupied.addAll(footprint);
-                for (RoomTile tile : footprint) goals.addAll(room.getLayout().getTilesAround(tile));
+        FurniTowardsRoute.Target target = target(room, users ? targetUnits : targetFurni);
+        if (target == null) return;
+        FurniTowardsBudget budget = FurniTowardsBudget.of(room);
+        int first = this.nextFirst;
+        this.nextFirst = 0;
+        for (int index = 0; index < moving.size(); index++) {
+            if (budget.isSpent(System.nanoTime())) {
+                this.nextFirst = (first + index) % moving.size();
+                return;
             }
-            for (RoomUnit unit : targetUnits) {
-                RoomTile tile = unit.getCurrentLocation();
-                if (tile == null) continue;
-                occupied.add(tile);
-                goals.addAll(room.getLayout().getTilesAround(tile));
-            }
-            goals.removeAll(occupied);
-            if (goals.isEmpty()) continue;
-
-            List<RoomTile> path = this.pathTowards(room, item, goals, occupied, ctx);
+            UserItem item = moving.get((first + index) % moving.size());
+            FurniTowardsRoute route = this.route(room, item, target, ctx);
+            List<int[]> path = route.walk(item.getX(), item.getY(), steps);
+            budget.spend(route.work());
             if (path.isEmpty()) continue;
-            RoomTile destination = path.get(Math.min(steps, path.size()) - 1);
+            int[] end = path.getLast();
+            RoomTile destination = room.getLayout().getTile((short) end[0], (short) end[1]);
             WiredMoveCarryHelper.moveFurni(room, this, item, destination, item.getRotation(), null, false, ctx);
         }
     }
 
-    /** The tiles from the furni (excluded) to the nearest goal (included), or empty when it is there or has no path. */
-    List<RoomTile> pathTowards(Room room, UserItem item, Set<RoomTile> goals, Set<RoomTile> blocked, WiredContext ctx) {
-        RoomLayout layout = room.getLayout();
-        RoomTile start = layout.getTile(item.getX(), item.getY());
-        if (start == null || goals.contains(start)) return List.of();
-        Map<RoomTile, RoomTile> previous = new HashMap<>();
-        Deque<RoomTile> queue = new ArrayDeque<>();
-        previous.put(start, start);
-        queue.add(start);
-        int searched = 0;
-        while (!queue.isEmpty() && searched++ < SEARCH_LIMIT) {
-            RoomTile tile = queue.poll();
-            for (RoomTile next : layout.getTilesAround(tile)) {
-                if (next == null || previous.containsKey(next) || blocked.contains(next)) continue;
-                if (next.state == RoomTileState.INVALID || next.state == RoomTileState.BLOCKED) continue;
-                if (WiredMoveCarryHelper.getMovementError(room, this, item, next, item.getRotation(), ctx)
-                        != FurnitureMovementError.NONE) continue;
-                previous.put(next, tile);
-                if (goals.contains(next)) return walkBack(previous, start, next);
-                queue.add(next);
-            }
+    /** One of the targets, at random: every furni of the run goes there. */
+    private static FurniTowardsRoute.Target target(Room room, List<?> targets) {
+        Object picked = WiredRandomPicks.one(targets);
+        if (picked instanceof RoomUnit unit) {
+            RoomTile tile = unit.getCurrentLocation();
+            return tile == null ? null : new FurniTowardsRoute.Target(tile.x, tile.y, 1, 1, true);
         }
-        return List.of();
+        if (picked instanceof UserItem item) {
+            int[] size = size(room, item);
+            return new FurniTowardsRoute.Target(item.getX(), item.getY(), size[0], size[1], false);
+        }
+        return null;
     }
 
-    private static List<RoomTile> walkBack(Map<RoomTile, RoomTile> previous, RoomTile start, RoomTile end) {
-        List<RoomTile> path = new ArrayList<>();
-        for (RoomTile tile = end; tile != start; tile = previous.get(tile)) path.addFirst(tile);
-        return path;
+    private FurniTowardsRoute route(Room room, UserItem item, FurniTowardsRoute.Target target, WiredContext ctx) {
+        RoomLayout layout = room.getLayout();
+        int[] size = size(room, item);
+        boolean level =
+                WiredMoveCarryHelper.getUserMovementPhysics(room, this, ctx).isKeepAltitude();
+        return new FurniTowardsRoute(
+                layout.getMapSizeX(), layout.getMapSizeY(), size[0], size[1], target, new FurniTowardsRoute.Ground() {
+                    @Override
+                    public boolean fits(int x, int y) {
+                        RoomTile tile = layout.getTile((short) x, (short) y);
+                        return tile != null
+                                && tile.state != RoomTileState.INVALID
+                                && WiredMoveCarryHelper.getMovementError(
+                                                room,
+                                                WiredEffectMoveFurniTowardsTarget.this,
+                                                item,
+                                                tile,
+                                                item.getRotation(),
+                                                ctx)
+                                        == FurnitureMovementError.NONE;
+                    }
+
+                    @Override
+                    public double height(int x, int y) {
+                        double height = 0;
+                        if (level) return height;
+                        for (int cellX = x; cellX < x + size[0]; cellX++) {
+                            for (int cellY = y; cellY < y + size[1]; cellY++) {
+                                if (layout.getTile((short) cellX, (short) cellY) == null) continue;
+                                height = Math.max(
+                                        height, room.getStackHeight((short) cellX, (short) cellY, false, item));
+                            }
+                        }
+                        return height;
+                    }
+                });
+    }
+
+    /** The tiles the furni covers along x and y from its origin, as it is turned now. */
+    private static int[] size(Room room, UserItem item) {
+        int width = 1;
+        int length = 1;
+        for (RoomTile tile : footprint(room, item)) {
+            width = Math.max(width, tile.x - item.getX() + 1);
+            length = Math.max(length, tile.y - item.getY() + 1);
+        }
+        return new int[] {width, length};
     }
 
     private static Set<RoomTile> footprint(Room room, UserItem item) {

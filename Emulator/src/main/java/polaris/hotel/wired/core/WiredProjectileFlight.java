@@ -10,6 +10,9 @@ import java.util.function.IntBinaryOperator;
  * animation reaches that tile; the tile it started on is never counted.
  */
 public final class WiredProjectileFlight {
+    /** x and y in one value, as {@code @position}; held with both of them, so the add-on's mask keeps its seven bits. */
+    static final String POSITION = "@projectile.animation.position";
+
     public static final String POSITION_X = "@projectile.animation.position.x";
     public static final String POSITION_Y = "@projectile.animation.position.y";
     public static final String POSITION_ALTITUDE = "@projectile.animation.position.altitude";
@@ -181,6 +184,10 @@ public final class WiredProjectileFlight {
 
     /** Whether the projectile holds the variable now: the add-on enabled it, and a flag only mid-flight. */
     public boolean holds(String key, long nowMs) {
+        if (POSITION.equals(key)) {
+            return this.holds(POSITION_X, nowMs) && this.holds(POSITION_Y, nowMs);
+        }
+
         int bit = KEYS.indexOf(key);
 
         if (bit < 0 || (this.variablesMask & (1 << bit)) == 0) {
@@ -197,6 +204,7 @@ public final class WiredProjectileFlight {
         }
 
         return switch (key) {
+            case POSITION -> WiredInternalVariableSupport.packPosition(this.x(nowMs), this.y(nowMs));
             case POSITION_X -> this.x(nowMs);
             case POSITION_Y -> this.y(nowMs);
             case POSITION_ALTITUDE -> this.altitude(nowMs);
@@ -208,7 +216,7 @@ public final class WiredProjectileFlight {
     }
 
     public static boolean isProjectileKey(String key) {
-        return key != null && KEYS.contains(key);
+        return key != null && (KEYS.contains(key) || POSITION.equals(key));
     }
 
     private int interpolate(int from, int to, long nowMs) {

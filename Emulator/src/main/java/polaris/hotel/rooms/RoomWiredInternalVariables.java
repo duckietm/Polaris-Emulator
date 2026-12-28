@@ -52,6 +52,26 @@ public final class RoomWiredInternalVariables {
         return ID_BY_TARGET_KEY.get(target + "|" + WiredInternalVariableSupport.normalizeKey(key.trim()));
     }
 
+    /**
+     * The name a built-in variable gives a value ("Friday" for {@code @current_time.day_of_week} 5), or null when the
+     * variable names no values, or not this one.
+     */
+    public static String nameOf(int target, String key, long value) {
+        Row row = byId(idOf(target, key));
+        if (row == null || row.textConnector() == null || value != (int) value) {
+            return null;
+        }
+        return row.textConnector().get((int) value);
+    }
+
+    /** Whether a built-in variable of the target names its values. */
+    public static boolean namesValues(int target, String key) {
+        Row row = byId(idOf(target, key));
+        return row != null
+                && row.textConnector() != null
+                && !row.textConnector().isEmpty();
+    }
+
     private static Map<String, Row> byIdTable() {
         Map<String, Row> table = new LinkedHashMap<>();
         for (Row row : ROWS) {
@@ -222,6 +242,7 @@ public final class RoomWiredInternalVariables {
         table.add("-2104", "@projectile.animation.position.y", furni, "V");
         table.add("-2105", "@projectile.animation.position.altitude", furni, "V");
         table.add("-2106", "@projectile.animation.is_travelling", furni, "");
+        table.add("-2107", "@projectile.animation.position", furni, "V", packed());
 
         table.add("-200", "@index", user, "AV");
         table.add("-205", "@type", user, "AV", texts(1, "User", 2, "Pet", 3, "Old bot", 4, "Bot"));
@@ -256,6 +277,8 @@ public final class RoomWiredInternalVariables {
         table.add("-243", "@is_muted", user, "");
         table.add("-244", "@is_trading", user, "");
         table.add("-245", "@habbicon", user, "CVW");
+        table.add("-246", "@is_camera_controlled", user, "");
+        table.add("-247", "@wired_effect", user, "AVW");
         table.add("-250", "@favourite_group_id", user, "V");
         table.add("-260", "@dance", user, "V", texts(1, "Dance", 2, "Pogo Mogo", 3, "Duck Funck", 4, "The Rollie"));
         table.add("-261", "@sign", user, "V");

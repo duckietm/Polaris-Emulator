@@ -165,6 +165,11 @@ public final class WiredUserEffects {
         return true;
     }
 
+    /** The WIRED effect the unit wears now; 0 for none, or for an effect that did not come from a box. */
+    public static int worn(RoomUnit unit) {
+        return unit != null && unit.getWiredEffectPriority() >= 0 ? unit.getEffectId() : 0;
+    }
+
     /** The ids of a comma list setting, each once; anything that is not a number is skipped. */
     static Set<Integer> configured(String key) {
         ConfigurationManager configuration = WiredPlatform.configuration();

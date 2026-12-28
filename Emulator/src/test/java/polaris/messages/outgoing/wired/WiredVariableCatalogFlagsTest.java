@@ -169,7 +169,7 @@ class WiredVariableCatalogFlagsTest {
     void theOfficialTableHasEveryRowOnce() {
         List<RoomWiredInternalVariables.Row> rows = RoomWiredInternalVariables.officialRows();
 
-        assertEquals(162, rows.size());
+        assertEquals(165, rows.size());
         assertEquals(
                 rows.size(),
                 rows.stream().map(RoomWiredInternalVariables.Row::id).distinct().count());

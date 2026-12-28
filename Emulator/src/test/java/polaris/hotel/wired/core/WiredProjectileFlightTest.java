@@ -56,6 +56,16 @@ class WiredProjectileFlightTest {
     }
 
     @Test
+    void thePositionPacksBothCoordinatesAndNeedsBothInTheMask() {
+        WiredProjectileFlight flight = eastward(WiredProjectileFlight.ALL_VARIABLES);
+
+        assertTrue(WiredProjectileFlight.isProjectileKey(WiredProjectileFlight.POSITION));
+        assertTrue(flight.holds(WiredProjectileFlight.POSITION, 1_200));
+        assertEquals((4 << 8) | 5, flight.read(WiredProjectileFlight.POSITION, 1_200));
+        assertFalse(eastward(1).holds(WiredProjectileFlight.POSITION, 1_200));
+    }
+
+    @Test
     void collisionsCountWhatStoodOnTheTilesReachedButNotTheStartTile() {
         WiredProjectileFlight flight = eastward(WiredProjectileFlight.ALL_VARIABLES);
 

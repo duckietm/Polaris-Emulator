@@ -29,24 +29,7 @@ public class MannequinSaveLookEvent extends MessageHandler {
         if (!(item instanceof InteractionMannequin)) return;
 
         String[] data = item.getExtradata().split(":");
-        // Extract only clothing parts, excluding head/face features (hr, hd, he, ea, ha, fa)
-
-        StringBuilder look = new StringBuilder();
-
-        for (String s : user.getUserInfo().getLook().split("\\.")) {
-            if (!s.contains("hr")
-                    && !s.contains("hd")
-                    && !s.contains("he")
-                    && !s.contains("ea")
-                    && !s.contains("ha")
-                    && !s.contains("fa")) {
-                look.append(s).append(".");
-            }
-        }
-
-        if (look.length() > 0) {
-            look = new StringBuilder(look.substring(0, look.length() - 1));
-        }
+        String look = InteractionMannequin.clothesOf(user.getUserInfo().getLook());
 
         if (data.length == 3) {
             item.setExtradata(user.getUserInfo().getGender().name().toLowerCase() + ":" + look + ":" + data[2]);

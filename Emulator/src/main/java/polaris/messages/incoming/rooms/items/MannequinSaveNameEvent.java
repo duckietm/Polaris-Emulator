@@ -47,6 +47,6 @@ public class MannequinSaveNameEvent extends MessageHandler {
         if (data.length == 3) {
             return data[0] + ":" + data[1] + ":" + name;
         }
-        return renamerGender + ":" + renamerLook + ":" + name;
+        return renamerGender + ":" + InteractionMannequin.clothesOf(renamerLook) + ":" + name;
     }
 }

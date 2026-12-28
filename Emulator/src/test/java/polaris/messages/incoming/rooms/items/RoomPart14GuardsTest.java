@@ -71,8 +71,11 @@ class RoomPart14GuardsTest {
         assertEquals(
                 "F:hr-100.ch-210:Summer",
                 MannequinSaveNameEvent.renamedExtradata("F:hr-100.ch-210:Old", "M", "hd-180", "Summer"));
-        assertEquals("M:hd-180:Summer", MannequinSaveNameEvent.renamedExtradata("", "M", "hd-180", "Summer"));
-        assertEquals("M:hd-180:Summer", MannequinSaveNameEvent.renamedExtradata(null, "M", "hd-180", "Summer"));
+        assertEquals(
+                "M:ch-210:Summer",
+                MannequinSaveNameEvent.renamedExtradata("", "M", "hr-1.hd-180.ch-210", "Summer"),
+                "no head or hair of the renamer");
+        assertEquals("M:ch-210:Summer", MannequinSaveNameEvent.renamedExtradata(null, "M", "ch-210", "Summer"));
 
         String source = flat("src/main/java/polaris/messages/incoming/rooms/items/MannequinSaveNameEvent.java");
         assertTrue(source.contains(".replace(\":\", \"\")"), "a ':' in the name would split the extradata");

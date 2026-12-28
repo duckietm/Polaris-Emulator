@@ -19,6 +19,7 @@ import polaris.hotel.users.UserItem;
 import polaris.hotel.wired.WiredConditionType;
 import polaris.hotel.wired.core.WiredContext;
 import polaris.hotel.wired.core.WiredManager;
+import polaris.hotel.wired.core.WiredQuantifier;
 import polaris.hotel.wired.core.WiredSourceUtil;
 import polaris.hotel.wired.core.WiredValueVariable;
 import polaris.hotel.wired.core.WiredVariableOperand;
@@ -29,8 +30,9 @@ import polaris.hotel.wired.protocol.WiredVariableIds;
 import polaris.messages.ServerMessage;
 
 /**
- * Chest Has X Items (furni classname {@code wf_cnd_chest_has_items}). Passes when the total contents
- * (currency + furni) of the selected {@link InteractionWiredChest}(s) compare to an amount.
+ * Chest Has X Items (furni classname {@code wf_cnd_chest_has_items}). Passes when the contents
+ * (currency + furni) of each selected {@link InteractionWiredChest}, or of at least one of them by the quantifier,
+ * compare to an amount.
  *
  * <p>That amount can be a number you type or the current value of a variable, which is what the
  * official calls a value-or-variable section - a threshold that moves with the game instead of being
@@ -72,6 +74,7 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
     /** The second picks; sent by the definition writer. */
     private final List<Integer> referencePicks = new ArrayList<>();
 
+    static final int QUANTIFIER_ANY = 1;
     private int quantifier = 0;
 
     private int amount = 1;
@@ -96,25 +99,31 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         Room room = ctx.room();
         if (room == null) return false;
 
-        int total = 0;
-        boolean anyChest = false;
+        List<Integer> totals = new ArrayList<>();
         List<InteractionWiredChest> seen = new ArrayList<>();
         for (UserItem item : this.resolveChests(ctx, room)) {
             if (!(item instanceof InteractionWiredChest chest) || seen.contains(chest)) continue;
             seen.add(chest);
-            anyChest = true;
             // Wired only reaches a chest whose owner upgraded it to answer wired.
-            if (chest.answersWired()) {
-                total += chest.getContents().total(ChestStorage.KIND_CURRENCY)
-                        + chest.getContents().total(ChestStorage.KIND_FURNI);
-            }
+            totals.add(
+                    chest.answersWired()
+                            ? chest.getContents().total(ChestStorage.KIND_CURRENCY)
+                                    + chest.getContents().total(ChestStorage.KIND_FURNI)
+                            : 0);
         }
         // With no chest to check Habbo passes, whatever the comparison.
-        if (!anyChest) {
+        if (totals.isEmpty()) {
             return true;
         }
-        Integer threshold = this.resolveAmount(ctx, room);
-        return threshold != null && WiredComparison.compare(total, threshold, this.comparison);
+        return matches(totals, this.resolveAmount(ctx, room), this.comparison, this.quantifier);
+    }
+
+    /** Compares each count on its own; all of them have to match, or with the "at least one" quantifier any. */
+    static boolean matches(List<Integer> counts, Integer threshold, int comparison, int quantifier) {
+        if (threshold == null) return false;
+        List<Boolean> results = new ArrayList<>();
+        for (int count : counts) results.add(WiredComparison.compare(count, threshold, comparison));
+        return WiredQuantifier.fold(results, quantifier != QUANTIFIER_ANY);
     }
 
     /** The furni of the source slot: the picked chests, or what the trigger, a selector or a signal hands over. */
@@ -411,7 +420,7 @@ public class WiredConditionChestHasItems extends InteractionWiredCondition
         return this.quantifier;
     }
 
-    /** AIR opens the chest conditions with the furni quantifier and keeps 0, 1 or 2; it does not change the count. */
+    /** AIR opens the chest conditions with the furni quantifier and keeps 0, 1 or 2; 1 asks for at least one. */
     static int normalizeChestQuantifier(int value) {
         return (value >= 0 && value <= 2) ? value : 0;
     }

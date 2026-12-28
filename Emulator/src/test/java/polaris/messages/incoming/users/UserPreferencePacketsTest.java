@@ -33,6 +33,16 @@ class UserPreferencePacketsTest {
     }
 
     @Test
+    void keepsAnOwnChoiceOfFreeFlowAndNormalApartFromTheRoomDefault() {
+        UserPreferencePackets.ChatPreferences preferences = UserPreferencePackets.parseChatPreferences(
+                message(buffer().bool(false).integer(2).integer(3).integer(3)));
+
+        assertEquals(UserPreferencePackets.CHAT_MODE_OWN_FREE_FLOW, preferences.chatMode());
+        assertEquals(UserPreferencePackets.CHAT_BUBBLE_WIDTH_OWN_NORMAL, preferences.chatBubbleWidth());
+        assertEquals(UserPreferencePackets.CHAT_SCROLL_SPEED_OWN_NORMAL, preferences.chatScrollSpeed());
+    }
+
+    @Test
     void anUnknownChatTextSizeCountsAsNotChosen() {
         assertEquals(0, UserPreferencePackets.sanitizeChatFontSize(0));
         assertEquals(4, UserPreferencePackets.sanitizeChatFontSize(4));

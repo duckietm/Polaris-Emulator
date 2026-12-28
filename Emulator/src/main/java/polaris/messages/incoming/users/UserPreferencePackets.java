@@ -8,12 +8,18 @@ import polaris.messages.ClientMessage;
  * The ranges mirror HabboFreeFlowChat.sanitizeChat* and OtherSettingsView: an unknown chat mode
  * falls back to free flow, an unknown width or speed to normal, an unknown notification preference
  * to everyone.
+ *
+ * <p>In the hotel's own client free flow (0) and normal (1) follow the room's setting, and an own choice of free flow (2)
+ * or normal (3) goes before it. AIR clients never send those two.
  */
 public final class UserPreferencePackets {
     public static final int CHAT_MODE_FREE_FLOW = 0;
     public static final int CHAT_MODE_LINE_BY_LINE = 1;
+    public static final int CHAT_MODE_OWN_FREE_FLOW = 2;
     public static final int CHAT_BUBBLE_WIDTH_NORMAL = 1;
+    public static final int CHAT_BUBBLE_WIDTH_OWN_NORMAL = 3;
     public static final int CHAT_SCROLL_SPEED_NORMAL = 1;
+    public static final int CHAT_SCROLL_SPEED_OWN_NORMAL = 3;
     public static final int CHAT_FONT_SIZE_UNSET = -1;
     public static final int CHAT_FONT_SIZE_MAX = 4;
     public static final int ONLINE_INDICATOR_EVERYONE = 0;
@@ -24,15 +30,15 @@ public final class UserPreferencePackets {
     private UserPreferencePackets() {}
 
     public static int sanitizeChatMode(int value) {
-        return value == CHAT_MODE_LINE_BY_LINE ? value : CHAT_MODE_FREE_FLOW;
+        return value == CHAT_MODE_LINE_BY_LINE || value == CHAT_MODE_OWN_FREE_FLOW ? value : CHAT_MODE_FREE_FLOW;
     }
 
     public static int sanitizeChatBubbleWidth(int value) {
-        return value >= 0 && value <= 2 ? value : CHAT_BUBBLE_WIDTH_NORMAL;
+        return value >= 0 && value <= CHAT_BUBBLE_WIDTH_OWN_NORMAL ? value : CHAT_BUBBLE_WIDTH_NORMAL;
     }
 
     public static int sanitizeChatScrollSpeed(int value) {
-        return value >= 0 && value <= 2 ? value : CHAT_SCROLL_SPEED_NORMAL;
+        return value >= 0 && value <= CHAT_SCROLL_SPEED_OWN_NORMAL ? value : CHAT_SCROLL_SPEED_NORMAL;
     }
 
     /** AIR clampChatFontSizeMode knows the sizes 0 to 4; anything else counts as not chosen. */

@@ -149,7 +149,7 @@ class QuestEngineTest {
         assertEquals(2, completed.getQuest().getCompletedSteps());
         assertEquals(1, completed.getQuest().getCompletedQuestsInCampaign());
         // HC members earn double duckets
-        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(40), anyString());
+        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(40), anyString(), anyString(), eq(7));
         assertNull(manager.stateFor(user).accepted());
         assertEquals(2, manager.campaignEntries(user).getFirst().getId(), "the campaign moved to its second quest");
     }
@@ -213,7 +213,7 @@ class QuestEngineTest {
             thread.join(10_000);
         }
 
-        verify(user, times(1)).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString());
+        verify(user, times(1)).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString(), anyString(), eq(7));
         assertEquals(1, manager.stateFor(user).get(3).getProgress());
     }
 
@@ -228,7 +228,7 @@ class QuestEngineTest {
         assertEquals(0, entry.getId());
         assertEquals(1, entry.getCompletedQuestsInCampaign());
         assertEquals(1, entry.getQuestCountInCampaign());
-        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString());
+        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString(), anyString(), eq(7));
     }
 
     @Test
@@ -444,6 +444,39 @@ class QuestEngineTest {
         assertEquals(1, manager.claimableCount(user), "the task can still be claimed");
         verify(user, times(0)).givePoints(anyInt(), anyInt(), anyString(), anyString(), anyInt());
         verify(user, times(0)).givePoints(anyInt(), anyInt(), anyString());
+    }
+
+    @Test
+    void aQuestTheDatabaseRefusesPaysNothingAndIsCompletedByTheNextStep() {
+        boolean[] refused = {true};
+        QuestManager manager = new QuestManager(false) {
+            @Override
+            boolean storeCompletion(int userId, UserQuestProgress entry, List<PendingReward> rewards) {
+                return !refused[0];
+            }
+        };
+        manager.register(
+                quest(1, "chat", "chat_1", 1, QuestGoalType.TALK_IN_ROOM, 2, Quest.REWARD_DUCKETS, 20, true, false));
+        User user = user(7, false);
+        manager.accept(user, 1);
+        manager.progress(user, QuestGoalType.TALK_IN_ROOM, 2);
+
+        UserQuestProgress entry = manager.stateFor(user).get(1);
+        assertFalse(entry.isCompleted());
+        assertTrue(entry.isAccepted());
+        assertEquals(1, entry.getProgress());
+        verify(user, times(0)).givePoints(anyInt(), anyInt(), anyString(), anyString(), anyInt());
+
+        refused[0] = false;
+        manager.progress(user, QuestGoalType.TALK_IN_ROOM, 1);
+        assertTrue(entry.isCompleted());
+        verify(user)
+                .givePoints(
+                        eq(Quest.REWARD_DUCKETS),
+                        eq(20),
+                        anyString(),
+                        eq("quest:7:1:" + entry.getCompletedAt() + ":points"),
+                        eq(7));
     }
 
     @Test

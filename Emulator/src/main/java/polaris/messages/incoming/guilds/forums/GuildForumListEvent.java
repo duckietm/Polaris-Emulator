@@ -4,13 +4,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.SettingsState;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.guilds.forums.GuildForumListComposer;
 import polaris.messages.outgoing.handshake.ConnectionErrorComposer;
@@ -28,21 +29,30 @@ public class GuildForumListEvent extends MessageHandler {
     private static volatile long activeForumsCachedAt = 0;
     private static final long ACTIVE_FORUMS_TTL = 30 * 60 * 1000; // 30 minutes
 
-    // Cache for user's forum list
-    private static final ConcurrentHashMap<Integer, long[]> myForumsCache =
-            new ConcurrentHashMap<>(); // userId -> {cachedAt}
-    private static final ConcurrentHashMap<Integer, Set<Guild>> myForumsData = new ConcurrentHashMap<>();
-    private static final long MY_FORUMS_TTL = 10 * 60 * 1000; // 10 minutes
+    static final String ACTIVE_FORUMS_SQL = "SELECT `guilds`.`id`, COUNT(*) AS `post_count` "
+            + "FROM `guilds_forums_comments` "
+            + "JOIN `guilds_forums_threads` ON `guilds_forums_threads`.`id` = `guilds_forums_comments`.`thread_id` "
+            + "JOIN `guilds` ON `guilds`.`id` = `guilds_forums_threads`.`guild_id` "
+            + "WHERE `guilds`.`forum` = '1' AND `guilds`.`read_forum` = 'EVERYONE' "
+            + "AND `guilds_forums_threads`.`state` NOT IN (10, 20) "
+            + "AND `guilds_forums_comments`.`created_at` > ? "
+            + "GROUP BY `guilds`.`id` "
+            + "ORDER BY `post_count` DESC, `guilds`.`id` LIMIT 100";
+
+    static final String MY_FORUMS_SQL = "SELECT `guilds`.`id` FROM `guilds_members` "
+            + "JOIN `guilds` ON `guilds`.`id` = `guilds_members`.`guild_id` "
+            + "LEFT JOIN `guilds_forums_threads` ON `guilds_forums_threads`.`guild_id` = `guilds`.`id` "
+            + "WHERE `guilds_members`.`user_id` = ? AND `guilds_members`.`level_id` <= 2 AND `guilds`.`forum` = '1' "
+            + "GROUP BY `guilds`.`id` "
+            + "ORDER BY MAX(`guilds_forums_threads`.`updated_at`) DESC, `guilds`.`id`";
 
     public static void invalidateActiveForumsCache() {
         activeForumsCache = null;
         activeForumsCachedAt = 0;
     }
 
-    public static void invalidateMyForumsCache(int userId) {
-        myForumsCache.remove(userId);
-        myForumsData.remove(userId);
-    }
+    /** Kept for plugins: a player's own forums are read afresh for every request, so nothing is cached any more. */
+    public static void invalidateMyForumsCache(int userId) {}
 
     @Override
     public void handle() throws Exception {
@@ -52,9 +62,11 @@ public class GuildForumListEvent extends MessageHandler {
 
         Set<Guild> guilds =
                 switch (mode) {
-                    case 0 -> getActiveForums();
+                    case 0 -> publicForums(getActiveForums());
 
-                    case 1 -> Emulator.getGameEnvironment().getGuildManager().getMostViewed();
+                    case 1 ->
+                        publicForums(
+                                Emulator.getGameEnvironment().getGuildManager().getMostViewed());
 
                     case 2 -> getMyForums(this.client.getUser().getUserInfo().getId());
                     default -> null;
@@ -65,6 +77,13 @@ public class GuildForumListEvent extends MessageHandler {
         }
     }
 
+    /** The list may be half an hour old: a forum closed to the public or switched off since then is left out. */
+    static Set<Guild> publicForums(Set<Guild> forums) {
+        return forums.stream()
+                .filter(guild -> guild.hasForum() && guild.canReadForum() == SettingsState.EVERYONE)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
     private Set<Guild> getActiveForums() {
         long now = System.currentTimeMillis();
 
@@ -72,16 +91,10 @@ public class GuildForumListEvent extends MessageHandler {
             return activeForumsCache;
         }
 
-        Set<Guild> guilds = new HashSet<>();
+        Set<Guild> guilds = new LinkedHashSet<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT `guilds`.`id`, SUM(`guilds_forums_threads`.`posts_count`) AS `post_count` "
-                                + "FROM `guilds_forums_threads` "
-                                + "LEFT JOIN `guilds` ON `guilds`.`id` = `guilds_forums_threads`.`guild_id` "
-                                + "WHERE `guilds`.`forum` = '1' AND `guilds_forums_threads`.`created_at` > ? "
-                                + "GROUP BY `guilds`.`id` "
-                                + "ORDER BY `post_count` DESC LIMIT 100")) {
+                PreparedStatement statement = connection.prepareStatement(ACTIVE_FORUMS_SQL)) {
             statement.setInt(1, Emulator.getIntUnixTimestamp() - 7 * 24 * 60 * 60);
             ResultSet set = statement.executeQuery();
 
@@ -104,20 +117,10 @@ public class GuildForumListEvent extends MessageHandler {
     }
 
     private Set<Guild> getMyForums(int userId) {
-        long now = System.currentTimeMillis();
-
-        long[] cached = myForumsCache.get(userId);
-        if (cached != null && (now - cached[0]) < MY_FORUMS_TTL) {
-            Set<Guild> data = myForumsData.get(userId);
-            if (data != null) return data;
-        }
-
-        Set<Guild> guilds = new HashSet<>();
+        Set<Guild> guilds = new LinkedHashSet<>();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement("SELECT `guilds`.`id` FROM `guilds_members` "
-                        + "LEFT JOIN `guilds` ON `guilds`.`id` = `guilds_members`.`guild_id` "
-                        + "WHERE `guilds_members`.`user_id` = ? AND `guilds`.`forum` = '1'")) {
+                PreparedStatement statement = connection.prepareStatement(MY_FORUMS_SQL)) {
             statement.setInt(1, userId);
             ResultSet set = statement.executeQuery();
 
@@ -132,9 +135,6 @@ public class GuildForumListEvent extends MessageHandler {
             LOGGER.error("Caught SQL exception", e);
             this.client.sendResponse(new ConnectionErrorComposer(500));
         }
-
-        myForumsCache.put(userId, new long[] {now});
-        myForumsData.put(userId, guilds);
 
         return guilds;
     }

@@ -37,6 +37,7 @@ public class ReloadContent extends RCONMessage<ReloadContent.JSON> {
     public static final String ACHIEVEMENTS = "achievements";
     public static final String BOTS = "bots";
     public static final String CALENDAR = "calendar";
+    public static final String CAMPAIGNS = "campaigns";
     public static final String CATALOG = "catalog";
     public static final String CHAT_BUBBLES = "chatbubbles";
     public static final String CONFIG = "config";
@@ -60,6 +61,7 @@ public class ReloadContent extends RCONMessage<ReloadContent.JSON> {
             ACHIEVEMENTS,
             BOTS,
             CALENDAR,
+            CAMPAIGNS,
             CATALOG,
             CHAT_BUBBLES,
             CONFIG,
@@ -157,6 +159,10 @@ public class ReloadContent extends RCONMessage<ReloadContent.JSON> {
                 if (!UpdateBotsCommand.reload()) return "The bots could not be reloaded.";
             }
             case CALENDAR -> UpdateCalendarCommand.reload();
+            case CAMPAIGNS -> {
+                environment.get().getQuestManager().reload();
+                UpdateRewardTracksCommand.reloadAndBroadcast();
+            }
             case CATALOG -> {
                 if (!UpdateCatalogCommand.reload()) return CATALOG_COOLDOWN;
             }

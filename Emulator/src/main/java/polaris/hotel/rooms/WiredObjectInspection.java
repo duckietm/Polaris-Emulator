@@ -10,12 +10,17 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import polaris.hotel.items.interactions.InteractionWired;
 import polaris.hotel.rooms.variables.RoomFurniVariableManager;
 import polaris.hotel.rooms.variables.RoomUserVariableManager;
 import polaris.hotel.rooms.variables.RoomVariableManager;
 import polaris.hotel.rooms.variables.RoomWiredVariableCatalog;
 import polaris.hotel.rooms.variables.UserVariableHolders;
+import polaris.hotel.users.User;
+import polaris.hotel.users.UserItem;
+import polaris.hotel.wired.core.WiredInternalVariableSupport;
 
 /**
  * One object's wired variable values for the inspection tab, as the official {@code WiredObjectInspectionData}:
@@ -26,6 +31,12 @@ public final class WiredObjectInspection {
     public static final int TYPE_FURNI = 0;
     public static final int TYPE_USER = 1;
     public static final int TYPE_ROOM = -10;
+
+    /** The built-in variables our engine has beyond Habbo's list, by target. */
+    static final List<String> FURNI_EXTRAS = List.of("@opacity", "@gravity");
+
+    static final List<String> USER_EXTRAS = List.of("@player_score");
+    static final List<String> ROOM_EXTRAS = List.of("@timezone_server");
 
     private final int type;
     private final int objectId;
@@ -63,11 +74,18 @@ public final class WiredObjectInspection {
             return null;
         }
         if (type == TYPE_FURNI) {
-            if (room.getUserItem(objectId) == null) {
+            UserItem item = room.getUserItem(objectId);
+            if (item == null) {
                 return null;
             }
-            return new WiredObjectInspection(
-                    type, objectId, furniValues(room, objectId), configuredInWireds(room, objectId));
+            Map<String, Integer> values = furniValues(room, objectId);
+            addBuiltIns(
+                    values,
+                    RoomWiredVariableCatalog.TARGET_FURNI,
+                    FURNI_EXTRAS,
+                    key -> WiredInternalVariableSupport.hasFurniValue(room, item, key),
+                    key -> WiredInternalVariableSupport.readFurniValue(room, item, key));
+            return new WiredObjectInspection(type, objectId, values, configuredInWireds(room, objectId));
         }
         if (type == TYPE_USER) {
             RoomUnit unit = unitByRoomIndex(room, objectId);
@@ -75,12 +93,63 @@ public final class WiredObjectInspection {
             if (key == 0) {
                 return null;
             }
-            return new WiredObjectInspection(type, objectId, userValues(room, key), List.of());
+            Map<String, Integer> values = userValues(room, key);
+            addBuiltIns(
+                    values,
+                    RoomWiredVariableCatalog.TARGET_USER,
+                    USER_EXTRAS,
+                    name -> hasUserValue(room, unit, name),
+                    name -> WiredInternalVariableSupport.readUserValue(room, unit, name));
+            return new WiredObjectInspection(type, objectId, values, List.of());
         }
         if (type == TYPE_ROOM) {
-            return new WiredObjectInspection(type, 0, roomValues(room), List.of());
+            Map<String, Integer> values = roomValues(room);
+            addBuiltIns(
+                    values,
+                    RoomWiredVariableCatalog.TARGET_GLOBAL,
+                    ROOM_EXTRAS,
+                    key -> WiredInternalVariableSupport.hasRoomValue(room, key),
+                    key -> WiredInternalVariableSupport.readRoomValue(room, key));
+            return new WiredObjectInspection(type, 0, values, List.of());
         }
         return null;
+    }
+
+    /**
+     * As the wired engine answers it, but the tab asks twice a second, so the two flags that look a group member up
+     * in the database are read from the level the user holds in the room and from the room's short group admin cache.
+     */
+    private static boolean hasUserValue(Room room, RoomUnit unit, String key) {
+        User user = room.getUser(unit);
+        return switch (key) {
+            case "@has_rights" -> user != null && room.hasRights(user);
+            case "@is_group_admin" -> user != null && RoomWiredAccessService.isRoomGroupAdmin(room, user);
+            default -> WiredInternalVariableSupport.hasUserValue(room, unit, key);
+        };
+    }
+
+    /**
+     * Adds the built-in variables the object holds: Habbo's own under their official id, and the ones only our
+     * engine has under their name. A flag without a value is there with 0, as a box variable without one.
+     */
+    private static void addBuiltIns(
+            Map<String, Integer> values,
+            int target,
+            List<String> extras,
+            Predicate<String> has,
+            Function<String, Integer> read) {
+        for (RoomWiredInternalVariables.Row row : RoomWiredInternalVariables.officialRows()) {
+            if (row.target() == target && RoomWiredInternalVariables.isSupported(row) && has.test(row.key())) {
+                Integer value = row.hasValue() ? read.apply(row.key()) : null;
+                values.put(row.id(), value != null ? value : 0);
+            }
+        }
+        for (String key : extras) {
+            Integer value = has.test(key) ? read.apply(key) : null;
+            if (value != null) {
+                values.put(key, value);
+            }
+        }
     }
 
     private static Map<String, Integer> furniValues(Room room, int furniId) {
@@ -132,7 +201,7 @@ public final class WiredObjectInspection {
         return values;
     }
 
-    private static RoomUnit unitByRoomIndex(Room room, int roomIndex) {
+    static RoomUnit unitByRoomIndex(Room room, int roomIndex) {
         for (RoomUnit unit : room.getRoomUnits()) {
             if (unit != null && unit.getId() == roomIndex) {
                 return unit;

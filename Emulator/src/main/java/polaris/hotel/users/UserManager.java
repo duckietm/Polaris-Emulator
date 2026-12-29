@@ -106,6 +106,8 @@ public class UserManager {
     public void removeUser(User user) {
         this.onlineUsers.remove(user.getUserInfo().getId(), user);
         this.onlineUsersByName.remove(user.getUserInfo().getUsername().toLowerCase(), user);
+        this.usernameCache.replace(
+                user.getUserInfo().getId(), user.getUserInfo().getUsername());
     }
 
     public User getUser(int id) {
@@ -257,6 +259,12 @@ public class UserManager {
             return getOfflineUserInfo(id);
         }
         return this.getUser(id).getUserInfo();
+    }
+
+    /** The name of a player: the present one of a player online, else the cached one. */
+    public String getCurrentUsername(int id) {
+        User online = this.getUser(id);
+        return online != null ? online.getUserInfo().getUsername() : this.getCachedUsername(id);
     }
 
     public String getCachedUsername(int id) {

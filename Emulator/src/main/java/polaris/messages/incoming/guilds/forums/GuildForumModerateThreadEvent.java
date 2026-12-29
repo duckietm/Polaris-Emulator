@@ -87,6 +87,7 @@ public class GuildForumModerateThreadEvent extends MessageHandler {
         }
 
         thread.setState(ForumThreadState.fromValue(state));
+        thread.setAdminId(this.client.getUser().getUserInfo().getId());
         thread.run();
 
         switch (state) {

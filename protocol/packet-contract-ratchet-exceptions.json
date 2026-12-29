@@ -22,5 +22,11 @@
         "header": 1702,
         "name": "GROUP_INFO",
         "reason": "The server always sends the member maximum and the owner-only invitation flag after the original fields, and the renderer reads them only while bytes are available, so it accepts older servers. The manifest cannot express that."
+    },
+    {
+        "direction": "server_to_client",
+        "header": 2933,
+        "name": "WIRED_USER_PERMANENT_VARIABLES_LIST",
+        "reason": "As the official message, a pet or a bot carries its owner's id, name and figure after its own figure and a user does not, so the field list depends on the entity type. The manifest cannot express that."
     }
 ]

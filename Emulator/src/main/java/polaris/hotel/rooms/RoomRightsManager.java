@@ -442,6 +442,8 @@ public class RoomRightsManager {
         if (flatCtrl.equals(RoomRightLevels.MODERATOR)) {
             user.getClient().sendResponse(new RoomRightsListComposer(this.room));
         }
+
+        RoomWiredAccessService.publish(this.room, user);
     }
 
     /**

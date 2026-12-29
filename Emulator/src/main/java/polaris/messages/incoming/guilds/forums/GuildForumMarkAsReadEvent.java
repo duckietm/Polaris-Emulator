@@ -8,6 +8,8 @@ import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildMember;
+import polaris.hotel.guilds.forums.ForumThread;
+import polaris.hotel.guilds.forums.ForumThreadComment;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.incoming.MessageHandler;
 import polaris.messages.outgoing.guilds.forums.GuildForumDataComposer;
@@ -32,8 +34,8 @@ public class GuildForumMarkAsReadEvent extends MessageHandler {
 
         for (int i = 0; i < count; i++) {
             int guildId = this.packet.readInt();
-            this.packet.readInt(); // messageId (not used, we track by timestamp)
-            this.packet.readBoolean(); // isRead
+            int messageId = this.packet.readInt();
+            boolean wholeForum = this.packet.readBoolean();
 
             if (!GuildForumInputGuard.isPositiveId(guildId)) {
                 continue;
@@ -50,14 +52,16 @@ public class GuildForumMarkAsReadEvent extends MessageHandler {
                 continue;
             }
 
+            int readUntil = readUntil(guildId, messageId, wholeForum, timestamp);
+
             try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                     PreparedStatement statement = connection.prepareStatement(
                             "INSERT INTO `guild_forum_views` (`user_id`, `guild_id`, `timestamp`) VALUES (?, ?, ?) "
-                                    + "ON DUPLICATE KEY UPDATE `timestamp` = ?")) {
+                                    + "ON DUPLICATE KEY UPDATE `timestamp` = GREATEST(`timestamp`, ?)")) {
                 statement.setInt(1, userId);
                 statement.setInt(2, guildId);
-                statement.setInt(3, timestamp);
-                statement.setInt(4, timestamp);
+                statement.setInt(3, readUntil);
+                statement.setInt(4, readUntil);
                 statement.executeUpdate();
             } catch (SQLException e) {
                 LOGGER.error("Caught SQL exception", e);
@@ -67,5 +71,15 @@ public class GuildForumMarkAsReadEvent extends MessageHandler {
             GuildForumDataComposer.invalidateLastSeenCache(userId, guildId);
             GuildForumDataComposer.invalidateUnreadCache(guildId);
         }
+    }
+
+    /**
+     * Until when the forum counts as read: the moment of the message the reader saw last, or now for "mark as read". A
+     * message that is not of this forum counts as now too, as every marker did before.
+     */
+    static int readUntil(int guildId, int messageId, boolean wholeForum, int now) throws SQLException {
+        ForumThreadComment seen = wholeForum || messageId <= 0 ? null : ForumThreadComment.getById(messageId);
+        ForumThread thread = seen != null ? ForumThread.getById(seen.getThreadId()) : null;
+        return thread != null && thread.getGuildId() == guildId ? seen.getCreatedAt() : now;
     }
 }

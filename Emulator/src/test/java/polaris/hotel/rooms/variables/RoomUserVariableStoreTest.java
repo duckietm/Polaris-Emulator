@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,6 +33,7 @@ import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableReference;
+import polaris.hotel.pets.Pet;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomSpecialTypes;
 import polaris.hotel.rooms.RoomUnit;
@@ -53,14 +55,16 @@ class RoomUserVariableStoreTest {
     private final Map<Integer, User> present = new ConcurrentHashMap<>();
     private final AtomicInteger clock = new AtomicInteger(1_000);
     private final ExecutorService threads = Executors.newFixedThreadPool(2);
+    private Room room;
     private RoomUserVariableManager manager;
     private RoomUserVariableStore store;
 
     @BeforeEach
     void setUp() throws Exception {
+        Room room = mock(Room.class);
         WiredExtraUserVariable points = definition(POINTS, "points", WiredExtraUserVariable.AVAILABILITY_PERMANENT);
         WiredExtraUserVariable temporary = definition(TEMPORARY, "temp", WiredExtraUserVariable.AVAILABILITY_ROOM);
-        Room room = mock(Room.class);
+        this.room = room;
         RoomSpecialTypes special = mock(RoomSpecialTypes.class);
         Set<InteractionWiredExtra> extras = new LinkedHashSet<>(List.of(points, temporary));
         when(room.getId()).thenReturn(ROOM);
@@ -86,6 +90,7 @@ class RoomUserVariableStoreTest {
                         .findFirst()
                         .orElse(null));
         this.manager = new RoomUserVariableManager(room, this.database, this.clock::get);
+        when(room.getUserVariableManager()).thenReturn(this.manager);
         this.store = this.manager.getStore();
     }
 
@@ -147,6 +152,47 @@ class RoomUserVariableStoreTest {
         assertEquals(List.of(8, 7), page.stream().map(Holder::userId).toList());
         assertEquals("erin", page.getFirst().name());
         assertEquals(9, page.getFirst().value());
+    }
+
+    @Test
+    void theOverviewListsAbsentPlayersAndThePetsInTheRoom() {
+        this.database.save(ROOM, 7, POINTS, 5, 100, 200);
+        this.database.save(ROOM, 8, POINTS, 9, 100, 300);
+        this.database.usernames.put(8, "erin");
+        this.enter(7, "dave");
+        Pet pet = mock(Pet.class);
+        when(pet.getId()).thenReturn(6);
+        when(pet.getName()).thenReturn("Rex");
+        when(pet.getRoomUnit()).thenReturn(mock(RoomUnit.class));
+        when(this.room.getPet(6)).thenReturn(pet);
+        when(this.room.getCurrentPets()).thenReturn(new Int2ObjectOpenHashMap<>(Map.of(6, pet)));
+        when(this.room.getCurrentBots()).thenReturn(new Int2ObjectOpenHashMap<>());
+        int rex = UserVariableHolders.ofPet(6);
+        assertTrue(this.manager.assignVariable(rex, POINTS, 7, true));
+
+        assertEquals(List.of(8, rex, 7), this.overview(RoomWiredVariableCatalog.USER_FILTER_ALL, 0, 10));
+        assertEquals(List.of(rex), this.overview(RoomWiredVariableCatalog.USER_FILTER_ALL, 1, 1));
+        assertEquals(List.of(8, 7), this.overview(RoomWiredVariableCatalog.USER_FILTER_HABBO, 0, 10));
+        assertEquals(List.of(rex), this.overview(RoomWiredVariableCatalog.USER_FILTER_PET, 0, 10));
+        assertEquals(List.of(), this.overview(RoomWiredVariableCatalog.USER_FILTER_BOT, 0, 10));
+        assertEquals(
+                3,
+                RoomWiredVariableCatalog.holderPage(this.room, "user:" + POINTS, -1, 0, 0, 1)
+                        .total());
+    }
+
+    private List<Integer> overview(int userType, int offset, int limit) {
+        return RoomWiredVariableCatalog.holderPage(
+                        this.room,
+                        "user:" + POINTS,
+                        userType,
+                        RoomWiredVariableCatalog.SORT_VALUE_HIGHEST,
+                        offset,
+                        limit)
+                .holders()
+                .stream()
+                .map(RoomWiredVariableCatalog.Holder::getEntityId)
+                .toList();
     }
 
     @Test

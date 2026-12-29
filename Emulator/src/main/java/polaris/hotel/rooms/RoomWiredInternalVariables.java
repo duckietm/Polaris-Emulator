@@ -130,6 +130,11 @@ public final class RoomWiredInternalVariables {
         };
     }
 
+    /** Whether Give and Remove Variable can hand the variable out and take it away. */
+    static boolean canCreateAndDelete(Row row) {
+        return CREATE_AND_DELETE_KEYS.contains(row.key());
+    }
+
     /** Whether a wired box can write the variable (Change Variable, the variable editor). */
     static boolean canWrite(Row row) {
         if (!row.hasValue()) {
@@ -169,7 +174,7 @@ public final class RoomWiredInternalVariables {
                     0,
                     row.target(),
                     row.alwaysAvailable(),
-                    CREATE_AND_DELETE_KEYS.contains(row.key()),
+                    canCreateAndDelete(row),
                     row.hasValue(),
                     writable,
                     canIntercept(row),

@@ -34,8 +34,12 @@ public final class SpecialItemClaimService {
     private static final Pattern CLAIM_ID = Pattern.compile("[A-Za-z0-9_.\\-]{1," + MAX_CLAIM_ID_LENGTH + "}");
     private static final AtomicReference<SpecialItemClaimService> INSTALLED = new AtomicReference<>();
 
-    /** A claimable offer: the furni ({@code items_base.id}) a claim id hands out. */
-    public record Offer(String claimId, int itemId) {}
+    /** A claimable offer: the furni ({@code items_base.id}) a claim id hands out, and whether its dates allow it now. */
+    public record Offer(String claimId, int itemId, boolean active) {
+        public Offer(String claimId, int itemId) {
+            this(claimId, itemId, true);
+        }
+    }
 
     /** What a claim did: the furni given, or nothing, and whether the user now counts as having claimed. */
     public record ClaimResult(UserItem item, boolean claimed) {}
@@ -52,6 +56,8 @@ public final class SpecialItemClaimService {
         ALREADY_CLAIMED(1),
         UNAVAILABLE(2),
         INVALID_CHOICE(3),
+        /** Offered, but its dates have not started or are over. */
+        NOT_ACTIVE(3),
         FAILED(4);
 
         private final int code;
@@ -66,7 +72,7 @@ public final class SpecialItemClaimService {
 
         /** Whether the user now counts as having claimed, for the has-claimed answer. */
         public boolean countsAsClaimed() {
-            return this != FAILED && this != INVALID_CHOICE;
+            return this != FAILED && this != INVALID_CHOICE && this != NOT_ACTIVE;
         }
     }
 
@@ -159,29 +165,42 @@ public final class SpecialItemClaimService {
      * switch a claim off ({@code enabled = 0}). The offer's furni is 0 when only the choices say what is given.
      */
     public Optional<Offer> findOffer(String claimId) throws SQLException {
+        return this.findOffer(claimId, System.currentTimeMillis() / 1000L);
+    }
+
+    /** As {@link #findOffer(String)}, at a given moment (unix seconds). */
+    Optional<Offer> findOffer(String claimId, long now) throws SQLException {
         if (!isValidClaimId(claimId)) return Optional.empty();
 
         boolean hasRow = false;
         boolean enabled = false;
+        boolean active = true;
         int itemId = 0;
 
         try (Connection connection = this.dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT item_id, enabled FROM special_items_free_claims WHERE claim_id = ?")) {
+                        "SELECT item_id, enabled, starts_at, ends_at FROM special_items_free_claims"
+                                + " WHERE claim_id = ?")) {
             statement.setString(1, claimId);
             try (ResultSet set = statement.executeQuery()) {
                 if (set.next()) {
                     hasRow = true;
                     enabled = set.getBoolean("enabled");
                     itemId = set.getInt("item_id");
+                    active = isActive(set.getInt("starts_at"), set.getInt("ends_at"), now);
                 }
             }
         }
 
         if (hasRow && !enabled) return Optional.empty();
-        if (itemId > 0) return Optional.of(new Offer(claimId, itemId));
+        if (itemId > 0) return Optional.of(new Offer(claimId, itemId, active));
 
-        return this.hasChoices(claimId) ? Optional.of(new Offer(claimId, 0)) : Optional.empty();
+        return this.hasChoices(claimId) ? Optional.of(new Offer(claimId, 0, active)) : Optional.empty();
+    }
+
+    /** Whether the dates of a claim (unix seconds, 0 = none) allow it now. */
+    static boolean isActive(int startsAt, int endsAt, long now) {
+        return (startsAt <= 0 || startsAt <= now) && (endsAt <= 0 || now < endsAt);
     }
 
     public boolean hasClaimed(int userId, String claimId) throws SQLException {
@@ -203,7 +222,10 @@ public final class SpecialItemClaimService {
      * enables a claim that would fail.
      */
     public boolean claimedOrUnavailable(int userId, String claimId) throws SQLException {
-        if (this.findOffer(claimId).isEmpty()) {
+        Optional<Offer> offer = this.findOffer(claimId);
+        if (offer.isPresent() && !offer.get().active()) return true;
+
+        if (offer.isEmpty()) {
             // Said once per claim id: the window shows "claimed" to everyone, which looks like a bug without it. Not a
             // warning: the client's home screen asks about the dragon adoption in every hotel, offered or not.
             if (this.reportedUnavailable.add(claimId)) {
@@ -224,7 +246,7 @@ public final class SpecialItemClaimService {
      */
     public ClaimResult claim(int userId, String claimId, int timestamp) throws SQLException {
         Optional<Offer> offer = this.findOffer(claimId);
-        if (offer.isEmpty()) return new ClaimResult(null, true);
+        if (offer.isEmpty() || !offer.get().active()) return new ClaimResult(null, true);
 
         if (this.baseItems.apply(offer.get().itemId()) == null) {
             LOGGER.warn(
@@ -290,6 +312,10 @@ public final class SpecialItemClaimService {
     public ChoiceResult claim(int userId, String claimId, int choice, int timestamp) throws SQLException {
         Optional<Offer> offer = this.findOffer(claimId);
         if (offer.isEmpty()) return new ChoiceResult(null, Outcome.UNAVAILABLE);
+        if (!offer.get().active()) {
+            return new ChoiceResult(
+                    null, this.hasClaimed(userId, claimId) ? Outcome.ALREADY_CLAIMED : Outcome.NOT_ACTIVE);
+        }
 
         Choice chosen;
         if (choice == NO_CHOICE) {

@@ -1941,6 +1941,10 @@ public class Room implements Comparable<Room>, ISerialize, Runnable {
         this.rightsManager.refreshRightsForUser(user);
     }
 
+    RoomWiredAccessService wiredAccess() {
+        return this.wiredAccess;
+    }
+
     public Map<Integer, String> getUsersWithRights() {
         return this.rightsManager.getUsersWithRights();
     }

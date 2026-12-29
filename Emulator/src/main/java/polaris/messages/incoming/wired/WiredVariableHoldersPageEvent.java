@@ -1,7 +1,5 @@
 package polaris.messages.incoming.wired;
 
-import java.util.ArrayList;
-import java.util.List;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.variables.RoomWiredVariableCatalog;
 import polaris.messages.incoming.MessageHandler;
@@ -31,19 +29,16 @@ public class WiredVariableHoldersPageEvent extends MessageHandler {
         int safePageSize = Math.clamp(pageSize, 1, MAX_PAGE_SIZE);
         int safePage = Math.max(1, page);
 
-        List<RoomWiredVariableCatalog.Holder> holders = RoomWiredVariableCatalog.filterAndSort(
-                room, RoomWiredVariableCatalog.holders(room, variableId), userTypeFilter, sortTypeFilter);
-
-        int totalEntries = holders.size();
-        int firstIndex = (int) Math.min((long) (safePage - 1) * safePageSize, totalEntries);
-        int lastIndex = Math.min(firstIndex + safePageSize, totalEntries);
+        int firstIndex = (int) Math.min((long) (safePage - 1) * safePageSize, Integer.MAX_VALUE - MAX_PAGE_SIZE);
+        RoomWiredVariableCatalog.HolderPage holders = RoomWiredVariableCatalog.holderPage(
+                room, variableId, userTypeFilter, sortTypeFilter, firstIndex, safePageSize);
 
         this.client.sendResponse(new WiredVariableHoldersPageComposer(
                 variableId,
-                totalEntries,
+                holders.total(),
                 safePage,
                 safePageSize,
-                new ArrayList<>(holders.subList(firstIndex, lastIndex)),
+                holders.holders(),
                 userTypeFilter,
                 sortTypeFilter));
     }

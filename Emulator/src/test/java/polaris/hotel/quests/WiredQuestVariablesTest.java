@@ -200,7 +200,7 @@ class WiredQuestVariablesTest {
         assertTrue(WiredQuestVariables.update(managers, room, box, USER_ID, 50));
         assertEquals(3, WiredQuestVariables.value(managers, room, box, USER_ID), "capped at the goal");
         assertTrue(managers.quests().stateFor(USER_ID).isCompleted(1));
-        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString());
+        verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString(), anyString(), anyInt());
         assertTrue(sent(user).stream().anyMatch(QuestCompletedComposer.class::isInstance));
 
         assertFalse(WiredQuestVariables.update(managers, room, box, USER_ID, 0), "a completed quest stays completed");

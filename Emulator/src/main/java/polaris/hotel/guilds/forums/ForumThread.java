@@ -435,8 +435,6 @@ public class ForumThread implements Runnable, ISerialize {
      * from then on.
      */
     public void serialize(ServerMessage message, int lastSeenAt) {
-        User opener = Emulator.getGameEnvironment().getUserManager().getUser(this.openerId);
-        User admin = Emulator.getGameEnvironment().getUserManager().getUser(this.adminId);
 
         Collection<ForumThreadComment> comments = this.getComments();
         int totalComments = comments.size();
@@ -455,12 +453,10 @@ public class ForumThread implements Runnable, ISerialize {
             this.lastComment = lastComment;
         }
 
-        User lastAuthor = lastComment != null ? lastComment.getUser() : null;
-
         int nowTimestamp = Emulator.getIntUnixTimestamp();
         message.appendInt(this.threadId);
         message.appendInt(this.openerId);
-        message.appendString(opener != null ? opener.getUserInfo().getUsername() : "");
+        message.appendString(authorName(this.openerId));
         message.appendString(this.subject);
         message.appendBoolean(this.pinned);
         message.appendBoolean(this.locked);
@@ -469,13 +465,18 @@ public class ForumThread implements Runnable, ISerialize {
         message.appendInt(newComments); // unread comments
         message.appendInt(lastComment != null ? lastComment.getCommentId() : 0); // last message id
 
-        message.appendInt(lastAuthor != null ? lastAuthor.getUserInfo().getId() : -1);
-        message.appendString(lastAuthor != null ? lastAuthor.getUserInfo().getUsername() : "");
+        message.appendInt(lastComment != null ? lastComment.getUserId() : -1);
+        message.appendString(lastComment != null ? authorName(lastComment.getUserId()) : "");
         message.appendInt(nowTimestamp - (lastComment != null ? lastComment.getCreatedAt() : this.updatedAt));
         message.appendByte(this.state.getStateId());
         message.appendInt(this.adminId);
-        message.appendString(admin != null ? admin.getUserInfo().getUsername() : "");
+        message.appendString(authorName(this.adminId));
         message.appendInt(this.threadId);
+    }
+
+    /** The name of a writer or moderator, who may be offline: the forum showed only the names of players online. */
+    public static String authorName(int userId) {
+        return userId > 0 ? Emulator.getGameEnvironment().getUserManager().getCurrentUsername(userId) : "";
     }
 
     static int unreadSince(Collection<ForumThreadComment> comments, int lastSeenAt) {

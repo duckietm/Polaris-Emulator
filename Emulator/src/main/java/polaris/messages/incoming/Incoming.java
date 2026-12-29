@@ -584,6 +584,7 @@ public class Incoming {
     public static final int WiredAllVariablesRequestEvent = 1735;
     // Official inspection tab read of one object (wiredmenu ?_-t1r?), header of our AIR build.
     public static final int WiredGetVariablesForObjectEvent = 3661;
+    public static final int WiredObjectVariableChangeEvent = 3978;
     public static final int TranslationLanguagesRequestEvent = 10032;
     public static final int TranslationTextRequestEvent = 10033;
     public static final int RequestInventoryPetDelete = 10030;

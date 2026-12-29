@@ -1,5 +1,7 @@
 package polaris.hotel.quests;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +47,7 @@ public final class QuestRewards {
 
     public static final int DIAMONDS_POINT_TYPE = 5;
 
-    private static final String REASON = "quests.reward";
+    static final String REASON = "quests.reward";
 
     private QuestRewards() {}
 
@@ -65,8 +67,7 @@ public final class QuestRewards {
     }
 
     /**
-     * {@code clubDuckets}: whether HC members get the quest rule's double duckets. A reward track prize shows
-     * its amount and pays exactly that, so it passes false.
+     * {@code clubDuckets}: whether HC members get the quest rule's double duckets.
      */
     static void grantActivityPoints(
             User user, int activityPointType, int amount, String operationId, boolean clubDuckets) {
@@ -106,11 +107,6 @@ public final class QuestRewards {
         grantTyped(user, rewardType, extra, amount, operationId, true);
     }
 
-    /** A reward track prize: exactly the amount the track shows, no HC double duckets. */
-    static void grantPrize(User user, String rewardType, String extra, int amount, String operationId) {
-        grantTyped(user, rewardType, extra, amount, operationId, false);
-    }
-
     private static void grantTyped(
             User user, String rewardType, String extra, int amount, String operationId, boolean clubDuckets) {
         if (user == null || rewardType == null) {
@@ -126,6 +122,28 @@ public final class QuestRewards {
             case TYPE_BOT -> grantBot(user, extra);
             case TYPE_PET -> grantPet(user, extra);
             default -> LOGGER.warn("Unknown quest reward type {}", rewardType);
+        }
+    }
+
+    /**
+     * Gives rewards that were stored with what earned them. Without a database ({@code stored} false, tests) there are
+     * no rows and they are given straight away.
+     */
+    static void handOut(User user, List<PendingReward> rewards, boolean stored) {
+        PendingRewardStore store = stored ? PendingRewardStore.ofHotel() : null;
+        if (store != null) {
+            store.deliver(user, rewards);
+            return;
+        }
+        for (PendingReward reward : rewards) {
+            if (!reward.givesSomething()) {
+                continue;
+            }
+            if (PendingReward.TYPE_POINTS.equals(reward.type())) {
+                grantActivityPoints(user, reward.pointsType(), reward.amount(), reward.operationId(), false);
+            } else {
+                grantTyped(user, reward.type(), reward.extra(), reward.amount(), reward.operationId(), false);
+            }
         }
     }
 
@@ -167,9 +185,17 @@ public final class QuestRewards {
             return;
         }
 
+        announceBot(user, bot);
+    }
+
+    /** Puts a created bot in the user's bot inventory, as a bought bot arrives. */
+    static void announceBot(User user, Bot bot) {
         bot.setOwnerId(user.getUserInfo().getId());
         bot.setOwnerName(user.getUserInfo().getUsername());
         user.getInventory().getBotsComponent().addBot(bot);
+        if (user.getClient() == null) {
+            return;
+        }
         user.getClient().sendResponse(new AddBotComposer(bot));
         user.getClient()
                 .sendResponse(new AddUserItemComposer(bot.getId(), AddUserItemComposer.AddUserItemCategory.BOT));
@@ -199,7 +225,15 @@ public final class QuestRewards {
         pet.setColor(prize.color());
         pet.needsUpdate = true;
         Emulator.getThreading().run(pet);
+        announcePet(user, pet);
+    }
+
+    /** Puts a created pet in the user's pet inventory, as a bought pet arrives. */
+    static void announcePet(User user, Pet pet) {
         user.getInventory().getPetsComponent().addPet(pet);
+        if (user.getClient() == null) {
+            return;
+        }
         user.getClient().sendResponse(new AddPetComposer(pet));
         user.getClient()
                 .sendResponse(new AddUserItemComposer(pet.getId(), AddUserItemComposer.AddUserItemCategory.PET));
@@ -207,9 +241,8 @@ public final class QuestRewards {
 
     /** Gives the official package of the pet's type with the pet in its state; false when the hotel has none. */
     private static boolean grantPetPackage(User user, CompanionPrize.Pet prize) {
-        String packageName = PetPackage.packageNameFor(prize.type());
-        Item definition = packageName == null ? null : items().getItem(packageName);
-        if (definition == null || PetPackage.of(definition) == null) {
+        Item definition = petPackageOf(prize);
+        if (definition == null) {
             return false;
         }
 
@@ -218,10 +251,15 @@ public final class QuestRewards {
             return false;
         }
 
-        user.getInventory().getItemsComponent().addItem(box);
-        user.getClient().sendResponse(new AddUserItemComposer(box));
-        user.getClient().sendResponse(new InventoryRefreshComposer());
+        announceFurni(user, List.of(box));
         return true;
+    }
+
+    /** The official package of the pet's type, or null when the hotel has none. */
+    static Item petPackageOf(CompanionPrize.Pet prize) {
+        String packageName = PetPackage.packageNameFor(prize.type());
+        Item definition = packageName == null ? null : items().getItem(packageName);
+        return definition == null || PetPackage.of(definition) == null ? null : definition;
     }
 
     private static ItemManager items() {
@@ -240,6 +278,7 @@ public final class QuestRewards {
             return;
         }
         int copies = Math.max(1, Math.min(amount, MAX_FURNI_PER_PRIZE));
+        List<UserItem> created = new ArrayList<>(copies);
         for (int i = 0; i < copies; i++) {
             UserItem userItem = Emulator.getGameEnvironment()
                     .getItemManager()
@@ -247,10 +286,22 @@ public final class QuestRewards {
             if (userItem == null) {
                 continue;
             }
-            user.getInventory().getItemsComponent().addItem(userItem);
-            user.getClient().sendResponse(new AddUserItemComposer(userItem));
+            created.add(userItem);
         }
-        user.getClient().sendResponse(new InventoryRefreshComposer());
+        announceFurni(user, created);
+    }
+
+    /** Puts created furni in the user's hand. */
+    static void announceFurni(User user, List<UserItem> items) {
+        for (UserItem item : items) {
+            user.getInventory().getItemsComponent().addItem(item);
+            if (user.getClient() != null) {
+                user.getClient().sendResponse(new AddUserItemComposer(item));
+            }
+        }
+        if (user.getClient() != null) {
+            user.getClient().sendResponse(new InventoryRefreshComposer());
+        }
     }
 
     /** AIR ProductIconWidget product types a daily task reward is drawn with. */

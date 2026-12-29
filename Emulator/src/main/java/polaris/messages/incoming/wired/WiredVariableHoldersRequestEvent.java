@@ -28,7 +28,7 @@ public class WiredVariableHoldersRequestEvent extends MessageHandler {
         }
 
         this.client.sendResponse(new WiredVariableHoldersComposer(
-                room.getId(), variable, RoomWiredVariableCatalog.holders(room, variableId)));
+                room.getId(), variable, RoomWiredVariableCatalog.holders(room, variableId, true)));
     }
 
     @Override

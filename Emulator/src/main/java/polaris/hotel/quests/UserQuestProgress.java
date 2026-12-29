@@ -3,10 +3,13 @@ package polaris.hotel.quests;
 /** One row of `users_quests`: what a user did with one quest. */
 public final class UserQuestProgress {
     private final int questId;
-    private int progress;
-    private boolean accepted;
-    private int acceptedAt;
-    private int completedAt;
+    /** Written under the manager's lock, read by the save that runs later on a worker. */
+    private volatile int progress;
+
+    private volatile boolean accepted;
+    private volatile int acceptedAt;
+    private volatile int completedAt;
+    private final Object storeLock = new Object();
 
     public UserQuestProgress(int questId, int progress, boolean accepted, int acceptedAt, int completedAt) {
         this.questId = questId;
@@ -14,6 +17,11 @@ public final class UserQuestProgress {
         this.accepted = accepted;
         this.acceptedAt = acceptedAt;
         this.completedAt = completedAt;
+    }
+
+    /** Held while the row is written, so a write that waited never puts older values over newer ones. */
+    Object storeLock() {
+        return this.storeLock;
     }
 
     public int getQuestId() {

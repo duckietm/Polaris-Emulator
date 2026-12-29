@@ -5,8 +5,6 @@ import polaris.hotel.guilds.Guild;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.permissions.Permission;
 import polaris.messages.incoming.MessageHandler;
-import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
-import polaris.messages.outgoing.generic.alerts.BubbleAlertKeys;
 import polaris.messages.outgoing.guilds.forums.GuildForumDataComposer;
 import polaris.messages.outgoing.handshake.ConnectionErrorComposer;
 
@@ -36,7 +34,7 @@ public class GuildForumDataEvent extends MessageHandler {
         boolean staff = this.client.getUser().hasPermission(Permission.ACC_MODTOOL_TICKET_Q);
 
         if (!guild.canUserReadForum(this.client.getUser().getUserInfo().getId(), member, staff)) {
-            this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FORUMS_ACCESS_DENIED.key).compose());
+            this.client.sendResponse(new GuildForumDataComposer(guild, this.client.getUser()));
             return;
         }
 

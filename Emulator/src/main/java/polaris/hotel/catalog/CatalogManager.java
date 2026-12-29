@@ -2369,7 +2369,9 @@ public class CatalogManager {
         for (int[] effect : purchase.pendingEffects) {
             user.getInventory().getEffectsComponent().createEffect(effect[0], effect[1]);
         }
+        List<Guild> newForums = new ArrayList<>();
         for (Guild guild : purchase.pendingGuildForums) {
+            if (!guild.hasForum()) newForums.add(guild);
             guild.setForum(true);
             guild.needsUpdate = true;
             guild.run();
@@ -2437,6 +2439,7 @@ public class CatalogManager {
         user.getClient().sendResponse(new AddUserItemComposer(unseenItems));
 
         user.getClient().sendResponse(new PurchaseOKComposer(purchasedEvent.catalogItem));
+        GuildForumPurchasePolicy.announceDelivery(user.getClient(), newForums);
         progressFurniturePurchase(user, purchasedEvent.catalogItem);
         ChatStyleRepository.grantForPurchase(user, purchasedEvent.catalogItem);
         user.getClient().sendResponse(new InventoryRefreshComposer());
@@ -3094,9 +3097,11 @@ public class CatalogManager {
                 items.stream().map(UserItem::getId).collect(Collectors.toList()));
         Emulator.getPluginManager()
                 .fireEvent(new UserCatalogFurnitureBoughtEvent(user, purchase.event().catalogItem, items));
+        List<Guild> newForums = new ArrayList<>();
         for (Map.Entry<InteractionGuildFurni, Guild> guildEntry :
                 purchase.guildFurniture().entrySet()) {
             if (guildEntry.getKey().getBaseItem().getName().equals("guild_forum")) {
+                if (!guildEntry.getValue().hasForum()) newForums.add(guildEntry.getValue());
                 guildEntry.getValue().setForum(true);
                 guildEntry.getValue().needsUpdate = true;
                 Emulator.getThreading().run(guildEntry.getValue());
@@ -3111,6 +3116,7 @@ public class CatalogManager {
         }
         user.getClient().sendResponse(new AddUserItemComposer(unseenItems));
         user.getClient().sendResponse(new PurchaseOKComposer(purchase.event().catalogItem));
+        GuildForumPurchasePolicy.announceDelivery(user.getClient(), newForums);
         progressFurniturePurchase(user, purchase.event().catalogItem);
         ChatStyleRepository.grantForPurchase(user, purchase.event().catalogItem);
         user.getClient().sendResponse(new InventoryRefreshComposer());

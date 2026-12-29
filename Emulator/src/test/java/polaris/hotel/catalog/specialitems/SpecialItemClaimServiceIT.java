@@ -84,6 +84,31 @@ class SpecialItemClaimServiceIT {
     }
 
     @Test
+    void aClaimOnlyWorksBetweenItsDates() throws Exception {
+        int now = (int) (System.currentTimeMillis() / 1000L);
+        execute(
+                "UPDATE special_items_free_claims SET starts_at = " + (now + 3600) + " WHERE claim_id = 'it_on'",
+                "INSERT INTO special_items_free_claims (claim_id, item_id, enabled, starts_at, ends_at) VALUES"
+                        + " ('it_open', 18, 1, " + (now - 60) + ", " + (now + 3600) + "), ('it_over', 18, 1, 0, "
+                        + (now - 60) + ")");
+
+        for (String closed : new String[] {"it_on", "it_over"}) {
+            assertTrue(service.claimedOrUnavailable(910110, closed), closed);
+            assertEquals(
+                    SpecialItemClaimService.Outcome.NOT_ACTIVE,
+                    service.claim(910110, closed, SpecialItemClaimService.NO_CHOICE, now)
+                            .outcome());
+            assertFalse(service.hasClaimed(910110, closed));
+        }
+        assertEquals(0, created.get());
+        assertFalse(service.claimedOrUnavailable(910110, "it_open"));
+        assertEquals(
+                SpecialItemClaimService.Outcome.CLAIMED,
+                service.claim(910110, "it_open", SpecialItemClaimService.NO_CHOICE, now)
+                        .outcome());
+    }
+
+    @Test
     void aClaimIsRecordedOncePerUser() throws Exception {
         SpecialItemClaimService.Offer offer = service.findOffer("it_on").orElseThrow();
 

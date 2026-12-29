@@ -299,23 +299,41 @@ public class DailyTaskManager {
         if (!this.persistent) {
             return true;
         }
-        int repeats = state.getRepeats();
-        int status = state.getStatus();
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "INSERT INTO users_daily_tasks (user_id, task_id, task_day, repeats, status, updated_at)"
-                                + " VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE repeats = VALUES(repeats),"
-                                + " status = VALUES(status), updated_at = VALUES(updated_at)")) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+            return write(connection, userId, state);
+        } catch (SQLException exception) {
+            LOGGER.error("Could not save daily task {} of user {}", state.getTaskId(), userId, exception);
+            return false;
+        }
+    }
+
+    /** A claimed task stays claimed: a save that waited may still carry the state from before the claim. */
+    private static boolean write(Connection connection, int userId, UserDailyTaskState state) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO users_daily_tasks (user_id, task_id, task_day, repeats, status, updated_at)"
+                        + " VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE repeats = VALUES(repeats),"
+                        + " status = GREATEST(status, VALUES(status)), updated_at = VALUES(updated_at)")) {
             statement.setInt(1, userId);
             statement.setInt(2, state.getTaskId());
             statement.setString(3, state.getDay());
-            statement.setInt(4, repeats);
-            statement.setInt(5, status);
+            statement.setInt(4, state.getRepeats());
+            statement.setInt(5, state.getStatus());
             statement.setInt(6, Emulator.getIntUnixTimestamp());
             statement.execute();
             return true;
-        } catch (SQLException exception) {
-            LOGGER.error("Could not save daily task {} of user {}", state.getTaskId(), userId, exception);
+        }
+    }
+
+    /** Stores a claim together with its reward; false when the database refused it. */
+    private boolean storeClaim(int userId, UserDailyTaskState state, List<PendingReward> rewards) {
+        PendingRewardStore store = this.persistent ? PendingRewardStore.ofHotel() : null;
+        if (store == null) {
+            return this.write(userId, state);
+        }
+        try {
+            return store.store(connection -> write(connection, userId, state), rewards, WiredPlatform.unixTimestamp());
+        } catch (SQLException | RuntimeException exception) {
+            LOGGER.error("Could not claim daily task {} of user {}", state.getTaskId(), userId, exception);
             return false;
         }
     }
@@ -499,6 +517,13 @@ public class DailyTaskManager {
         if (progress == null || !progress.isClaimable()) {
             return false;
         }
+        List<PendingReward> rewards = List.of(PendingReward.typed(
+                claimOperationId(state.getUserId(), progress.getDay(), task.getId()),
+                user,
+                task.getRewardType(),
+                task.getRewardExtra(),
+                task.getRewardAmount(),
+                true));
         // Claimed under the day's lock and stored before anything is paid: two claims cannot both pass, and a claim
         // the database did not take is undone instead of paying a reward the next login would offer again.
         synchronized (state) {
@@ -506,17 +531,12 @@ public class DailyTaskManager {
                 return false;
             }
             progress.setStatus(UserDailyTaskState.STATUS_CLAIMED);
-            if (!this.write(state.getUserId(), progress)) {
+            if (!this.storeClaim(state.getUserId(), progress, rewards)) {
                 progress.setStatus(UserDailyTaskState.STATUS_COMPLETED);
                 return false;
             }
         }
-        QuestRewards.grantTyped(
-                user,
-                task.getRewardType(),
-                task.getRewardExtra(),
-                task.getRewardAmount(),
-                claimOperationId(state.getUserId(), progress.getDay(), task.getId()));
+        QuestRewards.handOut(user, rewards, this.persistent);
         user.getClient()
                 .sendResponse(new DailyTaskUpdatedComposer(
                         taskId,

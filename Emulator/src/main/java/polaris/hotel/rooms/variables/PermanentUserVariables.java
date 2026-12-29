@@ -3,7 +3,10 @@ package polaris.hotel.rooms.variables;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import polaris.hotel.bots.Bot;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
+import polaris.hotel.pets.IPetLook;
+import polaris.hotel.pets.Pet;
 import polaris.hotel.rooms.Room;
 
 /**
@@ -22,7 +25,12 @@ public final class PermanentUserVariables {
     public record Entry(String variableId, int value, long createdAt, long updatedAt) {}
 
     /** A holder and the permanent variables it holds; name and figure are empty when unknown. */
-    public record Listing(int holderKey, String name, String figure, List<Entry> entries) {}
+    public record Listing(int holderKey, String name, String figure, Owner owner, List<Entry> entries) {}
+
+    /** Whose pet or bot the holder is; null for a user. A pet or bot that is not in the room has no known owner. */
+    public record Owner(int id, String name, String figure) {
+        private static final Owner UNKNOWN = new Owner(0, "", "");
+    }
 
     private PermanentUserVariables() {}
 
@@ -54,7 +62,37 @@ public final class PermanentUserVariables {
             }
         }
 
-        return new Listing(holderKey, name(room, store, holderKey), figure(store, holderKey), entries);
+        return new Listing(
+                holderKey,
+                name(room, store, holderKey),
+                figure(room, store, holderKey),
+                owner(room, store, holderKey),
+                entries);
+    }
+
+    private static Owner owner(Room room, RoomUserVariableStore store, int holderKey) {
+        UserVariableHolders.Kind kind = UserVariableHolders.kindOf(holderKey);
+        if (kind == null || kind == UserVariableHolders.Kind.USER) {
+            return null;
+        }
+
+        int ownerId = 0;
+        if (kind == UserVariableHolders.Kind.PET) {
+            Pet pet = room.getPet(UserVariableHolders.idOf(holderKey));
+            ownerId = pet != null ? pet.getUserId() : 0;
+        } else {
+            Bot bot = room.getBot(UserVariableHolders.idOf(holderKey));
+            ownerId = bot != null ? bot.getOwnerId() : 0;
+        }
+        if (ownerId <= 0) {
+            return Owner.UNKNOWN;
+        }
+
+        String name = store.name(ownerId);
+        return new Owner(
+                ownerId,
+                name != null ? name : "",
+                store.figures(List.of(ownerId)).getOrDefault(ownerId, ""));
     }
 
     /** Applies one change; false when the variable is not a permanent user variable or the holder state forbids it. */
@@ -93,13 +131,30 @@ public final class PermanentUserVariables {
         return name != null ? name : "";
     }
 
-    private static String figure(RoomUserVariableStore store, int holderKey) {
-        if (!UserVariableHolders.isValid(holderKey)
-                || UserVariableHolders.kindOf(holderKey) != UserVariableHolders.Kind.USER) {
+    private static String figure(Room room, RoomUserVariableStore store, int holderKey) {
+        UserVariableHolders.Kind kind = UserVariableHolders.kindOf(holderKey);
+        if (kind == null) {
             return "";
         }
 
-        String figure = store.figures(List.of(holderKey)).get(holderKey);
+        String figure =
+                switch (kind) {
+                    case USER -> store.figures(List.of(holderKey)).get(holderKey);
+                    case PET -> petFigure(room.getPet(UserVariableHolders.idOf(holderKey)));
+                    case BOT -> {
+                        Bot bot = room.getBot(UserVariableHolders.idOf(holderKey));
+                        yield bot != null ? bot.getFigure() : null;
+                    }
+                };
         return figure != null ? figure : "";
+    }
+
+    private static String petFigure(Pet pet) {
+        if (pet == null || pet.getPetData() == null) {
+            return "";
+        }
+        return pet instanceof IPetLook look
+                ? look.getLook()
+                : pet.getPetData().getType() + " " + pet.getRace() + " " + pet.getColor();
     }
 }

@@ -346,6 +346,7 @@ buyer <- BubbleAlert(received.badge, {display=BUBBLE, image=${image.library.url}
 stats.addPurchase(offer guild_badge)
 buyer <- AddUserItem({BADGE=[902], OWNED_FURNI=[503]})
 buyer <- PurchaseOK(offer guild_badge)
+buyer <- BubbleAlert(forums.delivered, {GROUPID=0, GROUPNAME=})
 QuestProgressEvents.progress(BUY_CATALOG_FURNI)
 ChatStyleRepository.grantForPurchase
 buyer <- InventoryRefresh()

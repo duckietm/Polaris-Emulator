@@ -177,7 +177,8 @@ class RoomUserVariableQuestLinkTest {
         }
 
         assertTrue(managers.quests().stateFor(USER_ID).isCompleted(1));
-        org.mockito.Mockito.verify(user).givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString());
+        org.mockito.Mockito.verify(user)
+                .givePoints(eq(Quest.REWARD_DUCKETS), eq(10), anyString(), anyString(), anyInt());
         assertFalse(manager.removeVariable(USER_ID, QUEST_BOX), "a started quest cannot be taken back");
 
         RoomUserVariableManager.AssignmentEntry entry =

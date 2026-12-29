@@ -90,8 +90,8 @@ public class GuildManager {
         Set<ForumView> loaded = ConcurrentHashMap.newKeySet();
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement =
-                        connection.prepareStatement("SELECT * FROM guild_forum_views WHERE timestamp > ?")) {
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT user_id, guild_id, visited_at AS timestamp FROM guild_forum_views WHERE visited_at > ?")) {
             statement.setInt(1, forumViewCutoff());
             try (ResultSet set = statement.executeQuery()) {
                 while (set.next()) {
@@ -948,9 +948,8 @@ public class GuildManager {
                 .anyMatch(v -> v.getUserId() == userId && v.getGuildId() == guildId && v.getTimestamp() > cutoff);
     }
 
+    /** Notes a visit. The row also holds the read marker, which only GuildForumMarkAsReadEvent moves: a visit reads nothing. */
     public void addView(int userId, int guildId) {
-        // The table keeps one read marker per reader and forum: a first visit sets it, later visits leave it to the
-        // read marker the client sends (GuildForumMarkAsReadEvent), so a visit never marks unread messages read.
         // Only the last week counts anywhere, so older views leave memory instead of growing forever.
         ForumView view = new ForumView(userId, guildId, Emulator.getIntUnixTimestamp());
         int cutoff = view.getTimestamp() - FORUM_VIEW_WINDOW_SECONDS;
@@ -960,7 +959,8 @@ public class GuildManager {
 
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "INSERT IGNORE INTO `guild_forum_views`(`user_id`, `guild_id`, `timestamp`) VALUES (?, ?, ?)")) {
+                        "INSERT INTO `guild_forum_views`(`user_id`, `guild_id`, `timestamp`, `visited_at`) VALUES (?, ?, 0, ?) "
+                                + "ON DUPLICATE KEY UPDATE `visited_at` = VALUES(`visited_at`)")) {
             statement.setInt(1, view.getUserId());
             statement.setInt(2, view.getGuildId());
             statement.setInt(3, view.getTimestamp());

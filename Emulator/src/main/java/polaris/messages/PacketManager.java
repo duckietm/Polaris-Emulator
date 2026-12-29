@@ -670,6 +670,7 @@ import polaris.messages.incoming.wiredofficial.CinematicSpeechCompletedEvent;
 import polaris.messages.incoming.wiredofficial.GetWiredGroupsEvent;
 import polaris.messages.incoming.wiredofficial.SkipCameraControlEvent;
 import polaris.messages.incoming.wiredofficial.WiredContextMenuClickEvent;
+import polaris.messages.incoming.wiredofficial.WiredObjectVariableChangeEvent;
 import polaris.messages.incoming.wiredui.WiredUICloseEvent;
 import polaris.messages.incoming.wiredui.WiredUIGetConfigurationEvent;
 import polaris.messages.incoming.wiredui.WiredUIInputEvent;
@@ -1583,6 +1584,7 @@ public class PacketManager {
         this.registerHandler(Incoming.WiredVariableHashesEvent, WiredVariableHashesEvent.class);
         this.registerHandler(Incoming.WiredAllVariablesRequestEvent, WiredAllVariablesRequestEvent.class);
         this.registerHandler(Incoming.WiredGetVariablesForObjectEvent, WiredGetVariablesForObjectEvent.class);
+        this.registerHandler(Incoming.WiredObjectVariableChangeEvent, WiredObjectVariableChangeEvent.class);
     }
 
     void registerTranslation() throws Exception {

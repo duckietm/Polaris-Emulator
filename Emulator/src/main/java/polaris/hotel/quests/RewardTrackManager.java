@@ -26,6 +26,7 @@ import polaris.Emulator;
 import polaris.WiredPlatform;
 import polaris.core.ConfigurationManager;
 import polaris.database.SqlQueries;
+import polaris.hotel.campaign.CampaignSchedule;
 import polaris.hotel.economy.EconomyLedger;
 import polaris.hotel.economy.EconomyOperation;
 import polaris.hotel.gameclients.GameClient;
@@ -132,8 +133,10 @@ public class RewardTrackManager {
             return;
         }
         List<LoadedTrack> loaded;
+        CampaignSchedule schedule;
         try {
             loaded = readFromDatabase(true);
+            schedule = readSchedule();
         } catch (SQLException exception) {
             // A failed read keeps the running tracks and states: an empty list would hide every track.
             LOGGER.error("Could not reload the reward tracks, keeping the loaded ones", exception);
@@ -141,7 +144,10 @@ public class RewardTrackManager {
         }
         Map<String, RewardTrack> fresh = new LinkedHashMap<>();
         for (LoadedTrack track : loaded) {
-            fresh.put(track.track().getId(), track.track());
+            RewardTrack scheduled = track.track().scheduledBy(schedule);
+            if (scheduled != null) {
+                fresh.put(scheduled.getId(), scheduled);
+            }
         }
         Map<String, Map<String, String>> texts = RewardTrackAdmin.loadTexts();
         this.tracks = Collections.unmodifiableMap(fresh);
@@ -149,6 +155,12 @@ public class RewardTrackManager {
         this.texts.clear();
         this.texts.putAll(texts);
         LOGGER.info("Reward Track Manager -> Loaded! ({} tracks)", fresh.size());
+    }
+
+    private static CampaignSchedule readSchedule() throws SQLException {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+            return CampaignSchedule.load(connection);
+        }
     }
 
     /** Reloads the tracks and sends the fresh list to every client with a logged-in user. */
@@ -206,6 +218,7 @@ public class RewardTrackManager {
                             set.getInt("premium_cost_diamonds"),
                             set.getInt("premium_cost_credits"));
                     track.setCreatedMs(set.getLong("created_ms"));
+                    track.setCampaignCode(set.getString("campaign_code"));
                     loaded.put(track.getId(), new LoadedTrack(track, set.getBoolean("enabled")));
                 }
             }
@@ -561,6 +574,30 @@ public class RewardTrackManager {
                         prizeId,
                         Emulator.getIntUnixTimestamp())
                 == 1;
+    }
+
+    /** {@link #recordClaim} together with the prize, so a crash before it is handed out does not lose it. */
+    private boolean storeClaim(int userId, String trackId, String prizeId, List<PendingReward> rewards)
+            throws SQLException {
+        PendingRewardStore store = this.persistent ? PendingRewardStore.ofHotel() : null;
+        if (store == null) {
+            return this.recordClaim(userId, trackId, prizeId);
+        }
+        int now = now();
+        return store.store(
+                connection -> {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "INSERT IGNORE INTO users_reward_track_prizes (user_id, track_id, prize_id, claimed_at)"
+                                    + " VALUES (?, ?, ?, ?)")) {
+                        statement.setInt(1, userId);
+                        statement.setString(2, trackId);
+                        statement.setString(3, prizeId);
+                        statement.setInt(4, now);
+                        return statement.executeUpdate() == 1;
+                    }
+                },
+                rewards,
+                now);
     }
 
     /** Takes the premium payment through the ledger in one transaction; throws when it was not applied. */
@@ -999,6 +1036,7 @@ public class RewardTrackManager {
             track = null;
         }
         RewardTrack.Prize prize = track == null ? null : track.getPrize(prizeId);
+        List<PendingReward> rewards = prize == null ? List.of() : prizeRewards(user, trackId, prize);
         UserRewardTrackState state = prize == null ? null : this.stateFor(user, track);
         int result;
         if (track == null) {
@@ -1009,17 +1047,11 @@ public class RewardTrackManager {
             result = CLAIM_FAILED;
         } else {
             synchronized (state) {
-                result = this.claimLoaded(user, track, prize, state);
+                result = this.claimLoaded(user, track, prize, state, rewards);
             }
             if (result == RESULT_OK) {
                 try {
-                    QuestRewards.grantPrize(
-                            user,
-                            prize.getRewardType(),
-                            prize.getExtraParams(),
-                            prize.getRewardAmount(),
-                            prizeOperationId(
-                                    user.getUserInfo().getId(), trackId, prizeId, System.currentTimeMillis() / 1000L));
+                    QuestRewards.handOut(user, rewards, this.persistent);
                 } catch (RuntimeException exception) {
                     // The claim is stored; the answer still goes out so the client does not wait forever.
                     LOGGER.error("Could not deliver reward track prize {}/{}", trackId, prizeId, exception);
@@ -1028,6 +1060,18 @@ public class RewardTrackManager {
         }
         user.getClient().sendResponse(new RewardTrackClaimResultComposer(trackId, prizeId, result));
         return result;
+    }
+
+    /** What a prize pays: exactly the amount the track shows, no HC double duckets. */
+    private static List<PendingReward> prizeRewards(User user, String trackId, RewardTrack.Prize prize) {
+        return List.of(PendingReward.typed(
+                prizeOperationId(
+                        user.getUserInfo().getId(), trackId, prize.getId(), System.currentTimeMillis() / 1000L),
+                user,
+                prize.getRewardType(),
+                prize.getExtraParams(),
+                prize.getRewardAmount(),
+                false));
     }
 
     private static boolean hasItemManager() {
@@ -1062,7 +1106,12 @@ public class RewardTrackManager {
     }
 
     /** Checks the prize and stores the claim; RESULT_OK only when this call stored it. */
-    private int claimLoaded(User user, RewardTrack track, RewardTrack.Prize prize, UserRewardTrackState state) {
+    private int claimLoaded(
+            User user,
+            RewardTrack track,
+            RewardTrack.Prize prize,
+            UserRewardTrackState state,
+            List<PendingReward> rewards) {
         if (state.isClaimed(prize.getId())) {
             return CLAIM_ALREADY_CLAIMED;
         }
@@ -1081,8 +1130,8 @@ public class RewardTrackManager {
         int userId = user.getUserInfo().getId();
         boolean inserted;
         try {
-            inserted = this.recordClaim(userId, track.getId(), prize.getId());
-        } catch (RuntimeException exception) {
+            inserted = this.storeClaim(userId, track.getId(), prize.getId(), rewards);
+        } catch (SQLException | RuntimeException exception) {
             LOGGER.error(
                     "Could not save reward track claim {}/{} of user {}",
                     track.getId(),

@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.hotel.campaign.CampaignSchedule;
 import polaris.hotel.messenger.FriendActivityNotifier;
 import polaris.hotel.users.User;
 import polaris.messages.outgoing.quests.DailyQuestComposer;
@@ -121,8 +122,12 @@ public class QuestManager {
                 PreparedStatement statement = connection.prepareStatement(
                         "SELECT * FROM quests WHERE enabled = 1 ORDER BY campaign_code, sort_order, id");
                 ResultSet set = statement.executeQuery()) {
+            CampaignSchedule schedule = CampaignSchedule.load(connection);
             while (set.next()) {
-                Quest quest = Quest.fromResultSet(set);
+                Quest quest = Quest.fromResultSet(set).scheduledBy(schedule);
+                if (quest == null) {
+                    continue;
+                }
                 if (quest.getGoalType() == null) {
                     LOGGER.warn("Quest {} has an unknown goal type, skipped", quest.getId());
                     continue;
@@ -222,28 +227,58 @@ public class QuestManager {
         if (!this.persistent) {
             return;
         }
-        int progress = entry.getProgress();
-        boolean accepted = entry.isAccepted();
-        int acceptedAt = entry.getAcceptedAt();
-        int completedAt = entry.getCompletedAt();
         Emulator.getThreading().run(() -> {
-            try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                    PreparedStatement statement = connection.prepareStatement(
-                            "INSERT INTO users_quests (user_id, quest_id, progress, accepted, accepted_at, completed_at)"
-                                    + " VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE progress = VALUES(progress),"
-                                    + " accepted = VALUES(accepted), accepted_at = VALUES(accepted_at),"
-                                    + " completed_at = VALUES(completed_at)")) {
-                statement.setInt(1, userId);
-                statement.setInt(2, entry.getQuestId());
-                statement.setInt(3, progress);
-                statement.setBoolean(4, accepted);
-                statement.setInt(5, acceptedAt);
-                statement.setInt(6, completedAt);
-                statement.execute();
-            } catch (SQLException exception) {
-                LOGGER.error("Could not save quest {} of user {}", entry.getQuestId(), userId, exception);
+            synchronized (entry.storeLock()) {
+                if (entry.isCompleted()) {
+                    return;
+                }
+                try (Connection connection =
+                        Emulator.getDatabase().getDataSource().getConnection()) {
+                    write(connection, userId, entry);
+                } catch (SQLException exception) {
+                    LOGGER.error("Could not save quest {} of user {}", entry.getQuestId(), userId, exception);
+                }
             }
         });
+    }
+
+    private static boolean write(Connection connection, int userId, UserQuestProgress entry) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO users_quests (user_id, quest_id, progress, accepted, accepted_at, completed_at)"
+                        + " VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE progress = VALUES(progress),"
+                        + " accepted = VALUES(accepted), accepted_at = VALUES(accepted_at),"
+                        + " completed_at = VALUES(completed_at)")) {
+            statement.setInt(1, userId);
+            statement.setInt(2, entry.getQuestId());
+            statement.setInt(3, entry.getProgress());
+            statement.setBoolean(4, entry.isAccepted());
+            statement.setInt(5, entry.getAcceptedAt());
+            statement.setInt(6, entry.getCompletedAt());
+            statement.execute();
+            return true;
+        }
+    }
+
+    /** Stores a completed quest together with its rewards; false when the database refused it. */
+    boolean storeCompletion(int userId, UserQuestProgress entry, List<PendingReward> rewards) {
+        PendingRewardStore store = this.persistent ? PendingRewardStore.ofHotel() : null;
+        if (store == null) {
+            this.save(userId, entry);
+            return true;
+        }
+        synchronized (entry.storeLock()) {
+            try {
+                return store.store(connection -> write(connection, userId, entry), rewards, now());
+            } catch (SQLException | RuntimeException exception) {
+                LOGGER.error("Could not complete quest {} of user {}", entry.getQuestId(), userId, exception);
+                return false;
+            }
+        }
+    }
+
+    /** Ledger id of a quest's rewards: fixed per user, quest and completion, a daily quest can be completed again. */
+    static String rewardOperationId(int userId, int questId, int completedAt, String part) {
+        return "quest:" + userId + ":" + questId + ":" + completedAt + ":" + part;
     }
 
     // ------------------------------------------------------------------ wire helpers
@@ -725,11 +760,40 @@ public class QuestManager {
 
     /** Pays a quest whose completion {@link #progress} has already claimed. */
     private void complete(User user, Quest quest, UserQuestState state, UserQuestProgress entry) {
-        this.save(state.getUserId(), entry);
-        QuestRewards.grantActivityPoints(user, quest.getRewardType(), quest.getRewardAmount());
-        QuestRewards.grantBadge(user, quest.getRewardBadge());
+        int userId = state.getUserId();
+        List<PendingReward> rewards = List.of(
+                PendingReward.points(
+                        rewardOperationId(userId, quest.getId(), entry.getCompletedAt(), "points"),
+                        user,
+                        quest.getRewardType(),
+                        quest.getRewardAmount(),
+                        true),
+                new PendingReward(
+                        rewardOperationId(userId, quest.getId(), entry.getCompletedAt(), "badge"),
+                        userId,
+                        QuestRewards.TYPE_BADGE,
+                        quest.getRewardBadge(),
+                        1));
+        if (!this.storeCompletion(userId, entry, rewards)) {
+            this.reopen(user, quest, state, entry);
+            return;
+        }
+        QuestRewards.handOut(user, rewards, this.persistent);
         user.getClient().sendResponse(new QuestCompletedComposer(this.toWire(quest, state), true));
         QuestProgressEvents.questCompleted(user);
         FriendActivityNotifier.questCompleted(user, quest.getCampaignCode(), quest.getCode());
+    }
+
+    /** Undoes a completion the database refused: nothing was paid, and the next step completes the quest again. */
+    private void reopen(User user, Quest quest, UserQuestState state, UserQuestProgress entry) {
+        synchronized (state) {
+            entry.setCompletedAt(0);
+            entry.setProgress(quest.getGoalCount() - 1);
+            if (state.accepted() == null) {
+                entry.setAccepted(true, now());
+            }
+        }
+        this.save(state.getUserId(), entry);
+        user.getClient().sendResponse(new QuestComposer(this.toWire(quest, state)));
     }
 }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import polaris.hotel.campaign.CampaignSchedule;
 
 /** A reward track definition: `reward_tracks` with its tasks, levels and prizes. */
 public final class RewardTrack {
@@ -146,6 +147,7 @@ public final class RewardTrack {
     private final int premiumCostDiamonds;
     private final int premiumCostCredits;
     private long createdMs;
+    private String campaignCode = "";
     private final List<Task> tasks = new ArrayList<>();
     private final List<Prize> prizes = new ArrayList<>();
 
@@ -183,6 +185,45 @@ public final class RewardTrack {
 
     void setCreatedMs(long createdMs) {
         this.createdMs = Math.max(0, createdMs);
+    }
+
+    /** The code of the campaign the track belongs to; empty for none. */
+    String getCampaignCode() {
+        return this.campaignCode;
+    }
+
+    void setCampaignCode(String campaignCode) {
+        this.campaignCode = campaignCode == null ? "" : campaignCode.trim();
+    }
+
+    /** This track with its dates limited to its campaign's; null while the campaign is switched off. */
+    RewardTrack scheduledBy(CampaignSchedule schedule) {
+        if (this.campaignCode.isEmpty()) {
+            return this;
+        }
+        CampaignSchedule.Window window = schedule.apply(this.campaignCode, this.startsAt, this.endsAt);
+        if (window == null) {
+            return null;
+        }
+        if (window.startsAt() == this.startsAt && window.endsAt() == this.endsAt) {
+            return this;
+        }
+        RewardTrack scheduled = new RewardTrack(
+                this.id,
+                this.theme,
+                this.sortOrder,
+                window.startsAt(),
+                window.endsAt(),
+                this.hasPremium,
+                this.premiumTaskPointsBoost,
+                this.premiumInstantPoints,
+                this.premiumCostDiamonds,
+                this.premiumCostCredits);
+        scheduled.createdMs = this.createdMs;
+        scheduled.campaignCode = this.campaignCode;
+        scheduled.tasks.addAll(this.tasks);
+        scheduled.prizes.addAll(this.prizes);
+        return scheduled;
     }
 
     public String getTheme() {

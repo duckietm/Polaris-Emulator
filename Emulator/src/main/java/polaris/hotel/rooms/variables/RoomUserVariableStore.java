@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +13,14 @@ import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import polaris.hotel.bots.Bot;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableReference;
+import polaris.hotel.pets.Pet;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.WiredVariableDefinitionInfo;
+import polaris.hotel.rooms.variables.UserVariableHolders.Kind;
 import polaris.hotel.users.User;
 import polaris.hotel.wired.core.WiredDailyTaskSupport;
 
@@ -52,6 +56,8 @@ public final class RoomUserVariableStore {
 
     /** One holder in a page; {@code name} is null when unknown. */
     public record Holder(int userId, String name, Integer value, int createdAt, int updatedAt) {}
+
+    private static final Set<Kind> USERS = Set.of(Kind.USER);
 
     private final Room room;
     private final RoomUserVariableManager live;
@@ -248,6 +254,15 @@ public final class RoomUserVariableStore {
      * user variable reference the saved rows are the source room's rows of the shared variable.
      */
     public List<Holder> page(int definitionItemId, Order order, boolean descending, int offset, int limit) {
+        return this.page(definitionItemId, order, descending, offset, limit, USERS);
+    }
+
+    /**
+     * As {@link #page(int, Order, boolean, int, int)} for the given kinds of holder; pets and bots are listed while
+     * they are in the room.
+     */
+    public List<Holder> page(
+            int definitionItemId, Order order, boolean descending, int offset, int limit, Set<Kind> kinds) {
         WiredVariableDefinitionInfo info = this.live.getDefinitionInfo(definitionItemId);
         if (info == null || limit <= 0 || offset < 0) {
             return List.of();
@@ -256,13 +271,13 @@ public final class RoomUserVariableStore {
         Comparator<Holder> comparator = comparator(effectiveOrder, descending);
 
         Set<Integer> liveUsers = this.live.liveUsers();
-        List<Holder> present = this.liveHolders(liveUsers, definitionItemId, info.hasValue());
+        List<Holder> present = this.liveHolders(this.present(kinds), definitionItemId, info.hasValue());
         present.sort(comparator);
 
         int savedOffset = Math.max(0, offset - present.size());
         int wanted = (int) Math.min(Integer.MAX_VALUE, (long) offset + limit - savedOffset);
         List<Holder> saved = List.of();
-        SavedRows rows = this.savedRows(definitionItemId);
+        SavedRows rows = kinds.contains(Kind.USER) ? this.savedRows(definitionItemId) : null;
         if (rows != null) {
             saved = this.savedHolders(
                     definitionItemId,
@@ -279,13 +294,36 @@ public final class RoomUserVariableStore {
 
     /** How many users hold the variable, in the room or saved. */
     public int count(int definitionItemId) {
+        return this.count(definitionItemId, USERS);
+    }
+
+    /** How many holders of the given kinds {@link #page(int, Order, boolean, int, int, Set)} lists. */
+    public int count(int definitionItemId, Set<Kind> kinds) {
         WiredVariableDefinitionInfo info = this.live.getDefinitionInfo(definitionItemId);
         if (info == null) {
             return 0;
         }
-        Set<Integer> liveUsers = this.live.liveUsers();
-        return this.liveHolders(liveUsers, definitionItemId, info.hasValue()).size()
-                + this.countSaved(definitionItemId, liveUsers);
+        int present = this.liveHolders(this.present(kinds), definitionItemId, info.hasValue())
+                .size();
+        return kinds.contains(Kind.USER) ? present + this.countSaved(definitionItemId, this.live.liveUsers()) : present;
+    }
+
+    private Set<Integer> present(Set<Kind> kinds) {
+        Set<Integer> holders = new HashSet<>();
+        if (kinds.contains(Kind.USER)) {
+            holders.addAll(this.live.liveUsers());
+        }
+        if (kinds.contains(Kind.PET)) {
+            for (Pet pet : this.room.getCurrentPets().values()) {
+                holders.add(UserVariableHolders.ofPet(pet.getId()));
+            }
+        }
+        if (kinds.contains(Kind.BOT)) {
+            for (Bot bot : this.room.getCurrentBots().values()) {
+                holders.add(UserVariableHolders.ofBot(bot.getId()));
+            }
+        }
+        return holders;
     }
 
     /** How many users who are not in the room have a saved row of the variable. */

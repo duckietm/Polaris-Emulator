@@ -2,6 +2,7 @@ package polaris.hotel.quests;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import polaris.hotel.campaign.CampaignSchedule;
 
 /** A quest definition, one row of `quests`. Texts: quests.&lt;campaign&gt;.&lt;code&gt;.name/.desc/.hint/.completed. */
 public final class Quest {
@@ -133,6 +134,36 @@ public final class Quest {
                 set.getString("image_version"),
                 set.getInt("starts_at"),
                 set.getInt("ends_at"));
+    }
+
+    /** This quest with its dates limited to its campaign's; null while the campaign is switched off. */
+    Quest scheduledBy(CampaignSchedule schedule) {
+        CampaignSchedule.Window window = this.seasonalSeconds > 0
+                ? schedule.applySeasonal(this.campaignCode, this.startsAt, this.endsAt)
+                : schedule.apply(this.campaignCode, this.startsAt, this.endsAt);
+        if (window == null || (window.startsAt() == this.startsAt && window.endsAt() == this.endsAt)) {
+            return window == null ? null : this;
+        }
+        return new Quest(
+                this.id,
+                this.campaignCode,
+                this.code,
+                this.chainCode,
+                this.sortOrder,
+                this.goalType,
+                this.goalData,
+                this.goalCount,
+                this.rewardType,
+                this.rewardAmount,
+                this.rewardBadge,
+                this.easy,
+                this.daily,
+                this.seasonalSeconds,
+                this.waitSeconds,
+                this.catalogPageName,
+                this.imageVersion,
+                window.startsAt(),
+                window.endsAt());
     }
 
     public int getId() {

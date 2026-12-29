@@ -32,7 +32,12 @@ public class ThreadUpdatedMessageComposer extends MessageComposer {
     protected ServerMessage composeInternal() {
         this.response.init(Outgoing.ThreadUpdateMessageComposer);
         this.response.appendInt(this.thread.getGuildId());
-        this.thread.serialize(this.response);
+        this.thread.serialize(
+                this.response,
+                this.user != null
+                        ? GuildForumDataComposer.getLastSeenAt(
+                                this.user.getUserInfo().getId(), this.thread.getGuildId())
+                        : Integer.MAX_VALUE);
 
         return this.response;
     }

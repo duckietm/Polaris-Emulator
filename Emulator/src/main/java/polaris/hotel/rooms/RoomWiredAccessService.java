@@ -110,11 +110,38 @@ final class RoomWiredAccessService {
 
     void publish() {
         for (User user : this.room.getCurrentUsers().values()) {
-            if (user != null && user.getClient() != null) {
-                user.getClient().sendResponse(new WiredRoomSettingsDataComposer(this.room, user));
-                // Who may inspect wired decides who sees the inspectors-only labels.
-                WiredLabelSupport.sendAll(this.room, user);
-            }
+            this.send(user);
+        }
+    }
+
+    /**
+     * Tells one user in the room what they may now do with its wired, after their rights or group rank changed. A user
+     * still entering gets the settings when the client asks for them.
+     */
+    static void publish(Room room, User user) {
+        RoomWiredAccessService access = room.wiredAccess();
+        if (access == null || user == null || user.getUserInfo() == null) {
+            return;
+        }
+
+        int userId = user.getUserInfo().getId();
+        access.groupAdminCache.remove(userId);
+        if (room.getCurrentUsers().get(userId) == user) {
+            access.send(user);
+        }
+    }
+
+    /** Whether the user is an admin of the room's group, known for a few seconds after it was looked up. */
+    static boolean isRoomGroupAdmin(Room room, User user) {
+        RoomWiredAccessService access = room.wiredAccess();
+        return access != null && access.isRoomGroupAdmin(user);
+    }
+
+    /** The wired settings and, since who may inspect wired decides who sees the inspectors-only labels, the labels. */
+    private void send(User user) {
+        if (user != null && user.getClient() != null) {
+            user.getClient().sendResponse(new WiredRoomSettingsDataComposer(this.room, user));
+            WiredLabelSupport.sendAll(this.room, user);
         }
     }
 

@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraQuestChain;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraVariableEcho;
 import polaris.hotel.quests.WiredQuestVariables;
@@ -693,6 +694,57 @@ public final class RoomWiredVariableCatalog {
         }
 
         return holders;
+    }
+
+    /** One page of holders and how many there are in all. */
+    public record HolderPage(int total, List<Holder> holders) {}
+
+    /**
+     * One page of a variable's holders for the variable overview, holders of a variable without a value included. A
+     * user variable also lists the players who are not in the room and keep it.
+     */
+    public static HolderPage holderPage(
+            Room room, String variableId, int userTypeFilter, int sortTypeFilter, int offset, int limit) {
+        if (targetOf(variableId) != TARGET_USER) {
+            List<Holder> all = filterAndSort(room, holders(room, variableId, true), userTypeFilter, sortTypeFilter);
+            int from = Math.min(offset, all.size());
+            return new HolderPage(all.size(), List.copyOf(all.subList(from, Math.min(from + limit, all.size()))));
+        }
+
+        int definitionItemId = definitionIdOf(variableId);
+        Set<UserVariableHolders.Kind> kinds =
+                switch (userTypeFilter) {
+                    case USER_FILTER_HABBO -> Set.of(UserVariableHolders.Kind.USER);
+                    case USER_FILTER_PET -> Set.of(UserVariableHolders.Kind.PET);
+                    case USER_FILTER_BOT -> Set.of(UserVariableHolders.Kind.BOT);
+                    default -> Set.of(UserVariableHolders.Kind.values());
+                };
+        RoomUserVariableStore.Order order =
+                switch (sortTypeFilter) {
+                    case SORT_CREATION_OLDEST, SORT_CREATION_LATEST -> RoomUserVariableStore.Order.CREATION_TIME;
+                    case SORT_UPDATE_OLDEST, SORT_UPDATE_LATEST -> RoomUserVariableStore.Order.UPDATE_TIME;
+                    default -> RoomUserVariableStore.Order.VALUE;
+                };
+        boolean descending = sortTypeFilter != SORT_VALUE_LOWEST
+                && sortTypeFilter != SORT_CREATION_OLDEST
+                && sortTypeFilter != SORT_UPDATE_OLDEST;
+        RoomUserVariableStore store = room.getUserVariableManager().getStore();
+        List<Holder> page = new ArrayList<>();
+
+        for (RoomUserVariableStore.Holder holder :
+                store.page(definitionItemId, order, descending, offset, limit, kinds)) {
+            String name = holder.name();
+            page.add(new Holder(
+                    HOLDER_USER,
+                    holder.userId(),
+                    name != null && !name.isEmpty() ? name : String.valueOf(UserVariableHolders.idOf(holder.userId())),
+                    holder.value() != null ? holder.value() : 0,
+                    toMillis(holder.createdAt()),
+                    toMillis(holder.updatedAt()),
+                    holder.value() != null));
+        }
+
+        return new HolderPage(store.count(definitionItemId, kinds), page);
     }
 
     /** Applies the official user-type filter and sort order of the variable overview. */

@@ -3,8 +3,10 @@ package polaris.hotel.quests;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
 import polaris.hotel.GameEnvironment;
 import polaris.hotel.users.User;
+import polaris.threading.ThreadPooling;
 
 /**
  * The single hook the rest of the emulator calls when a user does something the quest engine counts.
@@ -110,6 +112,7 @@ public final class QuestProgressEvents {
         if (environment == null) {
             return;
         }
+        giveLeftovers(user);
         if (environment.getRewardTrackManager() != null) {
             environment.getRewardTrackManager().sendRewardTracksOnLogin(user);
         }
@@ -123,6 +126,15 @@ public final class QuestProgressEvents {
             }
         } catch (RuntimeException exception) {
             LOGGER.error("Quest push at login failed for {}", user.getUserInfo().getUsername(), exception);
+        }
+    }
+
+    /** Rewards an earlier session earned but did not hand out (the hotel stopped at that moment). */
+    private static void giveLeftovers(User user) {
+        PendingRewardStore store = PendingRewardStore.ofHotel();
+        ThreadPooling threading = WiredPlatform.threading();
+        if (store != null && threading != null) {
+            threading.run(() -> store.deliverLeftovers(user));
         }
     }
 

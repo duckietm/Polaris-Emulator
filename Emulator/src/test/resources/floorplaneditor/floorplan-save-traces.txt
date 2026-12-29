@@ -267,7 +267,7 @@ ann's last floor plan save = 1700000000
 ann <- BubbleAlert(floorplan_editor.error, Please wait a few seconds before saving again.)
 
 == gate / someone else's room
-
+ann <- BubbleAlert(floorplan_editor.error, text floorplan.permission)
 
 == gate / staff saves someone else's room
 layout.setDoorX(0)
@@ -362,10 +362,10 @@ bob <- ForwardToRoom(50)
 ann's last floor plan save = 1700000000
 
 == map / a character outside letters and digits
-
+ann <- BubbleAlert(floorplan_editor.error, ${invalid.floor.plan})
 
 == map / a first row wider than the width limit
-
+ann <- BubbleAlert(floorplan_editor.error, ${notification.floorplan_editor.error.message.too_large_width})
 
 == map / a larger map than the room
 layout.setDoorX(0)
@@ -410,13 +410,34 @@ bob <- ForwardToRoom(50)
 ann's last floor plan save = 1700000000
 
 == map / an empty first row
-
+ann <- BubbleAlert(floorplan_editor.error, ${notification.floorplan_editor.error.message.effective_width_is_0})
 
 == map / an upper case X is a void tile
 layout.setDoorX(1)
 layout.setDoorY(1)
 layout.setDoorDirection(2)
 layout.setHeightmap(x00|000|000)
+layout.parse()
+layout.needsUpdate(true)
+threading.run(layout)
+room.setHasCustomLayout(true)
+room.setNeedsUpdate(true)
+room.setLayout(layout)
+room.setWallSize(0)
+room.setFloorSize(0)
+room.setWallHeight(3)
+room.save()
+rooms.unloadRoom(room)
+rooms.loadRoom(50) -> reloaded room
+ann <- ForwardToRoom(50)
+bob <- ForwardToRoom(50)
+ann's last floor plan save = 1700000000
+
+== map / heights up to t
+layout.setDoorX(0)
+layout.setDoorY(0)
+layout.setDoorDirection(2)
+layout.setHeightmap(0rs|t00|000)
 layout.parse()
 layout.needsUpdate(true)
 threading.run(layout)
@@ -455,11 +476,35 @@ bob <- ForwardToRoom(50)
 ann's last floor plan save = 1700000000
 
 == map / longer than the size limit
-
+ann <- BubbleAlert(floorplan_editor.error, ${invalid.floor.plan})
 
 == map / more rows than the width limit
+ann <- BubbleAlert(floorplan_editor.error, ${notification.floorplan_editor.error.message.too_large_height})
 
+== map / more than one edge tile, rule on
+ann <- BubbleAlert(floorplan_editor.error, ${notification.floorplan_editor.error.message.invalid_door_setup})
+
+== map / only the door on the edge, rule on
+layout.setDoorX(0)
+layout.setDoorY(1)
+layout.setDoorDirection(2)
+layout.setHeightmap(xxx|000|x00)
+layout.parse()
+layout.needsUpdate(true)
+threading.run(layout)
+room.setHasCustomLayout(true)
+room.setNeedsUpdate(true)
+room.setLayout(layout)
+room.setWallSize(0)
+room.setFloorSize(0)
+room.setWallHeight(3)
+room.save()
+rooms.unloadRoom(room)
+rooms.loadRoom(50) -> reloaded room
+ann <- ForwardToRoom(50)
+bob <- ForwardToRoom(50)
+ann's last floor plan save = 1700000000
 
 == map / rows of different widths
-
+ann <- BubbleAlert(floorplan_editor.error, ${invalid.floor.plan})
 

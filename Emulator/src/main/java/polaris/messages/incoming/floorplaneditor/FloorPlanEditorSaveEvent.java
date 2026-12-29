@@ -9,6 +9,8 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.core.ConfigurationManager;
+import polaris.core.TextsManager;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.rooms.CustomRoomLayout;
 import polaris.hotel.rooms.Room;
@@ -32,6 +34,11 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
     private static final int SAVE_COOLDOWN_SECONDS = 3;
     private static final int MAX_AUTO_PICKUP_ITEMS = 500;
+    /** Text of a plan that cannot be read at all: no tiles, uneven rows or characters a plan does not have. */
+    private static final String INVALID_PLAN = "${invalid.floor.plan}";
+
+    private static final String ERROR = "${notification.floorplan_editor.error.message.";
+
     private static final Pattern ALLOWED_MAP_CHARS = Pattern.compile("[a-zA-Z0-9\r]+");
 
     /** A floor plan the packet carried and every check accepted. */
@@ -60,8 +67,8 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
         long now = Emulator.getIntUnixTimestamp();
         if (now - this.client.getUser().getUserStats().lastFloorplanSaveTimestamp < SAVE_COOLDOWN_SECONDS) {
-            this.client.sendResponse(new BubbleAlertComposer(
-                    BubbleAlertKeys.FLOORPLAN_EDITOR_ERROR.key, "Please wait a few seconds before saving again."));
+            this.refuse(texts().getValueQuietly(
+                            "floorplan.save.cooldown", "Please wait a few seconds before saving again."));
             return;
         }
 
@@ -83,8 +90,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
     /** The room the user stands in, when they may edit its floor plan; null otherwise. */
     private Room editableRoom() {
         if (!this.client.getUser().hasPermission(Permission.ACC_FLOORPLAN_EDITOR)) {
-            this.client.sendResponse(
-                    new GenericAlertComposer(Emulator.getTexts().getValue("floorplan.permission")));
+            this.client.sendResponse(new GenericAlertComposer(texts().getValue("floorplan.permission")));
             return null;
         }
 
@@ -94,20 +100,45 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
 
         if (!(room.getOwnerId() == this.client.getUser().getUserInfo().getId()
                 || this.client.getUser().hasPermission(Permission.ACC_ANYROOMOWNER))) {
+            this.refuse(texts().getValue("floorplan.permission"));
             return null;
         }
 
         return room;
     }
 
-    /**
-     * Reads the map and the fields after it. A malformed map is dropped without an answer; fields out of range are
-     * reported to the user together. Null when the plan cannot be saved.
-     */
+    private static TextsManager texts() {
+        return Emulator.getTexts();
+    }
+
+    /** Tells the user why the plan was not saved; the editor stays open with it. */
+    private void refuse(String message) {
+        this.client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FLOORPLAN_EDITOR_ERROR.key, message));
+    }
+
+    private static String tooLargeArea() {
+        return ERROR + "too_large_area} (" + ERROR + "max} " + MAXIMUM_FLOORPLAN_SIZE + " " + ERROR + "tiles})";
+    }
+
     static boolean exceedsArea(int rows, int width, int maximumArea) {
         return (long) rows * width > maximumArea;
     }
 
+    /** The official editor's rule: the first row and the first column hold one tile at most, the one of the door. */
+    static boolean hasSingleEdgeTile(String[] rows) {
+        long tiles = rows[0].chars().filter(tile -> tile != 'x').count();
+
+        for (int y = 1; y < rows.length; y++) {
+            if (rows[y].charAt(0) != 'x') tiles++;
+        }
+
+        return tiles <= 1;
+    }
+
+    /**
+     * Reads the map and the fields after it. A map that cannot be read is refused at once; fields out of range are
+     * reported to the user together. Null when the plan cannot be saved.
+     */
     private FloorPlan readFloorPlan(Room room) {
         StringJoiner errors = new StringJoiner("<br />");
         String map = this.packet.readString();
@@ -120,6 +151,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                     this.client.getUser().getUserInfo().getId(),
                     room.getId(),
                     map.length());
+            this.refuse(tooLargeArea());
             return null;
         }
 
@@ -128,6 +160,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                     "Floorplan save rejected (illegal chars): user={} room={}",
                     this.client.getUser().getUserInfo().getId(),
                     room.getId());
+            this.refuse(INVALID_PLAN);
             return null;
         }
 
@@ -136,17 +169,20 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
         String[] mapRows = map.split("\r");
 
         if (mapRows.length == 0 || mapRows.length > MAXIMUM_FLOORPLAN_WIDTH_LENGTH) {
+            this.refuse(mapRows.length == 0 ? INVALID_PLAN : ERROR + "too_large_height}");
             return null;
         }
 
         int firstRowSize = mapRows[0].length();
 
         if (firstRowSize == 0 || firstRowSize > MAXIMUM_FLOORPLAN_WIDTH_LENGTH) {
+            this.refuse(ERROR + (firstRowSize == 0 ? "effective_width_is_0}" : "too_large_width}"));
             return null;
         }
 
         for (String row : mapRows) {
             if (row.length() != firstRowSize) {
+                this.refuse(INVALID_PLAN);
                 return null;
             }
         }
@@ -154,14 +190,18 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
         // The area is the tiles, rows times width: the raw length counted the row separators too, so a plan a few
         // tiles under the limit was refused without a word to the user.
         if (exceedsArea(mapRows.length, firstRowSize, MAXIMUM_FLOORPLAN_SIZE)) {
-            errors.add("${notification.floorplan_editor.error.message.too_large_area} ("
-                    + "${notification.floorplan_editor.error.message.max} " + MAXIMUM_FLOORPLAN_SIZE
-                    + " ${notification.floorplan_editor.error.message.tiles})");
+            errors.add(tooLargeArea());
         }
 
-        if (Emulator.getConfig().getBoolean("hotel.room.floorplan.check.enabled")) {
+        ConfigurationManager config = Emulator.getConfig();
+
+        if (config.getBoolean("hotel.room.floorplan.single_edge_tile") && !hasSingleEdgeTile(mapRows)) {
+            errors.add(ERROR + "invalid_door_setup}");
+        }
+
+        if (config.getBoolean("hotel.room.floorplan.check.enabled")) {
             if (map.replace("x", "").replace("\r", "").isEmpty()) {
-                errors.add("${notification.floorplan_editor.error.message.effective_height_is_0}");
+                errors.add(ERROR + "effective_height_is_0}");
             }
         }
 
@@ -169,30 +209,30 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
         int doorY = this.packet.readInt();
 
         if (doorX < 0 || doorX >= firstRowSize || doorY < 0 || doorY >= mapRows.length) {
-            errors.add("${notification.floorplan_editor.error.message.entry_tile_outside_map}");
+            errors.add(ERROR + "entry_tile_outside_map}");
         } else if (mapRows[doorY].charAt(doorX) == 'x') {
-            errors.add("${notification.floorplan_editor.error.message.entry_not_on_tile}");
+            errors.add(ERROR + "entry_not_on_tile}");
         }
 
         int doorRotation = this.packet.readInt();
         if (doorRotation < 0 || doorRotation > 7) {
-            errors.add("${notification.floorplan_editor.error.message.invalid_entry_tile_direction}");
+            errors.add(ERROR + "invalid_entry_tile_direction}");
         }
 
         int wallSize = this.packet.readInt();
         if (wallSize < -2 || wallSize > 1) {
-            errors.add("${notification.floorplan_editor.error.message.invalid_wall_thickness}");
+            errors.add(ERROR + "invalid_wall_thickness}");
         }
         int floorSize = this.packet.readInt();
         if (floorSize < -2 || floorSize > 1) {
-            errors.add("${notification.floorplan_editor.error.message.invalid_floor_thickness}");
+            errors.add(ERROR + "invalid_floor_thickness}");
         }
 
         int wallHeight = -1;
         if (this.packet.bytesAvailable() >= 4) wallHeight = this.packet.readInt();
 
         if (wallHeight < -1 || wallHeight > 15) {
-            errors.add("${notification.floorplan_editor.error.message.invalid_walls_fixed_height}");
+            errors.add(ERROR + "invalid_walls_fixed_height}");
         }
 
         boolean autoPickup = false;
@@ -201,8 +241,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
         }
 
         if (errors.length() > 0) {
-            this.client.sendResponse(
-                    new BubbleAlertComposer(BubbleAlertKeys.FLOORPLAN_EDITOR_ERROR.key, errors.toString()));
+            this.refuse(errors.toString());
             return null;
         }
 
@@ -251,7 +290,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                         if (idx < 0) {
                             return null;
                         }
-                        height = (short) Math.min(26, 10 + idx);
+                        height = (short) (10 + idx);
                     }
                 } catch (NumberFormatException _) {
                     return null;
@@ -290,10 +329,7 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
         }
 
         if (blockedX >= 0) {
-            this.client.sendResponse(new BubbleAlertComposer(
-                    BubbleAlertKeys.FLOORPLAN_EDITOR_ERROR.key,
-                    "${notification.floorplan_editor.error.message.change_blocked_by_room_item} (" + blockedX + ", "
-                            + blockedY + ")"));
+            this.refuse(ERROR + "change_blocked_by_room_item} (" + blockedX + ", " + blockedY + ")");
             return null;
         }
 
@@ -311,10 +347,11 @@ public class FloorPlanEditorSaveEvent extends MessageHandler {
                     room.getId(),
                     itemsToPickup.size(),
                     MAX_AUTO_PICKUP_ITEMS);
-            this.client.sendResponse(new BubbleAlertComposer(
-                    BubbleAlertKeys.FLOORPLAN_EDITOR_ERROR.key,
-                    "Too many items would be picked up (" + itemsToPickup.size() + " > " + MAX_AUTO_PICKUP_ITEMS
-                            + "). Remove some furniture manually and save again."));
+            this.refuse(texts().getValueQuietly(
+                            "floorplan.pickup.too_many",
+                            "Too many items would be picked up (%count% > %max%). Remove some furniture manually and save again.")
+                    .replace("%count%", String.valueOf(itemsToPickup.size()))
+                    .replace("%max%", String.valueOf(MAX_AUTO_PICKUP_ITEMS)));
             return false;
         }
 

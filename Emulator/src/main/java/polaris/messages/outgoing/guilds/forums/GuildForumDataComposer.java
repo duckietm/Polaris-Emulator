@@ -10,10 +10,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
 import polaris.hotel.guilds.Guild;
+import polaris.hotel.guilds.GuildManager;
 import polaris.hotel.guilds.GuildMember;
 import polaris.hotel.guilds.GuildRank;
+import polaris.hotel.guilds.SettingsState;
 import polaris.hotel.guilds.forums.ForumThread;
 import polaris.hotel.guilds.forums.ForumThreadComment;
+import polaris.hotel.guilds.forums.ForumThreadState;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.users.User;
 import polaris.messages.ServerMessage;
@@ -31,6 +34,11 @@ public class GuildForumDataComposer extends MessageComposer {
     // Cache for unread counts: key = "guildId:lastSeenAt", value = {count, cachedAt}
     private static final ConcurrentHashMap<String, long[]> unreadCache = new ConcurrentHashMap<>();
     private static final long UNREAD_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
+
+    static final String UNREAD_SQL = "SELECT COUNT(*) FROM `guilds_forums_comments` "
+            + "JOIN `guilds_forums_threads` ON `guilds_forums_threads`.`id` = `guilds_forums_comments`.`thread_id` "
+            + "WHERE `guilds_forums_threads`.`guild_id` = ? AND `guilds_forums_comments`.`created_at` > ? "
+            + "AND NOT FIND_IN_SET(`guilds_forums_threads`.`state`, ?)";
 
     public final Guild guild;
     public User user;
@@ -75,8 +83,8 @@ public class GuildForumDataComposer extends MessageComposer {
         return lastSeenAt;
     }
 
-    private static int getUnreadCount(int guildId, int lastSeenAt) {
-        String key = guildId + ":" + lastSeenAt;
+    private static int getUnreadCount(int guildId, int lastSeenAt, String hiddenStates) {
+        String key = guildId + ":" + lastSeenAt + ":" + hiddenStates;
         long now = System.currentTimeMillis();
 
         long[] cached = unreadCache.get(key);
@@ -86,12 +94,10 @@ public class GuildForumDataComposer extends MessageComposer {
 
         int newComments = 0;
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT COUNT(*) FROM `guilds_forums_comments` "
-                                + "JOIN `guilds_forums_threads` ON `guilds_forums_threads`.`id` = `guilds_forums_comments`.`thread_id` "
-                                + "WHERE `guilds_forums_threads`.`guild_id` = ? AND `guilds_forums_comments`.`created_at` > ?")) {
+                PreparedStatement statement = connection.prepareStatement(UNREAD_SQL)) {
             statement.setInt(1, guildId);
             statement.setInt(2, lastSeenAt);
+            statement.setString(3, hiddenStates);
 
             ResultSet set = statement.executeQuery();
             if (set.next()) {
@@ -105,48 +111,89 @@ public class GuildForumDataComposer extends MessageComposer {
         return newComments;
     }
 
-    public static void serializeForumData(ServerMessage response, Guild guild, User user) {
+    /** The thread states (ForumThreadState) this reader does not see, comma separated. */
+    static String hiddenStates(boolean staff, boolean groupAdmin) {
+        if (staff) return "";
+        return groupAdmin ? "20" : "10,20";
+    }
 
+    /**
+     * The forum as this user sees it. Threads hidden from the user count for nothing: they used to add pages the thread
+     * list then left empty.
+     */
+    public static void serializeForumData(ServerMessage response, Guild guild, User user) {
         final Set<ForumThread> forumThreads = ForumThread.getByGuildId(guild.getId());
-        int lastSeenAt = getLastSeenAt(user.getUserInfo().getId(), guild.getId());
+        int userId = user.getUserInfo().getId();
+        boolean staff = user.hasPermission(Permission.ACC_MODTOOL_TICKET_Q);
+        boolean anyHidden =
+                forumThreads.stream().anyMatch(thread -> !ForumThreadState.visibleTo(thread.getState(), false, false));
+        boolean groupAdmin = anyHidden && !staff && isGroupAdmin(guild, userId, guilds().getGuildMember(guild, user));
 
         int totalComments = 0;
         int totalThreads = 0;
         ForumThreadComment lastComment = null;
 
-        synchronized (forumThreads) {
-            for (ForumThread thread : forumThreads) {
-                totalThreads++;
-                totalComments += thread.getPostsCount();
+        for (ForumThread thread : forumThreads) {
+            if (!ForumThreadState.visibleTo(thread.getState(), staff, groupAdmin)) continue;
 
-                ForumThreadComment comment = thread.getLastComment();
-                if (comment != null && (lastComment == null || lastComment.getCreatedAt() < comment.getCreatedAt())) {
-                    lastComment = comment;
-                }
+            totalThreads++;
+            totalComments += thread.getPostsCount();
+
+            ForumThreadComment comment = thread.getLastComment();
+            if (comment != null && (lastComment == null || lastComment.getCreatedAt() < comment.getCreatedAt())) {
+                lastComment = comment;
             }
         }
 
-        int newComments = getUnreadCount(guild.getId(), lastSeenAt);
+        int newComments = getUnreadCount(
+                guild.getId(), getLastSeenAt(userId, guild.getId()), anyHidden ? hiddenStates(staff, groupAdmin) : "");
 
+        writeForumData(response, guild, totalThreads, totalComments, newComments, lastComment);
+    }
+
+    private static void writeForumData(
+            ServerMessage response,
+            Guild guild,
+            int totalThreads,
+            int totalComments,
+            int newComments,
+            ForumThreadComment lastComment) {
         response.appendInt(guild.getId());
-
         response.appendString(guild.getName());
         response.appendString(guild.getDescription());
         response.appendString(guild.getBadge());
 
         response.appendInt(totalThreads);
         response.appendInt(0); // Rating
-
         response.appendInt(totalComments); // Total comments
         response.appendInt(newComments); // Unread comments
 
         response.appendInt(lastComment != null ? lastComment.getCommentId() : -1); // last message id
         response.appendInt(lastComment != null ? lastComment.getUserId() : -1);
-        response.appendString(
-                lastComment != null && lastComment.getUser() != null
-                        ? lastComment.getUser().getUserInfo().getUsername()
-                        : "");
+        response.appendString(lastComment != null ? ForumThread.authorName(lastComment.getUserId()) : "");
         response.appendInt(lastComment != null ? Emulator.getIntUnixTimestamp() - lastComment.getCreatedAt() : 0);
+    }
+
+    private static GuildManager guilds() {
+        return Emulator.getGameEnvironment().getGuildManager();
+    }
+
+    static boolean isGroupAdmin(Guild guild, int userId, GuildMember member) {
+        return guild.getOwnerId() == userId || (member != null && member.getRank().type < GuildRank.MEMBER.type);
+    }
+
+    /**
+     * Why this reader may not do what a setting allows, as the client's error key, or "" when they may. A request still
+     * waiting is no membership: such a user got working buttons whose posts were then refused.
+     */
+    static String permissionError(SettingsState setting, Guild guild, int userId, GuildMember member, boolean staff) {
+        if (staff || guild.getOwnerId() == userId) return "";
+        return switch (setting) {
+            case EVERYONE -> "";
+            case MEMBERS -> member != null && member.getRank().type <= GuildRank.MEMBER.type ? "" : "not_member";
+            case ADMINS -> isGroupAdmin(guild, userId, member) ? "" : "not_admin";
+            case OWNER -> "not_owner";
+        };
     }
 
     @Override
@@ -154,51 +201,15 @@ public class GuildForumDataComposer extends MessageComposer {
 
         try {
             this.response.init(Outgoing.GuildForumDataComposer);
-            serializeForumData(this.response, guild, user);
-
-            GuildMember member = Emulator.getGameEnvironment().getGuildManager().getGuildMember(guild, user);
-            boolean isAdmin = member != null
-                    && (member.getRank().type < GuildRank.MEMBER.type
-                            || guild.getOwnerId() == this.user.getUserInfo().getId());
+            int userId = this.user.getUserInfo().getId();
+            GuildMember member = guilds().getGuildMember(guild, user);
             boolean isStaff = this.user.hasPermission(Permission.ACC_MODTOOL_TICKET_Q);
+            String errorRead = permissionError(guild.canReadForum(), guild, userId, member, isStaff);
 
-            String errorRead = "";
-            String errorPost = "";
-            String errorStartThread = "";
-            String errorModerate = "";
-
-            if (guild.canReadForum().state == 1 && member == null && !isStaff) {
-                errorRead = "not_member";
-            } else if (guild.canReadForum().state == 2 && !isAdmin && !isStaff) {
-                errorRead = "not_admin";
-            }
-
-            if (guild.canPostMessages().state == 1 && member == null && !isStaff) {
-                errorPost = "not_member";
-            } else if (guild.canPostMessages().state == 2 && !isAdmin && !isStaff) {
-                errorPost = "not_admin";
-            } else if (guild.canPostMessages().state == 3
-                    && guild.getOwnerId() != this.user.getUserInfo().getId()
-                    && !isStaff) {
-                errorPost = "not_owner";
-            }
-
-            if (guild.canPostThreads().state == 1 && member == null && !isStaff) {
-                errorStartThread = "not_member";
-            } else if (guild.canPostThreads().state == 2 && !isAdmin && !isStaff) {
-                errorStartThread = "not_admin";
-            } else if (guild.canPostThreads().state == 3
-                    && guild.getOwnerId() != this.user.getUserInfo().getId()
-                    && !isStaff) {
-                errorStartThread = "not_owner";
-            }
-
-            if (guild.canModForum().state == 3
-                    && guild.getOwnerId() != this.user.getUserInfo().getId()
-                    && !isStaff) {
-                errorModerate = "not_owner";
-            } else if (!isAdmin && !isStaff) {
-                errorModerate = "not_admin";
+            if (errorRead.isEmpty()) {
+                serializeForumData(this.response, guild, user);
+            } else {
+                writeForumData(this.response, guild, 0, 0, 0, null);
             }
 
             this.response.appendInt(guild.canReadForum().state);
@@ -206,19 +217,12 @@ public class GuildForumDataComposer extends MessageComposer {
             this.response.appendInt(guild.canPostThreads().state);
             this.response.appendInt(guild.canModForum().state);
             this.response.appendString(errorRead);
-            this.response.appendString(errorPost);
-            this.response.appendString(errorStartThread);
-            this.response.appendString(errorModerate);
+            this.response.appendString(permissionError(guild.canPostMessages(), guild, userId, member, isStaff));
+            this.response.appendString(permissionError(guild.canPostThreads(), guild, userId, member, isStaff));
+            this.response.appendString(permissionError(guild.canModForum(), guild, userId, member, isStaff));
             this.response.appendString(""); // citizen
-            this.response.appendBoolean(
-                    guild.getOwnerId() == this.user.getUserInfo().getId()); // Forum Settings
-            if (guild.canModForum().state == 3) {
-                this.response.appendBoolean(
-                        guild.getOwnerId() == this.user.getUserInfo().getId() || isStaff);
-            } else {
-                this.response.appendBoolean(
-                        guild.getOwnerId() == this.user.getUserInfo().getId() || isStaff || isAdmin); // Can Mod (staff)
-            }
+            this.response.appendBoolean(guild.getOwnerId() == userId);
+            this.response.appendBoolean(isStaff);
         } catch (Exception e) {
             LOGGER.error("Caught exception", e);
             return new ConnectionErrorComposer(500).compose();

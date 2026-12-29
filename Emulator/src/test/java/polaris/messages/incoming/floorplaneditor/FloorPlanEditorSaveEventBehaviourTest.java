@@ -113,6 +113,7 @@ class FloorPlanEditorSaveEventBehaviourTest {
         when(config.getBoolean(anyString())).thenAnswer(i -> this.flags.getOrDefault(i.<String>getArgument(0), false));
         TextsManager texts = mock(TextsManager.class);
         when(texts.getValue(anyString())).thenAnswer(i -> "text " + i.getArgument(0));
+        when(texts.getValueQuietly(anyString(), anyString())).thenAnswer(i -> i.getArgument(1));
 
         UserManager users = mock(UserManager.class);
         when(users.getUser(anyInt())).thenAnswer(i -> this.online.get(i.<Integer>getArgument(0)));
@@ -219,6 +220,17 @@ class FloorPlanEditorSaveEventBehaviourTest {
 
         this.fresh();
         this.save("map / rows of different widths", "000\r00\r000", 0, 0, 2, 0, 0, 3, false);
+
+        this.fresh();
+        this.save("map / heights up to t", "0rs\rt00\r000", 0, 0, 2, 0, 0, 3, false);
+
+        this.fresh();
+        this.flags.put("hotel.room.floorplan.single_edge_tile", true);
+        this.save("map / more than one edge tile, rule on", "000\r000\r000", 0, 0, 2, 0, 0, 3, false);
+
+        this.fresh();
+        this.flags.put("hotel.room.floorplan.single_edge_tile", true);
+        this.save("map / only the door on the edge, rule on", "xxx\r000\rx00", 0, 1, 2, 0, 0, 3, false);
 
         this.fresh();
         this.save("map / an upper case X is a void tile", "X00\r000\r000", 1, 1, 2, 0, 0, 3, false);

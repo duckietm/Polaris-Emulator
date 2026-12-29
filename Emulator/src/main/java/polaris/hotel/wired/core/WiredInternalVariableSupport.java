@@ -16,7 +16,6 @@ import polaris.hotel.items.interactions.InteractionWired;
 import polaris.hotel.pets.Pet;
 import polaris.hotel.rooms.BuildersClubItemIds;
 import polaris.hotel.rooms.BuildersClubPalette;
-import polaris.hotel.rooms.BuildersClubRoomSupport;
 import polaris.hotel.rooms.FurnitureMovementError;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomRightLevels;
@@ -449,7 +448,7 @@ public final class WiredInternalVariableSupport {
             case "@altitude" -> (int) Math.round(item.getZ() * 100);
             case "@is_invisible" -> 0;
             // 2 a temporary furni, 1 a Builders Club one, 0 one the room owns (observed on AIR).
-            case "@type" -> item.isTemporary() ? 2 : BuildersClubRoomSupport.isTrackedItem(item.getId()) ? 1 : 0;
+            case "@type" -> item.isTemporary() ? 2 : isBuildersClub(item) ? 1 : 0;
             case "@is_stackable" ->
                 (item.getBaseItem() != null && item.getBaseItem().allowStack()) ? 1 : 0;
             case "@can_stand_on" ->
@@ -485,6 +484,11 @@ public final class WiredInternalVariableSupport {
                         : null;
             default -> null;
         };
+    }
+
+    /** A Builders Club furni in a loaded room has a wire id of its own, so this needs no database. */
+    private static boolean isBuildersClub(UserItem item) {
+        return BuildersClubItemIds.toWire(item.getId()) != item.getId();
     }
 
     public static boolean writeFurniValue(Room room, UserItem item, String key, int value) {

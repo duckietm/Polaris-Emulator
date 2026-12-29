@@ -517,6 +517,7 @@ that need it are told (catalog, items, hotel view, permissions, reward tracks):
 | `achievements` | `UpdateAchievementsCommand` | achievements |
 | `bots` | `UpdateBotsCommand` | bot definitions |
 | `calendar` | `UpdateCalendarCommand` | calendar campaigns |
+| `campaigns` | `UpdateRewardTracksCommand` | the campaign schedule, with the quests and reward tracks it starts and stops |
 | `catalog` | `UpdateCatalogCommand` | catalog, crafting; broadcasts the catalog update, discounts, marketplace and gift configuration, recycler |
 | `chatbubbles` | `UpdateChatBubblesCommand` | chat bubbles |
 | `config` | `UpdateConfigCommand` | `emulator_settings` / configuration |
@@ -542,7 +543,7 @@ There is no `discounts` target: bulk-discount settings are configuration
 | ----- | ---- |
 | `0` `""` | reloaded |
 | `1` `target is required` | no target |
-| `1` `Unknown target. Use one of: achievements, bots, calendar, catalog, chatbubbles, config, dailytasks, discounts, guildparts, hotelview, items, navigator, permissions, petdata, polls, quests, rewardtracks, texts, wordfilter, youtube` | unknown target |
+| `1` `Unknown target. Use one of: achievements, bots, calendar, campaigns, catalog, chatbubbles, config, dailytasks, discounts, guildparts, hotelview, items, navigator, permissions, petdata, polls, quests, rewardtracks, texts, wordfilter, youtube` | unknown target |
 | `1` `The catalog was reloaded less than 5 seconds ago; try again shortly.` | catalog cooldown (shared with the in-game catalog update command) |
 | `1` `The bots could not be reloaded.` | the bot reload reported failure |
 | `4` `The <target> could not be reloaded.` | the reload threw (e.g. `texts`) |

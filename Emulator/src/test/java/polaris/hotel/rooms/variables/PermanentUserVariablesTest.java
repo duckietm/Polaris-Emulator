@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredExtra;
 import polaris.hotel.items.interactions.wired.extra.WiredExtraUserVariable;
+import polaris.hotel.pets.Pet;
+import polaris.hotel.pets.PetData;
 import polaris.hotel.rooms.Room;
 import polaris.hotel.rooms.RoomSpecialTypes;
 import polaris.messages.outgoing.wired.WiredUserPermanentVariablesListComposer;
@@ -137,6 +139,36 @@ class PermanentUserVariablesTest {
         assertFalse(string(packet).isEmpty());
         assertEquals(0L, packet.readLong());
         assertEquals("", string(packet));
+        assertEquals(0, packet.readableBytes());
+    }
+
+    @Test
+    void aPetsListCarriesItsOwner() {
+        int rex = UserVariableHolders.ofPet(6);
+        Pet pet = mock(Pet.class);
+        PetData kind = mock(PetData.class);
+        when(pet.getName()).thenReturn("Rex");
+        when(pet.getUserId()).thenReturn(DAVE);
+        when(pet.getPetData()).thenReturn(kind);
+        when(pet.getRace()).thenReturn(2);
+        when(pet.getColor()).thenReturn("FFFFFF");
+        when(this.room.getPet(6)).thenReturn(pet);
+        this.database.looks.put(DAVE, "hd-180-1");
+
+        PermanentUserVariables.Listing listing = PermanentUserVariables.of(this.room, rex);
+        assertEquals(new PermanentUserVariables.Owner(DAVE, "dave", "hd-180-1"), listing.owner());
+
+        ByteBuf packet =
+                new WiredUserPermanentVariablesListComposer(listing).compose().get();
+        packet.skipBytes(6);
+        assertEquals(2, packet.readInt());
+        assertEquals(rex, packet.readInt());
+        assertEquals("Rex", string(packet));
+        assertEquals("0 2 FFFFFF", string(packet));
+        assertEquals(DAVE, packet.readInt());
+        assertEquals("dave", string(packet));
+        assertEquals("hd-180-1", string(packet));
+        assertEquals(0, packet.readInt());
         assertEquals(0, packet.readableBytes());
     }
 

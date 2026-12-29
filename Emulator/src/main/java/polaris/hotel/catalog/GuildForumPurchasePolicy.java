@@ -1,5 +1,13 @@
 package polaris.hotel.catalog;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.guilds.Guild;
+import polaris.messages.outgoing.generic.alerts.BubbleAlertComposer;
+import polaris.messages.outgoing.generic.alerts.BubbleAlertKeys;
+
 /**
  * Who may buy a group forum terminal (item "guild_forum") for a group they are a member of.
  *
@@ -18,5 +26,16 @@ public final class GuildForumPurchasePolicy {
 
     public static boolean mayBuy(boolean guildHasForum, int guildOwnerId, int buyerId, int buyerRankLevel) {
         return guildHasForum || guildOwnerId == buyerId || buyerRankLevel >= STAFF_SECURITY_LEVEL;
+    }
+
+    /** The official "forums.delivered" window, once per group that got its forum with this purchase. */
+    static void announceDelivery(GameClient client, Collection<Guild> newForums) {
+        if (client == null) return;
+        for (Guild guild : newForums) {
+            Map<String, String> keys = new LinkedHashMap<>();
+            keys.put("GROUPID", String.valueOf(guild.getId()));
+            keys.put("GROUPNAME", guild.getName() == null ? "" : guild.getName());
+            client.sendResponse(new BubbleAlertComposer(BubbleAlertKeys.FORUMS_DELIVERED.key, keys));
+        }
     }
 }

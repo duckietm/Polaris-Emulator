@@ -39,6 +39,7 @@ import polaris.messages.outgoing.users.UserBadgesComposer;
 import polaris.messages.outgoing.users.UserCitizinShipComposer;
 import polaris.messages.outgoing.users.UserCreditsComposer;
 import polaris.messages.outgoing.users.UserCurrencyComposer;
+import polaris.messages.outgoing.users.UserPerksComposer;
 import polaris.messages.outgoing.users.UserPointsComposer;
 import polaris.plugin.Event;
 import polaris.plugin.events.users.UserCreditsEvent;
@@ -693,6 +694,7 @@ public class AchievementManager {
                     // Official TalentTrackLevel (1203): the toolbar / hotel-view promo tracks the pair
                     // (level, maxLevel), so refresh it whenever the level moves.
                     user.getClient().sendResponse(UserCitizinShipComposer.forUser(user, type));
+                    user.getClient().sendResponse(new UserPerksComposer(user));
                     if (type == TalentTrackType.CITIZENSHIP && result.clubSeconds() > 0) {
                         user.getClient().sendResponse(new CitizenshipVipOfferPromoEnabledComposer());
                     }

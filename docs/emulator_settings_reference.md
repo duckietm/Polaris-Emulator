@@ -503,7 +503,8 @@ Hotel-view widgets and promotional data.
 | `hotelview.badgereward.<code>.badge` | _not set_ | `string` | Badge given by a hotel-view "Request badge" slot with badge request code `<code>`. Add one row per code; a code without a badge gives nothing. |
 | `hotelview.badgereward.<code>.enabled` | _not set_ (`0`) | `boolean` | Whether players may still claim the badge of request code `<code>`. |
 | `hotelview.halloffame.query` | `SELECT users.look, users.username, users.id, users_settings.hof_points FROM users_settings INNER JOIN users ON users_settings.user_id = users.id WHERE hof_points > 0 ORDER BY hof_points DESC, users.id ASC LIMIT 10` | `sql` | SQL query used to populate the hotel-view hall of fame panel. |
-| `hotelview.promotional.points` | `100` | `integer` | Amount of activity points awarded by the hotel-view promotion. |
+| `hotelview.promotional.bought_credits.enabled` | `0` | `boolean` | Count bought credits for the bonus rare and give one `hotelview.promotional.reward.name` for every `hotelview.promotional.points` of them. The website must store purchases in `users_credit_purchases`. See [hotel_view_goals.md](hotel_view_goals.md). |
+| `hotelview.promotional.points` | `100` | `integer` | Bar length of the hotel-view bonus rare; with bought credits on, the credits one rare costs. |
 | `hotelview.promotional.points.type` | `5` | `integer` | Activity point type used by the hotel-view promotional reward. |
 | `hotelview.promotional.reward.id` | `11043` | `integer` | Base item ID used by the hotel-view promotional reward. |
 | `hotelview.promotional.reward.name` | `bonusbag20_2` | `string` | Public item name used by the hotel-view promotional reward. |

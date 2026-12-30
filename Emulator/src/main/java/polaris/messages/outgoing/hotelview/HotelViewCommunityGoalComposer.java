@@ -1,5 +1,6 @@
 package polaris.messages.outgoing.hotelview;
 
+import polaris.hotel.communitygoals.CommunityGoalProgress;
 import polaris.messages.ServerMessage;
 import polaris.messages.outgoing.MessageComposer;
 import polaris.messages.outgoing.Outgoing;
@@ -15,6 +16,20 @@ public class HotelViewCommunityGoalComposer extends MessageComposer {
     private final String competitionName;
     private final int timeLeft;
     private final int[] rankData;
+
+    public HotelViewCommunityGoalComposer(CommunityGoalProgress progress) {
+        this(
+                progress.hasGoalExpired(),
+                progress.personalContributionScore(),
+                progress.personalContributionRank(),
+                progress.communityTotalScore(),
+                progress.communityHighestAchievedLevel(),
+                progress.scoreRemainingUntilNextLevel(),
+                progress.percentCompletionTowardsNextLevel(),
+                progress.goalCode(),
+                progress.timeRemainingInSeconds(),
+                progress.rewardUserLimits());
+    }
 
     public HotelViewCommunityGoalComposer(
             boolean achieved,

@@ -1261,7 +1261,7 @@ Value-or-variable settings:
 - **Class:** `WiredEffectGiveHotelviewBonusRarePoints`
 - **Behavior:** gives each resolved user `amount` points of the hotel-view bonus-rare currency (`hotelview.promotional.points.type`, default 5) and sends them a refreshed bonus-rare progress.
 - **Main settings:** string = amount (a positive integer, capped at `hotel.wired.reward.max_amount`, default 1000). One int, the user source. The delay may be at most `hotel.wired.max_delay`. It uses the amount dialog.
-- **Notes:** saving requires the `acc_superwired` permission unless the reward-permission setting is off. An amount of 0 or less, or one that does not parse, rejects the save.
+- **Notes:** saving requires the `acc_superwired` permission unless the reward-permission setting is off. An amount of 0 or less, or one that does not parse, rejects the save. While `hotelview.promotional.bought_credits.enabled` is on, the amount is added to the player's bought credits instead (it can give the rare) and no points are given.
 
 ### `wf_act_give_hotelview_hof_points`
 

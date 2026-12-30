@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import polaris.hotel.communitygoals.CommunityGoalManager;
 import polaris.hotel.economy.EconomyLedger;
 import polaris.hotel.economy.EconomyMutationResult;
 import polaris.hotel.economy.EconomyOperation;
@@ -54,6 +55,7 @@ public final class CatalogPaymentService {
         }
 
         publish(user, credits, pointsType, -points);
+        CommunityGoalManager.creditsSpent(user, credits);
         return true;
     }
 
@@ -79,6 +81,7 @@ public final class CatalogPaymentService {
     public static void publishTaken(User user, TakenPayment taken) {
         applyCommittedBalances(user, taken.pointsType, taken.commit);
         publish(user, taken.credits, taken.pointsType, -taken.points);
+        CommunityGoalManager.creditsSpent(user, taken.credits);
     }
 
     /** A payment written in a transaction that is not committed yet; only {@link #publishTaken} reads it. */
@@ -117,6 +120,7 @@ public final class CatalogPaymentService {
         }
 
         publish(user, credits, pointsType, points);
+        CommunityGoalManager.creditsSpent(user, -credits);
     }
 
     private static WalletCommit mutate(

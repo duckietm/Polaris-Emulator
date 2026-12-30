@@ -3,10 +3,13 @@ package polaris.messages.outgoing.users;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import polaris.hotel.achievements.TalentTrackLevel;
 import polaris.hotel.permissions.PermissionSetting;
 import polaris.hotel.permissions.Rank;
 
@@ -42,5 +45,32 @@ class UserPerksComposerTest {
         }
 
         assertEquals(14, codes.size());
+    }
+
+    @Test
+    void aPlayerIsACitizenFromTheLevelThatGivesThePerk() {
+        List<TalentTrackLevel> track = List.of(level(0, false), level(2, false, "TRADE"), level(3, false, "CITIZEN"));
+
+        assertFalse(UserPerksComposer.isCitizen(track, -1));
+        assertFalse(UserPerksComposer.isCitizen(track, 2));
+        assertTrue(UserPerksComposer.isCitizen(track, 3));
+        assertTrue(UserPerksComposer.isCitizen(track, 4));
+    }
+
+    @Test
+    void aTrackThatCannotMakeACitizenKeepsNobodyOut() {
+        assertTrue(UserPerksComposer.isCitizen(List.of(), -1), "no citizenship track");
+        assertTrue(UserPerksComposer.isCitizen(List.of(level(0, false), level(1, false, "TRADE")), -1), "no perk");
+        assertTrue(
+                UserPerksComposer.isCitizen(List.of(level(1, true), level(3, false, "CITIZEN")), 0),
+                "a task that does not exist");
+    }
+
+    private static TalentTrackLevel level(int number, boolean missingAchievements, String... perks) {
+        TalentTrackLevel level = mock(TalentTrackLevel.class);
+        level.level = number;
+        level.missingAchievements = missingAchievements;
+        level.perks = perks.length == 0 ? null : perks;
+        return level;
     }
 }

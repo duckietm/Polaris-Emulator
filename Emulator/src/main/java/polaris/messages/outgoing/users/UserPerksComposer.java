@@ -1,7 +1,14 @@
 package polaris.messages.outgoing.users;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import polaris.Emulator;
+import polaris.hotel.GameEnvironment;
+import polaris.hotel.achievements.AchievementManager;
+import polaris.hotel.achievements.TalentTrackLevel;
+import polaris.hotel.achievements.TalentTrackType;
 import polaris.hotel.permissions.Permission;
 import polaris.hotel.permissions.PermissionSetting;
 import polaris.hotel.permissions.PermissionsManager;
@@ -20,6 +27,7 @@ public class UserPerksComposer extends MessageComposer {
     record Perk(String code, String refusal, String permission, boolean defaultAllowed) {}
 
     static final String TRADE = "TRADE";
+    static final String CITIZEN = "CITIZEN";
 
     static final List<Perk> PERKS = List.of(
             new Perk(
@@ -39,7 +47,7 @@ public class UserPerksComposer extends MessageComposer {
                     "acc_perk_vote_in_competitions",
                     true),
             new Perk("CALL_ON_HELPERS", "", "acc_perk_call_on_helpers", true),
-            new Perk("CITIZEN", "", "acc_perk_citizen", true),
+            new Perk(CITIZEN, "", "acc_perk_citizen", true),
             new Perk(TRADE, "requirement.unfulfilled.no_trade_lock", null, true),
             new Perk(
                     "HEIGHTMAP_EDITOR_BETA",
@@ -61,7 +69,7 @@ public class UserPerksComposer extends MessageComposer {
 
     @Override
     protected ServerMessage composeInternal() {
-        PermissionsManager permissions = Emulator.getGameEnvironment().getPermissionsManager();
+        GameEnvironment environment = Emulator.getGameEnvironment();
 
         this.response.init(Outgoing.UserPerksComposer);
         this.response.appendInt(PERKS.size());
@@ -69,16 +77,18 @@ public class UserPerksComposer extends MessageComposer {
         for (Perk perk : PERKS) {
             this.response.appendString(perk.code());
             this.response.appendString(perk.refusal());
-            this.response.appendBoolean(this.isAllowed(perk, permissions));
+            this.response.appendBoolean(this.isAllowed(perk, environment));
         }
 
         return this.response;
     }
 
-    private boolean isAllowed(Perk perk, PermissionsManager permissions) {
+    private boolean isAllowed(Perk perk, GameEnvironment environment) {
         if (TRADE.equals(perk.code())) {
             return this.user.getUserStats().allowTrade();
         }
+
+        PermissionsManager permissions = environment.getPermissionsManager();
 
         // A user's own value decides, also for a perk the rank does not define.
         PermissionSetting override =
@@ -87,8 +97,43 @@ public class UserPerksComposer extends MessageComposer {
             return override != PermissionSetting.DISALLOWED;
         }
 
-        return isAllowed(
+        boolean allowed = isAllowed(
                 perk, this.user.getUserInfo().getRank(), permissions.hasPermission(this.user, perk.permission()));
+
+        return allowed && (!CITIZEN.equals(perk.code()) || this.isCitizen(environment));
+    }
+
+    private boolean isCitizen(GameEnvironment environment) {
+        if (!AchievementManager.TALENTTRACK_ENABLED) return true;
+
+        Map<Integer, TalentTrackLevel> levels =
+                environment.getAchievementManager().getTalenTrackLevels(TalentTrackType.CITIZENSHIP);
+
+        return isCitizen(
+                levels == null ? List.of() : levels.values(),
+                this.user.getUserStats().talentTrackLevel(TalentTrackType.CITIZENSHIP));
+    }
+
+    /**
+     * A player is a citizen from the citizenship level that gives the CITIZEN perk. A track that gives it nowhere, or
+     * that cannot be finished because a task of it does not exist, keeps nobody out: everyone is a citizen then.
+     */
+    static boolean isCitizen(Collection<TalentTrackLevel> levels, int reachedLevel) {
+        int citizenLevel = Integer.MAX_VALUE;
+
+        for (TalentTrackLevel level : levels) {
+            if (level.perks != null && Arrays.asList(level.perks).contains(CITIZEN)) {
+                citizenLevel = Math.min(citizenLevel, level.level);
+            }
+        }
+
+        if (citizenLevel == Integer.MAX_VALUE || reachedLevel >= citizenLevel) return true;
+
+        for (TalentTrackLevel level : levels) {
+            if (level.level <= citizenLevel && level.missingAchievements) return true;
+        }
+
+        return false;
     }
 
     /** Held, or not defined for the rank and on by default. */

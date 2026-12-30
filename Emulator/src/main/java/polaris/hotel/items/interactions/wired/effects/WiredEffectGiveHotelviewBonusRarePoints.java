@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import polaris.WiredPlatform;
 import polaris.hotel.gameclients.GameClient;
+import polaris.hotel.hotelview.BonusRareCounter;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionWiredEffect;
 import polaris.hotel.items.interactions.InteractionWiredTrigger;
@@ -116,6 +117,10 @@ public class WiredEffectGiveHotelviewBonusRarePoints extends InteractionWiredEff
         for (RoomUnit unit : WiredSourceUtil.resolveUsers(ctx, this.userSource)) {
             User user = room.getUser(unit);
             if (user == null) continue;
+            if (BonusRareCounter.enabled()) {
+                BonusRareCounter.refresh(user, this.amount);
+                continue;
+            }
             user.givePoints(pointsType, this.amount);
             if (user.getClient() != null) {
                 user.getClient().sendResponse(new BonusRareComposer(user));

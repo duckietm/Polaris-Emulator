@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import polaris.Emulator;
+import polaris.WiredPlatform;
+import polaris.hotel.GameEnvironment;
 import polaris.hotel.items.Item;
 import polaris.hotel.items.interactions.InteractionTrophy;
 import polaris.hotel.users.User;
@@ -58,25 +60,49 @@ public class CommunityGoalManager {
         LOGGER.info("Community Goal Manager -> Loaded! ({} MS)", System.currentTimeMillis() - millis);
     }
 
-    public void reload() {
+    /** One at a time, so a slower read never puts an older score back. */
+    public synchronized void reload() {
         try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
                 PreparedStatement statement = connection.prepareStatement(
-                        "SELECT id, code, total_score, level_thresholds, reward_user_limits, vote_options, expires_at FROM community_goals WHERE enabled = 1 AND active = 1 ORDER BY id LIMIT 1");
+                        "SELECT id, code, total_score, level_thresholds, reward_user_limits, vote_options, expires_at, contribution_source FROM community_goals WHERE enabled = 1 AND active = 1 ORDER BY id LIMIT 1");
                 ResultSet set = statement.executeQuery()) {
-            this.activeGoal.set(
-                    set.next()
-                            ? new CommunityGoal(
-                                    set.getInt("id"),
-                                    value(set.getString("code")),
-                                    set.getInt("total_score"),
-                                    numbers(set.getString("level_thresholds")),
-                                    numbers(set.getString("reward_user_limits")),
-                                    numbers(set.getString("vote_options")),
-                                    set.getInt("expires_at"))
-                            : null);
+            if (!set.next()) {
+                this.activeGoal.set(null);
+                return;
+            }
+
+            int goalId = set.getInt("id");
+            int[] voteOptions = numbers(set.getString("vote_options"));
+
+            this.activeGoal.set(new CommunityGoal(
+                    goalId,
+                    value(set.getString("code")),
+                    set.getInt("total_score"),
+                    numbers(set.getString("level_thresholds")),
+                    numbers(set.getString("reward_user_limits")),
+                    voteOptions,
+                    set.getInt("expires_at"),
+                    voteLead(connection, goalId, voteOptions),
+                    value(set.getString("contribution_source")).trim()));
         } catch (SQLException e) {
             LOGGER.warn("Community goals could not be loaded; the hotel view falls back to an empty goal.", e);
             this.activeGoal.set(null);
+        }
+    }
+
+    /** The votes for the second option minus those for the first; the AIR client has two vote buttons. */
+    private static int voteLead(Connection connection, int goalId, int[] voteOptions) throws SQLException {
+        if (voteOptions.length < 2) return 0;
+
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT COALESCE(SUM(CASE WHEN option_id = ? THEN 1 WHEN option_id = ? THEN -1 ELSE 0 END), 0) AS vote_lead FROM community_goal_votes WHERE goal_id = ?")) {
+            statement.setInt(1, voteOptions[1]);
+            statement.setInt(2, voteOptions[0]);
+            statement.setInt(3, goalId);
+
+            try (ResultSet set = statement.executeQuery()) {
+                return set.next() ? set.getInt("vote_lead") : 0;
+            }
         }
     }
 
@@ -148,27 +174,88 @@ public class CommunityGoalManager {
         // An expired goal still marked active pays its prizes: scores moving then reshuffled ranks already claimed.
         if (goal == null || amount <= 0 || userId <= 0 || isExpired(goal, nowSeconds())) return false;
 
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
-            try (PreparedStatement statement = connection.prepareStatement("""
-                    INSERT INTO community_goal_contributions (goal_id, user_id, score, updated_at)
-                    VALUES (?, ?, ?, ?)
-                    ON DUPLICATE KEY UPDATE score = score + VALUES(score), updated_at = VALUES(updated_at)
-                    """)) {
+        return this.commit(goal, connection -> {
+            book(connection, goal.id(), userId, amount);
+            return true;
+        });
+    }
+
+    /**
+     * Credits a player spent in the shop, or got back from it when negative. They count while the active goal has
+     * {@code contribution_source = 'credits'}. Never throws: a goal must not break a purchase.
+     */
+    public static void creditsSpent(User user, int credits) {
+        GameEnvironment environment = WiredPlatform.gameEnvironment();
+        CommunityGoalManager manager = environment == null ? null : environment.getCommunityGoalManager();
+
+        if (manager == null || user == null || credits == 0) return;
+
+        try {
+            manager.addShopCredits(user.getUserInfo().getId(), credits);
+        } catch (RuntimeException e) {
+            LOGGER.error("Could not count {} shop credits for the community goal", credits, e);
+        }
+    }
+
+    void addShopCredits(int userId, int credits) {
+        CommunityGoal goal = this.activeGoal.get();
+
+        if (goal == null || !goal.countsShopCredits() || isExpired(goal, nowSeconds())) return;
+
+        if (credits > 0) {
+            this.addContribution(userId, credits);
+        } else {
+            this.commit(goal, connection -> takeBack(connection, goal.id(), userId, -credits));
+        }
+    }
+
+    /** `CommunityGoalVote` 3536: one vote per player, the first one counts and gives the voter one point. */
+    public boolean vote(int userId, int optionId) {
+        CommunityGoal goal = this.activeGoal.get();
+
+        if (goal == null || userId <= 0 || !goal.hasVoteOption(optionId) || isExpired(goal, nowSeconds())) return false;
+
+        return this.commit(goal, connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT IGNORE INTO community_goal_votes (goal_id, user_id, option_id, voted_at) VALUES (?, ?, ?, ?)")) {
                 statement.setInt(1, goal.id());
                 statement.setInt(2, userId);
-                statement.setInt(3, amount);
+                statement.setInt(3, optionId);
                 statement.setInt(4, Emulator.getIntUnixTimestamp());
-                statement.executeUpdate();
+
+                if (statement.executeUpdate() != 1) return false;
             }
 
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE community_goals SET total_score = total_score + ? WHERE id = ?")) {
-                statement.setInt(1, amount);
-                statement.setInt(2, goal.id());
-                statement.executeUpdate();
+            book(connection, goal.id(), userId, 1);
+            return true;
+        });
+    }
+
+    @FunctionalInterface
+    private interface Change {
+        boolean on(Connection connection) throws SQLException;
+    }
+
+    /** Stores a change of the player's score and the total together, then reads the goal again. */
+    private boolean commit(CommunityGoal goal, Change change) {
+        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection()) {
+            connection.setAutoCommit(false);
+
+            try {
+                if (!change.on(connection)) {
+                    connection.rollback();
+                    return false;
+                }
+
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            LOGGER.error("Could not add {} to community goal {}", amount, goal.code(), e);
+            LOGGER.error("Could not change the score of community goal {}", goal.code(), e);
             return false;
         }
 
@@ -176,23 +263,44 @@ public class CommunityGoalManager {
         return true;
     }
 
-    /** `CommunityGoalVote` 3536: one vote per player, the first one counts. */
-    public boolean vote(int userId, int optionId) {
-        CommunityGoal goal = this.activeGoal.get();
-
-        if (goal == null || userId <= 0 || !goal.hasVoteOption(optionId) || isExpired(goal, nowSeconds())) return false;
-
-        try (Connection connection = Emulator.getDatabase().getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "INSERT IGNORE INTO community_goal_votes (goal_id, user_id, option_id, voted_at) VALUES (?, ?, ?, ?)")) {
-            statement.setInt(1, goal.id());
+    private static void book(Connection connection, int goalId, int userId, int amount) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO community_goal_contributions (goal_id, user_id, score, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE score = score + VALUES(score), updated_at = VALUES(updated_at)
+                """)) {
+            statement.setInt(1, goalId);
             statement.setInt(2, userId);
-            statement.setInt(3, optionId);
+            statement.setInt(3, amount);
             statement.setInt(4, Emulator.getIntUnixTimestamp());
-            return statement.executeUpdate() == 1;
-        } catch (SQLException e) {
-            LOGGER.error("Could not save the community goal vote of user {}", userId, e);
-            return false;
+            statement.executeUpdate();
+        }
+
+        addToTotal(connection, goalId, amount);
+    }
+
+    /** False when the player does not have the points, as with a refund of a purchase from before the goal. */
+    private static boolean takeBack(Connection connection, int goalId, int userId, int amount) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "UPDATE community_goal_contributions SET score = score - ? WHERE goal_id = ? AND user_id = ? AND score >= ?")) {
+            statement.setInt(1, amount);
+            statement.setInt(2, goalId);
+            statement.setInt(3, userId);
+            statement.setInt(4, amount);
+
+            if (statement.executeUpdate() != 1) return false;
+        }
+
+        addToTotal(connection, goalId, -amount);
+        return true;
+    }
+
+    private static void addToTotal(Connection connection, int goalId, int amount) throws SQLException {
+        try (PreparedStatement statement =
+                connection.prepareStatement("UPDATE community_goals SET total_score = total_score + ? WHERE id = ?")) {
+            statement.setInt(1, amount);
+            statement.setInt(2, goalId);
+            statement.executeUpdate();
         }
     }
 

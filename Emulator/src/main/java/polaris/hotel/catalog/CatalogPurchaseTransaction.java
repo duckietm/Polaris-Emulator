@@ -3,6 +3,7 @@ package polaris.hotel.catalog;
 import java.sql.Connection;
 import java.sql.SQLException;
 import polaris.Emulator;
+import polaris.hotel.communitygoals.CommunityGoalManager;
 import polaris.hotel.economy.EconomyLedger;
 import polaris.hotel.economy.EconomyMutationResult;
 import polaris.hotel.economy.EconomyOperation;
@@ -13,7 +14,7 @@ final class CatalogPurchaseTransaction {
     private CatalogPurchaseTransaction() {}
 
     static <T> T execute(User user, String operationId, PurchaseWork<T> work) throws SQLException {
-        return LedgerWalletMutation.coordinated(user, () -> {
+        PreparedPurchase<T> purchase = LedgerWalletMutation.coordinated(user, () -> {
             Commit<PreparedPurchase<T>> commit = commit(user.getUserInfo().getId(), operationId, work);
             if (commit.creditMutation() != null) {
                 LedgerWalletMutation.applyCommitted(
@@ -25,8 +26,10 @@ final class CatalogPurchaseTransaction {
                         commit.value().pointsType(),
                         commit.pointsMutation().balanceAfter());
             }
-            return commit.value().value();
+            return commit.value();
         });
+        CommunityGoalManager.creditsSpent(user, purchase.credits());
+        return purchase.value();
     }
 
     private static <T> Commit<PreparedPurchase<T>> commit(int userId, String operationId, PurchaseWork<T> work)
